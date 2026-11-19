@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { Link } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
+import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { commerceQueries } from "@/queries/premium.query";
@@ -30,17 +31,18 @@ import {
     LuX,
 } from "react-icons/lu";
 
-import { commerceErrorMessage, formatMoney, formatPoints, isPremium, isSafeCheckoutUrl, offersOf } from "./format";
+import { isPremium, isSafeCheckoutUrl, offersOf } from "./format";
+import { useCommerceFormat } from "./useCommerceFormat";
 import { OwnershipBadge } from "./ownershipBadge";
 import { RedeemDialog } from "./redeemDialog";
 import { StartLearningButton } from "./startLearningButton";
 
-// Enrolment statuses that mean "has a learning record to go back to".
+// Enrolment statuses that mean "has a learning record to go back to"; labels are commerce.purchase keys.
 const ENROLLED_ACTION = {
-    enrolled: { label: 'Start learning', Icon: LuPlay },
-    in_progress: { label: 'Continue learning', Icon: LuArrowRight },
-    paused: { label: 'Resume learning', Icon: LuArrowRight },
-    completed: { label: 'Review course', Icon: LuRotateCcw },
+    enrolled: { label: 'startLearning', Icon: LuPlay }, // i18n-ignore: commerce.purchase key
+    in_progress: { label: 'continueLearning', Icon: LuArrowRight }, // i18n-ignore: commerce.purchase key
+    paused: { label: 'resumeLearning', Icon: LuArrowRight }, // i18n-ignore: commerce.purchase key
+    completed: { label: 'reviewCourse', Icon: LuRotateCcw }, // i18n-ignore: commerce.purchase key
 };
 
 function Note({ children, tone = "muted", role = "note" }) {
@@ -63,6 +65,7 @@ function Note({ children, tone = "muted", role = "note" }) {
  * It replaced a 4-second toast that disappeared before it could be read and offered no next step.
  */
 function PurchaseProblem({ title, message, children, onDismiss }) {
+    const t = useTranslations("commerce.purchase");
     return (
         <div role="alert" className="order-1 flex max-w-xl basis-full items-start gap-3 rounded-lg border border-destructive/25 bg-destructive-soft/50 px-3.5 py-3">
             <LuCircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
@@ -72,7 +75,7 @@ function PurchaseProblem({ title, message, children, onDismiss }) {
                 {children && <div className="mt-2.5 flex flex-wrap gap-2">{children}</div>}
             </div>
             {onDismiss && (
-                <Button type="button" variant="ghost" size="icon-sm" className="-mt-1 -mr-1.5 text-muted-foreground" onClick={onDismiss} aria-label="Dismiss">
+                <Button type="button" variant="ghost" size="icon-sm" className="-mt-1 -mr-1.5 text-muted-foreground" onClick={onDismiss} aria-label={t("dismiss")}>
                     <LuX />
                 </Button>
             )}
@@ -81,16 +84,16 @@ function PurchaseProblem({ title, message, children, onDismiss }) {
 }
 
 // What went wrong, in the learner's words, by the server's error code (the action is chosen at render).
-function describeProblem(err, kind) {
+function describeProblem(err, kind, t, errorMessage) {
     const code = errorCode(err);
-    if (code === 'ALREADY_OWNED') return { code, title: 'You already own this course', message: 'Your access is ready. Open the course to start learning.' };
-    if (code === 'OFFER_UNAVAILABLE' || code === 'COURSE_UNAVAILABLE') return { code, title: 'The price has changed', message: commerceErrorMessage(err) };
-    if (code === 'IDEMPOTENCY_CONFLICT') return { code, title: 'An earlier checkout is still open', message: 'Finish or cancel it in Orders and points, then try again.' };
-    if (code === 'PROVIDER_UNAVAILABLE') return { code, title: 'The payment provider is not responding', message: 'Nothing was charged. Try again in a moment.' };
-    if (err?.status === 429) return { code: 'RATE_LIMITED', title: 'Too many attempts', message: 'Wait a minute, then try again.' };
+    if (code === 'ALREADY_OWNED') return { code, title: t('alreadyOwnedTitle'), message: t('alreadyOwnedMessage') };
+    if (code === 'OFFER_UNAVAILABLE' || code === 'COURSE_UNAVAILABLE') return { code, title: t('priceChangedTitle'), message: errorMessage(err) };
+    if (code === 'IDEMPOTENCY_CONFLICT') return { code, title: t('openCheckoutTitle'), message: t('openCheckoutMessage') };
+    if (code === 'PROVIDER_UNAVAILABLE') return { code, title: t('providerTitle'), message: t('providerMessage') };
+    if (err?.status === 429) return { code: 'RATE_LIMITED', title: t('rateLimitedTitle'), message: t('rateLimitedMessage') };
     return kind === 'enrol'
-        ? { code, title: 'We could not enroll you', message: commerceErrorMessage(err, 'Please try again.') }
-        : { code, title: 'We could not open the payment page', message: commerceErrorMessage(err, 'Nothing was charged. Please try again.') };
+        ? { code, title: t('enrolFailedTitle'), message: errorMessage(err, t('enrolFailedFallback')) }
+        : { code, title: t('checkoutFailedTitle'), message: errorMessage(err, t('checkoutFailedFallback')) };
 }
 
 /**
@@ -107,6 +110,8 @@ function describeProblem(err, kind) {
 export function PurchaseActions({ courseId, course, isLoading = false, error = null, onRetry, className }) {
     const router = useRouter();
     const queryClient = useQueryClient();
+    const t = useTranslations("commerce.purchase");
+    const { t: tc, money: formatMoney, points: formatPoints, errorMessage } = useCommerceFormat();
     const { status: authStatus } = useSession();
 
     const [redeemOpen, setRedeemOpen] = useState(false);
@@ -128,7 +133,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
     });
 
     if (authStatus === 'loading') {
-        return <Skeleton className={cn("h-9 w-44", className)} role="status" aria-label="Loading course actions" />;
+        return <Skeleton className={cn("h-9 w-44", className)} role="status" aria-label={t("loadingActions")} />;
     }
 
     if (authStatus !== 'authenticated') {
@@ -137,7 +142,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
                 <Button asChild>
                     <Link href="/auth">
                         <LuLogIn aria-hidden="true" />
-                        Sign in to enroll
+                        {t("signIn")}
                     </Link>
                 </Button>
             </div>
@@ -145,17 +150,17 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
     }
 
     if (isLoading || (!course && !error)) {
-        return <Skeleton className={cn("h-9 w-44", className)} role="status" aria-label="Loading course actions" />;
+        return <Skeleton className={cn("h-9 w-44", className)} role="status" aria-label={t("loadingActions")} />;
     }
 
     if (error || !course) {
         return (
             <div className={cn("flex w-full max-w-xl flex-wrap", className)}>
-                <PurchaseProblem title="Prices and access did not load" message="Your purchases are safe. Load them again to continue.">
+                <PurchaseProblem title={t("loadFailedTitle")} message={t("loadFailedMessage")}>
                     {onRetry && (
                         <Button type="button" variant="outline" size="sm" onClick={() => onRetry()}>
                             <LuRotateCw aria-hidden="true" />
-                            Try again
+                            {t("tryAgain")}
                         </Button>
                     )}
                 </PurchaseProblem>
@@ -166,15 +171,15 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
     let owned = ownedFromDetails;
     if (premium && owned === null) {
         if (entitlements.isLoading) {
-            return <Skeleton className={cn("h-9 w-44", className)} aria-label="Checking course access" />;
+            return <Skeleton className={cn("h-9 w-44", className)} aria-label={t("checkingAccess")} />;
         }
         if (!entitlements.isSuccess) {
             return (
                 <div className={cn("flex w-full max-w-xl flex-wrap", className)}>
-                    <PurchaseProblem title="We could not check your access" message="If you bought this course, it is still yours. Check again to continue.">
+                    <PurchaseProblem title={t("accessFailedTitle")} message={t("accessFailedMessage")}>
                         <Button type="button" variant="outline" size="sm" onClick={() => entitlements.refetch()}>
                             <LuRotateCw aria-hidden="true" />
-                            Check again
+                            {t("checkAgain")}
                         </Button>
                     </PurchaseProblem>
                 </div>
@@ -196,7 +201,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
             await register.mutateAsync(courseId);
             openLearning();
         } catch (err) {
-            setProblem({ ...describeProblem(err, 'enrol'), retry: 'enrol' });
+            setProblem({ ...describeProblem(err, 'enrol', t, errorMessage), retry: 'enrol' });
         }
     };
 
@@ -213,7 +218,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
                     router.push(`/orders/${result.orderId}`);
                     return;
                 }
-                throw new Error('The payment page could not be opened.');
+                throw new Error(tc('errors.paymentPageFailed'));
             }
             window.location.assign(result.checkoutUrl);
         } catch (err) {
@@ -223,10 +228,10 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
                 invalidateOwnership(queryClient, courseId);
             }
             if (code === 'PAYMENTS_DISABLED') {
-                setCheckoutNote(commerceErrorMessage(err));
+                setCheckoutNote(errorMessage(err));
                 return;
             }
-            setProblem({ ...describeProblem(err, 'checkout'), retry: 'checkout' });
+            setProblem({ ...describeProblem(err, 'checkout', t, errorMessage), retry: 'checkout' });
         }
     };
 
@@ -236,21 +241,21 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
             {problem.code === 'ALREADY_OWNED' ? (
                 <Button type="button" size="sm" onClick={openLearning}>
                     <LuPlay aria-hidden="true" />
-                    Start learning
+                    {t("startLearning")}
                 </Button>
             ) : problem.code === 'OFFER_UNAVAILABLE' || problem.code === 'COURSE_UNAVAILABLE' ? (
                 <Button type="button" variant="outline" size="sm" onClick={() => { setProblem(null); onRetry?.(); }}>
                     <LuRotateCw aria-hidden="true" />
-                    Refresh price
+                    {t("refreshPrice")}
                 </Button>
             ) : problem.code === 'IDEMPOTENCY_CONFLICT' ? (
                 <Button asChild variant="outline" size="sm">
-                    <Link href="/orders">View orders</Link>
+                    <Link href="/orders">{t("viewOrders")}</Link>
                 </Button>
             ) : problem.code === 'RATE_LIMITED' ? null : (
                 <Button type="button" variant="outline" size="sm" onClick={problem.retry === 'enrol' ? enrolFree : startCheckout}>
                     <LuRotateCw aria-hidden="true" />
-                    Try again
+                    {t("tryAgain")}
                 </Button>
             )}
         </PurchaseProblem>
@@ -289,18 +294,18 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
                 {enrolment ? (
                     <Button type="button" onClick={openLearning} disabled={busy} className="min-w-40">
                         {busy ? <LuLoaderCircle className="animate-spin" aria-hidden="true" /> : <enrolment.Icon aria-hidden="true" />}
-                        {enrolment.label}
+                        {t(enrolment.label)}
                     </Button>
                 ) : premium ? (
                     <StartLearningButton courseId={courseId} className="min-w-40" />
                 ) : (
                     <Button type="button" onClick={enrolFree} disabled={busy} className="min-w-40">
                         {busy ? <LuLoaderCircle className="animate-spin" aria-hidden="true" /> : <LuPlus aria-hidden="true" />}
-                        {register.isPending ? 'Enrolling...' : 'Enroll for free'}
+                        {register.isPending ? t('enrolling') : t('enrollFree')}
                     </Button>
                 )}
                 {premium && owned && !listed && (
-                    <Note>This course is no longer listed. You keep access.</Note>
+                    <Note>{t("noLongerListed")}</Note>
                 )}
             </>
         );
@@ -308,11 +313,11 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
 
     // Premium, not owned.
     if (!listed) {
-        return wrap(<Note>This course is not available for purchase right now.</Note>);
+        return wrap(<Note>{t("notForPurchase")}</Note>);
     }
 
     if (!money && !points) {
-        return wrap(<Note>This premium course is not on sale right now.</Note>);
+        return wrap(<Note>{t("notOnSale")}</Note>);
     }
 
     return wrap(
@@ -326,7 +331,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
                     className="min-w-40"
                 >
                     {checkout.isPending ? <LuLoaderCircle className="animate-spin" aria-hidden="true" /> : <LuCreditCard aria-hidden="true" />}
-                    {checkout.isPending ? 'Opening checkout...' : `Buy for ${formatMoney(money.amountMinor, money.currency)}`}
+                    {checkout.isPending ? t('openingCheckout') : t('buy', { price: formatMoney(money.amountMinor, money.currency) })}
                 </Button>
             )}
             {points && (
@@ -337,7 +342,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
                     className={money ? undefined : 'min-w-40'}
                 >
                     <LuCoins aria-hidden="true" />
-                    Redeem for {formatPoints(points)}
+                    {t("redeem", { points: formatPoints(points) })}
                 </Button>
             )}
             <div aria-live="polite" className="order-1 basis-full empty:hidden">

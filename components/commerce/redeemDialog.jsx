@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useSession } from "next-auth/react";
+import { useTranslations } from "next-intl";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 import { commerceQueries } from "@/queries/premium.query";
@@ -22,7 +23,7 @@ import { Skeleton } from "@/components/shadcn/skeleton";
 
 import { LuCircleCheck, LuCoins, LuLoaderCircle, LuRotateCw, LuTriangleAlert } from "react-icons/lu";
 
-import { commerceErrorMessage, formatPoints } from "./format";
+import { useCommerceFormat } from "./useCommerceFormat";
 import { StartLearningButton } from "./startLearningButton";
 
 function Row({ label, value, emphasis = false, tone }) {
@@ -42,6 +43,8 @@ function Row({ label, value, emphasis = false, tone }) {
 
 function RedeemDialogContent({ courseId, courseTitle, points, onOpenChange }) {
     const { status } = useSession();
+    const t = useTranslations("commerce.redeem");
+    const { points: formatPoints, errorMessage } = useCommerceFormat();
 
     // One key per opened dialog: a retry of the same intent replays instead of charging twice.
     const [idempotencyKey, setIdempotencyKey] = useState(() => newIdempotencyKey());
@@ -87,11 +90,9 @@ function RedeemDialogContent({ courseId, courseTitle, points, onOpenChange }) {
             className="sm:max-w-md"
         >
             <DialogHeader>
-                <DialogTitle>{succeeded ? 'Course unlocked' : 'Redeem with points'}</DialogTitle>
+                <DialogTitle>{succeeded ? t('titleDone') : t('title')}</DialogTitle>
                 <DialogDescription>
-                    {succeeded
-                        ? `You can now start ${courseTitle || 'this course'}.`
-                        : `Spend points to get ${courseTitle || 'this course'}. They are deducted once the redemption is confirmed.`}
+                    {t(succeeded ? 'descriptionDone' : 'description', { course: courseTitle || t('thisCourse') })}
                 </DialogDescription>
             </DialogHeader>
 
@@ -99,36 +100,36 @@ function RedeemDialogContent({ courseId, courseTitle, points, onOpenChange }) {
                 <div role="status" aria-live="polite" className="flex flex-col gap-3">
                     <div className="flex items-center gap-2 rounded-md border border-success/20 bg-success-soft px-3 py-2 text-sm text-success">
                         <LuCircleCheck className="size-4 shrink-0" aria-hidden="true" />
-                        {result.replayed ? 'This redemption was already completed.' : 'Redemption complete.'}
+                        {result.replayed ? t('replayed') : t('complete')}
                     </div>
                     <dl className="divide-y rounded-md border">
-                        <Row label="Points spent" value={formatPoints(result.pointsSpent)} />
-                        <Row label="New balance" value={formatPoints(result.balanceAfter)} emphasis />
+                        <Row label={t("pointsSpent")} value={formatPoints(result.pointsSpent)} />
+                        <Row label={t("newBalance")} value={formatPoints(result.balanceAfter)} emphasis />
                     </dl>
                 </div>
             ) : (
                 <div className="flex flex-col gap-3">
                     {wallet.isLoading ? (
-                        <div className="space-y-2 rounded-md border p-3" role="status" aria-label="Loading your point balance">
+                        <div className="space-y-2 rounded-md border p-3" role="status" aria-label={t("loadingBalance")}>
                             <Skeleton className="h-4 w-full" />
                             <Skeleton className="h-4 w-full" />
                             <Skeleton className="h-4 w-full" />
                         </div>
                     ) : wallet.isError || !balanceKnown ? (
                         <div role="alert" className="flex items-center justify-between gap-3 rounded-md border border-destructive/20 bg-destructive-soft/60 px-3 py-2 text-sm">
-                            <span>Could not load your point balance.</span>
+                            <span>{t("balanceFailed")}</span>
                             <Button type="button" variant="outline" size="xs" onClick={() => wallet.refetch()}>
                                 <LuRotateCw aria-hidden="true" />
-                                Retry
+                                {t("retry")}
                             </Button>
                         </div>
                     ) : (
                         <dl className="divide-y rounded-md border">
-                            <Row label="Current balance" value={formatPoints(balance)} />
-                            <Row label="Cost" value={`- ${formatPoints(cost)}`} />
+                            <Row label={t("currentBalance")} value={formatPoints(balance)} />
+                            <Row label={t("cost")} value={`- ${formatPoints(cost)}`} />
                             <Row
-                                label="Balance after"
-                                value={insufficient ? 'Not enough points' : formatPoints(balance - cost)}
+                                label={t("balanceAfter")}
+                                value={insufficient ? t("notEnough") : formatPoints(balance - cost)}
                                 emphasis
                                 tone={insufficient ? 'danger' : undefined}
                             />
@@ -138,7 +139,7 @@ function RedeemDialogContent({ courseId, courseTitle, points, onOpenChange }) {
                     {insufficient && (
                         <p className="flex items-start gap-2 text-sm text-warning" role="note">
                             <LuCoins className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                            You need {formatPoints(missing)} more to redeem this course. Earn points by completing lessons and challenges.
+                            {t("needMore", { points: formatPoints(missing) })}
                         </p>
                     )}
 
@@ -146,7 +147,7 @@ function RedeemDialogContent({ courseId, courseTitle, points, onOpenChange }) {
                         {redeem.isError && (
                             <p role="alert" className="flex items-start gap-2 rounded-md border border-destructive/20 bg-destructive-soft/60 px-3 py-2 text-sm text-destructive">
                                 <LuTriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                                {commerceErrorMessage(redeem.error, 'Could not redeem this course. Please try again.')}
+                                {errorMessage(redeem.error, t("failed"))}
                             </p>
                         )}
                     </div>
@@ -157,18 +158,18 @@ function RedeemDialogContent({ courseId, courseTitle, points, onOpenChange }) {
                 {succeeded || code === 'ALREADY_OWNED' ? (
                     <>
                         <DialogClose asChild>
-                            <Button type="button" variant="outline">Close</Button>
+                            <Button type="button" variant="outline">{t("close")}</Button>
                         </DialogClose>
                         <StartLearningButton courseId={courseId} onStarted={() => onOpenChange(false)} />
                     </>
                 ) : (
                     <>
                         <DialogClose asChild>
-                            <Button type="button" variant="outline" disabled={pending}>Cancel</Button>
+                            <Button type="button" variant="outline" disabled={pending}>{t("cancel")}</Button>
                         </DialogClose>
                         <Button type="button" onClick={handleConfirm} disabled={!canConfirm} aria-busy={pending}>
                             {pending ? <LuLoaderCircle className="animate-spin" aria-hidden="true" /> : <LuCoins aria-hidden="true" />}
-                            {pending ? 'Redeeming...' : `Redeem for ${formatPoints(cost)}`}
+                            {pending ? t("redeeming") : t("confirm", { points: formatPoints(cost) })}
                         </Button>
                     </>
                 )}

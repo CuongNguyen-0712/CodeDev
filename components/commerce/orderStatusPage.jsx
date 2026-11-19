@@ -2,6 +2,7 @@
 
 import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 
 import { commerceQueries } from "@/queries/premium.query";
@@ -26,46 +27,18 @@ import {
     LuUndo2,
 } from "react-icons/lu";
 
-import { ORDER_METHOD, ORDER_STATUS, formatDate, formatMoney, formatPoints, humanize, isSafeCheckoutUrl } from "./format";
+import { ORDER_METHODS, ORDER_STATUS, humanize, isSafeCheckoutUrl } from "./format";
+import { useCommerceFormat } from "./useCommerceFormat";
 import { StartLearningButton } from "./startLearningButton";
 
+// The title and text of each state are commerce.order.state.<status>.title / .text.
 const STATE = {
-    pending: {
-        Icon: LuClock,
-        title: 'Waiting for payment confirmation',
-        text: 'We are waiting for the payment provider to confirm this order. This page updates automatically.',
-        tone: 'warning',
-    },
-    completed: {
-        Icon: LuCircleCheck,
-        title: 'Payment confirmed',
-        text: 'Your order is complete and the course is unlocked.',
-        tone: 'success',
-    },
-    failed: {
-        Icon: LuCircleX,
-        title: 'Payment failed',
-        text: 'The payment did not go through. You were not charged for this order.',
-        tone: 'destructive',
-    },
-    cancelled: {
-        Icon: LuCircleX,
-        title: 'Payment cancelled',
-        text: 'This order was cancelled before the payment completed.',
-        tone: 'muted',
-    },
-    expired: {
-        Icon: LuClock,
-        title: 'Order expired',
-        text: 'The payment was not completed in time, so this order expired.',
-        tone: 'muted',
-    },
-    refunded: {
-        Icon: LuUndo2,
-        title: 'Order refunded',
-        text: 'This order was refunded and access granted by it has been removed.',
-        tone: 'info',
-    },
+    pending: { Icon: LuClock, tone: 'warning' },
+    completed: { Icon: LuCircleCheck, tone: 'success' },
+    failed: { Icon: LuCircleX, tone: 'destructive' },
+    cancelled: { Icon: LuCircleX, tone: 'muted' },
+    expired: { Icon: LuClock, tone: 'muted' },
+    refunded: { Icon: LuUndo2, tone: 'info' },
 };
 
 const TONE = {
@@ -88,8 +61,9 @@ function Detail({ label, value, mono = false }) {
 }
 
 function OrderSkeleton() {
+    const t = useTranslations("commerce.order");
     return (
-        <div className="flex flex-col gap-4 rounded-lg border bg-card p-6" role="status" aria-label="Loading order">
+        <div className="flex flex-col gap-4 rounded-lg border bg-card p-6" role="status" aria-label={t("loadingOrder")}>
             <div className="flex items-center gap-3">
                 <Skeleton className="size-10 rounded-md" />
                 <div className="flex-1 space-y-2">
@@ -103,8 +77,9 @@ function OrderSkeleton() {
 }
 
 export function OrderStatusPageSkeleton() {
+    const t = useTranslations("commerce.order");
     return (
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10 [&>*]:![animation:none]" role="status" aria-busy="true" aria-label="Loading order status">
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10 [&>*]:![animation:none]" role="status" aria-busy="true" aria-label={t("loadingStatus")}>
             <div>
                 <div className="h-8 w-24 rounded-md border" />
             </div>
@@ -114,24 +89,30 @@ export function OrderStatusPageSkeleton() {
 }
 
 export default function OrderStatusPage({ orderId }) {
+    const t = useTranslations("commerce.order");
+    const tc = useTranslations("commerce");
+    const format = useCommerceFormat();
     const { status } = useSession();
     // Status always comes from the server (polled while pending); URL query params are ignored.
     const { data: order, isLoading, error, refetch, isFetching } = useQuery(commerceQueries.order(status, orderId));
 
     const loading = isLoading || status === 'loading';
     const state = order ? STATE[order.status] : null;
-    const statusMeta = order ? (ORDER_STATUS[order.status] || { label: humanize(order.status), variant: 'muted' }) : null;
+    const statusMeta = order ? {
+        label: ORDER_STATUS[order.status] ? tc(`status.${order.status}`) : humanize(order.status),
+        variant: ORDER_STATUS[order.status]?.variant ?? 'muted',
+    } : null;
     const courseId = order?.course?.id;
 
     const amount = order
-        ? order.method === 'points' ? formatPoints(order.points) : formatMoney(order.amountMinor, order.currency)
+        ? order.method === 'points' ? format.points(order.points) : format.money(order.amountMinor, order.currency)
         : null;
 
     return (
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10">
             <div>
                 <Button asChild variant="ghost" size="sm" className="-ml-2">
-                    <Link href="/orders"><LuArrowLeft aria-hidden="true" />All orders</Link>
+                    <Link href="/orders"><LuArrowLeft aria-hidden="true" />{t("allOrders")}</Link>
                 </Button>
             </div>
 
@@ -141,10 +122,10 @@ export default function OrderStatusPage({ orderId }) {
                 <ErrorReload
                     data={error}
                     refetch={() => refetch()}
-                    title={error?.status === 404 ? 'Order not found' : 'Could not load this order'}
+                    title={error?.status === 404 ? t("notFound") : t("loadFailed")}
                 />
             ) : !order ? (
-                <ErrorReload data={{ status: 404, message: 'This order does not exist or belongs to another account.' }} title="Order not found" />
+                <ErrorReload data={{ status: 404, message: t("notFoundMessage") }} title={t("notFound")} />
             ) : (
                 <article className="flex flex-col gap-5 rounded-lg border bg-card p-5 sm:p-6" aria-labelledby="order-status-title">
                     <div role="status" aria-live="polite" className="flex items-start gap-3">
@@ -153,21 +134,21 @@ export default function OrderStatusPage({ orderId }) {
                         </span>
                         <div className="min-w-0 space-y-1">
                             <h1 id="order-status-title" className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-                                {state?.title || `Order ${statusMeta.label.toLowerCase()}`}
+                                {state ? t(`state.${order.status}.title`) : t("fallbackTitle", { status: statusMeta.label.toLowerCase() })}
                             </h1>
                             <p className="text-sm text-muted-foreground">
                                 {order.status === 'completed' && order.accessGranted === false
-                                    ? 'Your order is complete. Course access is being set up and will appear shortly.'
-                                    : state?.text}
+                                    ? t("accessPending")
+                                    : state && t(`state.${order.status}.text`)}
                             </p>
                             {order.status === 'pending' && (
                                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                                     <LuLoaderCircle className={cn("size-3.5", isFetching && "animate-spin")} aria-hidden="true" />
-                                    Checking every few seconds
+                                    {t("checking")}
                                 </p>
                             )}
                             {order.failureReason && order.status !== 'completed' && (
-                                <p className="text-sm text-muted-foreground">Reason: {humanize(order.failureReason)}</p>
+                                <p className="text-sm text-muted-foreground">{t("reason", { reason: humanize(order.failureReason) })}</p>
                             )}
                         </div>
                     </div>
@@ -182,40 +163,40 @@ export default function OrderStatusPage({ orderId }) {
                             </span>
                         )}
                         <div className="min-w-0">
-                            <p className="text-xs text-muted-foreground">Course</p>
+                            <p className="text-xs text-muted-foreground">{t("course")}</p>
                             {courseId ? (
                                 <Link href={`/course/${courseId}`} className="block truncate font-medium hover:text-primary-ink hover:underline hover:underline-offset-4">
-                                    {order.course?.title || 'Course'}
+                                    {order.course?.title || t("courseFallback")}
                                 </Link>
                             ) : (
-                                <p className="truncate font-medium">{order.course?.title || 'Course'}</p>
+                                <p className="truncate font-medium">{order.course?.title || t("courseFallback")}</p>
                             )}
                         </div>
                     </div>
 
                     <dl className="divide-y rounded-md border">
                         <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                            <dt className="text-sm text-muted-foreground">Status</dt>
+                            <dt className="text-sm text-muted-foreground">{t("detail.status")}</dt>
                             <dd><Badge variant={statusMeta.variant}>{statusMeta.label}</Badge></dd>
                         </div>
-                        <Detail label="Method" value={ORDER_METHOD[order.method] || humanize(order.method)} />
-                        <Detail label="Amount" value={amount} mono />
-                        <Detail label="Ordered" value={formatDate(order.createdAt, { time: true })} mono />
-                        <Detail label="Paid" value={formatDate(order.paidAt, { time: true })} mono />
-                        <Detail label="Failed" value={formatDate(order.failedAt, { time: true })} mono />
-                        <Detail label="Cancelled" value={formatDate(order.cancelledAt, { time: true })} mono />
-                        <Detail label="Refunded" value={formatDate(order.refundedAt, { time: true })} mono />
+                        <Detail label={t("detail.method")} value={ORDER_METHODS.includes(order.method) ? tc(`method.${order.method}`) : humanize(order.method)} />
+                        <Detail label={t("detail.amount")} value={amount} mono />
+                        <Detail label={t("detail.ordered")} value={format.date(order.createdAt, { time: true })} mono />
+                        <Detail label={t("detail.paid")} value={format.date(order.paidAt, { time: true })} mono />
+                        <Detail label={t("detail.failed")} value={format.date(order.failedAt, { time: true })} mono />
+                        <Detail label={t("detail.cancelled")} value={format.date(order.cancelledAt, { time: true })} mono />
+                        <Detail label={t("detail.refunded")} value={format.date(order.refundedAt, { time: true })} mono />
                         {order.status === 'pending' && (
-                            <Detail label="Expires" value={formatDate(order.expiresAt, { time: true })} mono />
+                            <Detail label={t("detail.expires")} value={format.date(order.expiresAt, { time: true })} mono />
                         )}
-                        <Detail label="Order ID" value={<span className="font-mono text-xs">{order.id}</span>} mono />
+                        <Detail label={t("detail.orderId")} value={<span className="font-mono text-xs">{order.id}</span>} mono />
                     </dl>
 
                     <div className="flex flex-wrap items-center gap-2">
                         {order.status === 'pending' && isSafeCheckoutUrl(order.checkoutUrl) && (
                             <Button type="button" onClick={() => window.location.assign(order.checkoutUrl)}>
                                 <LuCreditCard aria-hidden="true" />
-                                Continue to payment
+                                {t("continueToPayment")}
                                 <LuExternalLink aria-hidden="true" />
                             </Button>
                         )}
@@ -223,22 +204,22 @@ export default function OrderStatusPage({ orderId }) {
                             <>
                                 <StartLearningButton courseId={courseId} />
                                 <Button asChild variant="outline">
-                                    <Link href={`/course/${courseId}`}>View course</Link>
+                                    <Link href={`/course/${courseId}`}>{t("viewCourse")}</Link>
                                 </Button>
                             </>
                         )}
                         {['failed', 'cancelled', 'expired'].includes(order.status) && courseId && (
                             <Button asChild>
-                                <Link href={`/course/${courseId}`}><LuRotateCcw aria-hidden="true" />Try again</Link>
+                                <Link href={`/course/${courseId}`}><LuRotateCcw aria-hidden="true" />{t("tryAgain")}</Link>
                             </Button>
                         )}
                         {order.status === 'refunded' && courseId && (
                             <Button asChild variant="outline">
-                                <Link href={`/course/${courseId}`}>View course</Link>
+                                <Link href={`/course/${courseId}`}>{t("viewCourse")}</Link>
                             </Button>
                         )}
                         <Button asChild variant="ghost">
-                            <Link href="/orders">All orders</Link>
+                            <Link href="/orders">{t("allOrders")}</Link>
                         </Button>
                     </div>
                 </article>

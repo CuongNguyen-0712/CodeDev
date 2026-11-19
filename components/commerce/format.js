@@ -1,26 +1,27 @@
 import { errorCode } from "@/clients/premium.client";
 import { userMessage } from "@/lib/userMessage";
+import en from "@/messages/en/commerce.json";
 
-// Display helpers shared by the commerce components. Formatting uses a fixed locale so the
-// server render and the browser render produce the same text (no hydration mismatch).
+// Display helpers shared by the commerce components. Callers pass the active locale (see
+// useCommerceFormat); the default stays fixed so server and browser render the same text.
 const LOCALE = "en-US";
 const ZERO_DECIMAL_CURRENCIES = new Set(["VND", "JPY", "KRW"]);
 
 /** Money is stored in minor units; VND/JPY/KRW have no decimals. */
-export function formatMoney(amountMinor, currency = "VND") {
+export function formatMoney(amountMinor, currency = "VND", locale = LOCALE) {
     const amount = Number(amountMinor);
     if (!Number.isFinite(amount)) return "";
     const code = String(currency || "VND").toUpperCase();
     const exp = ZERO_DECIMAL_CURRENCIES.has(code) ? 0 : 2;
     try {
-        return new Intl.NumberFormat(LOCALE, {
+        return new Intl.NumberFormat(locale, {
             style: "currency",
             currency: code,
             minimumFractionDigits: exp,
             maximumFractionDigits: exp,
         }).format(amount / 10 ** exp);
     } catch {
-        return `${(amount / 10 ** exp).toLocaleString(LOCALE)} ${code}`;
+        return `${(amount / 10 ** exp).toLocaleString(locale)} ${code}`;
     }
 }
 
@@ -29,11 +30,11 @@ export function formatPoints(points) {
     return `${(Number.isFinite(value) ? value : 0).toLocaleString(LOCALE)} pts`;
 }
 
-export function formatDate(value, { time = false } = {}) {
+export function formatDate(value, { time = false, locale = LOCALE } = {}) {
     if (!value) return "";
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "";
-    return date.toLocaleString(LOCALE, {
+    return date.toLocaleString(locale, {
         year: "numeric",
         month: "short",
         day: "numeric",
@@ -68,38 +69,36 @@ export function isPremium(course) {
     return course?.access_model === "premium";
 }
 
-// Status is always shown with a text label; the tint only reinforces it.
+// Status is always shown with a text label (commerce.status.<key>); the tint only reinforces it.
 export const ORDER_STATUS = {
-    pending: { label: "Pending", variant: "warning" },
-    completed: { label: "Completed", variant: "success" },
-    failed: { label: "Failed", variant: "destructive" },
-    cancelled: { label: "Cancelled", variant: "muted" },
-    expired: { label: "Expired", variant: "muted" },
-    refunded: { label: "Refunded", variant: "info" },
+    pending: { variant: "warning" },
+    completed: { variant: "success" },
+    failed: { variant: "destructive" },
+    cancelled: { variant: "muted" },
+    expired: { variant: "muted" },
+    refunded: { variant: "info" },
 };
 
-export const ORDER_METHOD = {
-    points: "Points",
-    gateway: "Card/Bank",
-};
+export const ORDER_METHODS = ["points", "gateway"];
 
-const ERROR_MESSAGES = {
-    INSUFFICIENT_POINTS: "You do not have enough points for this course.",
-    ALREADY_OWNED: "You already own this course.",
-    COURSE_UNAVAILABLE: "This course is not available right now.",
-    OFFER_UNAVAILABLE: "This offer has changed or is no longer available. Refresh the page to see the current price.",
-    IDEMPOTENCY_CONFLICT: "This request conflicts with an earlier attempt. Please try again.",
-    PAYMENTS_DISABLED: "Online payment is not available yet.",
-    PROVIDER_UNAVAILABLE: "The payment provider is not responding. Please try again in a moment.",
-    COURSE_ACCESS_REQUIRED: "You need to buy or redeem this course before you can start it.",
-};
+const ERROR_CODES = [
+    "INSUFFICIENT_POINTS", "ALREADY_OWNED", "COURSE_UNAVAILABLE", "OFFER_UNAVAILABLE",
+    "IDEMPOTENCY_CONFLICT", "PAYMENTS_DISABLED", "PROVIDER_UNAVAILABLE", "COURSE_ACCESS_REQUIRED",
+];
 
-/** User-facing message for a failed commerce call, chosen by the server's error code. */
-export function commerceErrorMessage(error, fallback = "Something went wrong. Please try again.") {
+// Callers outside this folder pass no translator and keep getting the English text.
+const english = (key) => en.errors[key];
+
+/**
+ * User-facing message for a failed commerce call, chosen by the server's error code.
+ * `t` is the commerce translator (useCommerceFormat().errorMessage binds it).
+ */
+export function commerceErrorMessage(error, fallback, t) {
+    const text = t ? (key) => t(`errors.${key}`) : english;
     const code = errorCode(error);
-    if (code && ERROR_MESSAGES[code]) return ERROR_MESSAGES[code];
-    if (error?.status === 429) return "Too many requests. Please wait a moment and try again.";
-    return userMessage(error, fallback);
+    if (code && ERROR_CODES.includes(code)) return text(code);
+    if (error?.status === 429) return text("tooManyRequests");
+    return userMessage(error, fallback ?? text("generic"));
 }
 
 /** Only same-origin paths or http(s) provider URLs are followed. */

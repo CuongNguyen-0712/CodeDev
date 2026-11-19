@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { getTranslations } from 'next-intl/server';
 
 import DefaultLayout from '@/components/layouts/defaultLayout';
 
@@ -9,10 +10,13 @@ import MockCheckoutPage from '@/components/commerce/mockCheckoutPage';
 // Checkout is per request and never cached.
 export const instant = false;
 
-export async function generateMetadata() {
+export async function generateMetadata({ params }) {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: 'commerce.meta' });
+
     return {
-        title: 'Test payment | CodeDev',
-        description: 'Simulated payment page (development only)',
+        title: `${t('mockTitle')} | CodeDev`,
+        description: t('mockDescription'),
         robots: { index: false, follow: false },
     };
 }

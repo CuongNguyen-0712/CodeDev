@@ -1,13 +1,17 @@
 import { Suspense } from "react";
+import { getTranslations } from "next-intl/server";
 import OrderStatusPage, { OrderStatusPageSkeleton } from '@/components/commerce/orderStatusPage';
 
 // Order status is per request and never cached.
 export const instant = false;
 
-export async function generateMetadata() {
+export async function generateMetadata({ params }) {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "commerce.meta" });
+
     return {
-        title: 'Order status | CodeDev',
-        description: 'Payment and order status',
+        title: `${t("orderTitle")} | CodeDev`,
+        description: t("orderDescription"),
     };
 }
 
