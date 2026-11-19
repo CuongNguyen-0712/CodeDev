@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { getTranslations } from "next-intl/server";
 
 import DefaultLayout from "@/components/layouts/defaultLayout";
 
@@ -10,18 +11,19 @@ import { courseService } from "@/services/course.service";
 export const instant = false;
 
 export async function generateMetadata({ params }) {
-    const { id } = await params;
+    const { id, locale } = await params;
+    const t = await getTranslations({ locale, namespace: "learning" });
 
     const course = await courseService.getDetails({ courseId: id }).catch(() => null);
 
     if (!course) {
         return {
-            title: "Course not found",
+            title: t("courseNotFound"),
         };
     }
 
     return {
-        title: `${course.title} | Course`,
+        title: t("courseMetaTitle", { title: course.title }),
         description: course.description,
     };
 }

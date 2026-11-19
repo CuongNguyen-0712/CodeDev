@@ -1,10 +1,11 @@
 'use client'
 import { useRef, useState, useTransition } from "react"
+import { useTranslations } from "next-intl"
 import { Link } from "@/i18n/navigation"
 
 import { useRouterActions } from "@/router/useRouterActions"
 import { useCourseWithdraw, useCourseFavorite, useCourseUnfavorite } from "@/mutations/course.mutation"
-import { levelMapping } from "@/constants/constants"
+import { levelLabel } from "@/components/course/courseMeta"
 import { useApp } from "@/contexts/appContext"
 
 import {
@@ -41,20 +42,24 @@ import {
 } from "react-icons/lu"
 
 // Status is always shown as a tinted badge with a text label, never colour alone.
+// `key` is the catalog.status message; `label` is the English text that components outside this task still read.
 export const COURSE_STATUS = {
-    enrolled: { label: 'Not started', variant: 'muted' },
-    in_progress: { label: 'In progress', variant: 'primary' },
-    completed: { label: 'Completed', variant: 'success' },
-    paused: { label: 'Paused', variant: 'warning' },
-    cancelled: { label: 'Cancelled', variant: 'destructive' },
+    enrolled: { key: 'notStarted', label: 'Not started', variant: 'muted' }, // i18n-ignore: read by the home and profile pages
+    in_progress: { key: 'inProgress', label: 'In progress', variant: 'primary' }, // i18n-ignore: read by the home and profile pages
+    completed: { key: 'completed', label: 'Completed', variant: 'success' }, // i18n-ignore: read by the home and profile pages
+    paused: { key: 'paused', label: 'Paused', variant: 'warning' }, // i18n-ignore: read by the home and profile pages
+    cancelled: { key: 'cancelled', label: 'Cancelled', variant: 'destructive' }, // i18n-ignore: read by the home and profile pages
 }
 
 const PRIMARY_ACTION = {
-    enrolled: { label: 'Start', Icon: LuPlay },
-    completed: { label: 'Review', Icon: LuRotateCcw },
+    enrolled: { key: 'start', Icon: LuPlay },
+    completed: { key: 'review', Icon: LuRotateCcw },
 }
 
 export default function LearningCourse({ item, index = 0 }) {
+    const t = useTranslations("learning.row")
+    const tCatalog = useTranslations("catalog")
+    const tCommon = useTranslations("common")
     const [confirmOpen, setConfirmOpen] = useState(false)
     const menuButtonRef = useRef(null)
     const [isNavigating, startTransition] = useTransition()
@@ -77,9 +82,11 @@ export default function LearningCourse({ item, index = 0 }) {
     const isFavorited = Boolean(item.is_favorite)
     const isFavoritePending = favoriteMutation.isPending || unfavoriteMutation.isPending
 
-    const status = COURSE_STATUS[item.status] || { label: 'Unknown', variant: 'muted' }
-    const action = PRIMARY_ACTION[item.status] || { label: 'Continue', Icon: LuArrowRight }
-    const levelLabel = levelMapping[item.level]?.label || 'Unknown'
+    const status = COURSE_STATUS[item.status]
+    const statusText = status ? tCatalog(`status.${status.key}`) : t('unknown')
+    const statusVariant = status?.variant || 'muted'
+    const action = PRIMARY_ACTION[item.status] || { key: 'continue', Icon: LuArrowRight }
+    const levelText = levelLabel(tCatalog, item.level) || t('unknown')
 
     const handleWithdrawCourse = async (event) => {
         // Keep the dialog open until the request settles.
@@ -87,11 +94,11 @@ export default function LearningCourse({ item, index = 0 }) {
 
         try {
             await withdrawMutation.mutateAsync(item.id)
-            alert(200, `Withdrew from ${item.title}.`)
+            alert(200, t("withdrew", { title: item.title }))
             setConfirmOpen(false)
         }
         catch (error) {
-            alert(500, "An error occurred while withdrawing from the course.")
+            alert(500, t("withdrawError"))
         }
     }
 
@@ -104,7 +111,7 @@ export default function LearningCourse({ item, index = 0 }) {
             }
         }
         catch (error) {
-            alert(500, "An error occurred while updating favorite status.")
+            alert(500, t("favoriteError"))
         }
     }
 
@@ -149,11 +156,11 @@ export default function LearningCourse({ item, index = 0 }) {
                                 {item.title}
                             </button>
                             {isFavorited && (
-                                <LuHeart className="size-3.5 shrink-0 fill-destructive text-destructive" aria-label="Favorite" />
+                                <LuHeart className="size-3.5 shrink-0 fill-destructive text-destructive" aria-label={t("favorite")} />
                             )}
                         </div>
                         <p className="truncate tabular text-xs text-muted-foreground">
-                            {[item.language_name, item.category_name].filter(Boolean).join(' / ') || 'General'}
+                            {[item.language_name, item.category_name].filter(Boolean).join(' / ') || t('general')}
                         </p>
                     </div>
                 </div>
@@ -161,12 +168,12 @@ export default function LearningCourse({ item, index = 0 }) {
 
             {/* Level */}
             <TableCell className="text-sm whitespace-nowrap text-muted-foreground max-xl:hidden">
-                {levelLabel}
+                {levelText}
             </TableCell>
 
             {/* Status */}
             <TableCell className="max-lg:p-0">
-                <Badge variant={status.variant}>{status.label}</Badge>
+                <Badge variant={statusVariant}>{statusText}</Badge>
             </TableCell>
 
             {/* Progress */}
@@ -175,7 +182,7 @@ export default function LearningCourse({ item, index = 0 }) {
                     <Progress
                         value={progressPercent}
                         className="h-1.5 flex-1 bg-muted"
-                        aria-label={`${item.title} progress`}
+                        aria-label={t("progressLabel", { title: item.title })}
                     />
                     <span className="w-12 shrink-0 text-right text-xs text-muted-foreground tabular">
                         {completedLessons}/{totalLessons}
@@ -194,7 +201,7 @@ export default function LearningCourse({ item, index = 0 }) {
                         className="min-w-24"
                     >
                         {isNavigating ? <LuLoaderCircle className="animate-spin" /> : <action.Icon />}
-                        {hasLessons ? action.label : 'No lessons yet'}
+                        {hasLessons ? t(action.key) : t('noLessons')}
                     </Button>
 
                     <DropdownMenu>
@@ -204,7 +211,7 @@ export default function LearningCourse({ item, index = 0 }) {
                                 variant="ghost"
                                 ref={menuButtonRef}
                                 className="text-muted-foreground data-[state=open]:bg-accent"
-                                aria-label={`More actions for ${item.title}`}
+                                aria-label={t("moreActions", { title: item.title })}
                             >
                                 <LuEllipsis />
                             </Button>
@@ -213,12 +220,12 @@ export default function LearningCourse({ item, index = 0 }) {
                             <DropdownMenuItem asChild>
                                 <Link href={`/course/${item.id}`}>
                                     <LuFileText />
-                                    Course details
+                                    {t("details")}
                                 </Link>
                             </DropdownMenuItem>
                             <DropdownMenuItem onSelect={handleFavoriteCourse} disabled={isFavoritePending}>
                                 <LuHeart className={isFavorited ? 'fill-current' : undefined} />
-                                {isFavorited ? 'Remove from favorites' : 'Add to favorites'}
+                                {isFavorited ? t('removeFavorite') : t('addFavorite')}
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
@@ -228,9 +235,9 @@ export default function LearningCourse({ item, index = 0 }) {
                             >
                                 <LuTrash2 />
                                 <span className="flex flex-col">
-                                    Withdraw
+                                    {t("withdraw")}
                                     {!canWithdraw && (
-                                        <span className="text-xs text-muted-foreground">Only before you start</span>
+                                        <span className="text-xs text-muted-foreground">{t("withdrawHint")}</span>
                                     )}
                                 </span>
                             </DropdownMenuItem>
@@ -247,21 +254,23 @@ export default function LearningCourse({ item, index = 0 }) {
                         }}
                     >
                         <AlertDialogHeader>
-                            <AlertDialogTitle>Withdraw from this course?</AlertDialogTitle>
+                            <AlertDialogTitle>{t("withdrawTitle")}</AlertDialogTitle>
                             <AlertDialogDescription>
-                                You are about to withdraw from{' '}
-                                <span className="font-medium text-foreground">{item.title}</span>. Your progress will be saved.
+                                {t.rich("withdrawDescription", {
+                                    title: item.title,
+                                    name: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
+                                })}
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                            <AlertDialogCancel disabled={withdrawMutation.isPending}>Cancel</AlertDialogCancel>
+                            <AlertDialogCancel disabled={withdrawMutation.isPending}>{tCommon("cancel")}</AlertDialogCancel>
                             <AlertDialogAction
                                 className={buttonVariants({ variant: 'destructive' })}
                                 disabled={withdrawMutation.isPending}
                                 onClick={handleWithdrawCourse}
                             >
                                 {withdrawMutation.isPending && <LuLoaderCircle className="animate-spin" />}
-                                Withdraw
+                                {t("withdraw")}
                             </AlertDialogAction>
                         </AlertDialogFooter>
                     </AlertDialogContent>

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 import PortableTextRenderer from "../../ui/portableTextRenderer";
 import { useCourseSubmitLesson } from "@/mutations/course.mutation";
 import { useApp } from "@/contexts/appContext";
@@ -28,6 +29,7 @@ import { devLog } from "@/lib/userMessage";
 
 // `blocked`: challenges of this lesson are not all passed yet (the server enforces the same rule).
 export function SubmitLessonButton({ lessonId, courseId, onSubmitted, blocked = false }) {
+    const t = useTranslations("learning.lesson");
     const submitLesson = useCourseSubmitLesson();
     const { showAlert: alert } = useApp();
 
@@ -36,7 +38,7 @@ export function SubmitLessonButton({ lessonId, courseId, onSubmitted, blocked = 
         try {
             const rewards = await submitLesson.mutateAsync({ lessonId, courseId });
             announceRewards(rewards, {
-                title: rewards?.courseCompleted ? "Course completed" : "Lesson completed",
+                title: rewards?.courseCompleted ? t("courseCompletedTitle") : t("completedTitle"),
                 id: `lesson-completed:${lessonId}`,
             });
             // After announceRewards, so a level-up dialog of the same completion opens first.
@@ -45,7 +47,7 @@ export function SubmitLessonButton({ lessonId, courseId, onSubmitted, blocked = 
         }
         catch (error) {
             devLog("Failed to submit lesson:", error);
-            alert(error?.status || 500, error?.message || "Failed to submit lesson. Please try again.");
+            alert(error?.status || 500, error?.message || t("submitError"));
         }
     };
 
@@ -56,16 +58,18 @@ export function SubmitLessonButton({ lessonId, courseId, onSubmitted, blocked = 
     return (
         <Button onClick={handleSubmit} disabled={submitLesson.isPending || blocked}>
             {submitLesson.isPending ? <LuLoaderCircle className="animate-spin" /> : blocked ? <LuLock /> : <LuCheck />}
-            {submitLesson.isPending ? 'Saving...' : 'Mark as completed'}
+            {submitLesson.isPending ? t("saving") : t("markCompleted")}
         </Button>
     );
 }
 
 function CompletedBadge() {
+    const t = useTranslations("learning.lesson");
+
     return (
         <Badge variant="success" className="h-8 gap-1.5 px-2.5 text-sm">
             <LuCircleCheck className="size-4!" aria-hidden="true" />
-            Lesson completed
+            {t("completedTitle")}
         </Badge>
     );
 }
@@ -85,6 +89,8 @@ function LessonNotice({ icon: Icon, title, children }) {
 }
 
 function StepButton({ lesson, unlocked, direction, onSelect }) {
+    const t = useTranslations("learning.lesson");
+
     if (!lesson) return <div className="hidden sm:block" />;
 
     const isNext = direction === 'next';
@@ -96,7 +102,7 @@ function StepButton({ lesson, unlocked, direction, onSelect }) {
             type="button"
             onClick={() => unlocked && onSelect?.(lesson)}
             disabled={!unlocked}
-            title={!unlocked ? 'Complete this lesson to unlock the next one.' : `${lesson.title} (${shortcut})`}
+            title={!unlocked ? t("unlockNext") : `${lesson.title} (${shortcut})`}
             className={cn(
                 'group flex min-w-0 items-center gap-3 rounded-lg border px-3.5 py-3 text-left transition-colors hover:border-primary/40 hover:bg-primary-soft/40 disabled:cursor-not-allowed disabled:text-muted-foreground disabled:[&_*]:text-muted-foreground disabled:hover:border-border disabled:hover:bg-transparent',
                 isNext && 'flex-row-reverse text-right'
@@ -105,7 +111,7 @@ function StepButton({ lesson, unlocked, direction, onSelect }) {
             <Arrow className="size-4 shrink-0 text-muted-foreground group-hover:text-primary-ink group-disabled:group-hover:text-muted-foreground" aria-hidden="true" />
             <span className="min-w-0 flex-1">
                 <span className={cn("flex items-center gap-1.5 text-xs text-muted-foreground", isNext ? "justify-end" : "justify-between")}>
-                    <span>{isNext ? 'Next lesson' : 'Previous lesson'}{!unlocked && ' (locked)'}</span>
+                    <span>{isNext ? t("next") : t("previous")}{!unlocked && ` ${t("locked")}`}</span>
                     {unlocked && (
                         <span className="hidden font-mono text-xs text-muted-foreground sm:inline-block">
                             ({shortcut})
@@ -134,6 +140,7 @@ export default function LearningLesson({
     moduleTitle = null,
     lessonPosition = null,
 }) {
+    const t = useTranslations("learning.lesson");
     const {
         data,
         isLoading,
@@ -184,16 +191,16 @@ export default function LearningLesson({
 
     if (!lessonId) {
         return (
-            <LessonNotice icon={LuBookOpen} title="Select a lesson">
-                Choose a lesson from the syllabus to start reading and coding.
+            <LessonNotice icon={LuBookOpen} title={t("selectTitle")}>
+                {t("selectText")}
             </LessonNotice>
         );
     }
 
     if (isLocked) {
         return (
-            <LessonNotice icon={LuLock} title="This lesson is locked">
-                Complete the lessons before it to unlock it.
+            <LessonNotice icon={LuLock} title={t("lockedTitle")}>
+                {t("lockedText")}
             </LessonNotice>
         );
     }
@@ -210,7 +217,7 @@ export default function LearningLesson({
         <div ref={scrollRef} className="h-full overflow-y-auto">
             <article className="mx-auto w-full max-w-3xl px-5 pt-8 pb-16 sm:px-8 lg:pt-12">
                 {isLoading ? (
-                    <div className="space-y-4" role="status" aria-busy="true" aria-label="Loading lesson">
+                    <div className="space-y-4" role="status" aria-busy="true" aria-label={t("loading")}>
                         <Skeleton className="h-3 w-40" />
                         <Skeleton className="h-9 w-3/4" />
                         <Skeleton className="h-4 w-full" />
@@ -227,7 +234,7 @@ export default function LearningLesson({
                                         {moduleTitle && <span className="truncate">{moduleTitle}</span>}
                                     </span>
                                     {lessonPosition && (
-                                        <span className="shrink-0 tabular">Lesson {lessonPosition}</span>
+                                        <span className="shrink-0 tabular">{lessonPosition}</span>
                                     )}
                                 </p>
                             )}
@@ -242,7 +249,7 @@ export default function LearningLesson({
                             {data?.estimatedTime > 0 && (
                                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                                     <LuClock className="size-3.5" aria-hidden="true" />
-                                    <span className="tabular">{data.estimatedTime} min</span>
+                                    <span className="tabular">{t("minutes", { count: data.estimatedTime })}</span>
                                 </p>
                             )}
                         </header>
@@ -264,10 +271,10 @@ export default function LearningLesson({
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <p className="text-sm text-muted-foreground">
                                     {isSubmit
-                                        ? 'You have finished this lesson.'
+                                        ? t("finished")
                                         : challengesBlocking
-                                            ? `Pass each practice challenge (or use all its attempts) to complete this lesson (${resolvedCount}/${requiredCount} done).`
-                                            : 'Finished reading? Mark the lesson as completed.'}
+                                            ? t("blocked", { done: resolvedCount, total: requiredCount })
+                                            : t("readingDone")}
                                 </p>
                                 {isSubmit ? (
                                     <CompletedBadge />
@@ -282,7 +289,7 @@ export default function LearningLesson({
                                 )}
                             </div>
 
-                            <nav aria-label="Lesson navigation" className="grid gap-3 sm:grid-cols-2">
+                            <nav aria-label={t("navLabel")} className="grid gap-3 sm:grid-cols-2">
                                 <StepButton lesson={prevLesson} unlocked={isPrevUnlocked} direction="prev" onSelect={onSelectLesson} />
                                 <StepButton lesson={nextLesson} unlocked={isNextUnlocked} direction="next" onSelect={onSelectLesson} />
                             </nav>

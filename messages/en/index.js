@@ -20,7 +20,8 @@ import about from "./about.json";
 import help from "./help.json";
 import onboarding from "./onboarding.json";
 import commerce from "./commerce.json";
+import learning from "./learning.json";
 
-const messages = { common, navigation, auth, dashboard, course, lesson, challenge, workspace, documentation, notification, settings, catalog, validation, errors, shell, landing, roadmap, about, help, onboarding, commerce };
+const messages = { common, navigation, auth, dashboard, course, lesson, challenge, workspace, documentation, notification, settings, catalog, validation, errors, shell, landing, roadmap, about, help, onboarding, commerce, learning };
 
 export default messages;

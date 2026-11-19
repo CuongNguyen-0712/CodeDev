@@ -1,11 +1,14 @@
 'use client';
 
+import { useTranslations } from "next-intl";
+
 import { Button } from "@/components/shadcn/button";
 
 import { LuBriefcase, LuContainer, LuDownload, LuTerminal } from "react-icons/lu";
 
 // Lesson framing from Sanity: the real-world scenario and the local environment for the lab.
 export default function LessonBrief({ lessonId, scenario, environmentSetup }) {
+    const t = useTranslations("learning.brief");
     const hasScenario = Boolean(scenario?.problem);
     const steps = (environmentSetup?.setupSteps || []).filter((step) => step?.command || step?.label);
     const hasSetup = Boolean(environmentSetup?.starterAssetKey || environmentSetup?.dockerImage || steps.length);
@@ -18,11 +21,11 @@ export default function LessonBrief({ lessonId, scenario, environmentSetup }) {
                 <section aria-labelledby="lesson-scenario-heading" className="rounded-lg border bg-card p-5">
                     <h2 id="lesson-scenario-heading" className="flex items-center gap-2 text-sm font-semibold">
                         <LuBriefcase className="size-4 text-muted-foreground" aria-hidden="true" />
-                        Scenario
+                        {t("scenario")}
                     </h2>
                     {scenario.role && (
                         <p className="mt-3 text-sm font-medium text-muted-foreground">
-                            You are: {scenario.role}
+                            {t("role", { role: scenario.role })}
                         </p>
                     )}
                     <p className="mt-2 max-w-[65ch] text-sm leading-relaxed whitespace-pre-line">{scenario.problem}</p>
@@ -34,13 +37,13 @@ export default function LessonBrief({ lessonId, scenario, environmentSetup }) {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <h2 id="lesson-setup-heading" className="flex items-center gap-2 text-sm font-semibold">
                             <LuTerminal className="size-4 text-muted-foreground" aria-hidden="true" />
-                            Local lab
+                            {t("localLab")}
                         </h2>
                         {environmentSetup.starterAssetKey && (
                             <Button asChild size="sm" variant="outline">
                                 <a href={`/api/course/lesson-starter?lessonId=${encodeURIComponent(lessonId)}`} download>
                                     <LuDownload aria-hidden="true" />
-                                    Download starter project
+                                    {t("download")}
                                 </a>
                             </Button>
                         )}
@@ -49,7 +52,12 @@ export default function LessonBrief({ lessonId, scenario, environmentSetup }) {
                     {environmentSetup.dockerImage && (
                         <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
                             <LuContainer className="size-3.5" aria-hidden="true" />
-                            Requires Docker image <code className="font-mono text-foreground">{environmentSetup.dockerImage}</code>
+                            <span>
+                                {t.rich("docker", {
+                                    image: environmentSetup.dockerImage,
+                                    code: (chunks) => <code className="font-mono text-foreground">{chunks}</code>,
+                                })}
+                            </span>
                         </p>
                     )}
 

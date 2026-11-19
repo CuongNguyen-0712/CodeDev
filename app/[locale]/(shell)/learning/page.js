@@ -1,12 +1,16 @@
 import { Suspense } from 'react';
+import { getTranslations } from 'next-intl/server';
 
 import LearningPage, { LearningPageSkeleton } from '@/components/learning/learningPage';
 import { getAuthSession } from '@/lib/session';
 
-export async function generateMetadata() {
+export async function generateMetadata({ params }) {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: 'learning' });
+
     return {
-        title: 'Learning | CodeDev',
-        description: 'The courses you are enrolled in, split into in progress, not started and completed.',
+        title: `${t('metaTitle')} | CodeDev`,
+        description: t('metaDescription'),
     };
 }
 

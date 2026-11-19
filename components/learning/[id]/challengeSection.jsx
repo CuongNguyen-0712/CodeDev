@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useFormatter, useTranslations } from "next-intl";
 import { useSession } from "next-auth/react";
 
 import { useOpenHint } from "@/mutations/challenge.mutation";
@@ -21,23 +22,26 @@ import { LuBug, LuCheck, LuCode, LuCoins, LuLightbulb, LuListChecks, LuLoaderCir
 import QuizText from "./challenges/quizText";
 
 function ChallengeSkeleton() {
-    return <Skeleton role="status" aria-label="Loading challenge" className="h-72 w-full rounded-lg" />;
+    const t = useTranslations("learning.challenge");
+
+    return <Skeleton role="status" aria-label={t("loading")} className="h-72 w-full rounded-lg" />;
 }
 
 // Loaded when a lesson shows a challenge: a lesson with only quizzes never ships the code editor.
 const QuizChallenge = dynamic(() => import("./challenges/quizChallenge"), { loading: ChallengeSkeleton });
 const CodingChallenge = dynamic(() => import("./challenges/codingChallenge"), { loading: ChallengeSkeleton });
 
+// Labels live in learning.challenge.types / .difficulty, keyed like these maps.
 const TYPE_META = {
-    quiz: { label: "Knowledge check", Icon: LuListChecks },
-    fix_bug: { label: "Fix the bug", Icon: LuBug },
-    mini_coding: { label: "Coding challenge", Icon: LuCode },
+    quiz: { Icon: LuListChecks },
+    fix_bug: { Icon: LuBug },
+    mini_coding: { Icon: LuCode },
 };
 
 const DIFFICULTY = {
-    easy: { label: 'Easy', variant: 'success' },
-    medium: { label: 'Medium', variant: 'warning' },
-    hard: { label: 'Hard', variant: 'destructive' },
+    easy: { variant: 'success' },
+    medium: { variant: 'warning' },
+    hard: { variant: 'destructive' },
 };
 
 // `#challenge-<id>` in the URL points at the challenge the learner last worked on.
@@ -65,32 +69,36 @@ function challengePoints(challenge) {
 }
 
 function ChallengeHeader({ challenge, isDone, isExhausted }) {
-    const { label, Icon } = TYPE_META[challenge.type];
+    const t = useTranslations("learning.challenge");
+    const tCommon = useTranslations("common");
+    const { Icon } = TYPE_META[challenge.type];
     const points = challengePoints(challenge);
-    const difficulty = DIFFICULTY[challenge.difficulty] || { label: challenge.difficulty || 'Easy', variant: 'muted' };
+    const difficulty = DIFFICULTY[challenge.difficulty]
+        ? { label: t(`difficulty.${challenge.difficulty}`), variant: DIFFICULTY[challenge.difficulty].variant }
+        : { label: challenge.difficulty || t("difficulty.easy"), variant: 'muted' };
 
     return (
         <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
                 <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                     <Icon className="size-3.5" aria-hidden="true" />
-                    {label}
+                    {t(`types.${challenge.type}`)}
                 </span>
                 <span className="ml-auto flex flex-wrap items-center gap-1.5">
                     <Badge variant={difficulty.variant}>{difficulty.label}</Badge>
                     {points > 0 && (
-                        <Badge variant="outline" className="tabular">{points} pts</Badge>
+                        <Badge variant="outline" className="tabular">{t("points", { points })}</Badge>
                     )}
                     {Number(challenge.exp) > 0 && (
-                        <Badge variant="outline" className="tabular text-xp" title="EXP for your first pass">
-                            +{challenge.exp} EXP
+                        <Badge variant="outline" className="tabular text-xp" title={t("expTitle")}>
+                            +{challenge.exp} {tCommon("exp")}
                         </Badge>
                     )}
                     {isDone && (
-                        <Badge variant="success"><LuCheck aria-hidden="true" />Passed</Badge>
+                        <Badge variant="success"><LuCheck aria-hidden="true" />{t("passed")}</Badge>
                     )}
                     {isExhausted && (
-                        <Badge variant="warning"><LuLock aria-hidden="true" />Out of attempts</Badge>
+                        <Badge variant="warning"><LuLock aria-hidden="true" />{t("outOfAttempts")}</Badge>
                     )}
                 </span>
             </div>
@@ -102,12 +110,12 @@ function ChallengeHeader({ challenge, isDone, isExhausted }) {
     );
 }
 
-const HINT_LABELS = { 1: "A question to guide you", 2: "Where to look", 3: "A similar example" };
-
 // Static hints, opened one level at a time on the server. Level 3 (a worked example) costs points
 // when opened before the first pass (lib/challenges/hintCost, charged once by the server).
 // Challenges without hints keep the single Sanity hint.
 function ChallengeHints({ challenge, isDone, legacyHint }) {
+    const t = useTranslations("learning.challenge");
+    const format = useFormatter();
     const total = Number(challenge.hints_total) || 0;
     const [opened, setOpened] = useState(() => challenge.hints || []);
     const [confirmLevel3, setConfirmLevel3] = useState(false);
@@ -118,7 +126,7 @@ function ChallengeHints({ challenge, isDone, legacyHint }) {
     if (total === 0) {
         return legacyHint ? (
             <details className="group rounded-md border border-dashed px-3 py-2 text-sm">
-                <summary className="cursor-pointer font-medium select-none">Need a hint?</summary>
+                <summary className="cursor-pointer font-medium select-none">{t("needHint")}</summary>
                 <QuizText text={legacyHint} className="mt-2 text-muted-foreground" />
             </details>
         ) : null;
@@ -136,13 +144,13 @@ function ChallengeHints({ challenge, isDone, legacyHint }) {
     );
 
     return (
-        <section aria-label="Hints" className="rounded-lg border bg-muted/30 text-sm">
+        <section aria-label={t("hints")} className="rounded-lg border bg-muted/30 text-sm">
             <header className="flex items-center gap-2.5 border-b px-4 py-2.5">
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-warning-soft text-warning" aria-hidden="true">
                     <LuLightbulb className="size-4" />
                 </span>
-                <h4 className="font-semibold">Hints</h4>
-                <span className="ml-auto text-xs text-muted-foreground tabular">{opened.length} of {total} open</span>
+                <h4 className="font-semibold">{t("hints")}</h4>
+                <span className="ml-auto text-xs text-muted-foreground tabular">{t("hintsOpen", { opened: opened.length, total })}</span>
             </header>
 
             {opened.length > 0 && (
@@ -155,7 +163,7 @@ function ChallengeHints({ challenge, isDone, legacyHint }) {
                             </span>
                             <div className="min-w-0 space-y-1">
                                 <p className="text-xs font-medium text-muted-foreground">
-                                    <span className="sr-only">Hint {hint.level}: </span>{HINT_LABELS[hint.level]}
+                                    <span className="sr-only">{t("hintN", { level: hint.level })}</span>{t(`hintLabels.${hint.level}`)}
                                 </p>
                                 <QuizText text={hint.body} className="leading-relaxed" />
                             </div>
@@ -170,8 +178,15 @@ function ChallengeHints({ challenge, isDone, legacyHint }) {
                         <p className="flex min-w-0 flex-1 basis-60 items-start gap-2 text-xs text-muted-foreground">
                             <LuCoins className="mt-px size-3.5 shrink-0 text-xp" aria-hidden="true" />
                             <span>
-                                Hint 3 is a worked example and costs <span className="font-medium text-foreground tabular">{cost} points</span> before you pass.
-                                {balance != null && <> You have <span className="tabular">{balance.toLocaleString()}</span>.</>}
+                                {t.rich("paidHint", {
+                                    cost,
+                                    // Wrapped by the message so a translation can place the number anywhere.
+                                    costTag: (chunks) => <span className="font-medium text-foreground tabular">{chunks}</span>,
+                                })}
+                                {balance != null && <> {t.rich("balance", {
+                                    balance: format.number(balance),
+                                    balanceTag: (chunks) => <span className="tabular">{chunks}</span>,
+                                })}</>}
                             </span>
                         </p>
                     )}
@@ -183,24 +198,24 @@ function ChallengeHints({ challenge, isDone, legacyHint }) {
                         disabled={openHint.isPending || shortBy > 0}
                     >
                         {openHint.isPending ? <LuLoaderCircle className="animate-spin" aria-hidden="true" /> : paid && <LuCoins className="text-xp" aria-hidden="true" />}
-                        {paid ? `Show hint 3 · ${cost} pts` : `Show hint ${next}`}
+                        {paid ? t("showPaidHint", { cost }) : t("showHint", { level: next })}
                     </Button>
                     {shortBy > 0 && (
-                        <p className="basis-full text-right text-xs text-muted-foreground">You need {shortBy} more points.</p>
+                        <p className="basis-full text-right text-xs text-muted-foreground">{t("shortBy", { count: shortBy })}</p>
                     )}
 
                     <AlertDialog open={confirmLevel3} onOpenChange={setConfirmLevel3}>
                         <AlertDialogContent>
                             <AlertDialogHeader>
-                                <AlertDialogTitle>Spend {cost} points on hint 3?</AlertDialogTitle>
+                                <AlertDialogTitle>{t("spendTitle", { cost })}</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    Hint 3 is a worked example of a similar problem. It costs {cost} points now, once; your EXP for this challenge stays the same.
+                                    {t("spendDescription", { cost })}
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                                <AlertDialogCancel>Keep trying</AlertDialogCancel>
+                                <AlertDialogCancel>{t("keepTrying")}</AlertDialogCancel>
                                 <AlertDialogAction onClick={() => { setConfirmLevel3(false); handleOpen(); }}>
-                                    Spend {cost} points
+                                    {t("spend", { cost })}
                                 </AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>
@@ -278,6 +293,7 @@ function useScrollToHashChallenge(items, onFound) {
 
 // A challenge placed inside the lesson content (Sanity `challengeEmbed` block).
 export function InlineChallenge({ publicId, hint }) {
+    const t = useTranslations("learning.challenge");
     const { items, completed, exhausted, handlePassed, handleExhausted } = useChallengeProgress();
     const challenge = items.find((c) => c.public_id === publicId);
     useScrollToHashChallenge(challenge ? [challenge] : []);
@@ -289,7 +305,7 @@ export function InlineChallenge({ publicId, hint }) {
         <aside
             id={challengeAnchorId(challenge.id)}
             className="not-prose my-8 scroll-mt-16 space-y-4 rounded-lg border bg-card p-5 shadow-xs"
-            aria-label={`Practice: ${challenge.title}`}
+            aria-label={t("practiceLabel", { title: challenge.title })}
         >
             <ChallengeHeader challenge={challenge} isDone={completed.has(challenge.id)} isExhausted={exhausted.has(challenge.id)} />
             <ChallengeHints challenge={challenge} isDone={completed.has(challenge.id)} legacyHint={hint} />
@@ -311,6 +327,7 @@ const NO_EMBEDS = new Set();
 
 // Practice section at the end of the lesson: every challenge not already embedded in the content.
 export default function ChallengeSection({ embeddedIds = NO_EMBEDS }) {
+    const t = useTranslations("learning.challenge");
     const { items: allItems, completed, exhausted, handlePassed, handleExhausted } = useChallengeProgress();
     const items = allItems.filter((c) => !embeddedIds.has(c.public_id));
 
@@ -332,10 +349,10 @@ export default function ChallengeSection({ embeddedIds = NO_EMBEDS }) {
         <section className="mt-12 space-y-4 border-t pt-8" aria-labelledby="lesson-challenges-heading">
             <div className="flex items-baseline justify-between gap-3">
                 <h2 id="lesson-challenges-heading" className="text-sm font-semibold">
-                    Practice
+                    {t("practice")}
                 </h2>
                 <span className="text-xs text-muted-foreground tabular">
-                    {passedHere}/{items.length} passed
+                    {t("passedCount", { passed: passedHere, total: items.length })}
                 </span>
             </div>
 
@@ -360,8 +377,8 @@ export default function ChallengeSection({ embeddedIds = NO_EMBEDS }) {
                                             ? <LuLock className="text-warning" aria-hidden="true" />
                                             : <Icon aria-hidden="true" />}
                                     <span className="max-w-[16rem] truncate">{challenge.title}</span>
-                                    {isDone && <span className="sr-only">(passed)</span>}
-                                    {isOut && <span className="sr-only">(out of attempts)</span>}
+                                    {isDone && <span className="sr-only">{t("passedSr")}</span>}
+                                    {isOut && <span className="sr-only">{t("outSr")}</span>}
                                 </TabsTrigger>
                             );
                         })}

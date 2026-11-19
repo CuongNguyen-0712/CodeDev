@@ -1,5 +1,7 @@
 'use client'
 
+import { useMemo } from "react"
+import { useTranslations } from "next-intl"
 import { Link } from "@/i18n/navigation"
 
 import { ErrorReload } from "../ui/error";
@@ -18,24 +20,21 @@ import { Skeleton } from "@/components/shadcn/skeleton";
 import { Table, TableBody, TableHead, TableHeader, TableRow, TableCell } from "@/components/shadcn/table";
 
 import LearningCourse from "./course";
+import { levelLabel } from "@/components/course/courseMeta";
 
 import { LuLibrary, LuLoaderCircle, LuSearchX, LuBookOpen } from "react-icons/lu";
 
 // Values mirror the database: level_enum and status_course_enum (learning.register.status).
-const FILTER_MAPPING = [
+const STATUS_KEYS = { enrolled: 'enrolled', in_progress: 'inProgress', paused: 'paused', completed: 'completed', cancelled: 'cancelled' };
+
+const filterMapping = (tCatalog) => [
     {
         name: 'level',
-        items: LEVELS.map((value) => ({ name: value.charAt(0).toUpperCase() + value.slice(1), value })),
+        items: LEVELS.map((value) => ({ name: levelLabel(tCatalog, value), value })),
     },
     {
         name: 'status',
-        items: [
-            { name: 'Enrolled', value: 'enrolled' },
-            { name: 'In Progress', value: 'in_progress' },
-            { name: 'Paused', value: 'paused' },
-            { name: 'Completed', value: 'completed' },
-            { name: 'Cancelled', value: 'cancelled' }
-        ]
+        items: Object.entries(STATUS_KEYS).map(([value, key]) => ({ name: tCatalog(`status.${key}`), value })),
     },
 ];
 
@@ -62,19 +61,21 @@ function RowSkeleton() {
 }
 
 export function LearningPageSkeleton() {
+    const t = useTranslations("learning.list");
+
     return (
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10 [&>*]:![animation:none]">
             <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div className="space-y-2">
                     <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                        My learning
+                        {t("title")}
                     </h1>
                     <Skeleton className="h-4 w-48" />
                 </div>
                 <Skeleton className="h-9 w-36 rounded-md" />
             </header>
 
-            <section className="w-full" aria-label="Search and filter courses">
+            <section className="w-full" aria-label={t("searchLabel")}>
                 <div className="flex h-10 w-full items-center rounded-md border border-input bg-card px-3">
                     <Skeleton className="h-4 w-40" />
                 </div>
@@ -90,12 +91,12 @@ export function LearningPageSkeleton() {
                     <Table className="max-lg:block">
                         <TableHeader className="bg-muted/60 max-lg:sr-only">
                             <TableRow className="hover:bg-transparent">
-                                <TableHead className="h-9 pl-4 text-xs font-medium text-muted-foreground">Course</TableHead>
-                                <TableHead className="h-9 text-xs font-medium text-muted-foreground max-xl:hidden">Level</TableHead>
-                                <TableHead className="h-9 text-xs font-medium text-muted-foreground">Status</TableHead>
-                                <TableHead className="h-9 text-xs font-medium text-muted-foreground">Lessons</TableHead>
+                                <TableHead className="h-9 pl-4 text-xs font-medium text-muted-foreground">{t("columns.course")}</TableHead>
+                                <TableHead className="h-9 text-xs font-medium text-muted-foreground max-xl:hidden">{t("columns.level")}</TableHead>
+                                <TableHead className="h-9 text-xs font-medium text-muted-foreground">{t("columns.status")}</TableHead>
+                                <TableHead className="h-9 text-xs font-medium text-muted-foreground">{t("columns.lessons")}</TableHead>
                                 <TableHead className="h-9 pr-4 text-right text-xs font-medium text-muted-foreground">
-                                    <span className="sr-only">Actions</span>
+                                    <span className="sr-only">{t("columns.actions")}</span>
                                 </TableHead>
                             </TableRow>
                         </TableHeader>
@@ -112,6 +113,9 @@ export function LearningPageSkeleton() {
 }
 
 export default function LearningPage({ viewerId }) {
+    const t = useTranslations("learning.list");
+    const tCatalog = useTranslations("catalog");
+    const filterData = useMemo(() => filterMapping(tCatalog), [tCatalog]);
     const { status } = useSession();
 
     // `?status=` absent = enrolled + in progress; `?status=all` = every enrolment.
@@ -153,10 +157,10 @@ export default function LearningPage({ viewerId }) {
     const counts = overview?.courses;
     const finding = counts
         ? [
-            counts.in_progress?.length && `${counts.in_progress.length} in progress`,
-            counts.enrolled?.length && `${counts.enrolled.length} not started`,
-            counts.completed?.length && `${counts.completed.length} completed`,
-        ].filter(Boolean).join(" · ") || "No courses yet"
+            counts.in_progress?.length && t("summary.inProgress", { count: counts.in_progress.length }),
+            counts.enrolled?.length && t("summary.notStarted", { count: counts.enrolled.length }),
+            counts.completed?.length && t("summary.completed", { count: counts.completed.length }),
+        ].filter(Boolean).join(" · ") || t("summary.none")
         : null;
 
     return (
@@ -164,7 +168,7 @@ export default function LearningPage({ viewerId }) {
             <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div className="space-y-2">
                     <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                        My learning
+                        {t("title")}
                     </h1>
                     {finding ? (
                         <p className="text-sm text-muted-foreground tabular">{finding}</p>
@@ -175,14 +179,14 @@ export default function LearningPage({ viewerId }) {
                 <Button asChild variant="outline" className="self-start sm:self-auto">
                     <Link href="/course">
                         <LuLibrary />
-                        Browse courses
+                        {t("browse")}
                     </Link>
                 </Button>
             </header>
 
-            <section className="w-full" aria-label="Search and filter courses">
+            <section className="w-full" aria-label={t("searchLabel")}>
                 <SearchBar
-                    data={FILTER_MAPPING}
+                    data={filterData}
                     filter={filter}
                     search={search}
                     resultsCount={courses.length}
@@ -190,7 +194,7 @@ export default function LearningPage({ viewerId }) {
                     setFilter={setFilter}
                     defaultFilter={DEFAULT_FILTER}
                     pending={isLoading || (isFetching && isPlaceholderData)}
-                    placeholderText="Search your courses..."
+                    placeholderText={t("searchPlaceholder")}
                 />
             </section>
 
@@ -200,8 +204,8 @@ export default function LearningPage({ viewerId }) {
                     <LuBookOpen className="size-4 text-muted-foreground" aria-hidden="true" />
                     <span aria-live="polite">
                         {showLoading
-                            ? 'Loading courses...'
-                            : `${courses.length}${hasNextPage ? '+' : ''} course${courses.length === 1 ? '' : 's'}`}
+                            ? t('loading')
+                            : t('count', { count: courses.length, shown: `${courses.length}${hasNextPage ? '+' : ''}` })}
                     </span>
                 </h2>
 
@@ -217,21 +221,21 @@ export default function LearningPage({ viewerId }) {
                             </EmptyMedia>
                             <EmptyTitle>
                                 <h3 className="text-sm font-semibold">
-                                    {isFiltered ? 'No courses match these filters' : 'You are not enrolled in any course yet'}
+                                    {isFiltered ? t('emptyFilteredTitle') : t('emptyTitle')}
                                 </h3>
                             </EmptyTitle>
                             <EmptyDescription className="max-w-[48ch]">
                                 {isFiltered
-                                    ? 'Clear the search or widen the status filter to see more of your courses.'
-                                    : 'Enroll in a course from the catalog and it will show up here with your progress.'}
+                                    ? t('emptyFilteredText')
+                                    : t('emptyText')}
                             </EmptyDescription>
                         </EmptyHeader>
                         <EmptyContent>
                             {isFiltered ? (
-                                <Button variant="outline" size="sm" onClick={resetFilters}>Reset filters</Button>
+                                <Button variant="outline" size="sm" onClick={resetFilters}>{t("reset")}</Button>
                             ) : (
                                 <Button asChild size="sm">
-                                    <Link href="/course"><LuLibrary />Browse courses</Link>
+                                    <Link href="/course"><LuLibrary />{t("browse")}</Link>
                                 </Button>
                             )}
                         </EmptyContent>
@@ -241,12 +245,12 @@ export default function LearningPage({ viewerId }) {
                         <Table className="max-lg:block">
                             <TableHeader className="bg-muted/60 max-lg:sr-only">
                                 <TableRow className="hover:bg-transparent">
-                                    <TableHead className="h-9 pl-4 text-xs font-medium text-muted-foreground">Course</TableHead>
-                                    <TableHead className="h-9 text-xs font-medium text-muted-foreground max-xl:hidden">Level</TableHead>
-                                    <TableHead className="h-9 text-xs font-medium text-muted-foreground">Status</TableHead>
-                                    <TableHead className="h-9 text-xs font-medium text-muted-foreground">Lessons</TableHead>
+                                    <TableHead className="h-9 pl-4 text-xs font-medium text-muted-foreground">{t("columns.course")}</TableHead>
+                                    <TableHead className="h-9 text-xs font-medium text-muted-foreground max-xl:hidden">{t("columns.level")}</TableHead>
+                                    <TableHead className="h-9 text-xs font-medium text-muted-foreground">{t("columns.status")}</TableHead>
+                                    <TableHead className="h-9 text-xs font-medium text-muted-foreground">{t("columns.lessons")}</TableHead>
                                     <TableHead className="h-9 pr-4 text-right text-xs font-medium text-muted-foreground">
-                                        <span className="sr-only">Actions</span>
+                                        <span className="sr-only">{t("columns.actions")}</span>
                                     </TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -265,11 +269,11 @@ export default function LearningPage({ viewerId }) {
                     {isFetchingNextPage ? (
                         <span className="flex items-center gap-2">
                             <LuLoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-                            Loading more courses...
+                            {t("loadingMore")}
                         </span>
                     ) : !hasNextPage && (data?.pages?.length || 0) > 1 ? (
                         // Only after scrolling through more than one page; a short list needs no end marker.
-                        <span>End of your enrolled courses</span>
+                        <span>{t("end")}</span>
                     ) : null}
                 </div>
             </section>

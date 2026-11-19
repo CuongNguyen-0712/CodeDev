@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, useRef, useTransition } from "react"
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 import { ErrorReload } from "../../ui/error";
 
@@ -97,19 +98,21 @@ function LessonStatusIcon({ status, locked }) {
 // Pass rates a course with completion_rules needs on top of finishing every lesson
 // (public.course_completion_status). null for courses that only need the lessons.
 function CompletionRequirements({ completion, completedLessons, totalLessons }) {
+    const t = useTranslations("learning.syllabus.requirements");
+
     if (!completion) return null;
 
     const rows = [
-        { label: 'Quizzes passed', ...completion.quiz },
-        { label: 'Coding passed', ...completion.coding },
+        { key: 'quiz', ...completion.quiz },
+        { key: 'coding', ...completion.coding },
     ].filter((row) => row.total > 0);
     const hard = completion.hard || {};
     const rateMet = (row) => row.passed * 100 >= row.minPercent * row.total;
 
     const items = [
-        { label: 'Lessons completed', passed: completedLessons, total: totalLessons, met: totalLessons > 0 && completedLessons >= totalLessons },
-        ...rows.map((row) => ({ label: row.label + ', ' + row.minPercent + '% needed', passed: row.passed, total: row.total, met: rateMet(row) })),
-        ...(hard.required > 0 ? [{ label: 'Hard coding passed', passed: hard.passed, total: hard.required, met: hard.passed >= hard.required }] : []),
+        { key: 'lessons', label: t('lessons'), passed: completedLessons, total: totalLessons, met: totalLessons > 0 && completedLessons >= totalLessons },
+        ...rows.map((row) => ({ key: row.key, label: t(row.key, { percent: row.minPercent }), passed: row.passed, total: row.total, met: rateMet(row) })),
+        ...(hard.required > 0 ? [{ key: 'hard', label: t('hard'), passed: hard.passed, total: hard.required, met: hard.passed >= hard.required }] : []),
     ];
 
     return (
@@ -119,11 +122,11 @@ function CompletionRequirements({ completion, completedLessons, totalLessons }) 
                     {completion.met
                         ? <LuCircleCheck className="size-4 text-success" aria-hidden="true" />
                         : <LuCircle className="size-4 text-muted-foreground" aria-hidden="true" />}
-                    To complete this course
+                    {t("title")}
                 </h3>
                 <ul className="list-none space-y-2">
                     {items.map((item) => (
-                        <li key={item.label} className="space-y-1">
+                        <li key={item.key} className="space-y-1">
                             <span className={cn('flex justify-between gap-2', item.met ? 'text-success' : 'text-muted-foreground')}>
                                 <span>{item.label}</span>
                                 <span className="tabular font-medium">{item.passed}/{item.total}</span>
@@ -157,15 +160,18 @@ function SyllabusPanel({
     totalLessonsCount,
     onClose = null,
 }) {
+    const t = useTranslations("learning.syllabus");
+    const tStudying = useTranslations("learning.studying");
+
     return (
         <div className="flex h-full min-h-0 flex-col">
             <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b pr-2 pl-4">
-                <h2 className="text-sm font-semibold">Syllabus</h2>
+                <h2 className="text-sm font-semibold">{t("title")}</h2>
                 <div className="flex items-center gap-1">
                     {/* Lesson progress lives in the top bar; the header names the chapters instead. */}
                     {data?.modules?.length > 0 && (
                         <span className="mr-1 text-xs text-muted-foreground tabular">
-                            {data.modules.length} {data.modules.length === 1 ? 'chapter' : 'chapters'}
+                            {t("chapterCount", { count: data.modules.length })}
                         </span>
                     )}
                     <Tooltip>
@@ -176,12 +182,12 @@ function SyllabusPanel({
                                 className="text-muted-foreground"
                                 onClick={() => refetch()}
                                 disabled={isFetching}
-                                aria-label="Refresh course progress"
+                                aria-label={t("refreshLabel")}
                             >
                                 <LuRefreshCw className={cn(isFetching && 'animate-spin')} />
                             </Button>
                         </TooltipTrigger>
-                        <TooltipContent>Refresh progress</TooltipContent>
+                        <TooltipContent>{t("refresh")}</TooltipContent>
                     </Tooltip>
                     {onClose && (
                         <Button
@@ -189,7 +195,7 @@ function SyllabusPanel({
                             size="icon-sm"
                             className="text-muted-foreground"
                             onClick={onClose}
-                            aria-label="Close syllabus"
+                            aria-label={t("close")}
                         >
                             <LuX />
                         </Button>
@@ -201,17 +207,17 @@ function SyllabusPanel({
             {onClose && totalLessonsCount > 0 && (
                 <div className="shrink-0 space-y-1.5 border-b px-4 py-3">
                     <div className="flex items-baseline justify-between gap-2 text-xs">
-                        <span className="font-medium text-primary-soft-foreground">Course progress</span>
+                        <span className="font-medium text-primary-soft-foreground">{tStudying("courseProgress")}</span>
                         <span className="font-semibold text-primary-ink tabular">
                             {Math.round((completedLessonsCount / totalLessonsCount) * 100)}%
                         </span>
                     </div>
-                    <Progress value={(completedLessonsCount / totalLessonsCount) * 100} className="h-1.5 bg-primary/15" aria-label="Course progress" />
+                    <Progress value={(completedLessonsCount / totalLessonsCount) * 100} className="h-1.5 bg-primary/15" aria-label={tStudying("courseProgress")} />
                 </div>
             )}
 
             <ScrollArea className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!">
-                <nav aria-label="Course syllabus" className="p-2">
+                <nav aria-label={t("navLabel")} className="p-2">
                     {isLoading ? (
                         <div className="space-y-3 p-2">
                             {[0, 1, 2].map((index) => (
@@ -255,12 +261,12 @@ function SyllabusPanel({
                                                     {moduleDone ? <LuCircleCheck className="size-3.5" /> : index + 1}
                                                 </span>
                                                 <span className="min-w-0 flex-1">
-                                                    <span className="sr-only">Chapter {index + 1}: </span>
+                                                    <span className="sr-only">{t("chapterN", { number: index + 1 })}</span>
                                                     <span className="block text-[13px] leading-snug font-medium text-foreground">
                                                         {module.title}
                                                     </span>
                                                     <span className="block text-xs text-muted-foreground tabular">
-                                                        {completedInModule}/{lessons.length} lessons
+                                                        {t("lessonProgress", { done: completedInModule, total: lessons.length })}
                                                     </span>
                                                 </span>
                                                 <LuChevronRight
@@ -276,7 +282,7 @@ function SyllabusPanel({
                                                         const overallIndex = allLessons.findIndex(l => l.id === lesson.id);
                                                         const isLocked = !isLessonUnlocked(lesson, overallIndex);
                                                         const hasChallenges = lesson.challenges?.length > 0;
-                                                        const challengeKind = lesson.challenges?.some(c => c?.type && c.type !== 'quiz') ? 'Code' : 'Quiz';
+                                                        const challengeKind = lesson.challenges?.some(c => c?.type && c.type !== 'quiz') ? 'code' : 'quiz';
 
                                                         return (
                                                             <li key={lesson.id || lIndex}>
@@ -285,7 +291,7 @@ function SyllabusPanel({
                                                                     onClick={() => !isLocked && onSelectLesson(lesson, module.id)}
                                                                     disabled={isLocked}
                                                                     aria-current={isCurrent ? 'step' : undefined}
-                                                                    title={isLocked ? 'Complete the previous lesson to unlock this one.' : lesson.title}
+                                                                    title={isLocked ? t("lockedTitle") : lesson.title}
                                                                     className={cn(
                                                                         'relative flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground/85 hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:bg-transparent',
                                                                         isCurrent && 'bg-primary-soft font-medium text-primary-soft-foreground hover:bg-primary-soft hover:text-primary-soft-foreground before:absolute before:inset-y-1.5 before:-left-[0.5625rem] before:w-0.5 before:rounded-full before:bg-primary'
@@ -297,12 +303,12 @@ function SyllabusPanel({
                                                                     </span>
                                                                     <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
                                                                     {hasChallenges && (
-                                                                        <Badge variant={challengeKind === 'Code' ? 'info' : 'muted'} className="h-4 px-1 text-[0.6875rem]">
-                                                                            {challengeKind}
+                                                                        <Badge variant={challengeKind === 'code' ? 'info' : 'muted'} className="h-4 px-1 text-[0.6875rem]">
+                                                                            {challengeKind === 'code' ? t("kindCode") : t("kindQuiz")}
                                                                         </Badge>
                                                                     )}
                                                                     <span className="sr-only">
-                                                                        {isLocked ? '(locked)' : lesson.status === 'completed' ? '(completed)' : lesson.status === 'in_progress' ? '(in progress)' : ''}
+                                                                        {isLocked ? t('locked') : lesson.status === 'completed' ? t('completed') : lesson.status === 'in_progress' ? t('inProgress') : ''}
                                                                     </span>
                                                                 </button>
                                                             </li>
@@ -317,7 +323,7 @@ function SyllabusPanel({
                         </ol>
                     ) : (
                         <p className="px-2 py-6 text-center text-sm text-muted-foreground">
-                            No chapters have been published for this course yet.
+                            {t("empty")}
                         </p>
                     )}
                 </nav>
@@ -332,6 +338,8 @@ function SyllabusPanel({
 }
 
 export default function StudyingPage({ params }) {
+    const t = useTranslations("learning.studying");
+    const tSyllabus = useTranslations("learning.syllabus");
     const { navigate } = useRouterActions();
     const { status } = useSession();
     const viewport = useViewport();
@@ -527,11 +535,11 @@ export default function StudyingPage({ params }) {
             <header className="flex h-12 shrink-0 items-center gap-2 border-b px-2 sm:px-3">
                 <Tooltip>
                     <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon-sm" onClick={() => navigate({ path: '/learning' })} aria-label="Back to my learning">
+                        <Button variant="ghost" size="icon-sm" onClick={() => navigate({ path: '/learning' })} aria-label={t("backToList")}>
                             <LuArrowLeft />
                         </Button>
                     </TooltipTrigger>
-                    <TooltipContent side="bottom">Back to my learning</TooltipContent>
+                    <TooltipContent side="bottom">{t("backToList")}</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -540,13 +548,13 @@ export default function StudyingPage({ params }) {
                             variant="ghost"
                             size="icon-sm"
                             onClick={handleToggleSyllabus}
-                            aria-label={isSyllabusVisible ? 'Hide syllabus' : 'Show syllabus'}
+                            aria-label={isSyllabusVisible ? t("hideSyllabus") : t("showSyllabus")}
                             aria-pressed={isSyllabusVisible}
                         >
                             {isSyllabusVisible ? <LuPanelLeftClose /> : <LuPanelLeftOpen />}
                         </Button>
                     </TooltipTrigger>
-                    <TooltipContent side="bottom">{isSyllabusVisible ? 'Hide syllabus' : 'Show syllabus'}</TooltipContent>
+                    <TooltipContent side="bottom">{isSyllabusVisible ? t("hideSyllabus") : t("showSyllabus")}</TooltipContent>
                 </Tooltip>
 
                 <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4" />
@@ -568,12 +576,12 @@ export default function StudyingPage({ params }) {
                         <Skeleton className="h-4 w-48" />
                     ) : (
                         <p className="truncate text-sm font-semibold" title={data?.title}>
-                            {data?.title || 'Course'}
+                            {data?.title || t("course")}
                         </p>
                     )}
                     {totalLessonsCount > 0 && (
                         <div className="ml-2 hidden shrink-0 items-center gap-2 md:flex">
-                            <Progress value={progressPercent} className="h-1.5 w-28 bg-primary/15" aria-label="Course progress" />
+                            <Progress value={progressPercent} className="h-1.5 w-28 bg-primary/15" aria-label={t("courseProgress")} />
                             <span className="text-xs text-muted-foreground tabular">
                                 {completedLessonsCount}/{totalLessonsCount} &middot; {progressPercent}%
                             </span>
@@ -586,13 +594,13 @@ export default function StudyingPage({ params }) {
 
                 <Button variant="ghost" size="sm" onClick={() => setDetailsOpen(true)} className="text-muted-foreground hover:text-foreground">
                     <LuInfo />
-                    <span className="max-sm:sr-only">Course details</span>
+                    <span className="max-sm:sr-only">{t("details")}</span>
                 </Button>
             </header>
 
             <div className="flex min-h-0 flex-1">
                 {!isCompact && desktopSyllabus && (
-                    <aside className="w-72 shrink-0 border-r bg-card xl:w-80" aria-label="Syllabus panel">
+                    <aside className="w-72 shrink-0 border-r bg-card xl:w-80" aria-label={t("syllabusPanel")}>
                         <SyllabusPanel {...syllabusProps} />
                     </aside>
                 )}
@@ -623,9 +631,9 @@ export default function StudyingPage({ params }) {
                             isNextUnlocked={isNextUnlocked}
                             onSelectLesson={(lesson) => handleSelectLesson(lesson, lesson.module_id)}
                             challenges={currentLesson?.challenges || []}
-                            moduleLabel={currentModuleIndex >= 0 ? `Chapter ${currentModuleIndex + 1}` : null}
+                            moduleLabel={currentModuleIndex >= 0 ? t("chapter", { number: currentModuleIndex + 1 }) : null}
                             moduleTitle={currentLesson?.module_title}
-                            lessonPosition={currentLessonIndex >= 0 ? `${currentLessonIndex + 1} of ${totalLessonsCount}` : null}
+                            lessonPosition={currentLessonIndex >= 0 ? t("lessonPosition", { position: currentLessonIndex + 1, total: totalLessonsCount }) : null}
                         />
                     )}
                 </main>
@@ -648,8 +656,8 @@ export default function StudyingPage({ params }) {
                     }}
                 >
                     <SheetHeader className="sr-only">
-                        <SheetTitle>Course syllabus</SheetTitle>
-                        <SheetDescription>Chapters and lessons in this course.</SheetDescription>
+                        <SheetTitle>{tSyllabus("navLabel")}</SheetTitle>
+                        <SheetDescription>{tSyllabus("sheetDescription")}</SheetDescription>
                     </SheetHeader>
                     <SyllabusPanel {...syllabusProps} onClose={() => setMobileSyllabus(false)} />
                 </SheetContent>
@@ -659,8 +667,8 @@ export default function StudyingPage({ params }) {
             <Sheet open={detailsOpen} onOpenChange={setDetailsOpen}>
                 <SheetContent side="right" className="w-[min(26rem,92vw)] gap-0">
                     <SheetHeader className="border-b">
-                        <SheetTitle>Course details</SheetTitle>
-                        <SheetDescription>Overview of what this course covers and your progress.</SheetDescription>
+                        <SheetTitle>{t("details")}</SheetTitle>
+                        <SheetDescription>{t("detailsDescription")}</SheetDescription>
                     </SheetHeader>
 
                     <div className="flex-1 space-y-6 overflow-y-auto p-4">
@@ -691,26 +699,26 @@ export default function StudyingPage({ params }) {
                                     </span>
                                     <h2 className="text-lg font-semibold tracking-tight">{data?.title}</h2>
                                     <p className="text-sm leading-relaxed text-muted-foreground">
-                                        {data?.description || data?.concept || 'No description has been written for this course yet.'}
+                                        {data?.description || data?.concept || t("noDescription")}
                                     </p>
                                 </div>
 
                                 <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border">
                                     {[
-                                        { label: 'Chapters', value: data?.modules?.length || 0 },
-                                        { label: 'Lessons', value: totalLessonsCount },
-                                        { label: 'Challenges', value: totalChallengesCount },
-                                        { label: 'Completed', value: `${progressPercent}%` },
+                                        { key: 'chapters', value: data?.modules?.length || 0 },
+                                        { key: 'lessons', value: totalLessonsCount },
+                                        { key: 'challenges', value: totalChallengesCount },
+                                        { key: 'completed', value: `${progressPercent}%` },
                                     ].map((stat) => (
-                                        <div key={stat.label} className="bg-background px-3 py-2.5">
-                                            <dt className="text-xs text-muted-foreground">{stat.label}</dt>
+                                        <div key={stat.key} className="bg-background px-3 py-2.5">
+                                            <dt className="text-xs text-muted-foreground">{t(`stats.${stat.key}`)}</dt>
                                             <dd className="text-lg font-medium tabular">{stat.value}</dd>
                                         </div>
                                     ))}
                                 </dl>
                             </>
                         ) : (
-                            <p className="text-sm text-muted-foreground">Course data is not available.</p>
+                            <p className="text-sm text-muted-foreground">{t("dataUnavailable")}</p>
                         )}
                     </div>
 
@@ -720,7 +728,7 @@ export default function StudyingPage({ params }) {
                             disabled={isNavigating || isLoading || !data?.id}
                         >
                             {isNavigating ? <LuLoaderCircle className="animate-spin" /> : <LuExternalLink />}
-                            Open course page
+                            {t("openCourse")}
                         </Button>
                     </SheetFooter>
                 </SheetContent>
