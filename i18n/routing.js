@@ -8,5 +8,6 @@ export const routing = defineRouting({
     // Detection is turned on at the end of step 2 of the spec.
     localeDetection: false,
     alternateLinks: false,
-    localeCookie: { maxAge: 31536000 },
+    // Enabled together with localeDetection (maxAge one year) at the end of step 2: a cookie written now would outrank Accept-Language then.
+    localeCookie: false,
 });

@@ -132,6 +132,11 @@ describe("proxy locale routing", () => {
         expect(res.headers.get("x-middleware-rewrite")).toMatch(/\/en\/course\/x$/);
     });
 
+    it("writes no NEXT_LOCALE cookie while detection is off", async () => {
+        const res = await call("/course/x", { "Accept-Language": "vi" });
+        expect(res.headers.get("set-cookie") ?? "").not.toContain("NEXT_LOCALE");
+    });
+
     it("checks a percent-encoded locale prefix like next-intl decodes it", async () => {
         const location = locationOf(await call("/%76i/settings"));
         expect(location.pathname).toBe("/vi/auth");

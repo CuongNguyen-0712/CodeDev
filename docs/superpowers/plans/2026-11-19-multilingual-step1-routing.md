@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - `next-intl` đúng bản 4.15.1; Next.js giữ 16.4.6; `cacheComponents: true` và `partialPrefetching: true` không đổi.
-- Locale: `["en", "vi"]`, mặc định `en`, `localePrefix: "as-needed"`, `localeDetection: false` (bật ở cuối bước 2, không phải trong plan này), `alternateLinks: false`, `localeCookie: { maxAge: 31536000 }`.
+- Locale: `["en", "vi"]`, mặc định `en`, `localePrefix: "as-needed"`, `localeDetection: false` (bật ở cuối bước 2, không phải trong plan này), `alternateLinks: false`, `localeCookie: false` (bật cùng `localeDetection` với `maxAge: 31536000` ở cuối bước 2).
 - URL tiếng Anh hiện có giữ nguyên; `/en/x` redirect về `/x`.
 - `/admin*` và `/studio*` nằm ngoài `[locale]`, tiếng Anh; `/vi/admin*`, `/vi/studio*` trả 404.
 - Trong phạm vi `"use cache"` không đọc `headers()` / `cookies()`; locale đi vào như tham số.
