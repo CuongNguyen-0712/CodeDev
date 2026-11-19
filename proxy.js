@@ -27,14 +27,17 @@ const handleI18n = createMiddleware(routing)
 // Admin, studio, files (first segment with a dot) and Next.js internals (`/_next/...`) are served outside the locale.
 const isUnlocalized = (path) => /^\/(admin|studio)(\/|$)/.test(path) || /^\/(_|[^/]*\.)/.test(path)
 
-// Decodes like next-intl (middleware/utils.js decodePathname), so every check sees the path it routes on
-// (`/%76i/settings` is `/vi/settings`). A malformed path stays raw: next-intl then matches no locale either.
-const decodePath = (pathname) => {
+// Copy of next-intl 4.15.1 decodePathname + sanitizePathname (dist/esm/development/middleware/utils.js; not exported):
+// the checks must see the exact pathname next-intl routes on. Re-check both on a next-intl upgrade.
+// A malformed path stays raw: next-intl then forwards it unrouted (Next.js answers 400).
+const routedPath = (pathname) => {
+    let decoded
     try {
-        return decodeURI(pathname.replace(/%25/g, '%2525'))
+        decoded = decodeURI(pathname.replace(/%25/g, '%2525'))
     } catch {
         return pathname
     }
+    return decoded.replace(/\\/g, '%5C').replace(/[\t\n\r]/g, '').replace(/\/+/g, '/')
 }
 
 const findRoute = (pathname) => {
@@ -57,7 +60,7 @@ export default async function proxy(req) {
     // Same codec as next-auth: algorithm allowlist + iss/aud checks (lib/authJwt).
     const rawToken = await getToken({ req, decode: decodeAuthJwt })
     const pathname = req.nextUrl.pathname
-    const { locale, path, prefixed } = splitLocale(decodePath(pathname))
+    const { locale, path, prefixed } = splitLocale(routedPath(pathname))
     const unlocalized = isUnlocalized(path)
 
     if (prefixed && unlocalized) {

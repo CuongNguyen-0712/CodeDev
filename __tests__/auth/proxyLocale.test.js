@@ -106,6 +106,29 @@ describe("proxy locale routing", () => {
         expect((await call("/%76i/admin")).status).toBe(404);
     });
 
+    it("checks the pathname next-intl routes on (decoded, control characters dropped, slashes collapsed)", async () => {
+        const signIn = {
+            "/%09settings": "/auth",
+            "/settings%0A": "/auth",
+            "/settings//": "/auth",
+            "/messages//5": "/auth",
+            "/%09admin": "/auth",
+            "/%76i/settings": "/vi/auth",
+            "/vi%09/settings": "/vi/auth",
+            "/%09vi/settings": "/vi/auth",
+            "/vi/%09settings": "/vi/auth",
+            "/vi/messages//5": "/vi/auth",
+        };
+        for (const [path, auth] of Object.entries(signIn)) {
+            const res = await call(path);
+            expect(res.headers.get("location"), path).not.toBeNull();
+            expect(locationOf(res).pathname, path).toBe(auth);
+        }
+        for (const path of ["/vi/%0Dadmin", "/vi//admin", "/%76i/admin"]) {
+            expect((await call(path)).status, path).toBe(404);
+        }
+    });
+
     it("leaves a malformed path unlocalized", async () => {
         const res = await call("/%76i/settings/%E0%A4%A");
         expect(res.headers.get("x-middleware-rewrite")).toBeNull();
