@@ -1,0 +1,16 @@
+{
+  "enroll": "Đăng ký ngay",
+  "enrolled": "Đã tham gia",
+  "inProgress": "Đang học",
+  "completed": "Đã hoàn thành",
+  "curriculum": "Chương trình học",
+  "overview": "Tổng quan",
+  "instructor": "Giảng viên",
+  "reviews": "Đánh giá",
+  "rating": "Xếp hạng",
+  "modules": "{count, plural, =1 {1 Chương} other {# Chương}}",
+  "lessons": "{count, plural, =1 {1 Bài học} other {# Bài học}}",
+  "duration": "Thời lượng: {minutes} phút",
+  "viewCourse": "Xem khóa học",
+  "continueLearning": "Tiếp tục học"
+}

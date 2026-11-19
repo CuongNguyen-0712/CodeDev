@@ -1,0 +1,23 @@
+{
+  "save": "Save",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "edit": "Edit",
+  "create": "Create",
+  "loading": "Loading...",
+  "language": "Language",
+  "retry": "Retry",
+  "back": "Back",
+  "continue": "Continue",
+  "submit": "Submit",
+  "confirm": "Confirm",
+  "close": "Close",
+  "search": "Search...",
+  "filter": "Filter",
+  "points": "Points",
+  "exp": "EXP",
+  "level": "Level",
+  "all": "All",
+  "free": "Free",
+  "premium": "Premium"
+}

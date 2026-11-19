@@ -1,0 +1,8 @@
+{
+  "title": "Settings",
+  "language": "Language",
+  "uiLanguage": "Interface Language",
+  "contentLanguage": "Content Language",
+  "uiLanguageDescription": "Select the language used for buttons, menus, and system text.",
+  "contentLanguageDescription": "Select your preferred language for courses, lessons, and challenges."
+}

@@ -1,0 +1,21 @@
+{
+  "notFound": {
+    "metaTitle": "Không tìm thấy trang | CodeDev",
+    "metaDescription": "Trang bạn tìm không tồn tại.",
+    "title": "Không tìm thấy trang",
+    "description": "Lỗi 404. Trang bạn tìm không tồn tại hoặc đã được chuyển đi."
+  },
+  "routeError": {
+    "title": "Đã xảy ra lỗi",
+    "message": "Không tải được trang này. Hãy thử lại, hoặc quay lại trang trước."
+  },
+  "forbidden": {
+    "metaTitle": "Không có quyền truy cập | CodeDev",
+    "metaDescription": "Bạn không có quyền truy cập nội dung này. Hãy kiểm tra tài khoản đăng nhập hoặc liên hệ quản trị viên để được hỗ trợ.",
+    "title": "Không có quyền truy cập",
+    "description": "Lỗi 403. Tài khoản của bạn không có quyền xem trang này. Nếu bạn nghĩ đây là nhầm lẫn, hãy đăng nhập bằng tài khoản khác hoặc liên hệ quản trị viên.",
+    "returnHome": "Về trang chủ"
+  },
+  "goBack": "Quay lại",
+  "home": "Trang chủ"
+}

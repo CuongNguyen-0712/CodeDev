@@ -1,0 +1,8 @@
+{
+  "files": "Tệp tin",
+  "terminal": "Bảng điều khiển",
+  "resetCode": "Khôi phục mã ban đầu",
+  "formatCode": "Định dạng mã",
+  "executionTime": "Thời gian chạy: {ms}ms",
+  "memoryUsed": "Bộ nhớ: {kb}KB"
+}

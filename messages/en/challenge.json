@@ -1,0 +1,17 @@
+{
+  "runCode": "Run Code",
+  "running": "Running...",
+  "submitting": "Submitting...",
+  "submitSolution": "Submit Solution",
+  "testCases": "Test Cases",
+  "hints": "Hints",
+  "hintLevel": "Hint {level}",
+  "openHint": "Unlock Hint",
+  "quizQuestion": "Question {current} of {total}",
+  "quizSubmit": "Submit Answers",
+  "passed": "Passed",
+  "failed": "Failed",
+  "explanation": "Explanation",
+  "codeEditor": "Code Editor",
+  "output": "Console Output"
+}

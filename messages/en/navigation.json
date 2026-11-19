@@ -1,0 +1,18 @@
+{
+  "home": "Home",
+  "courses": "Courses",
+  "learning": "My Learning",
+  "roadmaps": "Roadmaps",
+  "ranking": "Leaderboard",
+  "messages": "Messages",
+  "notifications": "Notifications",
+  "profile": "Profile",
+  "settings": "Settings",
+  "admin": "Admin",
+  "signOut": "Sign Out",
+  "signIn": "Sign In",
+  "blog": "Blog",
+  "about": "About",
+  "help": "Help",
+  "roadmap": "Roadmap"
+}

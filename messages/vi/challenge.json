@@ -1,0 +1,17 @@
+{
+  "runCode": "Chạy thử code",
+  "running": "Đang chạy...",
+  "submitting": "Đang nộp bài...",
+  "submitSolution": "Nộp bài giải",
+  "testCases": "Trường hợp kiểm thử",
+  "hints": "Gợi ý",
+  "hintLevel": "Gợi ý {level}",
+  "openHint": "Mở gợi ý",
+  "quizQuestion": "Câu hỏi {current} / {total}",
+  "quizSubmit": "Nộp bài trắc nghiệm",
+  "passed": "Chính xác",
+  "failed": "Chưa chính xác",
+  "explanation": "Giải thích chi tiết",
+  "codeEditor": "Trình soạn thảo mã",
+  "output": "Kết quả thực thi"
+}

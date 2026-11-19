@@ -1,0 +1,45 @@
+# Glossary (en → vi)
+
+Use these Vietnamese terms in every `messages/vi/*.json` file so the same thing reads the same way everywhere.
+
+| English | Tiếng Việt |
+| --- | --- |
+| course | khóa học |
+| lesson | bài học |
+| chapter / module | chương |
+| challenge | thử thách |
+| quiz | bài trắc nghiệm |
+| coding challenge | bài tập lập trình |
+| hint | gợi ý |
+| test case | ca kiểm thử |
+| roadmap | lộ trình |
+| step (roadmap) | bước |
+| leaderboard | bảng xếp hạng |
+| points | điểm |
+| level | cấp |
+| enroll | đăng ký học |
+| sign in | đăng nhập |
+| sign up | đăng ký tài khoản |
+| sign out | đăng xuất |
+| free | miễn phí |
+| instructor | giảng viên |
+| progress | tiến độ |
+| settings | cài đặt |
+| profile | hồ sơ |
+| notifications | thông báo |
+| messages | tin nhắn |
+| contacts | danh bạ |
+| feedback | góp ý |
+| order | đơn hàng |
+| checkout | thanh toán |
+
+## Voice
+
+- Address the learner as "bạn". Never "quý khách".
+- Short sentences.
+
+## Not translated
+
+Programming language names, course / lesson / chapter titles (database content), code, runner output,
+user-written content, rank names (Rookie, Learner, Practitioner, Elite, Master, Legend), "CodeDev",
+"EXP", "Premium".

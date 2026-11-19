@@ -1,0 +1,23 @@
+{
+  "level": {
+    "beginner": "Cơ bản",
+    "intermediate": "Trung cấp",
+    "advanced": "Nâng cao"
+  },
+  "access": {
+    "free": "Miễn phí",
+    "premium": "Premium"
+  },
+  "status": {
+    "inProgress": "Đang học",
+    "completed": "Đã hoàn thành",
+    "notStarted": "Chưa bắt đầu",
+    "enrolled": "Đã đăng ký học"
+  },
+  "contentType": {
+    "article": "Bài viết",
+    "video": "Video",
+    "code": "Bài tập lập trình",
+    "quiz": "Bài trắc nghiệm"
+  }
+}

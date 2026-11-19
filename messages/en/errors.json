@@ -1,0 +1,21 @@
+{
+  "notFound": {
+    "metaTitle": "Page not found | CodeDev",
+    "metaDescription": "The page you are looking for does not exist.",
+    "title": "Page not found",
+    "description": "Error 404. The page you are looking for does not exist or has been moved."
+  },
+  "routeError": {
+    "title": "Something went wrong",
+    "message": "This page failed to load. Try again, or go back to where you were."
+  },
+  "forbidden": {
+    "metaTitle": "Access Denied | CodeDev",
+    "metaDescription": "You do not have permission to access this resource. Please check your credentials or contact your administrator for assistance.",
+    "title": "Access forbidden",
+    "description": "Error 403. Your account does not have permission to view this page. If you think this is a mistake, sign in with another account or contact an administrator.",
+    "returnHome": "Return home"
+  },
+  "goBack": "Go back",
+  "home": "Home"
+}

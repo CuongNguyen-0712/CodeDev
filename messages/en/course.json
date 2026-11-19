@@ -1,0 +1,16 @@
+{
+  "enroll": "Enroll Now",
+  "enrolled": "Enrolled",
+  "inProgress": "In Progress",
+  "completed": "Completed",
+  "curriculum": "Curriculum",
+  "overview": "Overview",
+  "instructor": "Instructor",
+  "reviews": "Reviews",
+  "rating": "Rating",
+  "modules": "{count, plural, =1 {1 Module} other {# Modules}}",
+  "lessons": "{count, plural, =1 {1 Lesson} other {# Lessons}}",
+  "duration": "Duration: {minutes} mins",
+  "viewCourse": "View Course",
+  "continueLearning": "Continue Learning"
+}

@@ -1,0 +1,23 @@
+{
+  "level": {
+    "beginner": "Beginner",
+    "intermediate": "Intermediate",
+    "advanced": "Advanced"
+  },
+  "access": {
+    "free": "Free",
+    "premium": "Premium"
+  },
+  "status": {
+    "inProgress": "In progress",
+    "completed": "Completed",
+    "notStarted": "Not started",
+    "enrolled": "Enrolled"
+  },
+  "contentType": {
+    "article": "Article",
+    "video": "Video",
+    "code": "Exercise",
+    "quiz": "Quiz"
+  }
+}

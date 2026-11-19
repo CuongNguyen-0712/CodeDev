@@ -30,7 +30,7 @@ export default defineConfig({
         // `/tests` is git-ignored in this repository, so committed tests live in __tests__.
         // Component tests (*.test.jsx) opt into jsdom with `// @vitest-environment jsdom`.
         include: ["__tests__/**/*.test.{js,jsx}"],
-        setupFiles: ["__tests__/setup/i18nNavigation.js"],
+        setupFiles: ["__tests__/setup/i18nNavigation.js", "__tests__/setup/intl.js"],
         testTimeout: 30_000,
         hookTimeout: 30_000,
         // Integration tests share one database: run files one after another.

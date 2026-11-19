@@ -1,0 +1,8 @@
+{
+  "files": "Files",
+  "terminal": "Terminal",
+  "resetCode": "Reset Code",
+  "formatCode": "Format Code",
+  "executionTime": "Execution time: {ms}ms",
+  "memoryUsed": "Memory: {kb}KB"
+}
