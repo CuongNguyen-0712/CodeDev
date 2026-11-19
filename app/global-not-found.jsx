@@ -1,5 +1,7 @@
 import './globals.css';
 
+import { NextIntlClientProvider } from 'next-intl';
+
 import { fontVariables } from './fonts';
 
 import { THEME_SCRIPT } from '@/lib/themeScript';
@@ -20,7 +22,10 @@ export default async function GlobalNotFound() {
                 <link rel="icon" href='/image/static/logo.svg' height={32} width={32} />
             </head>
             <body>
-                <NotFound />
+                {/* NotFound's Link is locale-aware and needs the intl context; this tree has no [locale]. */}
+                <NextIntlClientProvider locale="en">
+                    <NotFound />
+                </NextIntlClientProvider>
             </body>
         </html>
     );
