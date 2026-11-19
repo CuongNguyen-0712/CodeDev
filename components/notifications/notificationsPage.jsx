@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { useTranslations } from "next-intl";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { userQueries } from "@/queries/user.query";
@@ -19,12 +20,13 @@ import { LuBell, LuCheck, LuLoaderCircle, LuMailOpen } from "react-icons/lu";
 const TABS = ['all', 'unread'];
 
 function LoadMore({ hasNextPage, isFetchingNextPage, fetchNextPage, isError }) {
+    const t = useTranslations("notification");
     if (isError) {
         return (
             <div className="flex justify-center py-3 text-sm text-muted-foreground" role="alert">
                 <span className="flex items-center gap-2">
-                    Could not load more notifications.
-                    <Button variant="link" size="xs" onClick={() => fetchNextPage()}>Try again</Button>
+                    {t("loadMoreError")}
+                    <Button variant="link" size="xs" onClick={() => fetchNextPage()}>{t("tryAgain")}</Button>
                 </span>
             </div>
         );
@@ -34,13 +36,14 @@ function LoadMore({ hasNextPage, isFetchingNextPage, fetchNextPage, isError }) {
         <div className="flex justify-center py-3">
             <Button type="button" variant="outline" size="sm" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
                 {isFetchingNextPage && <LuLoaderCircle className="animate-spin" aria-hidden="true" />}
-                {isFetchingNextPage ? 'Loading...' : 'Load more'}
+                {isFetchingNextPage ? t("loading") : t("loadMore")}
             </Button>
         </div>
     );
 }
 
 function NotificationList({ status, unread }) {
+    const t = useTranslations("notification");
     const query = useInfiniteQuery(userQueries.notifications(status, { unread }));
     const markRead = useMarkNotificationsRead();
     const dismiss = useDismissNotifications();
@@ -48,7 +51,7 @@ function NotificationList({ status, unread }) {
     const isLoading = query.isLoading || status === 'loading';
 
     if (!isLoading && query.isError && items.length === 0) {
-        return <ErrorReload data={query.error} refetch={() => query.refetch()} title="Could not load your notifications" />;
+        return <ErrorReload data={query.error} refetch={() => query.refetch()} title={t("loadErrorPage")} />;
     }
 
     if (!isLoading && items.length === 0) {
@@ -80,6 +83,7 @@ function NotificationList({ status, unread }) {
 }
 
 export default function NotificationsPage({ viewerId }) {
+    const t = useTranslations("notification");
     const { status } = useSession();
     const isAuthed = !!viewerId || status === 'authenticated';
     const authStatus = isAuthed ? 'authenticated' : status;
@@ -95,16 +99,16 @@ export default function NotificationsPage({ viewerId }) {
     // null = still loading (skeleton); undefined = the count failed and the list cannot say, so no line.
     const hasItems = Boolean(first?.items?.length);
     const finding = !first ? null
-        : count !== undefined ? (unreadCount > 0 ? `${unreadCount} unread` : hasItems ? "You're all caught up" : "No notifications yet")
+        : count !== undefined ? (unreadCount > 0 ? t("unreadCount", { count: unreadCount }) : hasItems ? t("caughtUp") : t("empty"))
         : !countQuery.isError ? null
-        : hasItems ? undefined : "No notifications yet";
+        : hasItems ? undefined : t("empty");
 
     return (
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10">
             <header className="flex flex-wrap items-start justify-between gap-4">
                 <div className="space-y-2">
                     <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                        Notifications
+                        {t("title")}
                     </h1>
                     {finding ? (
                         <p className="text-sm text-muted-foreground tabular" aria-live="polite">{finding}</p>
@@ -122,15 +126,15 @@ export default function NotificationsPage({ viewerId }) {
                     className={unreadCount === 0 ? "cursor-default text-muted-foreground hover:bg-transparent hover:text-muted-foreground" : undefined}
                 >
                     <LuCheck aria-hidden="true" />
-                    Mark all read
+                    {t("markAll")}
                 </Button>
             </header>
 
             <Tabs defaultValue={defaultTab} className="gap-4">
                 <TabsList>
-                    <TabsTrigger value="all"><LuBell aria-hidden="true" />All</TabsTrigger>
+                    <TabsTrigger value="all"><LuBell aria-hidden="true" />{t("all")}</TabsTrigger>
                     <TabsTrigger value="unread">
-                        <LuMailOpen aria-hidden="true" />Unread
+                        <LuMailOpen aria-hidden="true" />{t("unread")}
                         {unreadCount > 0 && <span className="text-muted-foreground tabular">{unreadCount}</span>}
                     </TabsTrigger>
                 </TabsList>
@@ -146,12 +150,13 @@ export default function NotificationsPage({ viewerId }) {
 }
 
 export function NotificationsPageSkeleton() {
+    const t = useTranslations("notification");
     return (
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10 [&>*]:![animation:none]" role="status" aria-busy="true" aria-label="Loading notifications">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10 [&>*]:![animation:none]" role="status" aria-busy="true" aria-label={t("loadingPage")}>
             <header className="flex flex-wrap items-start justify-between gap-4">
                 <div className="space-y-2">
                     <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                        Notifications
+                        {t("title")}
                     </h1>
                     <Skeleton className="h-4 w-28" />
                 </div>
@@ -162,11 +167,11 @@ export function NotificationsPageSkeleton() {
                 <div className="inline-flex h-9 w-fit items-center justify-center rounded-lg bg-muted p-[3px] text-muted-foreground">
                     <div className="inline-flex items-center justify-center gap-1.5 rounded-md bg-background px-3 py-1 text-sm font-medium text-foreground shadow-xs">
                         <LuBell className="size-4" aria-hidden="true" />
-                        All
+                        {t("all")}
                     </div>
                     <div className="inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1 text-sm font-medium text-muted-foreground">
                         <LuMailOpen className="size-4" aria-hidden="true" />
-                        Unread
+                        {t("unread")}
                     </div>
                 </div>
 

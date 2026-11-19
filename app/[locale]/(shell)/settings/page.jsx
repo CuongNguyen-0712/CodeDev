@@ -1,12 +1,12 @@
 import { Suspense } from "react";
+import { getTranslations } from "next-intl/server";
 import SettingsPage, { SettingsPageSkeleton } from "@/components/settings/settingsPage";
 import { getAuthSession } from "@/lib/session";
 
-export async function generateMetadata() {
-    return {
-        title: "Settings | CodeDev",
-        description: "Manage your account settings and preferences",
-    }
+export async function generateMetadata({ params }) {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "settings.meta" });
+    return { title: t("title"), description: t("description") };
 }
 
 export const instant = false;

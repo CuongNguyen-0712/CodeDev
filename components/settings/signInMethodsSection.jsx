@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
+import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useApp } from "@/contexts/appContext";
@@ -21,20 +22,16 @@ import { LuKeyRound, LuLoaderCircle } from "react-icons/lu";
 import { SiGithub, SiGoogle } from "react-icons/si";
 
 const PROVIDERS = [
-    { id: "github", label: "GitHub", Icon: SiGithub },
-    { id: "google", label: "Google", Icon: SiGoogle },
+    { id: "github", label: "GitHub", Icon: SiGithub }, // i18n-ignore: brand
+    { id: "google", label: "Google", Icon: SiGoogle }, // i18n-ignore: brand
 ];
-const LABEL = { github: "GitHub", google: "Google" };
+const LABEL = { github: "GitHub", google: "Google" }; // i18n-ignore: brand
 
-const LINK_ERROR = {
-    OAuthAccountInUse: (label) => `This ${label} account is already linked to another CodeDev account.`,
-    EmailInUse: (label) => `The email on this ${label} account belongs to another verified CodeDev account. Connect a ${label} account with a different email.`,
-    LinkExpired: () => "The connect request expired. Try again.",
-    AlreadyConnected: (label) => `A ${label} account is already connected. Disconnect it first to use another one.`,
-    Callback: (label) => `Could not connect ${label}. Please try again.`,
-};
+// Messages live in settings.signIn.error.<key>; these are the keys the callback may report.
+const LINK_ERRORS = new Set(["OAuthAccountInUse", "EmailInUse", "LinkExpired", "AlreadyConnected", "Callback"]);
 
 function MethodRow({ Icon, label, detail, connected, action }) {
+    const t = useTranslations("settings.signIn");
     return (
         <li className="flex items-center gap-3 px-4 py-3">
             <span className="flex shrink-0 text-muted-foreground">
@@ -43,7 +40,7 @@ function MethodRow({ Icon, label, detail, connected, action }) {
             <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
                     {label}
-                    {connected ? <Badge variant="success">Connected</Badge> : <Badge variant="outline">Not connected</Badge>}
+                    {connected ? <Badge variant="success">{t("connected")}</Badge> : <Badge variant="outline">{t("notConnected")}</Badge>}
                 </p>
                 {detail && <p className="truncate text-xs text-muted-foreground">{detail}</p>}
             </div>
@@ -54,6 +51,7 @@ function MethodRow({ Icon, label, detail, connected, action }) {
 
 /** Settings > Sign-in methods (docs/email-verification-plan.md 10.4, 10.5, 10.8). */
 export default function SignInMethodsSection() {
+    const t = useTranslations("settings.signIn");
     const { status } = useSession();
     const { showAlert: alert } = useApp();
     const queryClient = useQueryClient();
@@ -75,19 +73,19 @@ export default function SignInMethodsSection() {
 
         window.history.replaceState(null, "", `${window.location.pathname}${window.location.hash}`);
         if (linked) {
-            alert(200, `${LABEL[linked] || "Account"} connected.`);
+            alert(200, t("accountConnected", { provider: LABEL[linked] || t("accountFallback") }));
             queryClient.invalidateQueries({ queryKey: userKeys.signInMethods() });
             queryClient.invalidateQueries({ queryKey: userKeys.me() });
         } else {
-            const label = LABEL[params.get("provider")] || "the account";
-            const report = () => alert(409, (LINK_ERROR[linkError] || LINK_ERROR.Callback)(label));
+            const provider = LABEL[params.get("provider")] || t("errorThisAccount");
+            const report = () => alert(409, t(`error.${LINK_ERRORS.has(linkError) ? linkError : "Callback"}`, { provider }));
             // Unverified account (plan 12.4): the server kept who owns it, offer to switch there.
             if (linkError !== "OAuthAccountInUse") return report();
             userClient.getLinkConflict()
                 .then((found) => (found ? setConflict(found) : report()))
                 .catch(report);
         }
-    }, [alert, queryClient]);
+    }, [alert, queryClient, t]);
 
     const linked = new Map((data?.providers || []).map((p) => [p.provider, p]));
     const methodCount = linked.size + (data?.password ? 1 : 0);
@@ -98,7 +96,7 @@ export default function SignInMethodsSection() {
             await authClient.connectProvider(provider);
         } catch (err) {
             setPending(null);
-            alert(err?.status || 500, err?.message || `Could not connect ${LABEL[provider]}.`);
+            alert(err?.status || 500, err?.message || t("accountConnectFailed", { provider: LABEL[provider] }));
         }
     };
 
@@ -106,10 +104,10 @@ export default function SignInMethodsSection() {
         setPending(provider);
         try {
             await userClient.disconnectProvider(provider);
-            alert(200, `${LABEL[provider]} disconnected.`);
+            alert(200, t("accountDisconnected", { provider: LABEL[provider] }));
             await queryClient.invalidateQueries({ queryKey: userKeys.signInMethods() });
         } catch (err) {
-            alert(err?.status || 500, err?.message || `Could not disconnect ${LABEL[provider]}.`);
+            alert(err?.status || 500, err?.message || t("accountDisconnectFailed", { provider: LABEL[provider] }));
         } finally {
             setPending(null);
         }
@@ -117,7 +115,7 @@ export default function SignInMethodsSection() {
 
     if (isLoading) {
         return (
-            <div className="flex flex-col gap-3 p-4" role="status" aria-busy="true" aria-label="Loading sign-in methods">
+            <div className="flex flex-col gap-3 p-4" role="status" aria-busy="true" aria-label={t("loading")}>
                 {[0, 1, 2].map((index) => (
                     <div key={index} className="flex items-center gap-3">
                         <Skeleton className="size-9 rounded-md" />
@@ -129,7 +127,7 @@ export default function SignInMethodsSection() {
     }
 
     if (isError) {
-        return <ErrorReload data={error} refetch={refetch} title="Could not load your sign-in methods" />;
+        return <ErrorReload data={error} refetch={refetch} title={t("loadError")} />;
     }
 
     return (
@@ -138,9 +136,9 @@ export default function SignInMethodsSection() {
         <ul className="divide-y">
             <MethodRow
                 Icon={LuKeyRound}
-                label="Password"
+                label={t("password")}
                 connected={Boolean(data?.password)}
-                detail={data?.password ? "Sign in with your username and password." : "No password on this account."}
+                detail={data?.password ? t("passwordOn") : t("passwordOff")}
             />
             {PROVIDERS.map(({ id, label, Icon }) => {
                 const account = linked.get(id);
@@ -154,7 +152,7 @@ export default function SignInMethodsSection() {
                         label={label}
                         connected={Boolean(account)}
                         detail={account
-                            ? (isLast ? "Add another sign-in method before disconnecting this one." : account.email || null)
+                            ? (isLast ? t("lastMethod") : account.email || null)
                             : null}
                         action={(
                             <Button
@@ -163,10 +161,10 @@ export default function SignInMethodsSection() {
                                 size="sm"
                                 disabled={Boolean(pending) || isLast}
                                 onClick={() => (account ? handleDisconnect(id) : handleConnect(id))}
-                                aria-label={`${account ? "Disconnect" : "Connect"} ${label}`}
+                                aria-label={t(account ? "disconnectName" : "connectName", { provider: label })}
                             >
                                 {busy && <LuLoaderCircle className="animate-spin" aria-hidden="true" />}
-                                {account ? "Disconnect" : "Connect"}
+                                {account ? t("disconnect") : t("connect")}
                             </Button>
                         )}
                     />

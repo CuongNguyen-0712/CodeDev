@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
+import { useTranslations } from "next-intl";
 import { useSession } from "next-auth/react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -26,6 +27,7 @@ import { LuBell, LuCheck, LuX } from "react-icons/lu";
  * not a link). `onDismiss` adds a remove button beside the link (never inside it).
  */
 export function NotificationItem({ item, onOpen, onDismiss, compact = false, preview = false }) {
+    const t = useTranslations("notification");
     const { icon: Icon, className, team } = notificationKind(item.kind);
     const Row = preview ? 'div' : Link;
     const rowProps = preview ? {} : { href: item.link || '/notifications', onClick: () => onOpen?.(item) };
@@ -53,13 +55,13 @@ export function NotificationItem({ item, onOpen, onDismiss, compact = false, pre
                         {item.message}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                        {team && <>CodeDev team · </>}
+                        {team && <>{t("team")} · </>}
                         <time dateTime={item.createdAt}>{formatRelative(item.createdAt)}</time>
                     </p>
                 </div>
                 {!item.read && (
                     <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary-ink">
-                        <span className="sr-only">Unread</span>
+                        <span className="sr-only">{t("unread")}</span>
                     </span>
                 )}
             </Row>
@@ -69,7 +71,7 @@ export function NotificationItem({ item, onOpen, onDismiss, compact = false, pre
                     variant="ghost"
                     size={compact ? "icon-xs" : "icon-sm"}
                     onClick={() => onDismiss(item)}
-                    aria-label={`Remove notification: ${item.title}`}
+                    aria-label={t("remove", { title: item.title })}
                     className="absolute top-3 right-2 text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-foreground max-md:opacity-100"
                 >
                     <LuX aria-hidden="true" />
@@ -94,13 +96,14 @@ export function NotificationSkeleton({ rows = 3, compact = false }) {
 
 /** The page's empty list: the frame stays, the copy says what will appear here. */
 export function NotificationEmpty({ unreadOnly = false, className }) {
+    const t = useTranslations("notification");
     return (
         <Empty className={className}>
             <EmptyHeader>
                 <EmptyMedia variant="icon"><LuBell aria-hidden="true" /></EmptyMedia>
-                <EmptyTitle>{unreadOnly ? "You're all caught up" : "No notifications yet"}</EmptyTitle>
+                <EmptyTitle>{unreadOnly ? t("caughtUp") : t("empty")}</EmptyTitle>
                 <EmptyDescription>
-                    {unreadOnly ? "New notifications land here until you read them." : "Course access, level-ups, achievements and messages from the team land here."}
+                    {unreadOnly ? t("caughtUpDescription") : t("emptyDescription")}
                 </EmptyDescription>
             </EmptyHeader>
         </Empty>
@@ -108,6 +111,7 @@ export function NotificationEmpty({ unreadOnly = false, className }) {
 }
 
 export default function NotificationCenter() {
+    const t = useTranslations("notification");
     const { status } = useSession();
     const queryClient = useQueryClient();
     const [open, setOpen] = useState(false);
@@ -128,7 +132,7 @@ export default function NotificationCenter() {
 
     if (countQuery.data !== undefined && live.count !== unreadCount) {
         const added = live.count === null ? 0 : unreadCount - live.count;
-        setLive({ count: unreadCount, message: added > 0 ? `${added} new notification${added > 1 ? 's' : ''}` : live.message });
+        setLive({ count: unreadCount, message: added > 0 ? t("newCount", { count: added }) : live.message });
     }
 
     if (status !== 'authenticated') return null;
@@ -153,7 +157,7 @@ export default function NotificationCenter() {
                             variant="ghost"
                             size="icon"
                             className="relative size-8 text-muted-foreground hover:text-foreground"
-                            aria-label={`Notifications (${unreadCount} unread)`}
+                            aria-label={t("bellLabel", { count: unreadCount })}
                             onPointerEnter={prefetchList}
                             onFocus={prefetchList}
                         >
@@ -169,14 +173,14 @@ export default function NotificationCenter() {
                         </Button>
                     </PopoverTrigger>
                 </TooltipTrigger>
-                <TooltipContent side="bottom">Notifications</TooltipContent>
+                <TooltipContent side="bottom">{t("title")}</TooltipContent>
             </Tooltip>
 
             <PopoverContent align="end" className="w-80 p-0 sm:w-96">
                 <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
                     <p className="flex items-baseline gap-2">
-                        <span className="text-sm font-semibold">Notifications</span>
-                        {unreadCount > 0 && <span className="text-xs text-muted-foreground tabular">{unreadCount} unread</span>}
+                        <span className="text-sm font-semibold">{t("title")}</span>
+                        {unreadCount > 0 && <span className="text-xs text-muted-foreground tabular">{t("unreadCount", { count: unreadCount })}</span>}
                     </p>
                     {/* Always mounted, so focus stays on it after "mark all read"; nothing to do reads as plain muted text, not faded. */}
                     <Button
@@ -187,7 +191,7 @@ export default function NotificationCenter() {
                         className={cn("text-xs text-muted-foreground", unreadCount === 0 ? "cursor-default hover:bg-transparent" : "hover:text-foreground")}
                     >
                         <LuCheck className="mr-1 size-3" aria-hidden="true" />
-                        Mark all read
+                        {t("markAll")}
                     </Button>
                 </div>
 
@@ -195,9 +199,9 @@ export default function NotificationCenter() {
                     {query.isLoading ? (
                         <NotificationSkeleton compact />
                     ) : query.isError && items.length === 0 ? (
-                        <ErrorReload data={query.error} refetch={() => query.refetch()} compact title="Could not load notifications" />
+                        <ErrorReload data={query.error} refetch={() => query.refetch()} compact title={t("loadError")} />
                     ) : items.length === 0 ? (
-                        <p className="px-4 py-8 text-center text-sm text-muted-foreground">You&apos;re all caught up.</p>
+                        <p className="px-4 py-8 text-center text-sm text-muted-foreground">{t("caughtUpShort")}</p>
                     ) : (
                         items.map((item) => <NotificationItem key={item.id} item={item} onOpen={handleOpen} compact />)
                     )}
@@ -205,7 +209,7 @@ export default function NotificationCenter() {
 
                 <div className="border-t px-4 py-2 text-center">
                     <Button asChild variant="link" size="xs">
-                        <Link href="/notifications" onClick={() => setOpen(false)}>View all</Link>
+                        <Link href="/notifications" onClick={() => setOpen(false)}>{t("viewAll")}</Link>
                     </Button>
                 </div>
             </PopoverContent>

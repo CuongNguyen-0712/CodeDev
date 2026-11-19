@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 
 import { useApp } from "@/contexts/appContext";
@@ -24,11 +25,12 @@ import { LuArrowRight, LuSave } from "react-icons/lu";
 
 const NONE = "none";
 
+// Texts live in settings.preferences.status.<key>; completed has no cta.
 const STATUS_COPY = {
-    completed: { label: "Completed", variant: "success", text: "Your recommendations use the preferences below.", cta: null },
-    in_progress: { label: "In progress", variant: "info", text: "You started onboarding but have not finished it.", cta: "Continue onboarding" },
-    skipped: { label: "Skipped", variant: "warning", text: "Onboarding skipped. Finish it for better recommendations.", cta: "Finish onboarding" },
-    not_started: { label: "Not started", variant: "muted", text: "Answer a few questions to personalise your recommendations.", cta: "Start onboarding" },
+    completed: { variant: "success", cta: false },
+    in_progress: { variant: "info", cta: true },
+    skipped: { variant: "warning", cta: true },
+    not_started: { variant: "muted", cta: true },
 };
 
 function fromPreferences(preferences) {
@@ -74,8 +76,9 @@ function SelectField({ id, label, value, onChange, disabled, noneLabel, options,
 }
 
 function PreferencesSkeleton() {
+    const t = useTranslations("settings.preferences");
     return (
-        <div className="flex flex-col gap-4 p-4" role="status" aria-busy="true" aria-label="Loading preferences">
+        <div className="flex flex-col gap-4 p-4" role="status" aria-busy="true" aria-label={t("loading")}>
             <Skeleton className="h-6 w-64 max-w-full" />
             <div className="grid gap-3 sm:grid-cols-2">
                 <Skeleton className="h-14 w-full" />
@@ -88,6 +91,9 @@ function PreferencesSkeleton() {
 }
 
 function PreferencesForm({ catalog, state }) {
+    const t = useTranslations("settings.preferences");
+    const tOnboarding = useTranslations("onboarding");
+    const tCommon = useTranslations("settings.common");
     const { showAlert } = useApp();
     const update = useUpdatePreferences();
 
@@ -99,7 +105,7 @@ function PreferencesForm({ catalog, state }) {
     const pending = update.isPending;
 
     const roleOptions = (catalog?.roles || []).map((role) => ({ value: role.code, label: role.name }));
-    const levelOptions = (catalog?.levels || []).map((level) => ({ value: level, label: levelLabel(level) }));
+    const levelOptions = (catalog?.levels || []).map((level) => ({ value: level, label: levelLabel(level, tOnboarding) }));
     const languageOptions = (catalog?.languages || []).map((lang) => ({ value: String(lang.id), label: lang.name }));
     const industryOptions = (catalog?.industries || []).map((item) => ({ value: item.code, label: item.name }));
     const goalOptions = (catalog?.goals || []).map((goal) => ({ value: goal.code, label: goal.name }));
@@ -111,28 +117,29 @@ function PreferencesForm({ catalog, state }) {
         if (!isDirty || pending) return;
         try {
             await update.mutateAsync(changed);
-            showAlert(200, "Your learning preferences have been updated.");
+            showAlert(200, t("updated"));
             setDraft(null);
         } catch (err) {
             // The draft is kept so the user can retry.
-            showAlert(err?.status || 500, err?.message || "Failed to update your preferences");
+            showAlert(err?.status || 500, err?.message || t("updateFailed"));
         }
     };
 
-    const copy = STATUS_COPY[state?.status] || STATUS_COPY.not_started;
+    const statusKey = STATUS_COPY[state?.status] ? state.status : "not_started";
+    const copy = STATUS_COPY[statusKey];
 
     return (
         <form onSubmit={handleSubmit} noValidate>
             <div className="flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
-                    <span className="text-muted-foreground">Onboarding</span>
-                    <Badge variant={copy.variant}>{copy.label}</Badge>
-                    <span className="text-muted-foreground">{copy.text}</span>
+                    <span className="text-muted-foreground">{t("onboarding")}</span>
+                    <Badge variant={copy.variant}>{t(`status.${statusKey}.label`)}</Badge>
+                    <span className="text-muted-foreground">{t(`status.${statusKey}.text`)}</span>
                 </div>
                 {copy.cta && (
                     <Button asChild variant="outline" size="sm" className="self-start sm:self-auto">
                         <Link href="/onboarding">
-                            {copy.cta}
+                            {t(`status.${statusKey}.cta`)}
                             <LuArrowRight />
                         </Link>
                     </Button>
@@ -143,39 +150,39 @@ function PreferencesForm({ catalog, state }) {
                 <div className="grid gap-3 sm:grid-cols-2">
                     <SelectField
                         id="preferences-role"
-                        label="Role"
+                        label={t("role")}
                         value={values.roleCode}
                         onChange={(roleCode) => set({ roleCode })}
                         disabled={pending}
-                        noneLabel="No role selected"
+                        noneLabel={t("noRole")}
                         options={roleOptions}
                     />
                     <SelectField
                         id="preferences-level"
-                        label="Experience level"
+                        label={t("level")}
                         value={values.experienceLevel}
                         onChange={(experienceLevel) => set({ experienceLevel })}
                         disabled={pending}
-                        noneLabel="Not set"
+                        noneLabel={t("levelNone")}
                         options={levelOptions}
                     />
                 </div>
 
                 <SelectField
                     id="preferences-language"
-                    label="Preferred programming language"
+                    label={t("language")}
                     value={values.preferredLanguageId != null ? String(values.preferredLanguageId) : null}
                     onChange={(id) => set({ preferredLanguageId: id == null ? null : Number(id) })}
                     disabled={pending}
-                    noneLabel="No preference"
+                    noneLabel={t("languageNone")}
                     options={languageOptions}
-                    description="Used to rank recommendations: courses in this language appear first."
+                    description={t("languageHint")}
                 />
 
                 <FieldSet disabled={pending} className="gap-2">
-                    <FieldLegend variant="label" className="mb-1">Industries</FieldLegend>
+                    <FieldLegend variant="label" className="mb-1">{t("industries")}</FieldLegend>
                     {industryOptions.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">No industries are available yet.</p>
+                        <p className="text-sm text-muted-foreground">{t("noIndustries")}</p>
                     ) : (
                         <ChoiceCheckboxGroup
                             idPrefix="preferences-industry"
@@ -188,9 +195,9 @@ function PreferencesForm({ catalog, state }) {
                 </FieldSet>
 
                 <FieldSet disabled={pending} className="gap-2">
-                    <FieldLegend variant="label" className="mb-1">Goals</FieldLegend>
+                    <FieldLegend variant="label" className="mb-1">{t("goals")}</FieldLegend>
                     {goalOptions.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">No goals are available yet.</p>
+                        <p className="text-sm text-muted-foreground">{t("noGoals")}</p>
                     ) : (
                         <ChoiceCheckboxGroup
                             idPrefix="preferences-goal"
@@ -205,17 +212,17 @@ function PreferencesForm({ catalog, state }) {
 
             <div className="flex flex-col-reverse gap-3 border-t bg-muted/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-xs text-muted-foreground" aria-live="polite">
-                    {isDirty ? "You have unsaved changes." : "Changes update your recommendations right away."}
+                    {isDirty ? t("unsaved") : t("savedHint")}
                 </p>
                 <div className="flex justify-end gap-2">
                     {isDirty && (
                         <Button type="button" variant="ghost" size="sm" onClick={() => setDraft(null)} disabled={pending}>
-                            Discard
+                            {tCommon("discard")}
                         </Button>
                     )}
                     <Button type="submit" size="sm" disabled={!isDirty || pending}>
                         {pending ? <Spinner aria-hidden="true" /> : <LuSave />}
-                        {pending ? "Saving..." : "Save preferences"}
+                        {pending ? tCommon("saving") : t("save")}
                     </Button>
                 </div>
             </div>
@@ -224,6 +231,7 @@ function PreferencesForm({ catalog, state }) {
 }
 
 export default function PreferencesSection() {
+    const t = useTranslations("settings.preferences");
     const { status } = useSession();
 
     const catalogQuery = useQuery(onboardingQueries.catalog());
@@ -238,8 +246,8 @@ export default function PreferencesSection() {
             <div className="p-4">
                 <ErrorReload
                     compact
-                    data={catalogQuery.error || stateQuery.error || { status: 500, message: "Could not load your preferences." }}
-                    title="Could not load your preferences"
+                    data={catalogQuery.error || stateQuery.error || { status: 500, message: t("loadErrorMessage") }}
+                    title={t("loadError")}
                     refetch={() => {
                         catalogQuery.refetch();
                         stateQuery.refetch();

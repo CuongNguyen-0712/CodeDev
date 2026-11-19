@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Cropper from "react-easy-crop";
+import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/shadcn/dialog";
@@ -14,11 +15,12 @@ const OUTPUT_MAX = 512;
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 3;
 
+// Errors carry a message key; the dialog translates it when shown.
 function loadImage(src) {
     return new Promise((resolve, reject) => {
         const image = new Image();
         image.onload = () => resolve(image);
-        image.onerror = () => reject(new Error("Could not read the image"));
+        image.onerror = () => reject(new Error("readFailed"));
         image.src = src;
     });
 }
@@ -34,7 +36,7 @@ async function cropToFile(src, area, source) {
 
     const type = source.type === "image/jpeg" ? "image/jpeg" : "image/png";
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.92));
-    if (!blob) throw new Error("Could not crop the image");
+    if (!blob) throw new Error("cropFailed");
     const name = `${source.name.replace(/\.[^.]+$/, "") || "avatar"}.${type === "image/png" ? "png" : "jpg"}`;
     return new File([blob], name, { type });
 }
@@ -44,14 +46,15 @@ async function cropToFile(src, area, source) {
  * caller). Calls onApply(croppedFile) or onCancel().
  */
 export default function AvatarCropDialog({ file, src, open, onApply, onCancel }) {
+    const t = useTranslations("settings.crop");
     const [pending, setPending] = useState(false);
 
     return (
         <Dialog open={open} onOpenChange={(next) => !next && !pending && onCancel()}>
             <DialogContent className="sm:max-w-md" showCloseButton={!pending}>
                 <DialogHeader>
-                    <DialogTitle>Adjust photo</DialogTitle>
-                    <DialogDescription>Drag to position the photo and use the slider to zoom.</DialogDescription>
+                    <DialogTitle>{t("title")}</DialogTitle>
+                    <DialogDescription>{t("description")}</DialogDescription>
                 </DialogHeader>
                 {/* Keyed per image so position and zoom start fresh for each pick. */}
                 {src && <CropBody key={src} file={file} src={src} pending={pending} setPending={setPending} onApply={onApply} onCancel={onCancel} />}
@@ -61,6 +64,7 @@ export default function AvatarCropDialog({ file, src, open, onApply, onCancel })
 }
 
 function CropBody({ file, src, pending, setPending, onApply, onCancel }) {
+    const t = useTranslations("settings.crop");
     const [crop, setCrop] = useState({ x: 0, y: 0 });
     const [zoom, setZoom] = useState(MIN_ZOOM);
     const [area, setArea] = useState(null);
@@ -73,7 +77,7 @@ function CropBody({ file, src, pending, setPending, onApply, onCancel }) {
         try {
             onApply(await cropToFile(src, area, file));
         } catch (err) {
-            setError(err?.message || "Could not crop the image");
+            setError(t(err?.message === "readFailed" ? "readFailed" : "cropFailed"));
         } finally {
             setPending(false);
         }
@@ -106,12 +110,12 @@ function CropBody({ file, src, pending, setPending, onApply, onCancel }) {
                     max={MAX_ZOOM}
                     step={0.05}
                     onValueChange={([value]) => setZoom(value)}
-                    aria-label="Zoom"
+                    aria-label={t("zoom")}
                 />
                 <LuZoomIn className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </div>
             {file?.type === "image/gif" && (
-                <p className="text-xs text-muted-foreground">Animated GIFs are saved as a still image.</p>
+                <p className="text-xs text-muted-foreground">{t("gifNote")}</p>
             )}
             {error && (
                 <p role="alert" className="flex items-center gap-1.5 text-xs text-destructive">
@@ -120,10 +124,10 @@ function CropBody({ file, src, pending, setPending, onApply, onCancel }) {
                 </p>
             )}
             <DialogFooter>
-                <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>Cancel</Button>
+                <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>{t("cancel")}</Button>
                 <Button type="button" onClick={apply} disabled={!area || pending}>
                     {pending && <LuLoaderCircle className="animate-spin" aria-hidden="true" />}
-                    Apply
+                    {t("apply")}
                 </Button>
             </DialogFooter>
         </>

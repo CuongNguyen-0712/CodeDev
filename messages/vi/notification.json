@@ -2,5 +2,29 @@
   "title": "Thông báo",
   "markAllRead": "Đánh dấu tất cả đã đọc",
   "empty": "Chưa có thông báo nào",
-  "announcements": "Thông báo từ hệ thống"
+  "announcements": "Thông báo từ hệ thống",
+  "markAll": "Đánh dấu đã đọc hết",
+  "all": "Tất cả",
+  "unread": "Chưa đọc",
+  "unreadCount": "{count} chưa đọc",
+  "caughtUp": "Bạn đã xem hết rồi",
+  "caughtUpDescription": "Thông báo mới sẽ hiện ở đây cho đến khi bạn đọc.",
+  "emptyDescription": "Quyền truy cập khóa học, lên cấp, thành tựu và tin nhắn từ đội ngũ sẽ hiện ở đây.",
+  "caughtUpShort": "Bạn đã xem hết rồi.",
+  "team": "Đội ngũ CodeDev",
+  "remove": "Xóa thông báo: {title}",
+  "newCount": "{count} thông báo mới",
+  "bellLabel": "Thông báo ({count} chưa đọc)",
+  "viewAll": "Xem tất cả",
+  "loadError": "Không thể tải thông báo",
+  "loadErrorPage": "Không thể tải thông báo của bạn",
+  "loadMoreError": "Không thể tải thêm thông báo.",
+  "tryAgain": "Thử lại",
+  "loading": "Đang tải...",
+  "loadMore": "Tải thêm",
+  "loadingPage": "Đang tải thông báo",
+  "meta": {
+    "title": "Thông báo | CodeDev",
+    "description": "Quyền truy cập khóa học, lên cấp và thành tựu của bạn trên CodeDev"
+  }
 }

@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { signIn, signOut, useSession } from "next-auth/react";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { userClient } from "@/clients/user.client";
 import { useLogOut } from "@/mutations/auth.mutation";
@@ -21,8 +22,7 @@ import { Field, FieldError, FieldLabel } from "@/components/shadcn/field";
 import { Input } from "@/components/shadcn/input";
 import { Spinner } from "@/components/shadcn/spinner";
 
-const LABEL = { github: "GitHub", google: "Google" };
-const formatDate = (value) => new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const LABEL = { github: "GitHub", google: "Google" }; // i18n-ignore: brand
 
 /**
  * Connect from an unverified account hit a provider account of another user, @owner
@@ -30,6 +30,8 @@ const formatDate = (value) => new Date(value).toLocaleDateString(undefined, { da
  * first, or stay. Nothing is merged. `conflict` comes from GET /api/user/delete-unverified.
  */
 export default function LinkConflictDialog({ conflict, onClose }) {
+    const t = useTranslations("settings.conflict");
+    const format = useFormatter();
     const id = useId();
     const { data: session } = useSession();
     const logout = useLogOut();
@@ -38,7 +40,7 @@ export default function LinkConflictDialog({ conflict, onClose }) {
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(null);
 
-    const label = LABEL[conflict.provider] || "This";
+    const label = LABEL[conflict.provider] || t("providerFallback");
     const username = session?.user?.username || "";
     const owner = conflict.ownerUsername;
     // An ordinary sign-in with that provider account lands in its owner's account.
@@ -53,7 +55,7 @@ export default function LinkConflictDialog({ conflict, onClose }) {
 
     const handleDelete = async () => {
         if (confirm.trim() !== username) {
-            setError(`Type ${username} to confirm.`);
+            setError(t("typeError", { username }));
             return;
         }
         setBusy("delete");
@@ -62,7 +64,7 @@ export default function LinkConflictDialog({ conflict, onClose }) {
             await userClient.deleteUnverified(confirm.trim());
         } catch (err) {
             setBusy(null);
-            setError(err?.message || "Could not delete this account. Please try again.");
+            setError(err?.message || t("deleteFailed"));
             return;
         }
         // The server already ended every session of the deleted account.
@@ -76,38 +78,36 @@ export default function LinkConflictDialog({ conflict, onClose }) {
                 {step === "choose" ? (
                     <>
                         <AlertDialogHeader>
-                            <AlertDialogTitle>{`This ${label} account already belongs to @${owner}`}</AlertDialogTitle>
+                            <AlertDialogTitle>{t("title", { provider: label, owner })}</AlertDialogTitle>
                             <AlertDialogDescription>
-                                {`You can keep learning as @${owner}. This account (@${username}) has not verified its email`}
                                 {conflict.deletable && conflict.purgeAfter
-                                    ? ` and will be deleted on ${formatDate(conflict.purgeAfter)} unless you verify it.`
-                                    : "."}
-                                {" Progress is not moved between accounts."}
+                                    ? t("descriptionPurge", { owner, username, date: format.dateTime(new Date(conflict.purgeAfter), { day: "numeric", month: "short", year: "numeric" }) })
+                                    : t("description", { owner, username })}
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter className="sm:flex-wrap">
-                            <AlertDialogCancel disabled={Boolean(busy)}>Stay here</AlertDialogCancel>
+                            <AlertDialogCancel disabled={Boolean(busy)}>{t("stay")}</AlertDialogCancel>
                             {conflict.deletable && (
                                 <Button variant="outline" disabled={Boolean(busy)} onClick={() => setStep("confirm")}>
-                                    {`Delete @${username} and switch`}
+                                    {t("deleteSwitch", { username })}
                                 </Button>
                             )}
                             <Button disabled={Boolean(busy)} onClick={handleSwitch}>
                                 {busy === "switch" && <Spinner />}
-                                {`Switch to @${owner}`}
+                                {t("switch", { owner })}
                             </Button>
                         </AlertDialogFooter>
                     </>
                 ) : (
                     <>
                         <AlertDialogHeader>
-                            <AlertDialogTitle>{`Delete @${username} permanently?`}</AlertDialogTitle>
+                            <AlertDialogTitle>{t("confirmTitle", { username })}</AlertDialogTitle>
                             <AlertDialogDescription>
-                                {`Its learning progress, points, comments and messages are deleted now and cannot be recovered. Then you sign in as @${owner} with ${label}.`}
+                                {t("confirmDescription", { owner, provider: label })}
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <Field data-invalid={Boolean(error) || undefined}>
-                            <FieldLabel htmlFor={`${id}-confirm`}>{`Type ${username} to confirm`}</FieldLabel>
+                            <FieldLabel htmlFor={`${id}-confirm`}>{t("typeToConfirm", { username })}</FieldLabel>
                             <Input
                                 id={`${id}-confirm`}
                                 value={confirm}
@@ -120,10 +120,10 @@ export default function LinkConflictDialog({ conflict, onClose }) {
                             {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
                         </Field>
                         <AlertDialogFooter>
-                            <Button variant="ghost" disabled={Boolean(busy)} onClick={() => { setStep("choose"); setError(""); }}>Back</Button>
+                            <Button variant="ghost" disabled={Boolean(busy)} onClick={() => { setStep("choose"); setError(""); }}>{t("back")}</Button>
                             <Button variant="destructive" disabled={Boolean(busy)} onClick={handleDelete}>
                                 {busy === "delete" && <Spinner />}
-                                Delete and switch
+                                {t("confirm")}
                             </Button>
                         </AlertDialogFooter>
                     </>

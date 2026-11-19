@@ -2,5 +2,29 @@
   "title": "Notifications",
   "markAllRead": "Mark all as read",
   "empty": "No notifications yet",
-  "announcements": "Platform Announcements"
+  "announcements": "Platform Announcements",
+  "markAll": "Mark all read",
+  "all": "All",
+  "unread": "Unread",
+  "unreadCount": "{count} unread",
+  "caughtUp": "You're all caught up",
+  "caughtUpDescription": "New notifications land here until you read them.",
+  "emptyDescription": "Course access, level-ups, achievements and messages from the team land here.",
+  "caughtUpShort": "You're all caught up.",
+  "team": "CodeDev team",
+  "remove": "Remove notification: {title}",
+  "newCount": "{count, plural, one {# new notification} other {# new notifications}}",
+  "bellLabel": "Notifications ({count} unread)",
+  "viewAll": "View all",
+  "loadError": "Could not load notifications",
+  "loadErrorPage": "Could not load your notifications",
+  "loadMoreError": "Could not load more notifications.",
+  "tryAgain": "Try again",
+  "loading": "Loading...",
+  "loadMore": "Load more",
+  "loadingPage": "Loading notifications",
+  "meta": {
+    "title": "Notifications | CodeDev",
+    "description": "Your course access, level-ups and achievements on CodeDev"
+  }
 }

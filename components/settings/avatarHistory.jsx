@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { useApp } from "@/contexts/appContext";
 import { userQueries } from "@/queries/user.query";
@@ -28,20 +29,20 @@ import { Skeleton } from "@/components/shadcn/skeleton";
 
 import { LuLoaderCircle, LuRotateCcw, LuTrash2 } from "react-icons/lu";
 
-const formatDate = (value) => new Date(value).toLocaleDateString();
-
 function PhotoItem({ item, onRestore, onDelete, busy }) {
-    const date = formatDate(item.createdAt);
+    const t = useTranslations("settings.history");
+    const format = useFormatter();
+    const date = format.dateTime(new Date(item.createdAt), { year: "numeric", month: "numeric", day: "numeric" });
 
     return (
         <li className="flex flex-col items-center gap-2">
-            <ImageLightbox src={item.url} alt={`Profile photo from ${date}`} label={`View photo from ${date}`} caption={`Uploaded ${date}`} variant="avatar" className="rounded-full">
+            <ImageLightbox src={item.url} alt={t("photoAlt", { date })} label={t("view", { date })} caption={t("uploaded", { date })} variant="avatar" className="rounded-full">
                 <Avatar className="size-14 border">
                     <AvatarImage src={item.url} alt="" className="object-cover" />
                 </Avatar>
             </ImageLightbox>
             {item.current ? (
-                <Badge variant="success">Current</Badge>
+                <Badge variant="success">{t("current")}</Badge>
             ) : (
                 <div className="flex gap-1">
                     <Button
@@ -50,7 +51,7 @@ function PhotoItem({ item, onRestore, onDelete, busy }) {
                         size="icon-sm"
                         onClick={() => onRestore(item.id)}
                         disabled={busy}
-                        aria-label={`Use photo from ${date}`}
+                        aria-label={t("use", { date })}
                     >
                         {busy ? <LuLoaderCircle className="animate-spin" aria-hidden="true" /> : <LuRotateCcw aria-hidden="true" />}
                     </Button>
@@ -60,7 +61,7 @@ function PhotoItem({ item, onRestore, onDelete, busy }) {
                         size="icon-sm"
                         onClick={() => onDelete(item)}
                         disabled={busy}
-                        aria-label={`Delete photo from ${date}`}
+                        aria-label={t("delete", { date })}
                     >
                         <LuTrash2 aria-hidden="true" />
                     </Button>
@@ -72,6 +73,7 @@ function PhotoItem({ item, onRestore, onDelete, busy }) {
 
 /** The user's kept profile photos (newest 10): view larger, use again, or delete. */
 export default function AvatarHistory() {
+    const t = useTranslations("settings.history");
     const { status } = useSession();
     const { showAlert: alert } = useApp();
 
@@ -85,8 +87,8 @@ export default function AvatarHistory() {
 
     const handleRestore = (assetId) => {
         restore.mutate(assetId, {
-            onSuccess: () => alert(200, "Your profile photo has been updated."),
-            onError: (err) => alert(err?.status || 500, err?.message || "Could not use that photo."),
+            onSuccess: () => alert(200, t("restored")),
+            onError: (err) => alert(err?.status || 500, err?.message || t("restoreFailed")),
         });
     };
 
@@ -95,30 +97,30 @@ export default function AvatarHistory() {
         remove.mutate(target.id, {
             onSuccess: () => {
                 setConfirm(null);
-                alert(200, "Photo deleted.");
+                alert(200, t("deleted"));
             },
             onError: (err) => {
                 setConfirm(null);
-                alert(err?.status || 500, err?.message || "Could not delete that photo.");
+                alert(err?.status || 500, err?.message || t("deleteFailed"));
             },
         });
     };
 
     return (
         <div className="border-t p-4">
-            <p className="text-sm font-medium text-foreground">Previous photos</p>
-            <p className="text-xs text-muted-foreground">Your last 10 photos are kept. Use one again or delete it.</p>
+            <p className="text-sm font-medium text-foreground">{t("title")}</p>
+            <p className="text-xs text-muted-foreground">{t("description")}</p>
 
             {isLoading ? (
-                <div className="mt-3 flex gap-3" role="status" aria-busy="true" aria-label="Loading previous photos">
+                <div className="mt-3 flex gap-3" role="status" aria-busy="true" aria-label={t("loading")}>
                     {[0, 1, 2].map((index) => <Skeleton key={index} className="size-14 rounded-full" />)}
                 </div>
             ) : isError ? (
                 <div className="mt-3">
-                    <ErrorReload data={error} refetch={refetch} title="Could not load your previous photos" />
+                    <ErrorReload data={error} refetch={refetch} title={t("loadError")} />
                 </div>
             ) : photos.length === 0 ? (
-                <p className="mt-3 text-sm text-muted-foreground">Photos you upload will show here.</p>
+                <p className="mt-3 text-sm text-muted-foreground">{t("empty")}</p>
             ) : (
                 <ul className="mt-3 grid list-none grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-3">
                     {photos.map((item) => (
@@ -136,13 +138,13 @@ export default function AvatarHistory() {
             <AlertDialog open={Boolean(confirm)} onOpenChange={(open) => !open && !remove.isPending && setConfirm(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Delete this photo?</AlertDialogTitle>
+                        <AlertDialogTitle>{t("confirmTitle")}</AlertDialogTitle>
                         <AlertDialogDescription>
-                            The photo is removed from your previous photos and cannot be restored.
+                            {t("confirmDescription")}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel disabled={remove.isPending}>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel disabled={remove.isPending}>{t("cancel")}</AlertDialogCancel>
                         <AlertDialogAction
                             variant="destructive"
                             onClick={(event) => {
@@ -152,7 +154,7 @@ export default function AvatarHistory() {
                             disabled={remove.isPending}
                         >
                             {remove.isPending && <LuLoaderCircle className="animate-spin" aria-hidden="true" />}
-                            Delete photo
+                            {t("confirm")}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

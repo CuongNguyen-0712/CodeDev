@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import { useApp } from "@/contexts/appContext";
 import { userQueries } from "@/queries/user.query";
@@ -17,14 +18,12 @@ import { LuLoaderCircle, LuLogOut, LuMonitor, LuSmartphone } from "react-icons/l
 
 const MOBILE_OS = new Set(["Android", "iOS"]);
 
-const relativeTime = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-
-function formatLastActive(value) {
+function formatLastActive(value, relativeTime, t) {
     const time = new Date(value).getTime();
-    if (Number.isNaN(time)) return "Unknown";
+    if (Number.isNaN(time)) return t("unknown");
 
     const minutes = Math.round((time - Date.now()) / 60000);
-    if (Math.abs(minutes) < 1) return "Just now";
+    if (Math.abs(minutes) < 1) return t("justNow");
     if (Math.abs(minutes) < 60) return relativeTime.format(minutes, "minute");
 
     const hours = Math.round(minutes / 60);
@@ -34,6 +33,10 @@ function formatLastActive(value) {
 }
 
 function SessionRow({ item, onRevoke, revoking }) {
+    const t = useTranslations("settings.sessions");
+    const locale = useLocale();
+    const format = useFormatter();
+    const relativeTime = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
     const Icon = MOBILE_OS.has(item.os) ? LuSmartphone : LuMonitor;
 
     return (
@@ -43,13 +46,13 @@ function SessionRow({ item, onRevoke, revoking }) {
             </span>
             <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
-                    {item.browser} on {item.os}
-                    {item.current && <Badge variant="success">This device</Badge>}
+                    {t("browserOn", { browser: item.browser, os: item.os })}
+                    {item.current && <Badge variant="success">{t("thisDevice")}</Badge>}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                    Last active {formatLastActive(item.lastActiveAt)}
+                    {t("lastActive", { time: formatLastActive(item.lastActiveAt, relativeTime, t) })}
                     <span aria-hidden="true"> · </span>
-                    Signed in {new Date(item.createdAt).toLocaleDateString()}
+                    {t("signedIn", { date: format.dateTime(new Date(item.createdAt), { year: "numeric", month: "numeric", day: "numeric" }) })}
                 </p>
             </div>
             {!item.current && (
@@ -59,10 +62,10 @@ function SessionRow({ item, onRevoke, revoking }) {
                     size="sm"
                     onClick={() => onRevoke(item.id)}
                     disabled={revoking}
-                    aria-label={`Sign out ${item.browser} on ${item.os}`}
+                    aria-label={t("signOutName", { browser: item.browser, os: item.os })}
                 >
                     {revoking ? <LuLoaderCircle className="animate-spin" aria-hidden="true" /> : <LuLogOut aria-hidden="true" />}
-                    Sign out
+                    {t("signOut")}
                 </Button>
             )}
         </li>
@@ -70,6 +73,7 @@ function SessionRow({ item, onRevoke, revoking }) {
 }
 
 export default function SessionsSection() {
+    const t = useTranslations("settings.sessions");
     const { status } = useSession();
     const { showAlert: alert } = useApp();
 
@@ -82,21 +86,21 @@ export default function SessionsSection() {
 
     const handleRevoke = (sessionId) => {
         revokeOne.mutate(sessionId, {
-            onSuccess: () => alert(200, "That device has been signed out."),
-            onError: (err) => alert(err?.status || 500, err?.message || "Could not sign that device out."),
+            onSuccess: () => alert(200, t("signedOutOne")),
+            onError: (err) => alert(err?.status || 500, err?.message || t("signOutOneFailed")),
         });
     };
 
     const handleRevokeOthers = () => {
         revokeOthers.mutate(undefined, {
-            onSuccess: (res) => alert(200, `Signed out ${res?.revoked ?? 0} other device(s).`),
-            onError: (err) => alert(err?.status || 500, err?.message || "Could not sign out other devices."),
+            onSuccess: (res) => alert(200, t("signedOutOthers", { count: res?.revoked ?? 0 })),
+            onError: (err) => alert(err?.status || 500, err?.message || t("signOutOthersFailed")),
         });
     };
 
     if (isLoading) {
         return (
-            <div className="flex flex-col gap-3 p-4" role="status" aria-busy="true" aria-label="Loading sessions">
+            <div className="flex flex-col gap-3 p-4" role="status" aria-busy="true" aria-label={t("loading")}>
                 {[0, 1].map((index) => (
                     <div key={index} className="flex items-center gap-3">
                         <Skeleton className="size-9 rounded-md" />
@@ -113,7 +117,7 @@ export default function SessionsSection() {
     if (isError) {
         return (
             <div className="p-4">
-                <ErrorReload data={error} refetch={refetch} title="Could not load your sessions" />
+                <ErrorReload data={error} refetch={refetch} title={t("loadError")} />
             </div>
         );
     }
@@ -133,8 +137,8 @@ export default function SessionsSection() {
             <div className="flex flex-col-reverse gap-3 border-t bg-muted/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-xs text-muted-foreground">
                     {others.length > 0
-                        ? "Signed-out devices lose access within a minute."
-                        : "You are only signed in on this device."}
+                        ? t("othersHint")
+                        : t("onlyThis")}
                 </p>
                 <Button
                     type="button"
@@ -144,7 +148,7 @@ export default function SessionsSection() {
                     disabled={others.length === 0 || revokeOthers.isPending}
                 >
                     {revokeOthers.isPending ? <LuLoaderCircle className="animate-spin" aria-hidden="true" /> : <LuLogOut aria-hidden="true" />}
-                    {revokeOthers.isPending ? "Signing out..." : "Sign out other devices"}
+                    {revokeOthers.isPending ? t("signingOut") : t("signOutOthers")}
                 </Button>
             </div>
         </div>

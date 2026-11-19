@@ -2,6 +2,7 @@
 
 import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 
 import { useApp } from "@/contexts/appContext";
 import { chatQueries } from "@/queries/chat.query";
@@ -14,6 +15,7 @@ import { Skeleton } from "@/components/shadcn/skeleton";
 
 // The mutation invalidates the blocks query, so an unblocked row leaves the list on the refetch.
 export default function BlockedPeopleSection() {
+    const t = useTranslations("settings.blocked");
     const { status } = useSession();
     const { showAlert: alert } = useApp();
     const { data, isLoading, isError, error, refetch } = useQuery(chatQueries.blocks(status));
@@ -21,7 +23,7 @@ export default function BlockedPeopleSection() {
 
     if (isLoading) {
         return (
-            <div className="space-y-4 p-4" role="status" aria-busy="true" aria-label="Loading blocked people">
+            <div className="space-y-4 p-4" role="status" aria-busy="true" aria-label={t("loading")}>
                 {[0, 1].map((i) => <Skeleton key={i} className="h-12 w-full" />)}
             </div>
         );
@@ -30,7 +32,7 @@ export default function BlockedPeopleSection() {
 
     const items = data?.items || [];
     if (items.length === 0) {
-        return <p className="px-4 py-3.5 text-sm text-muted-foreground">You haven&apos;t blocked anyone.</p>;
+        return <p className="px-4 py-3.5 text-sm text-muted-foreground">{t("empty")}</p>;
     }
 
     return (
@@ -49,13 +51,13 @@ export default function BlockedPeopleSection() {
                         <Button
                             variant="outline"
                             size="sm"
-                            aria-label={`Unblock ${name}`}
+                            aria-label={t("unblockName", { name })}
                             disabled={unblock.isPending}
                             onClick={() => unblock.mutate(person.id, {
-                                onError: (err) => alert(err?.status || 500, err?.message || "Could not unblock this person"),
+                                onError: (err) => alert(err?.status || 500, err?.message || t("unblockFailed")),
                             })}
                         >
-                            Unblock
+                            {t("unblock")}
                         </Button>
                     </li>
                 );

@@ -103,13 +103,15 @@ function SettingsSection({ id, title, description, children }) {
 }
 
 function SectionFooter({ hint, pending, disabled, label, pendingLabel, onReset, canReset }) {
+    const t = useTranslations("settings.common");
+
     return (
         <div className="flex flex-col-reverse gap-3 border-t bg-muted/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-muted-foreground">{hint}</p>
             <div className="flex justify-end gap-2">
                 {canReset && (
                     <Button type="button" variant="ghost" size="sm" onClick={onReset} disabled={pending}>
-                        Discard
+                        {t("discard")}
                     </Button>
                 )}
                 <Button type="submit" size="sm" disabled={disabled || pending}>
@@ -122,6 +124,7 @@ function SectionFooter({ hint, pending, disabled, label, pendingLabel, onReset, 
 }
 
 function PhotoSection({ data, onSaved }) {
+    const t = useTranslations("settings.photo");
     const { showAlert: alert } = useApp();
     const inputRef = useRef(null);
 
@@ -160,14 +163,14 @@ function PhotoSection({ data, onSaved }) {
         // Quick feedback only: the server checks the real format and size again.
         setAvatarError(null);
         if (!AVATAR_TYPES.includes(next.type)) {
-            setAvatarError('Choose a PNG, JPG, WebP or GIF image.');
-            alert(400, 'Choose a PNG, JPG, WebP or GIF image.');
+            setAvatarError(t("invalidType"));
+            alert(400, t("invalidType"));
             e.target.value = '';
             return;
         }
         if (next.size > AVATAR_MAX_BYTES) {
-            setAvatarError('Images can be at most 5 MB.');
-            alert(413, 'Images can be at most 5 MB.');
+            setAvatarError(t("tooLarge"));
+            alert(413, t("tooLarge"));
             e.target.value = '';
             return;
         }
@@ -197,14 +200,14 @@ function PhotoSection({ data, onSaved }) {
             // One server step: upload, store the asset and set it as the profile image.
             const response = await callWithAuthRetry(() => uploadAvatarAction(formData));
             if (response.success) {
-                alert(200, 'Your profile photo has been updated.');
+                alert(200, t("updated"));
                 clearSelection();
                 await onSaved();
             } else {
-                alert(response.status || 500, response.message || 'Failed to update your profile photo');
+                alert(response.status || 500, response.message || t("updateFailed"));
             }
         } catch (err) {
-            alert(err.response?.status || 500, err.response?.data?.message || 'Failed to update your profile photo');
+            alert(err.response?.status || 500, err.response?.data?.message || t("updateFailed"));
         } finally {
             setPending(false);
         }
@@ -240,23 +243,23 @@ function PhotoSection({ data, onSaved }) {
                             disabled={pending}
                         >
                             <LuImageUp />
-                            {file ? 'Choose another image' : 'Choose image'}
+                            {file ? t("chooseAnother") : t("chooseImage")}
                         </Button>
                         {file && (
                             <Button type="button" variant="outline" size="sm" onClick={() => setCropOpen(true)} disabled={pending}>
                                 <LuCrop />
-                                Adjust
+                                {t("adjust")}
                             </Button>
                         )}
                         {file && (
                             <Button type="button" variant="ghost" size="sm" onClick={clearSelection} disabled={pending}>
                                 <LuX />
-                                Remove selection
+                                {t("removeSelection")}
                             </Button>
                         )}
                     </div>
                     <p className="truncate text-xs text-muted-foreground" aria-live="polite">
-                        {source ? `Selected: ${source.file.name}` : 'PNG, JPG, WebP or GIF, up to 5 MB.'}
+                        {source ? t("selected", { name: source.file.name }) : t("formats")}
                     </p>
                     {avatarError && (
                         <p role="alert" className="flex items-center gap-1.5 text-xs text-destructive">
@@ -268,11 +271,11 @@ function PhotoSection({ data, onSaved }) {
             </div>
             <AvatarHistory />
             <SectionFooter
-                hint={file ? 'The preview shows how your new photo will look.' : 'Choose an image to enable saving.'}
+                hint={file ? t("previewHint") : t("chooseToSave")}
                 pending={pending}
                 disabled={!file}
-                label="Save photo"
-                pendingLabel="Uploading..."
+                label={t("save")}
+                pendingLabel={t("uploading")}
             />
             <AvatarCropDialog file={source?.file} src={source?.url} open={cropOpen} onApply={handleCropApply} onCancel={handleCropCancel} />
         </form>
@@ -283,6 +286,7 @@ function PhotoSection({ data, onSaved }) {
 function useProfileForm({ data, fields, onSaved, successMessage }) {
     const { showAlert: alert } = useApp();
     const tRoot = useTranslations();
+    const t = useTranslations("settings.personal");
 
     const [draft, setDraft] = useState(null);
     const [errors, setErrors] = useState({});
@@ -318,7 +322,7 @@ function useProfileForm({ data, fields, onSaved, successMessage }) {
         const nextErrors = fieldErrors({ ...pick(data, ['surname', 'name', 'email', 'phone']), ...values }, changed, tRoot);
         if (Object.keys(nextErrors).length > 0) {
             setErrors(nextErrors);
-            alert(400, 'Please check the form for errors before saving');
+            alert(400, t("formErrors"));
             return;
         }
 
@@ -333,10 +337,10 @@ function useProfileForm({ data, fields, onSaved, successMessage }) {
                 // Tied to the field it is about, and it stays until the email is changed.
                 setErrors((prev) => ({ ...prev, email: response.message }));
             } else {
-                alert(response.status || 500, response.message || 'Failed to update your information');
+                alert(response.status || 500, response.message || t("updateFailed"));
             }
         } catch (err) {
-            alert(err?.status || 500, err?.message || 'Failed to update your information');
+            alert(err?.status || 500, err?.message || t("updateFailed"));
         } finally {
             setPending(false);
         }
@@ -346,11 +350,13 @@ function useProfileForm({ data, fields, onSaved, successMessage }) {
 }
 
 function PersonalSection({ data, onSaved }) {
+    const t = useTranslations("settings.personal");
+    const tCommon = useTranslations("settings.common");
     const form = useProfileForm({
         data,
         fields: PERSONAL_FIELDS,
         onSaved,
-        successMessage: 'Your personal information has been updated.',
+        successMessage: t("updated"),
     });
 
     return (
@@ -359,7 +365,7 @@ function PersonalSection({ data, onSaved }) {
                 <div className="grid gap-3 sm:grid-cols-2">
                     <InputGroup
                         name="surname"
-                        label="Surname"
+                        label={t("surname")}
                         value={form.values.surname}
                         onChange={form.handleChange}
                         error={form.errors.surname}
@@ -369,7 +375,7 @@ function PersonalSection({ data, onSaved }) {
                     />
                     <InputGroup
                         name="name"
-                        label="Name"
+                        label={t("name")}
                         value={form.values.name}
                         onChange={form.handleChange}
                         error={form.errors.name}
@@ -381,7 +387,7 @@ function PersonalSection({ data, onSaved }) {
                 <div className="grid gap-3 sm:grid-cols-2">
                     <InputGroup
                         name="nickname"
-                        label="Nickname"
+                        label={t("nickname")}
                         value={form.values.nickname}
                         onChange={form.handleChange}
                         error={form.errors.nickname}
@@ -389,11 +395,11 @@ function PersonalSection({ data, onSaved }) {
                         disabled={form.pending}
                         icon={<LuUser />}
                         autoComplete="nickname"
-                        description="Shown next to your username in Contacts."
+                        description={t("nicknameHint")}
                     />
                     <InputGroup
                         name="phone"
-                        label="Phone"
+                        label={t("phone")}
                         type="tel"
                         inputMode="numeric"
                         value={form.values.phone}
@@ -403,14 +409,14 @@ function PersonalSection({ data, onSaved }) {
                         disabled={form.pending}
                         icon={<LuPhone />}
                         autoComplete="tel"
-                        description="10 digits, numbers only."
+                        description={t("phoneHint")}
                     />
                 </div>
                 <TextAreaGroup
                     name="bio"
-                    label="Bio"
+                    label={t("bio")}
                     rows={4}
-                    placeholder="A sentence or two about what you are learning"
+                    placeholder={t("bioPlaceholder")}
                     value={form.values.bio}
                     onChange={form.handleChange}
                     error={form.errors.bio}
@@ -418,11 +424,11 @@ function PersonalSection({ data, onSaved }) {
                 />
             </FieldGroup>
             <SectionFooter
-                hint={form.isDirty ? 'You have unsaved changes.' : 'Your bio appears on your profile.'}
+                hint={form.isDirty ? t("unsaved") : t("bioHint")}
                 pending={form.pending}
                 disabled={!form.isDirty || form.hasErrors}
-                label="Save changes"
-                pendingLabel="Saving..."
+                label={t("save")}
+                pendingLabel={tCommon("saving")}
                 canReset={form.isDirty}
                 onReset={form.reset}
             />
@@ -431,11 +437,12 @@ function PersonalSection({ data, onSaved }) {
 }
 
 function AccountSection({ data, onSaved }) {
+    const t = useTranslations("settings.account");
     const form = useProfileForm({
         data,
         fields: ACCOUNT_FIELDS,
         onSaved,
-        successMessage: 'Email updated. Check the new address to verify it.',
+        successMessage: t("updated"),
     });
 
     return (
@@ -443,16 +450,16 @@ function AccountSection({ data, onSaved }) {
             <FieldGroup className="gap-2.5 p-4">
                 <InputGroup
                     name="username"
-                    label="Username"
+                    label={t("username")}
                     value={data?.username ?? ''}
                     onChange={() => {}}
                     icon={<LuAtSign />}
                     disabled
-                    description="Usernames cannot be changed."
+                    description={t("usernameHint")}
                 />
                 <InputGroup
                     name="email"
-                    label="Email"
+                    label={t("email")}
                     type="email"
                     value={form.values.email}
                     onChange={form.handleChange}
@@ -463,23 +470,23 @@ function AccountSection({ data, onSaved }) {
                     autoComplete="email"
                 />
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <span>Status</span>
+                    <span>{t("status")}</span>
                     {data?.email_verified ? (
-                        <Badge variant="success"><LuCircleCheck aria-hidden="true" />Verified</Badge>
+                        <Badge variant="success"><LuCircleCheck aria-hidden="true" />{t("verified")}</Badge>
                     ) : (
                         <>
-                            <Badge variant="warning"><LuCircleAlert aria-hidden="true" />Not verified</Badge>
+                            <Badge variant="warning"><LuCircleAlert aria-hidden="true" />{t("notVerified")}</Badge>
                             <ResendVerificationButton />
                         </>
                     )}
                 </div>
             </FieldGroup>
             <SectionFooter
-                hint="We use this address for sign in and account notices."
+                hint={t("hint")}
                 pending={form.pending}
                 disabled={!form.isDirty || form.hasErrors}
-                label="Update email"
-                pendingLabel="Updating..."
+                label={t("update")}
+                pendingLabel={t("updating")}
                 canReset={form.isDirty}
                 onReset={form.reset}
             />
@@ -488,6 +495,7 @@ function AccountSection({ data, onSaved }) {
 }
 
 function ResendVerificationButton() {
+    const t = useTranslations("settings.account");
     const { showAlert: alert } = useApp();
     const [state, setState] = useState("idle");
 
@@ -496,23 +504,24 @@ function ResendVerificationButton() {
         try {
             await authClient.resendVerification();
             setState("sent");
-            alert(200, "Verification email sent. Check your inbox.");
+            alert(200, t("resendSuccess"));
         } catch (error) {
             setState("idle");
-            alert(500, error?.message || "Could not send the verification email.");
+            alert(500, error?.message || t("resendFailed"));
         }
     };
 
     return (
         <Button type="button" size="sm" variant="link" className="h-auto p-0" onClick={handleClick} disabled={state !== "idle"}>
-            {state === "sent" ? "Email sent" : state === "sending" ? "Sending..." : "Send verification email"}
+            {state === "sent" ? t("resent") : state === "sending" ? t("resending") : t("resend")}
         </Button>
     );
 }
 
 function SettingsSkeleton() {
+    const t = useTranslations("settings.page");
     return (
-        <div className="flex flex-col gap-6" role="status" aria-busy="true" aria-label="Loading settings">
+        <div className="flex flex-col gap-6" role="status" aria-busy="true" aria-label={t("loading")}>
             {[140, 320, 200].map((height, index) => (
                 <div
                     key={height}
@@ -530,13 +539,15 @@ function SettingsSkeleton() {
 }
 
 export function SettingsPageSkeleton() {
+    const t = useTranslations("settings.page");
+    const tTitle = useTranslations("settings");
     return (
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 pt-6 pb-10 sm:px-6 lg:pt-10 [&>*]:![animation:none]" role="status" aria-busy="true" aria-label="Loading settings">
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 pt-6 pb-10 sm:px-6 lg:pt-10 [&>*]:![animation:none]" role="status" aria-busy="true" aria-label={t("loading")}>
             <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div className="space-y-2">
-                    <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Settings</h1>
+                    <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{tTitle("title")}</h1>
                     <p className="max-w-[60ch] text-sm text-muted-foreground">
-                        Update your profile photo, personal details, learning preferences and the email on your account.
+                        {t("description")}
                     </p>
                 </div>
                 <div className="h-9 w-32 rounded-md border" />
@@ -548,6 +559,9 @@ export function SettingsPageSkeleton() {
 }
 
 export default function SettingsPage({ viewerId }) {
+    const t = useTranslations("settings.page");
+    const tTitle = useTranslations("settings");
+    const tSections = useTranslations("settings.sections");
     const { status } = useSession();
     const isAuthed = !!viewerId || status === 'authenticated';
     const authStatus = isAuthed ? 'authenticated' : status;
@@ -564,20 +578,20 @@ export default function SettingsPage({ viewerId }) {
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 pt-6 pb-10 sm:px-6 lg:pt-10">
             <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div className="space-y-2">
-                    <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Settings</h1>
+                    <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{tTitle("title")}</h1>
                     <p className="max-w-[60ch] text-sm text-muted-foreground">
-                        Update your profile photo, personal details, learning preferences and the email on your account.
+                        {t("description")}
                     </p>
                 </div>
                 <Button asChild variant="outline" className="self-start sm:self-auto">
-                    <Link href="/profile"><LuUser />View profile</Link>
+                    <Link href="/profile"><LuUser />{t("viewProfile")}</Link>
                 </Button>
             </header>
 
             {showLoading ? (
                 <SettingsSkeleton />
             ) : isError ? (
-                <ErrorReload data={error} refetch={refetch} title="Could not load your settings" />
+                <ErrorReload data={error} refetch={refetch} title={t("loadError")} />
             ) : !isAuthed ? (
                 <Empty className="border border-dashed">
                     <EmptyHeader>
@@ -585,13 +599,13 @@ export default function SettingsPage({ viewerId }) {
                             <LuUser aria-hidden="true" />
                         </EmptyMedia>
                         <EmptyTitle>
-                            <h2 className="text-sm font-semibold">Sign in to manage your settings</h2>
+                            <h2 className="text-sm font-semibold">{t("signInTitle")}</h2>
                         </EmptyTitle>
-                        <EmptyDescription>Settings are saved to your CodeDev account.</EmptyDescription>
+                        <EmptyDescription>{t("signInDescription")}</EmptyDescription>
                     </EmptyHeader>
                     <EmptyContent>
                         <Button asChild size="sm">
-                            <Link href="/auth">Sign in</Link>
+                            <Link href="/auth">{t("signIn")}</Link>
                         </Button>
                     </EmptyContent>
                 </Empty>
@@ -599,16 +613,16 @@ export default function SettingsPage({ viewerId }) {
                 <div className="flex flex-col gap-6">
                     <SettingsSection
                         id="settings-photo"
-                        title="Profile photo"
-                        description="Shown on your profile, in the account menu and in Contacts."
+                        title={tSections("photo.title")}
+                        description={tSections("photo.description")}
                     >
                         <PhotoSection data={data} onSaved={handlePhotoSaved} />
                     </SettingsSection>
 
                     <SettingsSection
                         id="settings-personal"
-                        title="Personal information"
-                        description="Your name, nickname, phone number and bio."
+                        title={tSections("personal.title")}
+                        description={tSections("personal.description")}
                     >
                         {/* Keyed on the loaded record so drafts reset when fresh data arrives. */}
                         <PersonalSection key={data?.id || 'personal'} data={data} onSaved={handleSaved} />
@@ -616,68 +630,68 @@ export default function SettingsPage({ viewerId }) {
 
                     <SettingsSection
                         id="settings-account"
-                        title="Account"
-                        description="Your username and the email address used to sign in."
+                        title={tSections("account.title")}
+                        description={tSections("account.description")}
                     >
                         <AccountSection key={data?.id || 'account'} data={data} onSaved={handleSaved} />
                     </SettingsSection>
 
                     <SettingsSection
                         id="settings-preferences"
-                        title="Learning preferences"
-                        description="Your role, industries, level, goals and preferred language. Used to personalise course recommendations."
+                        title={tSections("preferences.title")}
+                        description={tSections("preferences.description")}
                     >
                         <PreferencesSection />
                     </SettingsSection>
 
                     <SettingsSection
                         id="settings-notifications"
-                        title="Browser notifications"
-                        description="Notifications from your browser for what lands in your inbox. Set on each device."
+                        title={tSections("notifications.title")}
+                        description={tSections("notifications.description")}
                     >
                         <WebPushSection />
                     </SettingsSection>
 
                     <SettingsSection
                         id="settings-orders"
-                        title="Orders & points"
-                        description="Your course purchases, point redemptions and point history."
+                        title={tSections("orders.title")}
+                        description={tSections("orders.description")}
                     >
                         <div>
                             <Button asChild variant="outline">
-                                <Link href="/orders">View orders and points</Link>
+                                <Link href="/orders">{tSections("orders.action")}</Link>
                             </Button>
                         </div>
                     </SettingsSection>
 
                     <SettingsSection
                         id="settings-privacy"
-                        title="Privacy"
-                        description="Who can see your profile, your courses and your place on the leaderboard."
+                        title={tSections("privacy.title")}
+                        description={tSections("privacy.description")}
                     >
                         <PrivacySection />
                     </SettingsSection>
 
                     <SettingsSection
                         id="settings-blocked"
-                        title="Blocked people"
-                        description="People you blocked cannot message you. Unblock someone to let them write to you again."
+                        title={tSections("blocked.title")}
+                        description={tSections("blocked.description")}
                     >
                         <BlockedPeopleSection />
                     </SettingsSection>
 
                     <SettingsSection
                         id="settings-signin"
-                        title="Sign-in methods"
-                        description="Ways you can sign in to this account. Keep at least one."
+                        title={tSections("signIn.title")}
+                        description={tSections("signIn.description")}
                     >
                         <SignInMethodsSection />
                     </SettingsSection>
 
                     <SettingsSection
                         id="settings-sessions"
-                        title="Active sessions"
-                        description="Devices signed in to your account. Sign out any you do not recognise."
+                        title={tSections("sessions.title")}
+                        description={tSections("sessions.description")}
                     >
                         <SessionsSection />
                     </SettingsSection>

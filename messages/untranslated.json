@@ -17,5 +17,6 @@
   "workspace.coding.tabConsole",
   "workspace.coding.earnedExp",
   "ranking.units.exp",
-  "ranking.standing.scoreLine"
+  "ranking.standing.scoreLine",
+  "settings.account.email"
 ]
