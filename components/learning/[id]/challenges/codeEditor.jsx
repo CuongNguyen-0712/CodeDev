@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { highlightToHtml } from "@/lib/syntaxHighlighter";
 import { insertSnippetText } from "@/lib/challenges/insertSnippet";
@@ -29,21 +30,21 @@ const HISTORY_LIMIT = 200;
 // Keystrokes closer together than this are undone as one step, like VS Code.
 const UNDO_GROUP_MS = 600;
 
-// VS Code default keybindings this editor supports ("Mod" is Ctrl, or Cmd on macOS).
+// VS Code default keybindings this editor supports ("Mod" is Ctrl, or Cmd on macOS). `id` is a workspace.editor.shortcut key.
 const SHORTCUTS = [
-    { label: "Run sample tests", keys: ["Mod+Enter"] },
-    { label: "Save draft", keys: ["Mod+S"] },
-    { label: "Toggle line comment", keys: ["Mod+/"] },
-    { label: "Undo / redo", keys: ["Mod+Z", "Mod+Shift+Z"] },
-    { label: "Move line up / down", keys: ["Alt+Up", "Alt+Down"] },
-    { label: "Copy line up / down", keys: ["Shift+Alt+Up", "Shift+Alt+Down"] },
-    { label: "Delete line", keys: ["Mod+Shift+K"] },
-    { label: "Insert line above", keys: ["Mod+Shift+Enter"] },
-    { label: "Select line", keys: ["Mod+L"] },
-    { label: "Indent / outdent", keys: ["Tab", "Shift+Tab"] },
-    { label: "Indent / outdent line", keys: ["Mod+]", "Mod+["] },
-    { label: "Format code", keys: ["Shift+Alt+F"] },
-    { label: "Leave the editor", keys: ["Esc", "Tab"], sequence: true },
+    { id: "run", keys: ["Mod+Enter"] },
+    { id: "save", keys: ["Mod+S"] },
+    { id: "comment", keys: ["Mod+/"] },
+    { id: "undoRedo", keys: ["Mod+Z", "Mod+Shift+Z"] },
+    { id: "moveLine", keys: ["Alt+Up", "Alt+Down"] },
+    { id: "copyLine", keys: ["Shift+Alt+Up", "Shift+Alt+Down"] },
+    { id: "deleteLine", keys: ["Mod+Shift+K"] },
+    { id: "insertAbove", keys: ["Mod+Shift+Enter"] },
+    { id: "selectLine", keys: ["Mod+L"] },
+    { id: "indent", keys: ["Tab", "Shift+Tab"] },
+    { id: "indentLine", keys: ["Mod+]", "Mod+["] },
+    { id: "format", keys: ["Shift+Alt+F"] },
+    { id: "leave", keys: ["Esc", "Tab"], sequence: true },
 ];
 
 const LANGUAGE_ICONS = {
@@ -315,7 +316,7 @@ export default function CodeEditor({
     fileName = "solution.js",
     language = "javascript",
     readOnly = false,
-    ariaLabel = "Code editor",
+    ariaLabel,
     actions = null,
     status = null,
     // insertAtCursor(code, fallbackIndex) -> { line } | null: used by the piece list (snippetPanel.jsx).
@@ -325,6 +326,7 @@ export default function CodeEditor({
     // Fill the parent's height (the expanded workspace) instead of the fixed canvas height.
     expanded = false,
 }) {
+    const t = useTranslations("workspace");
     const hintId = useId();
     const textareaRef = useRef(null);
     const gutterRef = useRef(null);
@@ -747,25 +749,25 @@ export default function CodeEditor({
                                 type="button"
                                 variant="ghost"
                                 size="icon-xs"
-                                aria-label="Keyboard shortcuts"
-                                title="Keyboard shortcuts"
+                                aria-label={t("editor.shortcuts")}
+                                title={t("editor.shortcuts")}
                                 className="size-7 sm:size-6 text-editor-muted hover:bg-editor-raised hover:text-editor-foreground"
                             >
                                 <LuKeyboard />
                             </Button>
                         </PopoverTrigger>
                         <PopoverContent align="end" className="w-96 max-w-[calc(100vw-2rem)] p-0">
-                            <p className="border-b px-3 py-2 text-sm font-medium">Keyboard shortcuts</p>
+                            <p className="border-b px-3 py-2 text-sm font-medium">{t("editor.shortcuts")}</p>
                             <dl className="max-h-80 overflow-y-auto px-3 py-2 text-xs">
                                 {SHORTCUTS.map((shortcut) => (
-                                    <div key={shortcut.label} className="flex items-center justify-between gap-3 py-1">
-                                        <dt className="text-muted-foreground">{shortcut.label}</dt>
+                                    <div key={shortcut.id} className="flex items-center justify-between gap-3 py-1">
+                                        <dt className="text-muted-foreground">{t(`editor.shortcut.${shortcut.id}`)}</dt>
                                         <dd className="flex shrink-0 items-center gap-1">
                                             {shortcut.keys.map((combo, index) => (
                                                 <span key={combo} className="flex items-center gap-1">
                                                     {index > 0 && (
                                                         <span className="text-muted-foreground" aria-hidden="true">
-                                                            {shortcut.sequence ? "then" : "/"}
+                                                            {shortcut.sequence ? t("editor.then") : "/"}
                                                         </span>
                                                     )}
                                                     <ShortcutKeys combo={combo} isMac={isMac} />
@@ -784,8 +786,8 @@ export default function CodeEditor({
                         size="icon-xs"
                         onClick={() => travel("undo", "redo")}
                         disabled={readOnly || historySize.undo === 0}
-                        aria-label="Undo"
-                        title={`Undo (${modLabel}+Z)`}
+                        aria-label={t("editor.undo")}
+                        title={t("editor.undoHint", { mod: modLabel })}
                         className="size-7 sm:size-6 text-editor-muted hover:bg-editor-raised hover:text-editor-foreground"
                     >
                         <LuUndo2 />
@@ -796,8 +798,8 @@ export default function CodeEditor({
                         size="icon-xs"
                         onClick={() => travel("redo", "undo")}
                         disabled={readOnly || historySize.redo === 0}
-                        aria-label="Redo"
-                        title={`Redo (${modLabel}+Shift+Z)`}
+                        aria-label={t("editor.redo")}
+                        title={t("editor.redoHint", { mod: modLabel })}
                         className="size-7 sm:size-6 text-editor-muted hover:bg-editor-raised hover:text-editor-foreground"
                     >
                         <LuRedo2 />
@@ -808,11 +810,11 @@ export default function CodeEditor({
                         size="xs"
                         onClick={handleFormat}
                         disabled={readOnly}
-                        title="Format code (Shift+Alt+F)"
+                        title={t("editor.formatHint")}
                         className="h-7 px-2 sm:h-6 sm:px-1.5 text-editor-muted hover:bg-editor-raised hover:text-editor-foreground"
                     >
                         <LuAlignLeft />
-                        <span className="max-sm:sr-only">Format</span>
+                        <span className="max-sm:sr-only">{t("editor.format")}</span>
                     </Button>
                     {actions}
                 </div>
@@ -878,7 +880,7 @@ export default function CodeEditor({
                         autoCorrect="off"
                         wrap="off"
                         readOnly={readOnly}
-                        aria-label={ariaLabel}
+                        aria-label={ariaLabel ?? t("editor.ariaLabel")}
                         aria-describedby={hintId}
                     />
                 </div>
@@ -892,7 +894,7 @@ export default function CodeEditor({
                     min={MIN_HEIGHT}
                     max={maxHeight()}
                     onChange={resizeCanvas}
-                    label="Resize the code editor"
+                    label={t("editor.resize")}
                     className="border-t border-editor-border"
                 />
             )}
@@ -901,10 +903,10 @@ export default function CodeEditor({
             <div className="flex h-7 items-center gap-3 border-t border-editor-border bg-editor-panel px-3 font-mono text-[11px] text-editor-muted">
                 {/* Touch screens rarely have these keys: the hint stays for screen readers only. */}
                 <span id={hintId} className="truncate max-sm:sr-only">
-                    {modLabel}+Enter run &middot; {modLabel}+/ comment &middot; Alt+Up/Down move line &middot; Esc, then Tab to leave the editor
+                    {t("editor.statusHint", { mod: modLabel })}
                 </span>
-                <span className="ml-auto shrink-0 tabular">Ln {cursorPos.line}, Col {cursorPos.col}</span>
-                <span className="shrink-0 capitalize max-sm:hidden">{language || "code"}</span>
+                <span className="ml-auto shrink-0 tabular">{t("editor.position", { line: cursorPos.line, col: cursorPos.col })}</span>
+                <span className="shrink-0 capitalize max-sm:hidden">{language || t("editor.codeFallback")}</span>
             </div>
         </div>
     );

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { LuCheck, LuChevronDown, LuChevronRight, LuPlus } from "react-icons/lu";
 
 import { cn } from "@/lib/utils";
@@ -19,6 +20,7 @@ import { PIECE_MIME } from "./codeEditor";
  * note: one line under the header (fix-bug pieces: select the faulty lines first).
  */
 export default function SnippetPanel({ snippets, used, onToggle, onInsert, note = null, noteIsWarning = false, disabled = false, layout = "grid", className, style }) {
+    const t = useTranslations("workspace");
     const [open, setOpen] = useState(false);
     const [shown, setShown] = useState(null); // id of the piece whose whole code is shown
     const ghostRef = useRef(null);
@@ -37,7 +39,7 @@ export default function SnippetPanel({ snippets, used, onToggle, onInsert, note 
     };
 
     return (
-        <section aria-label="Code pieces" className={cn("flex min-h-0 flex-col bg-editor", className)} style={style}>
+        <section aria-label={t("pieces.label")} className={cn("flex min-h-0 flex-col bg-editor", className)} style={style}>
             {/* min-h-10: the same height as the editor toolbar next to it. */}
             <div className="flex min-h-10 shrink-0 items-center gap-2 border-b border-editor-border bg-editor-panel px-3 font-mono text-[11px] text-editor-muted">
                 <button
@@ -48,9 +50,9 @@ export default function SnippetPanel({ snippets, used, onToggle, onInsert, note 
                     className="-ml-1 flex min-h-9 items-center gap-1.5 rounded-sm px-1 text-editor-foreground hover:bg-editor-raised lg:pointer-events-none"
                 >
                     <LuChevronRight className={cn("size-3.5 transition-transform lg:hidden", open && "rotate-90")} aria-hidden="true" />
-                    Pieces
+                    {t("pieces.title")}
                 </button>
-                <span className="ml-auto tabular">{used.size}/{snippets.length} used</span>
+                <span className="ml-auto tabular">{t("pieces.used", { used: used.size, total: snippets.length })}</span>
             </div>
             {note && (
                 // role="status": the warning after a click with nothing selected is announced.
@@ -79,7 +81,7 @@ export default function SnippetPanel({ snippets, used, onToggle, onInsert, note 
                                     type="button"
                                     role="checkbox"
                                     aria-checked={isUsed}
-                                    aria-label={`Mark "${snippet.label}" as used`}
+                                    aria-label={t("pieces.markUsed", { label: snippet.label })}
                                     onClick={() => onToggle(snippet.id)}
                                     className="flex w-10 shrink-0 items-start justify-center pt-[9px] hover:bg-editor-raised lg:w-9"
                                 >
@@ -99,7 +101,7 @@ export default function SnippetPanel({ snippets, used, onToggle, onInsert, note 
                                     disabled={disabled}
                                     draggable={!disabled}
                                     onDragStart={(event) => startDrag(event, snippet)}
-                                    title={`Insert into its placeholder, or drag it onto a line:\n${snippet.code}`}
+                                    title={t("pieces.insertHint", { code: snippet.code })}
                                     className="group flex min-h-11 min-w-0 flex-1 items-start gap-2 py-2 pr-3 text-left hover:bg-editor-raised disabled:cursor-default disabled:hover:bg-transparent lg:min-h-9"
                                 >
                                     <span className="min-w-0 flex-1 space-y-0.5">
@@ -110,7 +112,7 @@ export default function SnippetPanel({ snippets, used, onToggle, onInsert, note 
                                         {!isShown && <code className="block truncate font-mono text-[11px] text-editor-muted">{firstLine}</code>}
                                     </span>
                                     <LuPlus className="mt-0.5 size-3.5 shrink-0 text-editor-muted group-hover:text-editor-foreground" aria-hidden="true" />
-                                    <span className="sr-only">Insert</span>
+                                    <span className="sr-only">{t("pieces.insert")}</span>
                                 </button>
                                 {/* Pieces for one placeholder can share a label: the whole code tells them apart. */}
                                 <button
@@ -118,8 +120,8 @@ export default function SnippetPanel({ snippets, used, onToggle, onInsert, note 
                                     onClick={() => setShown(isShown ? null : snippet.id)}
                                     aria-expanded={isShown}
                                     aria-controls={codeId}
-                                    aria-label={`${isShown ? "Hide" : "Show"} the code of "${snippet.label}"`}
-                                    title={isShown ? "Hide the code" : "Show the whole piece"}
+                                    aria-label={t(isShown ? "pieces.hideCode" : "pieces.showCode", { label: snippet.label })}
+                                    title={isShown ? t("pieces.hideTitle") : t("pieces.showTitle")}
                                     className="flex w-9 shrink-0 items-start justify-center pt-2.5 text-editor-muted hover:bg-editor-raised hover:text-editor-foreground"
                                 >
                                     <LuChevronDown className={cn("size-3.5 transition-transform", isShown && "rotate-180")} aria-hidden="true" />

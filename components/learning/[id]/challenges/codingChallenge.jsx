@@ -2,6 +2,7 @@
 
 import { devLog } from "@/lib/userMessage";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 
@@ -59,16 +60,6 @@ import {
     LuTerminal,
 } from "react-icons/lu";
 
-const STATUS_LABEL = {
-    passed: "Passed",
-    failed: "Failed",
-    error: "Error",
-    timeout: "Timed out",
-    pending: "Runs on submit",
-    running: "Running",
-    idle: "Not run",
-};
-
 function formatValue(value) {
     if (value === undefined) return "undefined";
     try {
@@ -86,9 +77,9 @@ async function timed(run) {
     return { value, duration: Date.now() - started };
 }
 
-function formatTime(timestamp) {
+function formatTime(timestamp, locale) {
     if (!timestamp) return "";
-    return new Date(timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return new Date(timestamp).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 }
 
 function StatusIcon({ status }) {
@@ -102,18 +93,20 @@ function StatusIcon({ status }) {
 }
 
 function DraftStatus({ draft }) {
+    const t = useTranslations("workspace");
+    const locale = useLocale();
     const base = "flex items-center gap-1.5 font-mono text-[11px]";
     if (draft.status === "unavailable") {
-        return <span className={cn(base, "text-editor-muted")}><LuCircleAlert className="size-3" aria-hidden="true" />Local drafts unavailable</span>;
+        return <span className={cn(base, "text-editor-muted")}><LuCircleAlert className="size-3" aria-hidden="true" />{t("coding.draftUnavailable")}</span>;
     }
     if (draft.status === "error") {
-        return <span className={cn(base, "text-editor-danger")}><LuCircleAlert className="size-3" aria-hidden="true" />Draft not saved</span>;
+        return <span className={cn(base, "text-editor-danger")}><LuCircleAlert className="size-3" aria-hidden="true" />{t("coding.draftError")}</span>;
     }
     if (draft.status === "saving") {
-        return <span className={cn(base, "text-editor-muted")}><LuSave className="size-3" aria-hidden="true" />Saving</span>;
+        return <span className={cn(base, "text-editor-muted")}><LuSave className="size-3" aria-hidden="true" />{t("coding.draftSaving")}</span>;
     }
     if (draft.lastSavedAt) {
-        return <span className={cn(base, "text-editor-muted")}><LuCloud className="size-3" aria-hidden="true" />Saved {formatTime(draft.lastSavedAt)}</span>;
+        return <span className={cn(base, "text-editor-muted")}><LuCloud className="size-3" aria-hidden="true" />{t("coding.draftSaved", { time: formatTime(draft.lastSavedAt, locale) })}</span>;
     }
     return null;
 }
@@ -121,6 +114,8 @@ function DraftStatus({ draft }) {
 const darkTabTrigger = "flex-none rounded-none px-2.5 text-xs text-editor-muted hover:text-editor-foreground data-[state=active]:text-editor-foreground after:bg-editor-accent";
 
 export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
+    const t = useTranslations("workspace");
+    const locale = useLocale();
     const { showAlert: alert } = useApp();
     const { data: session } = useSession();
     const userId = session?.user?.id;
@@ -252,12 +247,12 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
 
     const consoleLines = useMemo(() => Object.values(testResults).flatMap((r) => [
         ...(r.logs || []).map((log) => ({ ...log, test: r.name })),
-        ...(r.unhandled || []).map((text) => ({ level: "error", text: `Unhandled rejection: ${text}`, test: r.name })),
+        ...(r.unhandled || []).map((text) => ({ level: "error", text: `Unhandled rejection: ${text}`, test: r.name })), // i18n-ignore: runner output
     ]), [testResults]);
 
     if (workspaceQuery.isLoading || (workspace && !draft.ready)) {
         return (
-            <div className="overflow-hidden rounded-lg border border-editor-border bg-editor max-sm:-mx-5 max-sm:rounded-none max-sm:border-x-0" aria-busy="true" aria-label="Preparing the editor">
+            <div className="overflow-hidden rounded-lg border border-editor-border bg-editor max-sm:-mx-5 max-sm:rounded-none max-sm:border-x-0" aria-busy="true" aria-label={t("coding.preparing")}>
                 <div className="h-10 border-b border-editor-border bg-editor-panel" />
                 <div className="space-y-2.5 p-4">
                     {['w-2/5', 'w-3/5', 'w-1/2', 'w-1/3'].map((width) => (
@@ -306,7 +301,7 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
         }
         setLastRunMeta({
             duration,
-            time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+            time: new Date().toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
         });
         return results;
     };
@@ -329,13 +324,13 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
             alert(
                 allPassed ? 200 : 400,
                 allPassed
-                    ? `All ${results.length} sample tests passed. You can submit now.`
-                    : `${passed}/${results.length} sample tests passed. Pass all of them to submit.`
+                    ? t("coding.runAllPassed", { count: results.length })
+                    : t("coding.runSomePassed", { passed, total: results.length })
             );
         } catch (error) {
             setLastRun(null);
             devLog("Run failed:", error);
-            alert(error.status || 500, error.status ? error.message : "Could not run your code in this browser.");
+            alert(error.status || 500, error.status ? error.message : t("coding.runFailed"));
         } finally {
             setPhase("idle");
         }
@@ -344,11 +339,11 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
     const handleSubmit = async () => {
         if (isBusy) return;
         if (attemptsLeft === 0) {
-            alert(429, "You have used all attempts for this challenge.");
+            alert(429, t("coding.allAttemptsUsed"));
             return;
         }
         if (!samplesPassedForCode) {
-            alert(400, "Run your code and pass every sample test before submitting.");
+            alert(400, t("coding.runFirst"));
             return;
         }
 
@@ -385,17 +380,17 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
 
             if (res.passed) {
                 announceRewards(res, {
-                    title: `All ${res.testsTotal} tests passed`,
+                    title: t("coding.allTestsPassed", { total: res.testsTotal }),
                     id: `challenge-passed:${challenge.id}`,
                 });
                 onPassed?.(challenge.id);
             } else {
-                alert(400, `${res.testsPassed}/${res.testsTotal} tests passed. Your submission was saved.`);
+                alert(400, t("coding.someTestsPassed", { passed: res.testsPassed, total: res.testsTotal }));
             }
         } catch (error) {
             const message = error.attemptUsed
-                ? `${error.message || "Grading failed."} This submission still counted as an attempt.`
-                : error.message || "Submission failed. Your draft is still saved locally.";
+                ? t("coding.stillCounted", { message: error.message || t("coding.gradingFailed") })
+                : error.message || t("coding.submitFailed");
             alert(error.status || 500, message);
         } finally {
             setPhase("idle");
@@ -413,7 +408,7 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
         if (isBusy || !confirm) return;
         if (confirm.kind === "restore") {
             draft.setCode(confirm.code);
-            alert(200, `Submission #${confirm.attempt} restored to the editor. Run it again before submitting.`);
+            alert(200, t("coding.restored", { attempt: confirm.attempt }));
         } else {
             draft.resetToStarter();
             setUsedSnippets(new Set());
@@ -447,7 +442,7 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
         if (fixMode) {
             const placed = editorRef.current?.replaceSelection(snippet.code);
             if (placed) markUsed(snippet.id);
-            setPieceHint(placed ? null : "Select the faulty lines in the editor first: the fix replaces the lines you select.");
+            setPieceHint(placed ? null : t("coding.fixHint"));
             return;
         }
         if (editorRef.current?.insertAtCursor(snippet.code, entryBodyStart(draft.code) ?? 0)) markUsed(snippet.id);
@@ -472,10 +467,10 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                 >
                     <StatusIcon status={status} />
                     <span className="min-w-0 flex-1 truncate text-editor-foreground">
-                        {test.isHidden ? `Hidden test ${index + 1}` : test.name}
+                        {test.isHidden ? t("coding.hiddenTest", { n: index + 1 }) : test.name}
                     </span>
                     <span className="shrink-0 text-editor-muted tabular">
-                        {result?.timeMs ? `${result.timeMs} ms · ` : ""}{STATUS_LABEL[status]}
+                        {result?.timeMs ? `${result.timeMs} ms · ` : ""}{t(`coding.status.${status}`)}{/* i18n-ignore: runner output */}
                     </span>
                     {canExpand && (
                         <LuChevronRight className={cn("size-3.5 shrink-0 text-editor-muted transition-transform", isOpen && "rotate-90")} aria-hidden="true" />
@@ -484,11 +479,11 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
 
                 {isOpen && canExpand && (
                     <dl className="grid gap-1.5 px-3 pb-3 pl-9 sm:grid-cols-[5.5rem_1fr]">
-                        <dt className="text-editor-muted">Input</dt>
+                        <dt className="text-editor-muted">{t("coding.input")}</dt>
                         <dd className="break-all text-editor-foreground">{formatValue(test.input)}</dd>
-                        <dt className="text-editor-muted">Expected</dt>
+                        <dt className="text-editor-muted">{t("coding.expected")}</dt>
                         <dd className="break-all text-editor-foreground">{formatValue(test.expected)}</dd>
-                        <dt className="text-editor-muted">Received</dt>
+                        <dt className="text-editor-muted">{t("coding.received")}</dt>
                         <dd className={cn("break-all", status === "passed" ? "text-editor-success" : "text-editor-danger")}>
                             {result.error ? result.error : formatValue(result.output)}
                         </dd>
@@ -508,13 +503,13 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                         size="icon-xs"
                         onClick={() => setExpanded((value) => !value)}
                         aria-pressed={expanded}
-                        aria-label={expanded ? "Exit full screen" : "Expand the workspace"}
+                        aria-label={expanded ? t("coding.exitFullScreen") : t("coding.expand")}
                         className="size-7 sm:size-6 text-editor-muted hover:bg-editor-raised hover:text-editor-foreground"
                     >
                         {expanded ? <LuMinimize2 /> : <LuMaximize2 />}
                     </Button>
                 </TooltipTrigger>
-                <TooltipContent>{expanded ? "Exit full screen (Esc)" : "Expand the workspace"}</TooltipContent>
+                <TooltipContent>{expanded ? t("coding.exitFullScreenHint") : t("coding.expand")}</TooltipContent>
             </Tooltip>
             <Tooltip>
                 <TooltipTrigger asChild>
@@ -524,13 +519,13 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                         size="icon-xs"
                         onClick={(event) => openConfirm({ kind: "reset" }, event.currentTarget)}
                         disabled={isBusy}
-                        aria-label="Reset to starter code"
+                        aria-label={t("coding.resetToStarter")}
                         className="size-7 sm:size-6 text-editor-muted hover:bg-editor-raised hover:text-editor-foreground"
                     >
                         <LuRotateCcw />
                     </Button>
                 </TooltipTrigger>
-                <TooltipContent>Reset to starter code</TooltipContent>
+                <TooltipContent>{t("coding.resetToStarter")}</TooltipContent>
             </Tooltip>
             <Button
                 type="button"
@@ -538,10 +533,10 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                 onClick={handleRun}
                 disabled={isBusy}
                 className="h-7 px-2.5 sm:h-6 sm:px-2 bg-editor-raised text-editor-foreground hover:bg-editor-border font-medium"
-                title="Run sample tests (Ctrl+Enter)"
+                title={t("coding.runHint")}
             >
                 {phase === "running" ? <LuLoaderCircle className="animate-spin" /> : <LuPlay />}
-                Run
+                {t("coding.run")}
             </Button>
             <Button
                 type="button"
@@ -550,13 +545,13 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                 disabled={!canSubmit}
                 className="h-7 px-2.5 sm:h-6 sm:px-2 font-medium"
                 title={
-                    attemptsLeft === 0 ? "No attempts left"
-                        : samplesPassedForCode ? "Submit: saves this code and runs the hidden tests (uses 1 attempt)"
-                            : "Pass every sample test with Run to unlock Submit"
+                    attemptsLeft === 0 ? t("coding.noAttempts")
+                        : samplesPassedForCode ? t("coding.submitHint")
+                            : t("coding.submitLocked")
                 }
             >
                 {phase === "submitting" ? <LuLoaderCircle className="animate-spin" /> : <LuSend />}
-                Submit
+                {t("coding.submit")}
             </Button>
         </>
     );
@@ -568,7 +563,7 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
             <div
                 role={expanded ? "dialog" : undefined}
                 aria-modal={expanded || undefined}
-                aria-label={expanded ? `${challenge.title}: workspace` : undefined}
+                aria-label={expanded ? t("coding.workspaceLabel", { title: challenge.title }) : undefined}
                 className={cn(
                     "overflow-hidden bg-editor text-editor-foreground",
                     expanded
@@ -590,7 +585,7 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                             fileName={displayFile}
                             language={workspace.language}
                             readOnly={phase === "submitting"}
-                            ariaLabel={`Code editor for ${challenge.title}`}
+                            ariaLabel={t("coding.editorLabel", { title: challenge.title })}
                             status={<DraftStatus draft={draft} />}
                             actions={editorActions}
                         />
@@ -603,7 +598,7 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                             min={260}
                             max={720}
                             onChange={resizePieces}
-                            label="Resize the pieces column"
+                            label={t("coding.resizePieces")}
                             className="border-l border-editor-border max-lg:hidden"
                         />
                     )}
@@ -614,8 +609,8 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                             onToggle={toggleSnippet}
                             onInsert={insertSnippet}
                             note={fixMode
-                                ? pieceHint || "Select the faulty lines, then click the fix (or drop it on them)."
-                                : unplaced ? `${unplaced} [ ] ${unplaced === 1 ? "line is" : "lines are"} still empty: the code may not run until each has a piece.` : null}
+                                ? pieceHint || t("coding.fixNote")
+                                : unplaced ? t("coding.unplaced", { count: unplaced }) : null}
                             noteIsWarning={Boolean(fixMode && pieceHint)}
                             disabled={phase === "submitting"}
                             layout={expanded ? "column" : "grid"}
@@ -636,7 +631,7 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                     min={96}
                     max={typeof window === "undefined" ? 600 : Math.round(window.innerHeight * 0.7)}
                     onChange={resizeOutput}
-                    label="Resize the output panel"
+                    label={t("coding.resizeOutput")}
                     className="border-t border-editor-border"
                 />
                 <Tabs value={activePanel} onValueChange={setActivePanel} className="gap-0">
@@ -645,21 +640,21 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                         <TabsList variant="line" className="h-9 min-w-0 justify-start overflow-x-auto overflow-y-hidden bg-transparent p-0">
                             <TabsTrigger value="output" className={darkTabTrigger}>
                                 <LuSquareTerminal />
-                                <span className="max-sm:sr-only">Output</span>
+                                <span className="max-sm:sr-only">{t("coding.tabOutput")}</span>
                             </TabsTrigger>
                             <TabsTrigger value="tests" className={darkTabTrigger}>
                                 <LuListChecks />
-                                <span className="max-sm:sr-only">Tests</span>
+                                <span className="max-sm:sr-only">{t("coding.tabTests")}</span>
                                 <span className="font-mono text-[11px] text-editor-muted tabular">{visibleTests.length + hiddenCount}</span>
                             </TabsTrigger>
                             <TabsTrigger value="console" className={darkTabTrigger}>
                                 <LuTerminal />
-                                <span className="max-sm:sr-only">Console</span>
+                                <span className="max-sm:sr-only">{t("coding.tabConsole")}</span>
                                 <span className="font-mono text-[11px] text-editor-muted tabular">{consoleLines.length}</span>
                             </TabsTrigger>
                             <TabsTrigger value="history" className={darkTabTrigger}>
                                 <LuHistory />
-                                <span className="max-sm:sr-only">History</span>
+                                <span className="max-sm:sr-only">{t("coding.tabHistory")}</span>
                                 {historyQuery.data && (
                                     <span className="font-mono text-[11px] text-editor-muted tabular">{historyQuery.data.submissions.length}</span>
                                 )}
@@ -667,10 +662,10 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                         </TabsList>
                         <div className="ml-auto flex shrink-0 items-center gap-3 font-mono text-[11px] text-editor-muted tabular">
                             <span className={attemptsLeft === 0 ? "text-editor-danger" : undefined}>
-                                {attemptsLeft}/{maxAttempts}<span className="max-sm:hidden"> attempt{attemptsLeft === 1 ? '' : 's'}</span> left
+                                {t.rich("coding.attemptsLeft", { left: attemptsLeft, max: maxAttempts, full: (chunks) => <span className="max-sm:hidden">{chunks}</span> })}
                             </span>
                             {lastRunMeta && (
-                                <span className="max-sm:hidden">{lastRunMeta.duration} ms at {lastRunMeta.time}</span>
+                                <span className="max-sm:hidden">{t("coding.lastRun", { duration: lastRunMeta.duration, time: lastRunMeta.time })}</span>
                             )}
                         </div>
                     </div>
@@ -680,17 +675,17 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                             {phase === "running" ? (
                                 <p className="flex items-center gap-2 text-editor-muted">
                                     <LuLoaderCircle className="size-3.5 animate-spin text-editor-accent" aria-hidden="true" />
-                                    Running sample tests in the browser sandbox...
+                                    {t("coding.running")}
                                 </p>
                             ) : ranVisible.length > 0 ? (
                                 <div className="space-y-2">
                                     <p className={passedVisible === ranVisible.length ? "text-editor-success" : "text-editor-danger"}>
                                         {passedVisible === ranVisible.length
-                                            ? `All ${passedVisible} sample tests passed.`
-                                            : `${ranVisible.length - passedVisible} of ${ranVisible.length} sample tests failed. Fix them to unlock Submit.`}
+                                            ? t("coding.allSamplesPassed", { count: passedVisible })
+                                            : t("coding.samplesFailed", { failed: ranVisible.length - passedVisible, total: ranVisible.length })}
                                     </p>
                                     {lastRun?.allPassed && lastRun.code !== draft.code && (
-                                        <p className="text-editor-warning">Code changed since the last run. Run again before submitting.</p>
+                                        <p className="text-editor-warning">{t("coding.codeChanged")}</p>
                                     )}
                                     <ul className="list-none space-y-1">
                                         {ranVisible.map((t) => {
@@ -709,14 +704,14 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                                 </div>
                             ) : (
                                 <p className="text-editor-muted">
-                                    Run your code (Ctrl+Enter) to check it against the sample tests.
+                                    {t("coding.runPrompt")}
                                 </p>
                             )}
                         </TabsContent>
 
                         <TabsContent value="tests">
                             {visibleTests.length + hiddenCount === 0 ? (
-                                <p className="p-3 text-editor-muted">No test cases are configured for this challenge.</p>
+                                <p className="p-3 text-editor-muted">{t("coding.noTests")}</p>
                             ) : (
                                 <>
                                     <ul className="list-none">
@@ -728,7 +723,7 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                                     {hiddenCount > 0 && (
                                         <p className="flex items-center gap-1.5 px-3 py-2 text-editor-muted">
                                             <LuLock className="size-3" aria-hidden="true" />
-                                            {hiddenCount} hidden test{hiddenCount === 1 ? '' : 's'} run only when you submit. Pass every sample test first.
+                                            {t("coding.hiddenNote", { count: hiddenCount })}
                                         </p>
                                     )}
                                 </>
@@ -738,7 +733,7 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                         <TabsContent value="console" className="p-3">
                             {consoleLines.length === 0 ? (
                                 <p className="text-editor-muted">
-                                    Output from console.log appears here after a run.
+                                    {t("coding.consoleEmpty")}
                                 </p>
                             ) : (
                                 <ol className="list-none space-y-1">
@@ -783,12 +778,12 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                         : <LuCircleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />}
                     <div className="space-y-0.5 text-sm">
                         <p className="font-medium text-foreground">
-                            {submission.passed ? 'Challenge solved' : 'Not all tests passed yet'}
+                            {submission.passed ? t("coding.solved") : t("coding.notSolved")}
                         </p>
                         <p className="text-xs text-muted-foreground tabular">
-                            {submission.testsPassed}/{submission.testsTotal} tests &middot; score {submission.score}/{submission.points} pts
-                            {submission.awardedPoints > 0 && ` · +${submission.awardedPoints} pts earned`}
-                            {submission.awardedExp > 0 && ` · +${submission.awardedExp} EXP`}
+                            {t("coding.summary", { passed: submission.testsPassed, total: submission.testsTotal, score: submission.score, points: submission.points })}
+                            {submission.awardedPoints > 0 && ` · ${t("coding.earnedPoints", { points: submission.awardedPoints })}`}
+                            {submission.awardedExp > 0 && ` · ${t("coding.earnedExp", { exp: submission.awardedExp })}`}
                         </p>
                     </div>
                 </div>
@@ -804,21 +799,21 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                 >
                     <AlertDialogHeader>
                         <AlertDialogTitle>
-                            {confirm?.kind === "restore" ? `Restore submission #${confirm.attempt}?` : "Reset to the starter code?"}
+                            {confirm?.kind === "restore" ? t("coding.restoreTitle", { attempt: confirm.attempt }) : t("coding.resetTitle")}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                             {confirm?.kind === "restore"
-                                ? "Your current draft will be replaced by the code of this submission. Press Ctrl+Z in the editor to get it back."
-                                : "Your current draft for this challenge will be replaced. Press Ctrl+Z in the editor to get it back."}
+                                ? t("coding.restoreBody")
+                                : t("coding.resetBody")}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Keep my code</AlertDialogCancel>
+                        <AlertDialogCancel>{t("coding.keep")}</AlertDialogCancel>
                         <AlertDialogAction
                             className={confirm?.kind === "restore" ? undefined : buttonVariants({ variant: 'destructive' })}
                             onClick={handleConfirm}
                         >
-                            {confirm?.kind === "restore" ? "Restore code" : "Reset code"}
+                            {confirm?.kind === "restore" ? t("coding.restoreAction") : t("coding.resetAction")}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

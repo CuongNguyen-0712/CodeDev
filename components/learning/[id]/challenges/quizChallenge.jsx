@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 
@@ -67,12 +68,13 @@ function formatCountdown(seconds) {
 const secondsFromNow = (seconds) => new Date(Date.now() + seconds * 1000).toISOString();
 
 // "1 minute", "90 seconds": the wait a fresh attempt starts.
-function formatWait(seconds) {
-    if (seconds % 60 === 0) return `${seconds / 60} minute${seconds === 60 ? '' : 's'}`;
-    return `${seconds} second${seconds === 1 ? '' : 's'}`;
+function formatWait(t, seconds) {
+    if (seconds % 60 === 0) return t("quiz.waitMinutes", { count: seconds / 60 });
+    return t("quiz.waitSeconds", { count: seconds });
 }
 
 export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
+    const t = useTranslations("challenge");
     const { showAlert: alert } = useApp();
     const { status: authStatus } = useSession();
     const submitQuiz = useSubmitQuiz();
@@ -132,7 +134,7 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
     if (stateQuery.isPending) {
         return (
             <div role="status" className="rounded-lg border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
-                Loading questions…
+                {t("quiz.loading")}
             </div>
         );
     }
@@ -140,8 +142,8 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
     if (stateQuery.isError) {
         return (
             <div role="alert" className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-10 text-center">
-                <p className="text-sm">{stateQuery.error?.message || "The questions could not be loaded."}</p>
-                <Button size="sm" variant="outline" onClick={() => stateQuery.refetch()}>Try again</Button>
+                <p className="text-sm">{stateQuery.error?.message || t("quiz.loadFailed")}</p>
+                <Button size="sm" variant="outline" onClick={() => stateQuery.refetch()}>{t("quiz.tryAgain")}</Button>
             </div>
         );
     }
@@ -150,8 +152,8 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
         return (
             <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed px-6 py-10 text-center">
                 <LuListChecks className="size-5 text-muted-foreground" aria-hidden="true" />
-                <p className="text-sm font-medium">No questions yet</p>
-                <p className="text-sm text-muted-foreground">This knowledge check has no questions configured.</p>
+                <p className="text-sm font-medium">{t("quiz.emptyTitle")}</p>
+                <p className="text-sm text-muted-foreground">{t("quiz.emptyBody")}</p>
             </div>
         );
     }
@@ -220,18 +222,18 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
 
             if (res.passed) {
                 announceRewards(res, {
-                    title: `Challenge passed: ${res.earnedPoints}/${res.totalPoints} points`,
+                    title: t("quiz.passedTitle", { earned: res.earnedPoints, total: res.totalPoints }),
                     id: `challenge-passed:${challenge.id}`,
                 });
                 onPassed?.(challenge.id);
             } else if (res.attemptsLeft > 0) {
-                alert(400, `You scored ${res.earnedPoints}/${res.totalPoints}. ${res.attemptsLeft} attempt(s) left, the next one opens in ${formatWait(res.cooldownSeconds)}.`);
+                alert(400, t("quiz.scoredLeft", { earned: res.earnedPoints, total: res.totalPoints, left: res.attemptsLeft, wait: formatWait(t, res.cooldownSeconds) }));
             } else {
-                alert(400, `You scored ${res.earnedPoints}/${res.totalPoints}. You have used all ${res.maxAttempts} attempts.`);
+                alert(400, t("quiz.scoredAllUsed", { earned: res.earnedPoints, total: res.totalPoints, max: res.maxAttempts }));
             }
         } catch (error) {
             const status = error.status || 500;
-            const message = error.message || "Failed to submit challenge. Please try again.";
+            const message = error.message || t("quiz.submitFailed");
 
             // Already passed or out of attempts: nothing left to answer, show the saved result.
             if (status === 409) {
@@ -298,9 +300,9 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
         <div className="overflow-hidden rounded-lg border bg-card">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-muted/50 px-4 py-2.5">
                 <span className="text-xs text-muted-foreground tabular">
-                    Question {currentStep + 1} of {questions.length}
+                    {t("quizQuestion", { current: currentStep + 1, total: questions.length })}
                 </span>
-                {questions.length > 1 && <nav aria-label="Questions" className="flex flex-wrap gap-1">
+                {questions.length > 1 && <nav aria-label={t("quiz.navLabel")} className="flex flex-wrap gap-1">
                     {questions.map((q, idx) => {
                         const isCurrent = idx === currentStep;
                         const graded = result?.results?.[String(q.id)] || (isLocked(q) ? { isCorrect: true } : null);
@@ -309,7 +311,7 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
                                 key={q.id}
                                 type="button"
                                 onClick={() => setCurrentStep(idx)}
-                                aria-label={`Question ${idx + 1}${graded ? (graded.isCorrect ? ', correct' : ', incorrect') : isAnswered(q) ? ', answered' : isMissing(q) ? ', not answered' : ''}`}
+                                aria-label={t("quiz.questionAria", { n: idx + 1, state: graded ? (graded.isCorrect ? "correct" : "incorrect") : isAnswered(q) ? "answered" : isMissing(q) ? "missing" : "none" })}
                                 aria-current={isCurrent ? 'step' : undefined}
                                 className={cn(
                                     'flex size-6 items-center justify-center rounded-sm border text-xs tabular transition-colors',
@@ -332,10 +334,10 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
                     })}
                 </nav>}
                 <span className="ml-auto text-xs text-muted-foreground tabular">
-                    {Number(currentQuestion.points) || 0} pts
+                    {t("quiz.points", { points: Number(currentQuestion.points) || 0 })}
                 </span>
             </div>
-            <Progress value={progressPercent} className="h-0.5 rounded-none bg-transparent" aria-label="Questions answered" />
+            <Progress value={progressPercent} className="h-0.5 rounded-none bg-transparent" aria-label={t("quiz.answeredBar")} />
 
             <div className="space-y-4 p-4 sm:p-5">
                 <div className="space-y-1">
@@ -344,19 +346,19 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
                         <QuizText text={currentQuestion.content} />
                     </div>
                     <p className="text-xs text-muted-foreground">
-                        {isMultiple ? 'Select all answers that apply.' : 'Select one answer.'}
+                        {isMultiple ? t("quiz.selectMany") : t("quiz.selectOne")}
                     </p>
                     {/* Before a pass the server grades whole questions, never single options. */}
                     {isLocked(currentQuestion) && (
                         <p className="flex items-center gap-1.5 text-xs font-medium text-success">
                             <LuCheck className="size-3.5" aria-hidden="true" />
-                            Correct in an earlier attempt: this answer is kept, nothing to do here.
+                            {t("quiz.lockedEarlier")}
                         </p>
                     )}
                     {isSubmitted && !isPassed && qResult && (
                         <p className={cn('flex items-center gap-1.5 text-xs font-medium', qResult.isCorrect ? 'text-success' : 'text-destructive')}>
                             {qResult.isCorrect ? <LuCheck className="size-3.5" aria-hidden="true" /> : <LuX className="size-3.5" aria-hidden="true" />}
-                            {qResult.isCorrect ? 'Your answer is correct' : 'Your answer is not correct yet'}
+                            {qResult.isCorrect ? t("quiz.answerCorrect") : t("quiz.answerIncorrect")}
                         </p>
                     )}
                 </div>
@@ -364,7 +366,7 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
                 <div
                     className="grid gap-2"
                     role={isMultiple ? "group" : "radiogroup"}
-                    aria-label={`Question ${currentStep + 1} options`}
+                    aria-label={t("quiz.optionsLabel", { n: currentStep + 1 })}
                     onKeyDown={handleOptionKeys}
                 >
                     {(currentQuestion.options || []).map((option, optIdx) => {
@@ -408,9 +410,9 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
                                             : OPTION_KEYS[optIdx]}
                                 </span>
                                 <QuizText text={option.content} inline className="min-w-0 flex-1" />
-                                {outcome === 'correct' && <span className="text-xs font-medium text-success">Correct</span>}
-                                {outcome === 'incorrect' && <span className="text-xs font-medium text-destructive">Incorrect</span>}
-                                {outcome === 'missed' && <span className="text-xs font-medium text-success">Correct answer</span>}
+                                {outcome === 'correct' && <span className="text-xs font-medium text-success">{t("quiz.correct")}</span>}
+                                {outcome === 'incorrect' && <span className="text-xs font-medium text-destructive">{t("quiz.incorrect")}</span>}
+                                {outcome === 'missed' && <span className="text-xs font-medium text-success">{t("quiz.correctAnswer")}</span>}
                                 {!isSubmitted && optIdx < 9 && (
                                     <Kbd className="max-sm:hidden" aria-hidden="true">{optIdx + 1}</Kbd>
                                 )}
@@ -423,7 +425,7 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
                     <div className="flex gap-2.5 rounded-md border bg-muted/60 p-3 text-sm">
                         <LuLightbulb className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
                         <div className="min-w-0 space-y-0.5">
-                            <p className="font-medium">Explanation</p>
+                            <p className="font-medium">{t("quiz.explanation")}</p>
                             <QuizText text={explanation} className="text-muted-foreground" />
                         </div>
                     </div>
@@ -435,9 +437,9 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
                     <LuX className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                     <span>
                         {retrySecondsLeft > 0
-                            ? `Your answers are kept. You can submit again in ${formatCountdown(retrySecondsLeft)}.`
+                            ? t("quiz.retryIn", { time: formatCountdown(retrySecondsLeft) })
                             : submitError.retryAt
-                                ? 'Your answers are kept. You can submit again now.'
+                                ? t("quiz.retryNow")
                                 : submitError.message}
                     </span>
                 </p>
@@ -448,13 +450,13 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
             <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3">
                 <Button variant="ghost" size="sm" onClick={handleBack} disabled={currentStep === 0 || isSubmitting} className="max-sm:mr-auto">
                     <LuArrowLeft />
-                    Back
+                    {t("quiz.back")}
                 </Button>
 
                 <div className="flex items-center gap-3 max-sm:contents">
                     {!isSubmitted && (
                         <span className="text-xs text-muted-foreground tabular max-sm:hidden">
-                            {answeredCount}/{questions.length} answered · attempt {(state?.attemptsUsed ?? 0) + 1} of {state?.maxAttempts ?? 3}
+                            {t("quiz.progress", { answered: answeredCount, total: questions.length, attempt: (state?.attemptsUsed ?? 0) + 1, max: state?.maxAttempts ?? 3 })}
                         </span>
                     )}
                     {isSubmitted ? (
@@ -471,16 +473,16 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
                                     : attemptsLeft > 0 ? <LuClock className="size-3.5" aria-hidden="true" />
                                         : <LuLock className="size-3.5" aria-hidden="true" />}
                                 {isPassed
-                                    ? `Passed ${result.earnedPoints}/${result.totalPoints}`
+                                    ? t("quiz.resultPassed", { earned: result.earnedPoints, total: result.totalPoints })
                                     : attemptsLeft === 0
-                                        ? `${result.earnedPoints}/${result.totalPoints} · no attempts left`
+                                        ? t("quiz.resultNoAttempts", { earned: result.earnedPoints, total: result.totalPoints })
                                         : secondsLeft > 0
-                                            ? `${result.earnedPoints}/${result.totalPoints} · next attempt in ${formatCountdown(secondsLeft)}`
-                                            : `${result.earnedPoints}/${result.totalPoints} · ${attemptsLeft} attempt${attemptsLeft === 1 ? '' : 's'} left`}
+                                            ? t("quiz.resultNextIn", { earned: result.earnedPoints, total: result.totalPoints, time: formatCountdown(secondsLeft) })
+                                            : t("quiz.resultLeft", { earned: result.earnedPoints, total: result.totalPoints, left: attemptsLeft })}
                             </span>
                             {currentStep < questions.length - 1 && (
                                 <Button variant="ghost" size="sm" onClick={handleNext}>
-                                    Next <span className="max-sm:hidden">question</span>
+                                    {t.rich("quiz.next", { hide: (chunks) => <span className="max-sm:hidden">{chunks}</span> })}
                                     <LuArrowRight />
                                 </Button>
                             )}
@@ -493,13 +495,13 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
                                     disabled={!state?.canSubmit || secondsLeft > 0 || stateQuery.isFetching}
                                 >
                                     <LuRotateCcw />
-                                    Try again
+                                    {t("quiz.tryAgain")}
                                 </Button>
                             )}
                         </>
                     ) : currentStep < questions.length - 1 ? (
                         <Button size="sm" onClick={handleNext} disabled={!isCurrentAnswered}>
-                            Continue
+                            {t("quiz.continue")}
                             <LuArrowRight />
                         </Button>
                     ) : (
@@ -508,12 +510,12 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
                             {waitSeconds > 0 && !submitError && (
                                 <span role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground tabular max-sm:order-first max-sm:basis-full">
                                     <LuClock className="size-3.5" aria-hidden="true" />
-                                    Opens in {formatCountdown(waitSeconds)}
+                                    {t("quiz.opensIn", { time: formatCountdown(waitSeconds) })}
                                 </span>
                             )}
                             <Button size="sm" onClick={handleSubmit} disabled={!canSubmit || isSubmitting || isLoadingState || waitSeconds > 0}>
                                 {isSubmitting ? <LuLoaderCircle className="animate-spin" /> : <LuSend />}
-                                {isSubmitting ? 'Submitting...' : 'Submit answers'}
+                                {isSubmitting ? t("quiz.submitting") : t("quiz.submit")}
                             </Button>
                         </>
                     )}

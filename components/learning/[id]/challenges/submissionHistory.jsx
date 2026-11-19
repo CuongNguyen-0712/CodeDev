@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 
@@ -20,20 +21,18 @@ import {
     LuRotateCcw,
 } from "react-icons/lu";
 
+// `key` is a workspace.history key.
 const STATUS = {
-    passed: { label: "Passed", icon: LuCircleCheck, className: "text-editor-success" },
-    failed: { label: "Failed", icon: LuCircleX, className: "text-editor-danger" },
-    pending: { label: "Grading", icon: LuLoaderCircle, className: "text-editor-accent" },
-    expired: { label: "Expired", icon: LuClockAlert, className: "text-editor-warning" },
+    passed: { key: "passed", icon: LuCircleCheck, className: "text-editor-success" },
+    failed: { key: "failed", icon: LuCircleX, className: "text-editor-danger" },
+    pending: { key: "pending", icon: LuLoaderCircle, className: "text-editor-accent" },
+    expired: { key: "expired", icon: LuClockAlert, className: "text-editor-warning" },
 };
 
-const relativeTime = typeof Intl !== "undefined" && Intl.RelativeTimeFormat
-    ? new Intl.RelativeTimeFormat(undefined, { numeric: "auto" })
-    : null;
-
-function formatRelative(iso) {
+function formatRelative(iso, locale) {
     if (!iso) return "";
-    if (!relativeTime) return new Date(iso).toLocaleString();
+    if (typeof Intl === "undefined" || !Intl.RelativeTimeFormat) return new Date(iso).toLocaleString(locale);
+    const relativeTime = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
     let value = Math.round((new Date(iso).getTime() - Date.now()) / 1000);
     const steps = [[60, "second"], [60, "minute"], [24, "hour"], [7, "day"], [4.35, "week"], [12, "month"]];
     for (const [size, unit] of steps) {
@@ -46,13 +45,14 @@ function formatRelative(iso) {
 const ghostDark = "text-editor-muted hover:bg-editor-raised hover:text-editor-foreground";
 
 function SubmissionCode({ challengeId, submission, onRestore, restoreDisabled }) {
+    const t = useTranslations("workspace");
     const { data, isLoading, isError, error, refetch } = useQuery(codeSubmissionQueries.code(challengeId, submission.id));
 
     if (isLoading) {
         return (
             <p className="flex items-center gap-2 px-3 pb-3 pl-9 text-editor-muted">
                 <LuLoaderCircle className="size-3.5 animate-spin text-editor-accent" aria-hidden="true" />
-                Loading the submitted code...
+                {t("history.loadingCode")}
             </p>
         );
     }
@@ -60,9 +60,9 @@ function SubmissionCode({ challengeId, submission, onRestore, restoreDisabled })
     if (isError) {
         return (
             <div className="flex flex-wrap items-center gap-2 px-3 pb-3 pl-9 text-editor-danger">
-                <span>{error?.message || "Could not load this submission."}</span>
+                <span>{error?.message || t("history.codeFailed")}</span>
                 <Button type="button" size="xs" variant="ghost" onClick={() => refetch()} className={ghostDark}>
-                    Retry
+                    {t("history.retry")}
                 </Button>
             </div>
         );
@@ -73,7 +73,7 @@ function SubmissionCode({ challengeId, submission, onRestore, restoreDisabled })
             <div
                 tabIndex={0}
                 role="region"
-                aria-label={`Code of submission ${submission.attempt}`}
+                aria-label={t("history.codeLabel", { attempt: submission.attempt })}
                 className="max-h-56 overflow-auto rounded-md border border-editor-border bg-editor-panel text-xs leading-5 outline-none focus-visible:ring-2 focus-visible:ring-editor-accent/60"
             >
                 <SyntaxHighlighter
@@ -95,7 +95,7 @@ function SubmissionCode({ challengeId, submission, onRestore, restoreDisabled })
                 className="bg-editor-raised text-editor-foreground hover:bg-editor-border"
             >
                 <LuRotateCcw />
-                Restore to editor
+                {t("history.restore")}
             </Button>
         </div>
     );
@@ -106,13 +106,15 @@ function SubmissionCode({ challengeId, submission, onRestore, restoreDisabled })
  * `history` is the useQuery result of codeSubmissionQueries.history.
  */
 export default function SubmissionHistory({ challengeId, history, maxAttempts, onRestore, restoreDisabled = false }) {
+    const t = useTranslations("workspace");
+    const locale = useLocale();
     const [openId, setOpenId] = useState(null);
 
     if (history.isLoading) {
         return (
             <p className="flex items-center gap-2 p-3 text-editor-muted">
                 <LuLoaderCircle className="size-3.5 animate-spin text-editor-accent" aria-hidden="true" />
-                Loading your submissions...
+                {t("history.loading")}
             </p>
         );
     }
@@ -120,9 +122,9 @@ export default function SubmissionHistory({ challengeId, history, maxAttempts, o
     if (history.isError) {
         return (
             <div className="flex flex-wrap items-center gap-2 p-3 text-editor-danger">
-                <span>{history.error?.message || "Could not load your submissions."}</span>
+                <span>{history.error?.message || t("history.listFailed")}</span>
                 <Button type="button" size="xs" variant="ghost" onClick={() => history.refetch()} className={ghostDark}>
-                    Retry
+                    {t("history.retry")}
                 </Button>
             </div>
         );
@@ -135,8 +137,7 @@ export default function SubmissionHistory({ challengeId, history, maxAttempts, o
         return (
             <p className="flex items-center gap-2 p-3 text-editor-muted">
                 <LuHistory className="size-3.5 shrink-0" aria-hidden="true" />
-                No submissions yet. Every submit is listed here with its result
-                {maxAttempts ? ` (${maxAttempts} attempts in total).` : "."}
+                {maxAttempts ? t("history.emptyWithMax", { max: maxAttempts }) : t("history.empty")}
             </p>
         );
     }
@@ -163,17 +164,17 @@ export default function SubmissionHistory({ challengeId, history, maxAttempts, o
                                     aria-hidden="true"
                                 />
                                 <span className="text-editor-foreground tabular">#{item.attempt}</span>
-                                <span className={status.className}>{status.label}</span>
+                                <span className={status.className}>{t(`history.${status.key}`)}</span>
                             </span>
                             <span className="ml-auto flex items-center gap-3 text-editor-muted tabular">
-                                {hasTests && <span>{item.testsPassed ?? 0}/{item.testsTotal} tests</span>}
-                                {item.score !== null && <span>{item.score}/{points} pts</span>}
-                                {item.executionTimeMs !== null && <span className="max-sm:hidden">{item.executionTimeMs} ms</span>}
+                                {hasTests && <span>{t("history.tests", { passed: item.testsPassed ?? 0, total: item.testsTotal })}</span>}
+                                {item.score !== null && <span>{t("history.points", { score: item.score, points })}</span>}
+                                {item.executionTimeMs !== null && <span className="max-sm:hidden">{item.executionTimeMs} ms{/* i18n-ignore: runner output */}</span>}
                                 <time
                                     dateTime={item.submittedAt || undefined}
-                                    title={item.submittedAt ? new Date(item.submittedAt).toLocaleString() : undefined}
+                                    title={item.submittedAt ? new Date(item.submittedAt).toLocaleString(locale) : undefined}
                                 >
-                                    {formatRelative(item.submittedAt)}
+                                    {formatRelative(item.submittedAt, locale)}
                                 </time>
                                 <LuChevronRight className={cn("size-3.5 shrink-0 transition-transform", isOpen && "rotate-90")} aria-hidden="true" />
                             </span>
@@ -186,7 +187,7 @@ export default function SubmissionHistory({ challengeId, history, maxAttempts, o
                                 )}
                                 {item.status === "expired" && (
                                     <p className="px-3 pb-2 pl-9 text-editor-warning">
-                                        Grading did not finish in time. This attempt still counts.
+                                        {t("history.expiredNote")}
                                     </p>
                                 )}
                                 <SubmissionCode
