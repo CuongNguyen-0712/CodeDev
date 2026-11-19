@@ -23,5 +23,6 @@
     "video": "Video",
     "code": "Bài tập lập trình",
     "quiz": "Bài trắc nghiệm"
-  }
+  },
+  "duration": "{hours, plural, =0 {{minutes} phút} other {{minutes, plural, =0 {{hours} giờ} other {{hours} giờ {minutes} phút}}}}"
 }

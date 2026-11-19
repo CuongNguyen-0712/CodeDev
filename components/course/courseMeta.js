@@ -15,12 +15,10 @@ export const LEVEL_ICON = {
 export const CARD_COVER_SIZES = "(min-width: 1280px) 360px, (min-width: 640px) 50vw, 100vw";
 export const PAGE_COVER_SIZES = "(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw";
 
-export const formatDuration = (minutes) => {
+// `t` is the catalog translator: "45m", "2h", "1h 50m" in English.
+export const formatDuration = (t, minutes) => {
     const value = Number(minutes || 0);
-    if (value < 60) return `${value}m`;
-    const hours = Math.floor(value / 60);
-    const rest = value % 60;
-    return rest ? `${hours}h ${rest}m` : `${hours}h`;
+    return t("duration", { hours: Math.floor(value / 60), minutes: value % 60 });
 };
 
 // `t` is the catalog translator; a level the dictionary does not know (a new enum value) shows as stored.

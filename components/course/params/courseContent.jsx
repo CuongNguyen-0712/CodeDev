@@ -213,7 +213,7 @@ export function CourseContent({ course, courseId }) {
     const stats = [
         { key: 'chapters', label: t('stats.chapters'), value: modules.length },
         { key: 'lessons', label: t('stats.lessons'), value: course.lessons ?? 0 },
-        { key: 'duration', label: t('stats.duration'), value: formatDuration(course.duration) },
+        { key: 'duration', label: t('stats.duration'), value: formatDuration(tCatalog, course.duration) },
         { key: 'students', label: t('stats.students'), value: format.number(Number(course.students ?? 0)) },
     ];
 

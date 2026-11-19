@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
@@ -271,8 +271,11 @@ export function LevelUpDialog() {
     const tc = useTranslations("common");
     const levelUp = useRewardsStore((s) => s.levelUp);
     const close = useRewardsStore((s) => s.closeLevelUp);
+    // The store clears levelUp on close; keep the last one so the closing animation does not show level 0.
+    const [shown, setShown] = useState(levelUp);
+    if (levelUp && levelUp !== shown) setShown(levelUp);
 
-    const gained = levelUp ? levelUp.level - levelUp.previousLevel : 0;
+    const gained = shown ? shown.level - shown.previousLevel : 0;
 
     return (
         <Dialog open={Boolean(levelUp)} onOpenChange={(open) => !open && close()}>
@@ -281,11 +284,11 @@ export function LevelUpDialog() {
                     <span className="mb-2 flex size-14 items-center justify-center rounded-full bg-xp-soft text-xp">
                         <LuSparkles className="size-7" aria-hidden="true" />
                     </span>
-                    <DialogTitle className="text-xl">{t("title", { level: levelUp?.level ?? 0 })}</DialogTitle>
+                    <DialogTitle className="text-xl">{t("title", { level: shown?.level ?? 0 })}</DialogTitle>
                     <DialogDescription>
                         {gained > 1
-                            ? t("several", { gained, next: (levelUp?.level || 0) + 1 })
-                            : t("one", { level: levelUp?.level ?? 0 })}
+                            ? t("several", { gained, next: (shown?.level || 0) + 1 })
+                            : t("one", { level: shown?.level ?? 0 })}
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter className="sm:justify-center">

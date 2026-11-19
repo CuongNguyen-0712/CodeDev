@@ -23,5 +23,6 @@
     "video": "Video",
     "code": "Exercise",
     "quiz": "Quiz"
-  }
+  },
+  "duration": "{hours, plural, =0 {{minutes}m} other {{minutes, plural, =0 {{hours}h} other {{hours}h {minutes}m}}}}"
 }

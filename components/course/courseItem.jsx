@@ -108,7 +108,7 @@ export const CourseItem = ({ item, priority = false }) => {
     const stats = [
         { key: 'modules', label: t('modules'), value: item.modules || 0 },
         { key: 'lessons', label: t('lessons'), value: item.lessons || 0 },
-        { key: 'duration', label: t('duration'), value: formatDuration(item.duration) },
+        { key: 'duration', label: t('duration'), value: formatDuration(tCatalog, item.duration) },
     ];
 
     return (
