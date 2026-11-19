@@ -26,6 +26,7 @@ vi.mock("@/clients/user.client", () => ({
 
 const { default: NotificationCenter, NotificationItem } = await import("@/components/ui/notificationCenter");
 const { TooltipProvider } = await import("@/components/shadcn/tooltip");
+const { userKeys } = await import("@/keys/user.keys");
 
 beforeAll(() => {
     window.matchMedia ??= () => ({ matches: false, addEventListener() { }, removeEventListener() { } });
@@ -37,9 +38,12 @@ function renderBell(unreadCount) {
     getNotifications.mockResolvedValue({ items: [], hasMore: false, nextCursor: null });
     getUnreadNotificationCount.mockResolvedValue(unreadCount);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    return render(
-        <QueryClientProvider client={client}><TooltipProvider><NotificationCenter /></TooltipProvider></QueryClientProvider>
-    );
+    return {
+        client,
+        ...render(
+            <QueryClientProvider client={client}><TooltipProvider><NotificationCenter /></TooltipProvider></QueryClientProvider>
+        ),
+    };
 }
 
 describe("NotificationCenter badge", () => {
@@ -92,6 +96,16 @@ describe("NotificationCenter list loading", () => {
         fireEvent.focus(bell);
         await Promise.resolve();
         expect(getNotifications).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not prefetch when the list is already cached", async () => {
+        const { client } = renderBell(3);
+        client.setQueryData(userKeys.notificationList(false), { pages: [{ items: [], hasMore: false, nextCursor: null }], pageParams: [null] }, { updatedAt: Date.now() - 60 * 60 * 1000 });
+        const bell = await screen.findByLabelText("Notifications (3 unread)");
+        fireEvent.pointerEnter(bell);
+        fireEvent.focus(bell);
+        await new Promise((r) => setTimeout(r, 20));
+        expect(getNotifications).not.toHaveBeenCalled();
     });
 
     it("mark all read with the list never loaded brings the count to 0", async () => {

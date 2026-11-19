@@ -89,4 +89,14 @@ describe("RankUpWatcher", () => {
         await waitFor(() => expect(readRankBaseline("u1")?.overall.tier).toBe(1));
         expect(getMyRanks).toHaveBeenCalledTimes(1);
     });
+
+    it("sends one request on the first reward when the cached ranks are stale", async () => {
+        queryClient.setQueryData(userKeys.ranks(), ranks(1), { updatedAt: Date.now() - 10 * 60 * 1000 });
+        getMyRanks.mockResolvedValue(ranks(1));
+        mount();
+        bump();
+        await waitFor(() => expect(getMyRanks).toHaveBeenCalled());
+        await new Promise((r) => setTimeout(r, 20));
+        expect(getMyRanks).toHaveBeenCalledTimes(1);
+    });
 });

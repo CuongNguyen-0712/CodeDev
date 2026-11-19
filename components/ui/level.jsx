@@ -240,10 +240,8 @@ export function RankUpWatcher() {
     }, [data, userId]);
 
     useEffect(() => {
-        // No ranks cached yet: turning `enabled` on already fetches; invalidating too would cancel and refetch.
-        if (rewardsSeq > 0 && queryClient.getQueryData(userKeys.ranks())) {
-            queryClient.invalidateQueries({ queryKey: userKeys.ranks() });
-        }
+        // cancelRefetch: false reuses a fetch already in flight (the `enabled` flip just started one); the default would cancel it and the server would run both.
+        if (rewardsSeq > 0) queryClient.invalidateQueries({ queryKey: userKeys.ranks() }, { cancelRefetch: false });
     }, [rewardsSeq, queryClient]);
 
     return null;

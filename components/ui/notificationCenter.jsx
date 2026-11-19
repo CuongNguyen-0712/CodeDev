@@ -115,7 +115,11 @@ export default function NotificationCenter() {
     const countQuery = useQuery(userQueries.notificationCount(status));
     const query = useInfiniteQuery({ ...userQueries.notifications(status), enabled: status === "authenticated" && open });
     const markRead = useMarkNotificationsRead();
-    const prefetchList = () => { queryClient.prefetchInfiniteQuery(userQueries.notifications(status)); };
+    // Skipped once cached: on the shared infinite key a stale prefetch refetches every loaded page; opening refetches stale data anyway.
+    const prefetchList = () => {
+        const options = userQueries.notifications(status);
+        if (queryClient.getQueryData(options.queryKey) === undefined) queryClient.prefetchInfiniteQuery(options);
+    };
     // What the live region last announced; only a rise in the unread count is spoken.
     const [live, setLive] = useState({ count: null, message: '' });
 
