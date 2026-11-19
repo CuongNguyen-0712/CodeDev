@@ -7,7 +7,6 @@
   "overview": "Tổng quan",
   "instructor": "Giảng viên",
   "reviews": "Đánh giá",
-  "rating": "Xếp hạng",
   "modules": "{count, plural, =1 {1 Chương} other {# Chương}}",
   "lessons": "{count, plural, =1 {1 Bài học} other {# Bài học}}",
   "duration": "Thời lượng: {minutes} phút",

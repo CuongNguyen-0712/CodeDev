@@ -15,7 +15,7 @@ export async function generateMetadata({ params }) {
   const { locale } = await params;
   return {
     metadataBase: new URL(siteOrigin()),
-    title: { default: "CodeDev", template: "%s" },
+    title: "CodeDev",
     ...(locale !== DEFAULT_LOCALE && { robots: { index: false, follow: true } }),
   };
 }
