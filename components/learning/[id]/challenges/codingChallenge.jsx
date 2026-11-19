@@ -38,6 +38,7 @@ import { Button, buttonVariants } from "@/components/shadcn/button";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/shadcn/tooltip";
+import { TIME_ZONE } from "@/lib/localization/locale.config";
 
 import {
     LuChevronRight,
@@ -79,7 +80,7 @@ async function timed(run) {
 
 function formatTime(timestamp, locale) {
     if (!timestamp) return "";
-    return new Date(timestamp).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+    return new Date(timestamp).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: TIME_ZONE });
 }
 
 function StatusIcon({ status }) {
@@ -301,7 +302,7 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
         }
         setLastRunMeta({
             duration,
-            time: new Date().toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+            time: new Date().toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: TIME_ZONE }),
         });
         return results;
     };

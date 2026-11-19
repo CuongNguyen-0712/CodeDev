@@ -1,5 +1,6 @@
 import { errorCode } from "@/clients/premium.client";
 import { userMessage } from "@/lib/userMessage";
+import { TIME_ZONE } from "@/lib/localization/locale.config";
 
 // Display helpers shared by the commerce components. Callers pass the active locale (see
 // useCommerceFormat); the default stays fixed so server and browser render the same text.
@@ -32,6 +33,7 @@ export function formatDate(value, { time = false, locale = LOCALE } = {}) {
         year: "numeric",
         month: "short",
         day: "numeric",
+        timeZone: TIME_ZONE,
         ...(time ? { hour: "2-digit", minute: "2-digit" } : {}),
     });
 }
