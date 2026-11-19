@@ -14,7 +14,7 @@ vi.mock("@/services/chat.service", () => ({ chatService: { findDirectConversatio
 vi.mock("@/services/profile.service", () => ({ profileService: { getPublicProfile: (...a) => getPublicProfile(...a) } }));
 vi.mock("@/components/chat/conversationView", () => ({ NewConversationView: () => null }));
 
-const { default: Page } = await import("@/app/(shell)/messages/new/page");
+const { default: Page } = await import("@/app/[locale]/(shell)/messages/new/page");
 const open = (to) => Page({ searchParams: Promise.resolve(to === undefined ? {} : { to }) });
 const profile = { id: "P2", username: "ada", nickname: "Ada", image: null };
 

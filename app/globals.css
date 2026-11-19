@@ -1,5 +1,5 @@
 /*
- * CodeDev stylesheet entry. Imported from app/layout.jsx (and the two
+ * CodeDev stylesheet entry. Imported from components/layouts/appDocument.jsx (and the two
  * routes that render outside it: app/403 and app/global-not-found).
  *
  * Cascade order (lowest to highest):

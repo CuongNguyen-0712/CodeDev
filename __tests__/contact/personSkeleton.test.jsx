@@ -57,8 +57,8 @@ it("ContactSkeleton renders Find people layout with list rows and no aspect-vide
     expect(container.querySelector(".aspect-video")).toBeNull();
 });
 
-it("app/(shell)/contact/page.jsx uses ContactSkeleton as Suspense fallback", () => {
-    const src = readFileSync("app/(shell)/contact/page.jsx", "utf8");
+it("app/[locale]/(shell)/contact/page.jsx uses ContactSkeleton as Suspense fallback", () => {
+    const src = readFileSync("app/[locale]/(shell)/contact/page.jsx", "utf8");
     expect(src).toContain("fallback={<ContactSkeleton />}");
     expect(src).not.toContain("PageSkeleton");
 });

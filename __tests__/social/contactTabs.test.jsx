@@ -36,7 +36,7 @@ vi.mock("@/lib/session", () => ({ getAuthSession: async () => ({ user: { id: "me
 const actions = await import("@/actions/social.actions");
 const { default: ContactPage } = await import("@/components/contact/contactPage");
 const { default: FriendButton } = await import("@/components/contact/friendButton");
-const { default: Page } = await import("@/app/(shell)/contact/page");
+const { default: Page } = await import("@/app/[locale]/(shell)/contact/page");
 
 const person = (id, over = {}) => ({ id, username: id, nickname: null, image: null, level: 1, levelTitle: "Newbie", ...over });
 const pageOf = (...items) => ({ items, nextCursor: null });

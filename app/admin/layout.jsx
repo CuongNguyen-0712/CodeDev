@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 
 import Forbidden from "@/components/ui/forbidden";
 import AdminShell from "@/components/admin/shell/adminShell";
+import AppDocument from "@/components/layouts/appDocument";
 import MfaGate from "@/components/admin/mfa/mfaGate";
 
 import { adminEnabled, adminIpAllowed } from "@/lib/adminMode";
@@ -26,7 +27,7 @@ export async function generateMetadata() {
  * signed in, admin.read read fresh from the database, and, for admin and super admin, a session
  * that passed the second factor (enrolment first). Each page checks its own permission too.
  */
-export default async function AdminLayout({ children }) {
+async function AdminGate({ children }) {
     if (!adminEnabled()) notFound();
     if (!adminIpAllowed(RateLimiter.getClientIp(await headers(), { trustedOnly: true }))) notFound();
 
@@ -50,5 +51,14 @@ export default async function AdminLayout({ children }) {
         >
             {children}
         </AdminShell>
+    );
+}
+
+// Root layout of /admin: English only, outside app/[locale]. The gate renders inside the document.
+export default function AdminLayout({ children }) {
+    return (
+        <AppDocument locale="en">
+            <AdminGate>{children}</AdminGate>
+        </AppDocument>
     );
 }
