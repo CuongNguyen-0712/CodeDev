@@ -150,7 +150,7 @@ export default function Signup({ active, changeForm, onSignedUp }) {
                     return
                 }
 
-                setServerError(translateIssue(tRoot, rawMessage) || t("signup.failed"))
+                setServerError(rawMessage || t("signup.failed"))
             }
         })
     }

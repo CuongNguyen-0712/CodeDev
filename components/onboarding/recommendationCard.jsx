@@ -38,7 +38,7 @@ function courseLevelLabel(tCatalog, level) {
 
 // The recommendation service writes its reasons in English ("Suits your level 3"). Each known sentence
 // maps to a message; an unknown one is shown as written. [pattern, key, values from the match]
-const REASONS = [
+export const REASONS = [
     [/^Built for (.+)s$/, "builtFor", (m, t) => ({ role: m[1] === "your role" ? t("recommendation.yourRole") : m[1] })],
     [/^Teaches (.+), skills (.+)s need$/, "teaches", (m, t) => ({ skills: m[1], role: m[2] === "your role" ? t("recommendation.yourRole") : m[2] })],
     [/^Relevant to your industry$/, "industry"],
@@ -114,7 +114,7 @@ export function RecommendationCard({ item, compact = false, onClickGuard, maxRea
     const stats = compact ? [] : [
         course.modules ? { Icon: LuLayers, value: course.modules, label: t("recommendation.modules", { count: Number(course.modules) }) } : null,
         course.lessons ? { Icon: LuBookOpen, value: course.lessons, label: t("recommendation.lessons", { count: Number(course.lessons) }) } : null,
-        course.duration ? { Icon: LuClock, value: `${course.duration}m`, label: t("recommendation.total") } : null,
+        course.duration ? { Icon: LuClock, value: t("recommendation.minutes", { minutes: course.duration }), label: t("recommendation.total") } : null,
     ].filter(Boolean);
 
     return (

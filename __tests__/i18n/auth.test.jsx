@@ -4,9 +4,10 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 import { setTestLocale } from "@/__tests__/helpers/intl";
 
+let search = "";
 vi.mock("next/navigation", () => ({
     usePathname: () => "/auth",
-    useSearchParams: () => new URLSearchParams(),
+    useSearchParams: () => new URLSearchParams(search),
     useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}) }));
@@ -17,7 +18,10 @@ vi.mock("@/mutations/user.mutation", () => ({ useSignUp: () => ({ isPending: fal
 
 describe("auth strings in vi", () => {
     beforeEach(() => setTestLocale("vi"));
-    afterEach(cleanup);
+    afterEach(() => {
+        cleanup();
+        search = "";
+    });
 
     it("shows translated validation messages, never a raw key, when the sign-in form is submitted empty", async () => {
         const { default: Login } = await import("@/components/auth/login");
@@ -50,10 +54,12 @@ describe("auth strings in vi", () => {
     });
 
     it("renders the auth error page copy for a known code", async () => {
+        search = "error=AccessDenied";
         const { default: ErrorPage } = await import("@/components/auth/errorPage");
         render(<ErrorPage />);
 
         expect(screen.getByText("Sự cố đăng nhập")).toBeTruthy();
+        expect(screen.getByText("Truy cập bị từ chối")).toBeTruthy();
         expect(screen.getByText("Thử đăng nhập lại")).toBeTruthy();
     });
 });

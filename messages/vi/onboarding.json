@@ -155,6 +155,7 @@
       "firstCourse": "Một khóa học đầu tiên phù hợp: không cần kiến thức nền",
       "popular": "Được nhiều người học yêu thích",
       "newCourse": "Mới trong danh mục"
-    }
+    },
+    "minutes": "{minutes} phút"
   }
 }

@@ -155,6 +155,7 @@
       "firstCourse": "A good first course: no prerequisites",
       "popular": "Popular with other learners",
       "newCourse": "New in the catalog"
-    }
+    },
+    "minutes": "{minutes}m"
   }
 }
