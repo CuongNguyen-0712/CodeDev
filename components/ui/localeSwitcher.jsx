@@ -1,8 +1,7 @@
 'use client';
 
-import { useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { useRouter, usePathname } from "@/i18n/navigation";
+import { getPathname, usePathname } from "@/i18n/navigation";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -16,21 +15,21 @@ import { LuLanguages, LuCheck } from "react-icons/lu";
 export default function LocaleSwitcher({ variant = "outline", size = "sm", className = "" }) {
     const locale = useLocale();
     const t = useTranslations("common");
-    const router = useRouter();
     const pathname = usePathname();
-    const [isPending, startTransition] = useTransition();
 
     const select = (target) => {
         if (target === locale) return;
         // Read at click time: useSearchParams would force a Suspense boundary under Cache Components.
-        const href = pathname + window.location.search;
-        startTransition(() => router.replace(href, { locale: target }));
+        const href = pathname + window.location.search + window.location.hash;
+        // A full load, not router.replace: another locale is another root layout (React refuses to re-render its
+        // <head> scripts on the client), and the old locale's cached client data goes with it.
+        window.location.assign(getPathname({ href, locale: target }));
     };
 
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant={variant} size={size} disabled={isPending} className={`gap-1.5 font-medium ${className}`} aria-label={t("language")}>
+                <Button variant={variant} size={size} className={`gap-1.5 font-medium ${className}`} aria-label={t("language")}>
                     <LuLanguages className="size-4 opacity-70" />
                     <span>{LOCALE_LABELS[locale]?.nativeName ?? locale.toUpperCase()}</span>
                 </Button>

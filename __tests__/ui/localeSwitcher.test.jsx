@@ -2,9 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
-const replace = vi.fn();
-vi.mock("next-intl", () => ({ useLocale: () => "en", useTranslations: () => (key) => key }));
-vi.mock("@/i18n/navigation", () => ({ usePathname: () => "/course", useRouter: () => ({ replace }) }));
+const assign = vi.fn();
+vi.mock("next-intl", async (importOriginal) => ({ ...(await importOriginal()), useLocale: () => "en", useTranslations: () => (key) => key }));
+// Real getPathname (prefix rules of i18n/routing); only the current path is fixed.
+vi.mock("@/i18n/navigation", async () => ({ ...(await vi.importActual("@/i18n/navigation")), usePathname: () => "/course" }));
 
 const { default: LocaleSwitcher } = await import("@/components/ui/localeSwitcher");
 
@@ -14,27 +15,30 @@ const open = async () => {
 
 describe("LocaleSwitcher", () => {
     beforeEach(() => {
-        replace.mockClear();
-        window.history.replaceState({}, "", "/course?level=beginner");
+        assign.mockClear();
+        vi.stubGlobal("location", { ...window.location, search: "?level=beginner", hash: "#syllabus", assign });
     });
-    afterEach(cleanup);
+    afterEach(() => {
+        cleanup();
+        vi.unstubAllGlobals();
+    });
 
     it("shows the current language on the trigger", async () => {
         render(<LocaleSwitcher />);
         expect((await screen.findByRole("button", { name: "language" })).textContent).toContain("English");
     });
 
-    it("switches locale keeping path and query", async () => {
+    it("loads the page in the other locale, keeping path, query and hash", async () => {
         render(<LocaleSwitcher />);
         await open();
         fireEvent.click(await screen.findByRole("menuitem", { name: /Tiếng Việt/ }));
-        expect(replace).toHaveBeenCalledWith("/course?level=beginner", { locale: "vi" });
+        expect(assign).toHaveBeenCalledWith("/vi/course?level=beginner#syllabus");
     });
 
     it("does nothing when choosing the current locale", async () => {
         render(<LocaleSwitcher />);
         await open();
         fireEvent.click(await screen.findByRole("menuitem", { name: /English/ }));
-        expect(replace).not.toHaveBeenCalled();
+        expect(assign).not.toHaveBeenCalled();
     });
 });

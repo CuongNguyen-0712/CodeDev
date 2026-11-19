@@ -50,7 +50,7 @@ describe("proxy locale routing", () => {
         for (const path of ["/vi/admin", "/vi/admin/users", "/vi/studio/x", "/vi/sitemap.xml"]) {
             const res = await call(path);
             expect(res.status, path).toBe(404);
-            expect(res.headers.get("x-middleware-rewrite"), path).toMatch(/\/_not-found$/);
+            expect(res.headers.get("x-middleware-rewrite"), path).toMatch(/\/vi\/__not-found$/);
         }
     });
 
@@ -65,7 +65,7 @@ describe("proxy locale routing", () => {
     describe("hidden admin area", () => {
         const expectNotFoundPage = (res) => {
             expect(res.status).toBe(404);
-            expect(res.headers.get("x-middleware-rewrite")).toMatch(/\/_not-found$/);
+            expect(res.headers.get("x-middleware-rewrite")).toMatch(/\/en\/__not-found$/);
         };
 
         it("answers the 404 page when admin is switched off", async () => {
@@ -115,6 +115,7 @@ describe("proxy locale routing", () => {
         const res = await call("/vi/course/missing");
         expect(res.status).toBe(404);
         expect(pageExists).toHaveBeenCalledWith("/course/missing");
+        expect(res.headers.get("x-middleware-rewrite")).toMatch(/\/vi\/__not-found$/);
     });
 
     it("keeps the locale on sign-in redirects", async () => {

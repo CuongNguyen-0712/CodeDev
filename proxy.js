@@ -25,6 +25,10 @@ const SESSION_COOKIE_NAMES = ['next-auth.session-token', '__Secure-next-auth.ses
 
 const handleI18n = createMiddleware(routing)
 
+// The 404 page of that locale: the path matches no page under app/[locale], so its catch-all renders not-found.jsx.
+// A bare `/_not-found` would be caught by [locale] as a locale and 404 inside the root layout (Next's unstyled page).
+const notFoundPage = (req, locale) => NextResponse.rewrite(new URL(`/${locale}/__not-found`, req.url), { status: 404 })
+
 // Admin, studio, files (first segment with a dot) and Next.js internals (`/_next/...`) are served outside the locale.
 const isUnlocalized = (path) => /^\/(admin|studio)(\/|$)/.test(path) || /^\/(_|[^/]*\.)/.test(path)
 
@@ -68,19 +72,19 @@ export default async function proxy(req) {
     const unlocalized = isUnlocalized(path)
 
     if (unlocalized && locale !== DEFAULT_LOCALE) {
-        return NextResponse.rewrite(new URL('/_not-found', req.url), { status: 404 })
+        return notFoundPage(req, locale)
     }
 
     // Admin switched off or a refused address: the same 404 page as an unknown URL, so the area does not show it exists.
     // The admin layout repeats both checks. The IP allowlist covers /admin only (docs/admin-panel-plan.md), not /studio.
     if (isAdminPath(path) && (!adminEnabled() || (/^\/admin(\/|$)/.test(path) && !adminIpAllowed(RateLimiter.getClientIp(req.headers, { trustedOnly: true }))))) {
-        return NextResponse.rewrite(new URL('/_not-found', req.url), { status: 404 })
+        return notFoundPage(req, locale)
     }
 
     // A missing course / roadmap / profile id answers a real 404 here: the page itself could only
     // stream its not-found UI with a 200 (lib/pageExistence).
     if ((req.method === 'GET' || req.method === 'HEAD') && !(await pageExists(path))) {
-        return NextResponse.rewrite(new URL('/_not-found', req.url), { status: 404 })
+        return notFoundPage(req, locale)
     }
 
     // A token flagged revoked / expired / invalid is as good as no token.

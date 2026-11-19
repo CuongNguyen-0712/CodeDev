@@ -4,7 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 
 import { fontVariables } from './fonts';
 
-import { THEME_SCRIPT } from '@/lib/themeScript';
+import ThemeScript from '@/components/layouts/themeScript';
 
 import NotFound from '@/components/ui/pageNotFound';
 
@@ -18,7 +18,7 @@ export default async function GlobalNotFound() {
         <html lang='en' className={fontVariables} suppressHydrationWarning>
             <head>
                 {/* Same theme as the rest of the app: without it a dark-mode visitor gets a white 404. */}
-                <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+                <ThemeScript />
                 <link rel="icon" href='/image/static/logo.svg' height={32} width={32} />
             </head>
             <body>
