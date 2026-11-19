@@ -25,13 +25,12 @@ const REASON_KEY = {
 
 function Average({ average, count }) {
     const t = useTranslations("course.ratings");
-    const tRoot = useTranslations("course");
     if (!count) return <p className="text-sm text-muted-foreground">{t("none")}</p>;
     if (average == null) return <p className="text-sm text-muted-foreground">{t("notEnough")}</p>;
     return (
         <p className="flex items-center gap-1 text-sm font-medium text-foreground tabular" title={t("ratedOutOf", { rating: average.toFixed(1) })}>
             <LuStar className="size-3.5 text-xp fill-xp/20" aria-hidden="true" />
-            <span className="sr-only">{tRoot("rating")}</span>
+            <span className="sr-only">{t("rating")}</span>
             {average.toFixed(1)}
             <span className="sr-only">{t("outOf")}</span>
         </p>
@@ -45,7 +44,7 @@ function Breakdown({ breakdown = [] }) {
     if (shown.length === 0) return null;
     return (
         <p className="text-xs text-muted-foreground tabular">
-            {shown.map((entry) => `${t(`milestone.${entry.milestone}`)}: ${entry.average.toFixed(1)}`).join(' · ')}
+            {shown.map((entry) => t('milestoneValue', { label: t(`milestone.${entry.milestone}`), value: entry.average.toFixed(1) })).join(' · ')}
         </p>
     );
 }

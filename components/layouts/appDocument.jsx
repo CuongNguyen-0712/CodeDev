@@ -1,7 +1,7 @@
 import '@/app/globals.css';
 
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages } from 'next-intl/server';
+import { getMessages, getTimeZone } from 'next-intl/server';
 
 import { fontVariables } from '@/app/fonts';
 
@@ -14,6 +14,7 @@ import ViewportReset from '@/components/ui/viewportReset';
 // The <html> document shared by the three root layouts: app/[locale], app/admin and app/studio.
 export default async function AppDocument({ locale, children }) {
   const messages = await getMessages({ locale });
+  const timeZone = await getTimeZone({ locale });
 
   return (
     <html lang={locale} className={fontVariables} suppressHydrationWarning>
@@ -21,12 +22,11 @@ export default async function AppDocument({ locale, children }) {
       {/* eslint-disable-next-line @next/next/no-head-element */}
       <head>
         <ThemeScript />
-        <title>CodeDev</title>
         <link rel="icon" href='/image/static/logo.svg' />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       </head>
       <body>
-        <NextIntlClientProvider locale={locale} messages={messages}>
+        <NextIntlClientProvider locale={locale} messages={messages} timeZone={timeZone}>
           <Provider>
             <AuthSessionWatcher />
             <ViewportReset />

@@ -55,7 +55,7 @@
     "lessons": "Bài học",
     "duration": "Thời lượng",
     "rated": "Đánh giá {rating} trên 5",
-    "recommended": "Phù hợp <lv>Cấp {min}–{max}</lv>",
+    "recommended": "Đề xuất <lv>Cấp {min}–{max}</lv>",
     "exp": "≈ {exp, number} EXP",
     "fit": {
       "suitable": "Hợp với cấp của bạn",
@@ -141,7 +141,9 @@
     "star": "{count} sao",
     "authorRated": "Đánh giá khóa học {stars} trên 5",
     "authorRatedShort": "Đánh giá khóa học",
-    "stars": "{stars} trên 5"
+    "stars": "{stars} trên 5",
+    "rating": "Đánh giá",
+    "milestoneValue": "{label}: {value}"
   },
   "ratePrompt": {
     "m20": {

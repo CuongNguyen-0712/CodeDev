@@ -34,7 +34,7 @@ import {
 export const CourseItem = ({ item, priority = false }) => {
     const t = useTranslations("course.card");
     const tCatalog = useTranslations("catalog");
-    const tRoot = useTranslations("course");
+    const tRatings = useTranslations("course.ratings");
     // A first-row cover is the catalog's largest paint: fetched from the <head>, not when the parser
     // reaches it deep in a 200 KB page.
     if (priority && item.image) {
@@ -182,7 +182,7 @@ export const CourseItem = ({ item, priority = false }) => {
                             title={t('rated', { rating: rating.toFixed(1) })}
                         >
                             <LuStar className="size-3.5 text-xp fill-xp/20" aria-hidden="true" />
-                            <span className="sr-only">{tRoot("rating")}</span>
+                            <span className="sr-only">{tRatings("rating")}</span>
                             {rating.toFixed(1)}
                         </span>
                     ) : null}

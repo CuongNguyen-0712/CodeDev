@@ -59,7 +59,7 @@ describe("course area strings in vi", () => {
     it("translates the course breadcrumb and the syllabus count", async () => {
         const { CourseContent, CourseTopBar } = await import("@/components/course/params/courseContent");
         const { TooltipProvider } = await import("@/components/shadcn/tooltip");
-        const course = { id: "x", title: "Intro", level: "beginner", access_model: "free", modules: [{ title: "One", lessons: [{ title: "L1", content_type: "video" }] }], lessons: 1, duration: 30 };
+        const course = { id: "x", title: "Intro", level: "beginner", access_model: "free", rating: 4.5, reviews: 3, modules: [{ title: "One", lessons: [{ title: "L1", content_type: "video" }] }], lessons: 1, duration: 30 };
         render(
             <QueryClientProvider client={new QueryClient()}>
                 <TooltipProvider>
@@ -71,6 +71,8 @@ describe("course area strings in vi", () => {
         expect(screen.getAllByText("Khóa học").length).toBeGreaterThan(0);
         expect(screen.getByText("1 chương · 1 bài học")).toBeTruthy();
         expect(screen.getByText("Chương 1")).toBeTruthy();
+        // A rated course: tooltip text comes from a real key, not the key path.
+        expect(document.querySelector('[title="Đánh giá 4.5 trên 5"]')).toBeTruthy();
     });
 });
 

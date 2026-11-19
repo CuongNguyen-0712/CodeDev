@@ -141,7 +141,9 @@
     "star": "{count, plural, one {# star} other {# stars}}",
     "authorRated": "Rated this course {stars} out of 5",
     "authorRatedShort": "Rated this course",
-    "stars": "{stars} out of 5"
+    "stars": "{stars} out of 5",
+    "rating": "Rating",
+    "milestoneValue": "{label}: {value}"
   },
   "ratePrompt": {
     "m20": {

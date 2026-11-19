@@ -14,6 +14,8 @@ export default getRequestConfig(async ({ locale: explicitLocale }) => {
 
     return {
         locale,
+        // One zone for server and client, so formatted dates match at hydration.
+        timeZone: "Asia/Ho_Chi_Minh",
         messages: (await import(`../messages/${locale}/index.js`)).default,
     };
 });

@@ -197,6 +197,7 @@ export function CourseContent({ course, courseId }) {
     const t = useTranslations("course.detail");
     const tCatalog = useTranslations("catalog");
     const tRoot = useTranslations("course");
+    const tRatings = useTranslations("course.ratings");
     const format = useFormatter();
     // No preload() for the cover: the page is 69 KB, so the parser reaches the <img> with the first
     // chunks and the request starts at the same time either way (measured: 650-680 ms on a slow
@@ -260,10 +261,10 @@ export function CourseContent({ course, courseId }) {
                     {rating > 0 ? (
                         <span
                             className="ml-1 flex items-center gap-1 text-xs font-medium text-foreground tabular"
-                            title={t('ratedOutOf', { rating: rating.toFixed(1) })}
+                            title={tRatings('ratedOutOf', { rating: rating.toFixed(1) })}
                         >
                             <LuStar className="size-3.5 text-xp fill-xp/20" aria-hidden="true" />
-                            <span className="sr-only">{tRoot("rating")}</span>
+                            <span className="sr-only">{tRatings("rating")}</span>
                             {rating.toFixed(1)}
                             {reviews > 0 && (
                                 <span className="font-normal text-muted-foreground">{t('ratingCount', { count: reviews })}</span>
