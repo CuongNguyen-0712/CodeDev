@@ -17,6 +17,9 @@ const scan = (source, ...args) => {
 
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
+// "dir/caseN.jsx:3: Text" -> "3: Text"
+const text = (line) => line.replace(/^.*?:(\d+):/, "$1:");
+
 describe("i18n-scan", () => {
     it("reports a JSX text node", () => {
         const { lines, status } = scan(`export const A = () => <p>Hello world</p>;\n`);
@@ -49,11 +52,11 @@ describe("i18n-scan", () => {
             `  <div aria-label="Main" title="Tip">`,
             `    <img alt="Avatar" />`,
             `    <Field label={"Name"} />`,
-            `    <button onClick={() => toast.success("Saved")}>{"x"}</button>`,
+            `    <button onClick={() => toast.success("Saved")}>{t("ok")}</button>`,
             `  </div>`,
             `);`,
         ].join("\n"));
-        expect(lines.map((l) => l.replace(/^.*?:(\d+):/, "$1:"))).toEqual(["3: Main", "3: Tip", "4: Avatar", "5: Name", "6: Saved"]);
+        expect(lines.map(text)).toEqual(["3: Main", "3: Tip", "4: Avatar", "5: Name", "6: Saved"]);
     });
 
     it("lets brand, unit and rank names through", () => {
@@ -61,8 +64,66 @@ describe("i18n-scan", () => {
         expect(lines).toEqual([]);
     });
 
-    it("skips text that does not start with a letter, and excluded paths", () => {
-        expect(scan(`export const A = ({ n }) => <p>· {n}</p>;\n`).lines).toEqual([]);
+    it("skips text without a letter, and excluded paths", () => {
+        expect(scan(`export const A = ({ n }) => <p>· {n} / 10</p>;\n`).lines).toEqual([]);
         expect(scan(`export const A = () => <p>Hello</p>;\n`, "--exclude", dir).lines).toEqual([]);
+    });
+
+    it("reports text that starts with punctuation or a digit when it holds a word", () => {
+        const { lines } = scan(`export const A = ({ n }) => <p>{n} (You)</p>;\n`);
+        expect(lines.map(text)).toEqual(["1: (You)"]);
+    });
+
+    it("reports both branches of a conditional child and the value of a logical child", () => {
+        const { lines } = scan([
+            `export const A = ({ pending, ok, error }) => (`,
+            `  <button>`,
+            `    {pending ? "Signing in..." : "Sign in"}`,
+            `    {ok && "Saved"}`,
+            `    {error || "Unknown error"}`,
+            `    {"Plain"}`,
+            `    {ok ? <b>Bold</b> : null}`,
+            `  </button>`,
+            `);`,
+        ].join("\n"));
+        expect(lines.map(text)).toEqual(["3: Signing in...", "3: Sign in", "4: Saved", "5: Unknown error", "6: Plain", "7: Bold"]);
+    });
+
+    it("leaves strings in other attributes and in code alone", () => {
+        const { lines } = scan(`export const A = ({ on }) => <p className={on ? "flex" : "hidden"} data-x="Word">{on ? t("a") : t("b")}</p>;\n`);
+        expect(lines).toEqual([]);
+    });
+
+    it("reports every branch of a watched attribute, and the extra watched attributes", () => {
+        const { lines } = scan([
+            `export const A = ({ editing }) => <div>`,
+            `  <input aria-label={editing ? "Edit message" : "Message"} />`,
+            `  <Field errorTitle="Oops" hint="Use 8 characters" message="Saved" placeholderText="Pick one" />`,
+            `  <Pick noneLabel="None" confirmLabel="Delete" tooltip="More" />`,
+            `</div>;`,
+        ].join("\n"));
+        expect(lines.map(text)).toEqual([
+            "2: Edit message", "2: Message", "3: Oops", "3: Use 8 characters", "3: Saved", "3: Pick one", "4: None", "4: Delete", "4: More",
+        ]);
+    });
+
+    it("reports title and description in toast options", () => {
+        const { lines } = scan(`toast.error("Failed", { description: "Try again later", title: "Oops", id: "save-error" });\n`);
+        expect(lines.map(text)).toEqual(["1: Failed", "1: Try again later", "1: Oops"]);
+    });
+
+    it("reports UI-text object properties only with --props", () => {
+        const source = [
+            `const ITEMS = [{ key: "a", label: "Not started", description: done ? "All done" : "Keep going" }];`,
+            `const OTHER = { title: "Courses", emptyText: "Nothing here", tooltip: "Tip", hint: "Hint", url: "/course" }; // i18n-ignore`,
+            `const MORE = { message: "Saved", placeholder: "Search", errorTitle: "Failed" };`,
+        ].join("\n");
+        expect(scan(source).lines).toEqual([]);
+        expect(scan(source, "--props").lines.map(text)).toEqual(["1: Not started", "1: All done", "1: Keep going", "3: Saved", "3: Search", "3: Failed"]);
+    });
+
+    it("does not report a toast option twice with --props", () => {
+        const { lines } = scan(`toast.success("Saved", { description: "Your changes are live" });\n`, "--props");
+        expect(lines.map(text)).toEqual(["1: Saved", "1: Your changes are live"]);
     });
 });

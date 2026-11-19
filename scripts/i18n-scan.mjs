@@ -1,12 +1,17 @@
 #!/usr/bin/env node
 /**
- * Lists hard-coded UI strings left in JSX, one `file:line: text` per string; exit 1 when any.
+ * Lists hard-coded UI strings, one `file:line: text` per string; exit 1 when any.
  *
- *   node scripts/i18n-scan.mjs <path…> [--exclude <path>]…
+ *   node scripts/i18n-scan.mjs <path…> [--exclude <path>]… [--props]
  *
- * Reported: JSX text starting with a letter; string values of placeholder, aria-label, title, alt
- * and label; string arguments of toast(...) / toast.*(...). Skipped: lines containing
- * `i18n-ignore`, and strings made only of untranslated names (ALLOWED) plus digits and punctuation.
+ * Reported:
+ * - JSX text that holds a letter;
+ * - string children: {"…"}, both branches of {a ? "…" : "…"}, the value of {a && "…"} / {a || "…"};
+ * - string values (every branch) of the ATTRIBUTES below;
+ * - string arguments of toast(...) / toast.*(...), and title / description in its options object;
+ * - with --props, string values (every branch) of PROPS keys in any object literal.
+ * Skipped: lines containing `i18n-ignore`, and strings made only of untranslated names (ALLOWED)
+ * plus digits and punctuation.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, relative, resolve } from "node:path";
@@ -14,19 +19,26 @@ import * as espree from "espree";
 
 // Never translated (global constraints): brand, units, plan and rank names.
 const ALLOWED = ["CodeDev", "EXP", "Premium", "Rookie", "Learner", "Practitioner", "Elite", "Master", "Legend"];
-const ATTRIBUTES = new Set(["placeholder", "aria-label", "title", "alt", "label"]);
+const ATTRIBUTES = new Set([
+    "placeholder", "aria-label", "title", "alt", "label",
+    "errorTitle", "hint", "message", "placeholderText", "noneLabel", "confirmLabel", "tooltip",
+]);
+const PROPS = new Set(["label", "title", "description", "message", "placeholder", "hint", "tooltip", "emptyText", "errorTitle"]);
+const TOAST_OPTIONS = new Set(["title", "description"]);
 const EXTENSIONS = new Set([".js", ".jsx"]);
 const allowed = new RegExp(`\\b(${ALLOWED.join("|")})\\b`, "g");
 
 const args = process.argv.slice(2);
 const roots = [];
 const excludes = [];
+let props = false;
 for (let i = 0; i < args.length; i++) {
     if (args[i] === "--exclude") excludes.push(resolve(args[++i] ?? ""));
+    else if (args[i] === "--props") props = true;
     else roots.push(resolve(args[i]));
 }
 if (roots.length === 0) {
-    console.error("usage: node scripts/i18n-scan.mjs <path…> [--exclude <path>]…");
+    console.error("usage: node scripts/i18n-scan.mjs <path…> [--exclude <path>]… [--props]");
     process.exit(2);
 }
 
@@ -45,37 +57,63 @@ function* files(path) {
 
 const needsTranslation = (text) => /\p{L}/u.test(text.replace(allowed, ""));
 
-const stringOf = (node) => {
-    if (node?.type === "Literal" && typeof node.value === "string") return node.value;
-    if (node?.type === "TemplateLiteral") return node.quasis.map((q) => q.value.cooked).join(" ");
-    if (node?.type === "JSXExpressionContainer") return stringOf(node.expression);
-    return null;
+// String nodes a value can render: literals, template text, and every branch of ?: / && / || / ??.
+const strings = (node) => {
+    if (!node) return [];
+    if (node.type === "Literal") return typeof node.value === "string" ? [node] : [];
+    if (node.type === "TemplateLiteral") return [node];
+    if (node.type === "JSXExpressionContainer") return strings(node.expression);
+    if (node.type === "ConditionalExpression") return [...strings(node.consequent), ...strings(node.alternate)];
+    // The left side of && is only a condition.
+    if (node.type === "LogicalExpression") return [...(node.operator === "&&" ? [] : strings(node.left)), ...strings(node.right)];
+    return [];
 };
+const textOf = (node) => (node.type === "TemplateLiteral" ? node.quasis.map((q) => q.value.cooked).join(" ") : node.value);
+
+const keyName = (property) =>
+    property.type === "Property" && !property.computed ? (property.key.name ?? property.key.value) : undefined;
+
+const isToast = (callee) =>
+    (callee.type === "Identifier" && callee.name === "toast")
+    || (callee.type === "MemberExpression" && callee.object.type === "Identifier" && callee.object.name === "toast");
 
 // Every hard-coded string in one parsed file, as [line, text].
 function collect(ast) {
     const found = [];
+    const seen = new Set();
     const add = (line, text) => {
         const clean = text.replace(/\s+/g, " ").trim();
         if (clean && needsTranslation(clean)) found.push([line, clean]);
+    };
+    // A toast option can also match --props: report each string node once.
+    const addAll = (nodes) => {
+        for (const node of nodes) {
+            if (seen.has(node)) continue;
+            seen.add(node);
+            add(node.loc.start.line, textOf(node));
+        }
     };
     const visit = (node) => {
         if (!node || typeof node.type !== "string") return;
         if (node.type === "JSXText") {
             const text = node.value.trim();
-            if (/^\p{L}/u.test(text)) {
-                // Report the line the words are on, not the line the node (leading whitespace) starts on.
-                const leading = node.value.slice(0, node.value.indexOf(text)).split("\n").length - 1;
-                add(node.loc.start.line + leading, text);
-            }
+            // Report the line the words are on, not the line the node (leading whitespace) starts on.
+            const leading = node.value.slice(0, node.value.indexOf(text)).split("\n").length - 1;
+            add(node.loc.start.line + leading, text);
+        } else if (node.type === "JSXElement" || node.type === "JSXFragment") {
+            for (const child of node.children) if (child.type === "JSXExpressionContainer") addAll(strings(child));
         } else if (node.type === "JSXAttribute" && ATTRIBUTES.has(node.name.name)) {
-            const text = stringOf(node.value);
-            if (text !== null) add(node.loc.start.line, text);
+            addAll(strings(node.value));
         } else if (node.type === "CallExpression" && isToast(node.callee)) {
             for (const arg of node.arguments) {
-                const text = stringOf(arg);
-                if (text !== null) add(arg.loc.start.line, text);
+                if (arg.type === "ObjectExpression") {
+                    for (const property of arg.properties) if (TOAST_OPTIONS.has(keyName(property))) addAll(strings(property.value));
+                } else {
+                    addAll(strings(arg));
+                }
             }
+        } else if (props && node.type === "ObjectExpression") {
+            for (const property of node.properties) if (PROPS.has(keyName(property))) addAll(strings(property.value));
         }
         for (const key of Object.keys(node)) {
             if (key === "parent" || key === "loc" || key === "range") continue;
@@ -87,10 +125,6 @@ function collect(ast) {
     visit(ast);
     return found.sort((a, b) => a[0] - b[0]);
 }
-
-const isToast = (callee) =>
-    (callee.type === "Identifier" && callee.name === "toast")
-    || (callee.type === "MemberExpression" && callee.object.type === "Identifier" && callee.object.name === "toast");
 
 let count = 0;
 let failed = false;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { useLocale, useTranslations } from "next-intl";
-import { getLocale, getMessages, getTranslations } from "next-intl/server";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { getFormatter, getLocale, getMessages, getTranslations } from "next-intl/server";
 
 import { getTestLocale, messagesFor, setTestLocale } from "@/__tests__/helpers/intl";
 
@@ -29,6 +29,17 @@ describe("test intl setup", () => {
         const t = await getTranslations({ locale: "vi", namespace: "navigation" });
         expect(t("courses")).toBe("Khóa học");
         expect(t.rich).toBeTypeOf("function");
+    });
+
+    it("returns the same translator and formatter on every call, like the real hooks", () => {
+        expect(useTranslations("navigation")).toBe(useTranslations("navigation"));
+        expect(useFormatter()).toBe(useFormatter());
+    });
+
+    it("formats dates in UTC on any machine", async () => {
+        const late = new Date("2026-01-01T23:30:00Z");
+        expect(useFormatter().dateTime(late, { hour: "numeric", hourCycle: "h23" })).toBe("23");
+        expect((await getFormatter({ locale: "vi" })).dateTime(late, { day: "numeric" })).toBe("1");
     });
 
     it("formats ICU plurals", () => {

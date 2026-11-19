@@ -1,1 +1,8 @@
-[]
+[
+  "auth.emailLabel",
+  "catalog.access.premium",
+  "catalog.contentType.video",
+  "common.exp",
+  "common.premium",
+  "navigation.blog"
+]

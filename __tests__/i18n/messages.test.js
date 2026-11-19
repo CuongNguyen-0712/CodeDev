@@ -57,9 +57,10 @@ describe("message dictionaries", () => {
             }
         });
 
-        it("translates every sentence longer than three words", () => {
+        // Identical text is allowed only for the reviewed exceptions in messages/untranslated.json.
+        it("translates every value that holds a word", () => {
             for (const [path, text] of enLeaves) {
-                if (untranslated.includes(path) || text.trim().split(/\s+/).length <= 3) continue;
+                if (untranslated.includes(path) || !/\p{L}/u.test(text)) continue;
                 expect(viLeaves.get(path), path).not.toBe(text);
             }
         });
