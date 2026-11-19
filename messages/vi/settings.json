@@ -1,8 +1,6 @@
 {
   "title": "Cài đặt",
   "language": "Ngôn ngữ",
-  "uiLanguage": "Ngôn ngữ giao diện",
-  "uiLanguageDescription": "Chọn ngôn ngữ hiển thị trên các nút bấm, menu và văn bản hệ thống.",
   "page": {
     "description": "Cập nhật ảnh hồ sơ, thông tin cá nhân, tùy chọn học tập và email của tài khoản.",
     "viewProfile": "Xem hồ sơ",

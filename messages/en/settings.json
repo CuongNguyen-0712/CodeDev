@@ -1,8 +1,6 @@
 {
   "title": "Settings",
   "language": "Language",
-  "uiLanguage": "Interface Language",
-  "uiLanguageDescription": "Select the language used for buttons, menus, and system text.",
   "page": {
     "description": "Update your profile photo, personal details, learning preferences and the email on your account.",
     "viewProfile": "View profile",

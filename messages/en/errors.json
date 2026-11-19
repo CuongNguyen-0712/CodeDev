@@ -17,5 +17,10 @@
     "returnHome": "Return home"
   },
   "goBack": "Go back",
-  "home": "Home"
+  "home": "Home",
+  "client": {
+    "network": "We couldn't reach CodeDev. Check your connection and try again.",
+    "timeout": "That took too long. Please try again.",
+    "generic": "Something went wrong. Please try again."
+  }
 }

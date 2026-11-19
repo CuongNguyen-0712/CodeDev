@@ -36,6 +36,16 @@ describe("message dictionaries", () => {
         expect(Object.keys(vi).sort()).toEqual(Object.keys(en).sort());
     });
 
+    // A stale entry would hide a key that is translated now, or one that no longer exists.
+    it("lists only keys that exist and still match in messages/untranslated.json", () => {
+        const enAll = new Map(leaves(en));
+        const viAll = new Map(leaves(vi));
+        for (const path of untranslated) {
+            expect(enAll.has(path), path).toBe(true);
+            expect(viAll.get(path), path).toBe(enAll.get(path));
+        }
+    });
+
     describe.each(Object.keys(en))("%s", (namespace) => {
         const enLeaves = new Map(leaves(en[namespace], namespace));
         const viLeaves = new Map(leaves(vi[namespace] ?? {}, namespace));

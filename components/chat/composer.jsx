@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { formatFileSize, isAllowedFile } from "@/lib/chat/fileInfo";
 import { ATTACHMENT_ACCEPT, IMAGE_TYPES, MAX_ATTACHMENTS, MAX_BODY, MAX_FILE_BYTES, MAX_IMAGE_BYTES } from "@/lib/chat/limits";
 import { previewLabel } from "@/lib/chat/previewLabel";
-import { userMessage } from "@/lib/userMessage";
+import { localizeUserMessage, userMessage } from "@/lib/userMessage";
 
 import FileIcon from "@/components/chat/fileIcon";
 import { showAlert } from "@/components/ui/alert";
@@ -81,6 +81,8 @@ function refusal(file, t) {
 export default function Composer({ conversationId, imagesAllowed = false, optimistic = false, replyTo, onCancelReply, editing, onSaveEdit, onCancelEdit, onEditDraftChange, onSubmit }) {
     const t = useTranslations("chat.composer");
     const tChat = useTranslations("chat");
+    const tError = useTranslations("errors.client");
+    const errorText = (err, fallback) => localizeUserMessage(userMessage(err, fallback), tError);
     const inputId = useId();
     const fileRef = useRef(null);
     const boxRef = useRef(null);
@@ -125,7 +127,7 @@ export default function Composer({ conversationId, imagesAllowed = false, optimi
             update(key, { status: "done", progress: 1, attachmentId, width: meta.width, height: meta.height });
         } catch (err) {
             // A 503 ("Chat images are not configured") lands here too: a toast and a marker on the image, never thrown.
-            const message = userMessage(err, t("uploadFailed"));
+            const message = errorText(err, t("uploadFailed"));
             update(key, { status: "error", error: message });
             showAlert(err?.status || 500, `${file.name}: ${message}`);
         }
@@ -173,7 +175,7 @@ export default function Composer({ conversationId, imagesAllowed = false, optimi
             if (!body.trim() || body === editing.body) return onCancelEdit();
             setError("");
             setPending(true);
-            try { await onSaveEdit(body); } catch (err) { setError(userMessage(err)); } finally { setPending(false); }
+            try { await onSaveEdit(body); } catch (err) { setError(errorText(err)); } finally { setPending(false); }
             return;
         }
         // Enter submits past the disabled button, so the same rule is checked here.
@@ -196,7 +198,7 @@ export default function Composer({ conversationId, imagesAllowed = false, optimi
                 showAlert(422, t("attachmentRejected"));
             } else {
                 setImages((current) => (current.length ? current : sent.images));
-                setError(userMessage(err));
+                setError(errorText(err));
             }
         } finally {
             setPending(false);

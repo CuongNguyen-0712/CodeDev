@@ -4,19 +4,19 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useRouterActions } from "@/router/useRouterActions";
 import { cn } from "@/lib/utils";
-import { userMessage } from "@/lib/userMessage";
+import { localizeUserMessage, userMessage } from "@/lib/userMessage";
 
 import { Button } from "@/components/shadcn/button";
 
 import { LuArrowLeft, LuHouse, LuRotateCw, LuTriangleAlert, LuUnlink, LuX } from "react-icons/lu";
 
-function describe(t, data, title) {
+function describe(t, tError, data, title) {
     const status = typeof data === 'object'
         ? (data?.status || data?.statusCode || data?.response?.status || 500)
         : 500;
 
     // The status picks the heading; it is never shown (a learner cannot act on "HTTP 500").
-    const message = userMessage(typeof data === 'string' ? data : (data?.message || data?.error));
+    const message = localizeUserMessage(userMessage(typeof data === 'string' ? data : (data?.message || data?.error)), tError);
 
     const heading = title || (
         status === 404
@@ -37,9 +37,10 @@ export function ErrorReload({
     title = null
 }) {
     const t = useTranslations("shell.error");
+    const tError = useTranslations("errors.client");
     if (data === null || data === undefined) return null;
 
-    const { message, heading } = describe(t, data, title);
+    const { message, heading } = describe(t, tError, data, title);
 
     return (
         <div

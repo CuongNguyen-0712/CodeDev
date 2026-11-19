@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { GENERIC_MESSAGE, NETWORK_MESSAGE, TIMEOUT_MESSAGE, toUserError, userMessage } from "@/lib/userMessage";
+import { GENERIC_MESSAGE, NETWORK_MESSAGE, TIMEOUT_MESSAGE, localizeUserMessage, toUserError, userMessage } from "@/lib/userMessage";
+import en from "@/messages/en/index.js";
 
 describe("userMessage", () => {
     it("keeps messages written for users", () => {
@@ -54,5 +55,20 @@ describe("4xx details reach the client", () => {
         const { ApiError, toSafeError } = await import("@/lib/error/apiError");
         const safe = toSafeError(new ApiError("db down", 500, { details: { secret: 1 } }), "test");
         expect(safe.details).toBeUndefined();
+    });
+});
+
+describe("localizeUserMessage", () => {
+    const t = (key) => `vi:${key}`;
+
+    it("translates the generic fallbacks only", () => {
+        expect(localizeUserMessage(NETWORK_MESSAGE, t)).toBe("vi:network");
+        expect(localizeUserMessage(TIMEOUT_MESSAGE, t)).toBe("vi:timeout");
+        expect(localizeUserMessage(GENERIC_MESSAGE, t)).toBe("vi:generic");
+        expect(localizeUserMessage("Not enough points.", t)).toBe("Not enough points.");
+    });
+
+    it("keeps the English messages identical to the fallbacks", () => {
+        expect(en.errors.client).toEqual({ network: NETWORK_MESSAGE, timeout: TIMEOUT_MESSAGE, generic: GENERIC_MESSAGE });
     });
 });

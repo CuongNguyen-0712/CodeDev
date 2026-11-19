@@ -45,7 +45,7 @@ Programming language names, course / lesson / chapter titles (database content),
 user-written content, rank names (Rookie, Learner, Practitioner, Elite, Master, Legend), "CodeDev",
 "EXP", "Premium".
 
-Loanwords Vietnamese UIs keep as-is: "Email", "Blog", "Video".
+Loanwords Vietnamese UIs keep as-is: "Email", "Blog", "Video", "Code", "Quiz".
 
 A vi value identical to its en value fails `__tests__/i18n/messages.test.js` unless its key path is listed
 in `messages/untranslated.json`; add a key there only for the names above.

@@ -17,5 +17,10 @@
     "returnHome": "Về trang chủ"
   },
   "goBack": "Quay lại",
-  "home": "Trang chủ"
+  "home": "Trang chủ",
+  "client": {
+    "network": "Không kết nối được tới CodeDev. Hãy kiểm tra kết nối mạng và thử lại.",
+    "timeout": "Thao tác mất quá nhiều thời gian. Vui lòng thử lại.",
+    "generic": "Đã xảy ra lỗi. Vui lòng thử lại."
+  }
 }

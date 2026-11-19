@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { Toaster } from "@/components/shadcn/sonner";
-import { userMessage } from "@/lib/userMessage";
+import { localizeUserMessage, userMessage } from "@/lib/userMessage";
 
 /**
  * App-wide toasts (Sonner). `notify` is what showAlert(status, message, callback, options), and so
@@ -24,11 +24,13 @@ import { userMessage } from "@/lib/userMessage";
  */
 // Default callback-button text; AppToaster (mounted once) sets the translated one.
 let defaultActionLabel = 'Continue';
+// Translates the generic error fallbacks; AppToaster sets it, English until then.
+let localizeError = (message) => message;
 
 export function notify(status, message, { callback, id, actionLabel = defaultActionLabel } = {}) {
     if (typeof message !== 'string' || message.trim() === '') return undefined;
     // Last net for errors: a technical message (network, driver, framework) never reaches a toast.
-    if (status !== 200 && status !== 201 && status !== 0) message = userMessage(message);
+    if (status !== 200 && status !== 201 && status !== 0) message = localizeError(userMessage(message));
 
     const options = typeof callback === 'function'
         ? { action: { label: actionLabel, onClick: callback }, duration: 8000 }
@@ -45,7 +47,11 @@ export function notify(status, message, { callback, id, actionLabel = defaultAct
 export const showAlert = (status, message, callback, options) => notify(status, message, { callback, ...options });
 
 export default function AppToaster() {
-    const label = useTranslations("common")("continue");
+    const t = useTranslations("common");
+    const tError = useTranslations("errors.client");
+    const label = t("continue");
     useEffect(() => { defaultActionLabel = label; }, [label]);
-    return <Toaster position="bottom-right" closeButton />;
+    useEffect(() => { localizeError = (message) => localizeUserMessage(message, tError); }, [tError]);
+    // Sonner appends the hotkey to this label itself.
+    return <Toaster position="bottom-right" closeButton containerAriaLabel={t("notifications")} />;
 }

@@ -9,7 +9,7 @@ import { LuAward, LuCoins, LuCrown, LuSparkles, LuTrophy } from "react-icons/lu"
 import { cn } from "@/lib/utils";
 import { userQueries } from "@/queries/user.query";
 import { userKeys } from "@/keys/user.keys";
-import { BOARD_LABELS, rankUps } from "@/lib/ranking";
+import { rankUps } from "@/lib/ranking";
 import { readRankBaseline, writeRankBaseline } from "@/lib/rankBaseline";
 import { notify } from "@/components/ui/alert";
 import { useRewardsStore } from "@/stores/rewardsStore";
@@ -236,8 +236,8 @@ export function RankUpWatcher() {
         // Compare only snapshots of the same account (sign-out / switch resets the baseline).
         const before = last.current?.userId === userId ? last.current.ranks : readRankBaseline(userId);
         for (const up of rankUps(before, data)) {
-            const board = t.has(`boards.${up.board}`) ? t(`boards.${up.board}`) : BOARD_LABELS[up.board];
-            notify(200, t("rankUp", { title: up.title, board }), { id: `rank-up-${up.board}-${up.title}` });
+            // rankUps only yields BOARDS, each of which has a shell.level.boards key.
+            notify(200, t("rankUp", { title: up.title, board: t(`boards.${up.board}`) }), { id: `rank-up-${up.board}-${up.title}` });
         }
         last.current = { userId, ranks: data };
         writeRankBaseline(userId, data);
