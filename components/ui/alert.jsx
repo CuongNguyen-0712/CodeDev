@@ -1,4 +1,6 @@
 'use client';
+import { useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { Toaster } from "@/components/shadcn/sonner";
@@ -20,7 +22,10 @@ import { userMessage } from "@/lib/userMessage";
  *   updates the toast in place instead of stacking a duplicate.
  *   `actionLabel`: the callback button's text (default "Continue").
  */
-export function notify(status, message, { callback, id, actionLabel = 'Continue' } = {}) {
+// Default callback-button text; AppToaster (mounted once) sets the translated one.
+let defaultActionLabel = 'Continue';
+
+export function notify(status, message, { callback, id, actionLabel = defaultActionLabel } = {}) {
     if (typeof message !== 'string' || message.trim() === '') return undefined;
     // Last net for errors: a technical message (network, driver, framework) never reaches a toast.
     if (status !== 200 && status !== 201 && status !== 0) message = userMessage(message);
@@ -40,5 +45,7 @@ export function notify(status, message, { callback, id, actionLabel = 'Continue'
 export const showAlert = (status, message, callback, options) => notify(status, message, { callback, ...options });
 
 export default function AppToaster() {
+    const label = useTranslations("common")("continue");
+    useEffect(() => { defaultActionLabel = label; }, [label]);
     return <Toaster position="bottom-right" closeButton />;
 }

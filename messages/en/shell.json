@@ -87,6 +87,16 @@
       "exp": "EXP",
       "points": "Points"
     },
+    "reward": {
+      "points": "{points, plural, one {+# point} other {+# points}}",
+      "exp": "+{exp} EXP",
+      "pointsExp": "{points, plural, one {+# point} other {+# points}} · +{exp} EXP",
+      "titlePoints": "{title} · {points, plural, one {+# point} other {+# points}}",
+      "titleExp": "{title} · +{exp} EXP",
+      "titlePointsExp": "{title} · {points, plural, one {+# point} other {+# points}} · +{exp} EXP",
+      "achievement": "Achievement unlocked: {title}",
+      "achievementExp": "Achievement unlocked: {title} · +{exp} EXP"
+    },
     "levelUp": {
       "title": "Level {level}",
       "several": "You climbed {gained} levels at once. Keep learning to reach level {next}.",

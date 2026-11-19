@@ -66,6 +66,8 @@ import {
 // Message keys (root translator) of the first path segment.
 const SECTION_LABELS = {
   home: 'navigation.home',
+  messages: 'navigation.messages',
+  notifications: 'navigation.notifications',
   learning: 'shell.navbar.sections.learning',
   course: 'navigation.courses',
   roadmap: 'navigation.roadmap',
@@ -102,9 +104,9 @@ const MENU_GROUPS = [
   },
 ];
 
-export function formatPoints(value) {
+export function formatPoints(value, locale) {
   const points = Number(value || 0);
-  return points > 999 ? `${(points / 1000).toFixed(1)}k` : String(points);
+  return points > 999 ? `${(points / 1000).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}k` : String(points);
 }
 
 function initials(name = '') {
@@ -190,7 +192,7 @@ function AccountMenu() {
   };
 
   const name = data?.username || data?.email || t('shell.navbar.menu.account');
-  const points = formatPoints(data?.points);
+  const points = formatPoints(data?.points, locale);
   const progress = levelProgress(data);
   const isMobile = useIsMobile();
   const pathname = usePathname() || '/';

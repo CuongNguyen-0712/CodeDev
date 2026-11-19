@@ -4,7 +4,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 
 import { setTestLocale } from "@/__tests__/helpers/intl";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/", useSearchParams: () => new URLSearchParams(), useRouter: () => ({}) }));
+let mockPath = "/";
+vi.mock("next/navigation", () => ({ usePathname: () => mockPath, useSearchParams: () => new URLSearchParams(), useRouter: () => ({}) }));
 vi.mock("next-auth/react", () => ({ useSession: () => ({ status: "authenticated", data: { user: { id: "u1" } } }) }));
 vi.mock("@tanstack/react-query", () => ({
     useQuery: () => ({ data: { username: "linh", email: "linh@example.com", level: 7, exp: 1200, levelMinExp: 1000, nextLevelMinExp: 2000, points: 340 }, isLoading: false, isError: false }),
@@ -39,6 +40,23 @@ describe("app shell strings in vi", () => {
         expect(screen.getByText("Tài khoản")).toBeTruthy();
         expect(screen.getByText("Cấp 7")).toBeTruthy();
         expect(screen.getByText("340 điểm")).toBeTruthy();
+    });
+
+    it("translates the messages and notifications breadcrumbs", () => {
+        mockPath = "/messages";
+        render(<Navbar />);
+        expect(screen.getByText("Tin nhắn")).toBeTruthy();
+        cleanup();
+        mockPath = "/notifications";
+        render(<Navbar />);
+        expect(screen.getByText("Thông báo")).toBeTruthy();
+        mockPath = "/";
+    });
+
+    it("formats compact points with the active locale", async () => {
+        const { formatPoints } = await import("@/components/ui/navbar");
+        expect(formatPoints(1234, "vi")).toBe("1,2k");
+        expect(formatPoints(1234, "en")).toBe("1.2k");
     });
 
     it("shows the 404 page in Vietnamese", () => {

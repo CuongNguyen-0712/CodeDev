@@ -195,21 +195,13 @@ export function LevelPointsChip({ className }) {
 export function announceRewards(rewards, { title, id } = {}) {
     const points = Number(rewards?.awardedPoints) || 0;
     const exp = Number(rewards?.awardedExp) || 0;
-    const parts = [];
-    if (points > 0) parts.push(`+${points} points`);
-    if (exp > 0) parts.push(`+${exp} EXP`);
-
-    if (parts.length) {
-        notify(200, title ? `${title} · ${parts.join(" · ")}` : parts.join(" · "), { id });
-    } else if (title) {
-        notify(200, title, { id });
-    }
+    // Texts are built with `t` in RankUpWatcher (a mounted component), so callers stay unchanged.
+    const { pushToast } = useRewardsStore.getState();
+    if (points > 0 || exp > 0 || title) pushToast({ title, points, exp, id });
 
     // Earned once per user, so the code identifies the toast across tabs and redeliveries.
     for (const achievement of rewards?.achievements || []) {
-        notify(200, `Achievement unlocked: ${achievement.title}${achievement.exp > 0 ? ` · +${achievement.exp} EXP` : ""}`, {
-            id: `achievement:${achievement.code}`,
-        });
+        pushToast({ achievement });
     }
 
     // RankUpWatcher refetches the ranks and toasts a new tier.
@@ -232,6 +224,7 @@ export function RankUpWatcher() {
     const { data: session, status } = useSession();
     const queryClient = useQueryClient();
     const rewardsSeq = useRewardsStore((s) => s.rewardsSeq);
+    const toasts = useRewardsStore((s) => s.toasts);
     // The disabled observer still receives ranks that other components (home overview, rank summary) load.
     const { data } = useQuery({ ...userQueries.ranks(status), enabled: status === 'authenticated' && rewardsSeq > 0 });
     const last = useRef(null);
@@ -249,6 +242,20 @@ export function RankUpWatcher() {
         last.current = { userId, ranks: data };
         writeRankBaseline(userId, data);
     }, [data, userId, t]);
+
+    useEffect(() => {
+        if (!toasts.length) return;
+        useRewardsStore.getState().clearToasts();
+        for (const { achievement: a, title, points, exp, id } of toasts) {
+            if (a) {
+                notify(200, t(a.exp > 0 ? "reward.achievementExp" : "reward.achievement", { title: a.title, exp: a.exp }), { id: `achievement:${a.code}` });
+                continue;
+            }
+            const key = (title ? "title" : "") + (points > 0 ? "Points" : "") + (exp > 0 ? "Exp" : "");
+            const name = key === "title" ? null : key.charAt(0).toLowerCase() + key.slice(1);
+            notify(200, name ? t(`reward.${name}`, { title, points, exp }) : title, { id });
+        }
+    }, [toasts, t]);
 
     useEffect(() => {
         // cancelRefetch: false reuses a fetch already in flight (the `enabled` flip just started one); the default would cancel it and the server would run both.

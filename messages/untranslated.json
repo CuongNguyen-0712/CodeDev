@@ -6,5 +6,7 @@
   "common.premium",
   "navigation.blog",
   "shell.level.exp",
-  "shell.level.boards.exp"
+  "shell.level.boards.exp",
+  "shell.level.reward.exp",
+  "shell.level.reward.titleExp"
 ]

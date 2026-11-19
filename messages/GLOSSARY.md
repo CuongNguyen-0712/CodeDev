@@ -16,7 +16,8 @@ Use these Vietnamese terms in every `messages/vi/*.json` file so the same thing 
 | step (roadmap) | bước |
 | leaderboard | bảng xếp hạng |
 | points | điểm |
-| level | cấp |
+| level (learner) | cấp |
+| level (course difficulty) | trình độ |
 | enroll | đăng ký học |
 | sign in | đăng nhập |
 | sign up | đăng ký tài khoản |

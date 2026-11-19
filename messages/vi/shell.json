@@ -55,7 +55,7 @@
       "signedOutOffline": "Bạn đã đăng xuất trên thiết bị này, nhưng không kết nối được máy chủ. Hãy vào Cài đặt > Phiên đang hoạt động trên thiết bị khác để kết thúc phiên từ xa."
     },
     "stats": {
-      "unavailable": "Chưa có thống kê",
+      "unavailable": "Không có số liệu",
       "loadFailed": "Không tải được cấp và điểm của bạn. Hãy thử lại sau.",
       "progress": "Cấp {level}: đạt {percent}%",
       "toNext": "Còn {exp} để lên cấp {level}"
@@ -86,6 +86,16 @@
       "overall": "Tổng hợp",
       "exp": "EXP",
       "points": "Điểm"
+    },
+    "reward": {
+      "points": "+{points} điểm",
+      "exp": "+{exp} EXP",
+      "pointsExp": "+{points} điểm · +{exp} EXP",
+      "titlePoints": "{title} · +{points} điểm",
+      "titleExp": "{title} · +{exp} EXP",
+      "titlePointsExp": "{title} · +{points} điểm · +{exp} EXP",
+      "achievement": "Mở khóa thành tựu: {title}",
+      "achievementExp": "Mở khóa thành tựu: {title} · +{exp} EXP"
     },
     "levelUp": {
       "title": "Cấp {level}",
@@ -120,7 +130,7 @@
     "next": "Ảnh sau",
     "openOriginal": "Mở ảnh gốc",
     "loadFailed": "Không tải được ảnh này.",
-    "fit": "Vừa khít màn hình",
+    "fit": "Thu ảnh vừa màn hình",
     "fullSize": "Hiện ảnh kích thước đầy đủ",
     "dragHint": "Kéo để xem xung quanh. Chạm vào ảnh để thu vừa màn hình.",
     "tapHint": "Chạm vào ảnh để xem kích thước đầy đủ."
@@ -168,7 +178,7 @@
     "fields": {
       "price": "Giá",
       "rating": "Đánh giá",
-      "level": "Cấp độ",
+      "level": "Trình độ",
       "status": "Trạng thái",
       "type": "Loại",
       "language": "Ngôn ngữ",

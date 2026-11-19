@@ -15,6 +15,9 @@ export const useRewardsStore = create((set) => ({
     closeLevelUp: () => set({ levelUp: null }),
     askForRating: (ratePrompt) => set({ ratePrompt }),
     closeRatePrompt: () => set({ ratePrompt: null }),
+    toasts: [],         // reward toasts waiting for RankUpWatcher, which owns the translations
+    pushToast: (toast) => set((s) => ({ toasts: [...s.toasts, toast] })),
+    clearToasts: () => set({ toasts: [] }),
     bumpRewards: () => set((s) => ({ rewardsSeq: s.rewardsSeq + 1 })),
 }));
 
