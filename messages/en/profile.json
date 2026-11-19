@@ -1,0 +1,134 @@
+{
+  "metaTitle": "Profile",
+  "metaDescription": "View and manage your profile information",
+  "publicMetaDescription": "{username} on CodeDev: level, ranks and learning progress.",
+  "notFoundTitle": "Page not found",
+  "loading": "Loading profile",
+  "defaultName": "Your profile",
+  "empty": {
+    "in_progress": {
+      "title": "Nothing in progress",
+      "description": "Start a lesson in one of your courses and it will show up here."
+    },
+    "completed": {
+      "title": "No completed courses yet",
+      "description": "Finish every lesson in a course to see it listed here."
+    },
+    "enrolled": {
+      "title": "No courses waiting to start",
+      "description": "Courses you enroll in but have not started yet appear here."
+    }
+  },
+  "browse": "Browse courses",
+  "general": "General",
+  "progressAria": "{title} progress",
+  "viewAll": "View all {total} in My learning",
+  "otherLanguage": "Other",
+  "courseCount": "{count, plural, one {# course} other {# courses}}",
+  "shareAria": "{name} share of courses",
+  "activityTitle": "Course activity",
+  "enrolledTotal": "{count} enrolled in total",
+  "languages": "Languages",
+  "noLanguages": "No languages yet",
+  "noLanguagesText": "Languages from courses you start or finish are counted here.",
+  "goLearning": "Go to My learning",
+  "loadFailed": "Could not load your profile",
+  "signInTitle": "Sign in to see your profile",
+  "signInText": "Your progress, points and courses are tied to your account.",
+  "signIn": "Sign in",
+  "viewPhoto": "View profile photo",
+  "emailVerified": "Email verified",
+  "emailNotVerified": "Email not verified",
+  "publicProfile": "Public profile",
+  "editProfile": "Edit profile",
+  "visibleShown": "Visible to other learners · courses shown",
+  "visibleHidden": "Visible to other learners · courses hidden",
+  "hiddenFromOthers": "Hidden from other learners",
+  "stats": {
+    "level": "Level",
+    "experience": "Experience",
+    "points": "Points",
+    "pointsTitle": "{points} points"
+  },
+  "levelNote": "Level grows with the EXP you earn from lessons, challenges and finished courses. Points are a separate balance you can spend on courses; spending them never lowers your level.",
+  "public": {
+    "selfNote": "This is how other learners see your profile.",
+    "changeShown": "Change what is shown",
+    "myProfile": "My profile",
+    "memberSince": "Member since {date}",
+    "message": "Message",
+    "coursesCompleted": "Courses completed",
+    "challengesSolved": "Challenges solved",
+    "courses": "Courses",
+    "summary": "{inProgress} in progress · {completed} completed",
+    "noCourses": "No courses started yet.",
+    "private": "{name} keeps their course list private."
+  },
+  "experience": {
+    "sources": {
+      "lesson": "Lesson completed",
+      "challenge": "Challenge passed",
+      "course": "Course completed",
+      "achievement": "Achievement unlocked",
+      "blog_post": "Blog post published",
+      "adjustment": "Adjustment"
+    },
+    "achievements": "Achievements",
+    "achievementsCount": "{earned}/{total} unlocked",
+    "unlockedOn": "Unlocked {date}",
+    "achievementAria": "{title}: {progress} of {threshold}",
+    "historyTitle": "EXP history",
+    "events": "{count, plural, one {# event} other {# events}}",
+    "historyFailed": "Could not load your EXP history.",
+    "retry": "Try again",
+    "historyEmpty": "Complete a lesson or pass a challenge to earn your first EXP.",
+    "loadingMore": "Loading...",
+    "loadMore": "Load more",
+    "levels": "Levels",
+    "levelCount": "{count} levels",
+    "levelHeader": "Level & Title",
+    "minExp": "Min EXP",
+    "levelsAria": "Levels and the EXP each one needs",
+    "levelShort": "Lv {level}"
+  },
+  "hints": {
+    "title": "Hint usage",
+    "passed": "{count, plural, one {# coding challenge passed} other {# coding challenges passed}}",
+    "empty": "Pass a coding challenge to see how often you needed a hint.",
+    "noHint": "No hints",
+    "light": "Hints 1-2",
+    "assisted": "Hint 3 (worked example)",
+    "perChallenge": "Hints per challenge",
+    "recent": "Recent passes after hint 3"
+  },
+  "badges": {
+    "title": "Achievements & Badges",
+    "count": "{count}/{total} unlocked",
+    "unlocked": "Unlocked",
+    "locked": "Locked",
+    "first_blood": {
+      "title": "First Step",
+      "description": "Enrolled in your first course on CodeDev."
+    },
+    "exp_starter": {
+      "title": "EXP Pioneer",
+      "description": "Earned your first 100 EXP from challenges."
+    },
+    "level_up": {
+      "title": "Level Climber",
+      "description": "Reached Level 2 or higher."
+    },
+    "course_finisher": {
+      "title": "Course Completer",
+      "description": "Completed at least one entire course."
+    },
+    "century_club": {
+      "title": "Century Club",
+      "description": "Accumulated 500+ EXP across all challenges."
+    },
+    "point_master": {
+      "title": "Points Hoarder",
+      "description": "Accumulated 200+ points to redeem premium courses."
+    }
+  }
+}

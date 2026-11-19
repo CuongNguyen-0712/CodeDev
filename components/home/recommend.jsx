@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
@@ -32,6 +33,7 @@ function CardSkeleton() {
 }
 
 export default function HomeRecommend({ viewerId }) {
+    const t = useTranslations("home.recommend");
     const sliderRef = useRef(null);
 
     const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -139,12 +141,12 @@ export default function HomeRecommend({ viewerId }) {
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div className="min-w-0 space-y-1">
                     <h2 id="home-recommend-heading" className="text-base font-semibold text-foreground">
-                        Recommended for you
+                        {t("title")}
                     </h2>
                     <p className="text-sm text-muted-foreground">
                         {isFallback
-                            ? "Popular courses while we learn what you are looking for."
-                            : "Picked from your role, experience level and goals."}
+                            ? t("fallbackText")
+                            : t("pickedText")}
                     </p>
                 </div>
 
@@ -157,7 +159,7 @@ export default function HomeRecommend({ viewerId }) {
                                 size="icon-sm"
                                 onClick={() => scroll("left")}
                                 disabled={isLoading || !canScrollLeft}
-                                aria-label="Scroll to previous courses"
+                                aria-label={t("previous")}
                                 aria-controls="home-recommend-track"
                             >
                                 <LuChevronLeft />
@@ -168,7 +170,7 @@ export default function HomeRecommend({ viewerId }) {
                                 size="icon-sm"
                                 onClick={() => scroll("right")}
                                 disabled={isLoading || !canScrollRight}
-                                aria-label="Scroll to next courses"
+                                aria-label={t("next")}
                                 aria-controls="home-recommend-track"
                             >
                                 <LuChevronRight />
@@ -177,7 +179,7 @@ export default function HomeRecommend({ viewerId }) {
                     )}
                     <Button asChild variant="ghost" size="sm">
                         <Link href="/course">
-                            All courses
+                            {t("all")}
                             <LuArrowRight />
                         </Link>
                     </Button>
@@ -191,15 +193,15 @@ export default function HomeRecommend({ viewerId }) {
                             <LuSlidersHorizontal className="size-4" aria-hidden="true" />
                         </span>
                         <div className="min-w-0 space-y-0.5">
-                            <h3 className="text-sm font-semibold text-foreground">Personalise your recommendations</h3>
+                            <h3 className="text-sm font-semibold text-foreground">{t("personaliseTitle")}</h3>
                             <p className="text-sm text-muted-foreground">
-                                We could not match your profile yet. Tell us your role, level and goals to get courses picked for you.
+                                {t("personaliseText")}
                             </p>
                         </div>
                     </div>
                     <Button asChild size="sm" className="self-start sm:self-auto">
                         <Link href={personaliseHref}>
-                            Personalise
+                            {t("personalise")}
                             <LuArrowRight />
                         </Link>
                     </Button>
@@ -208,7 +210,7 @@ export default function HomeRecommend({ viewerId }) {
 
             {isError ? (
                 <ErrorReload
-                    data={error || { status: 500, message: "Could not load recommendations" }}
+                    data={error || { status: 500, message: t("loadFailed") }}
                     refetch={refetch}
                 />
             ) : showEmpty ? (
@@ -218,17 +220,17 @@ export default function HomeRecommend({ viewerId }) {
                             <LuLibrary aria-hidden="true" />
                         </EmptyMedia>
                         <EmptyTitle>
-                            <h3 className="text-sm font-semibold text-foreground">No recommendations right now</h3>
+                            <h3 className="text-sm font-semibold text-foreground">{t("emptyTitle")}</h3>
                         </EmptyTitle>
                         <EmptyDescription className="max-w-[48ch]">
-                            There is nothing new to suggest at the moment. Browse the catalog to find something to learn next.
+                            {t("emptyText")}
                         </EmptyDescription>
                     </EmptyHeader>
                     <EmptyContent>
                         <Button asChild size="sm">
                             <Link href="/course">
                                 <LuLibrary />
-                                Browse courses
+                                {t("browse")}
                             </Link>
                         </Button>
                     </EmptyContent>
@@ -237,7 +239,7 @@ export default function HomeRecommend({ viewerId }) {
                 <ul
                     id="home-recommend-track"
                     ref={sliderRef}
-                    aria-label="Recommended courses"
+                    aria-label={t("listLabel")}
                     aria-busy={isLoading || undefined}
                     onMouseDown={handleMouseDown}
                     onMouseLeave={handleMouseLeave}
@@ -266,13 +268,13 @@ export default function HomeRecommend({ viewerId }) {
                                             <LuLibrary className="size-4" aria-hidden="true" />
                                         </span>
                                         <span className="space-y-1">
-                                            <span className="block text-sm font-semibold text-foreground">Browse the full catalog</span>
+                                            <span className="block text-sm font-semibold text-foreground">{t("catalogTitle")}</span>
                                             <span className="block text-sm text-muted-foreground">
-                                                Filter every course by level, price and rating.
+                                                {t("catalogText")}
                                             </span>
                                         </span>
                                         <span className="flex items-center gap-1 text-sm font-medium text-primary-ink">
-                                            All courses
+                                            {t("all")}
                                             <LuArrowRight className="size-4" aria-hidden="true" />
                                         </span>
                                     </Link>
@@ -288,15 +290,15 @@ export default function HomeRecommend({ viewerId }) {
                         <LuRoute className="size-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0 space-y-0.5">
-                        <h3 className="text-sm font-semibold text-foreground">Prefer a guided path?</h3>
+                        <h3 className="text-sm font-semibold text-foreground">{t("guidedTitle")}</h3>
                         <p className="text-sm text-muted-foreground">
-                            Roadmaps put courses in order so you always know what to learn next.
+                            {t("guidedText")}
                         </p>
                     </div>
                 </div>
                 <Button asChild variant="outline" size="sm" className="self-start sm:self-auto">
                     <Link href="/roadmap">
-                        View roadmaps
+                        {t("roadmaps")}
                         <LuArrowRight />
                     </Link>
                 </Button>

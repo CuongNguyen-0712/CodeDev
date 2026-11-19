@@ -1,11 +1,16 @@
 import { Suspense } from "react";
+import { getTranslations } from "next-intl/server";
 import RankingPage, { RankingSkeleton } from "@/components/ranking/rankingPage";
 import { getAuthSession } from "@/lib/session";
 
-export const metadata = {
-    title: "Leaderboard | CodeDev",
-    description: "Overall, EXP and points rankings of CodeDev learners",
-};
+export async function generateMetadata({ params }) {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "ranking" });
+    return {
+        title: `${t("metaTitle")} | CodeDev`,
+        description: t("metaDescription"),
+    };
+}
 
 export const instant = false;
 

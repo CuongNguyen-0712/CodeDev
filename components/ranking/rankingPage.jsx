@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
@@ -7,10 +8,9 @@ import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 
 import { userQueries } from "@/queries/user.query";
-import { BOARDS, BOARD_LABELS, PERIODS, PERIOD_LABELS, SCORE_UNITS, parseRankingQuery } from "@/lib/ranking";
+import { BOARDS, PERIODS, parseRankingQuery } from "@/lib/ranking";
 import { cn } from "@/lib/utils";
 
-import { OVERALL_FORMULA } from "@/components/ranking/rankSummary";
 import { RankBadge, RankProgress } from "@/components/ui/level";
 import { ErrorReload } from "@/components/ui/error";
 
@@ -24,21 +24,21 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/shadcn/toggle-group";
 
 import { LuBookOpen, LuCrown, LuEyeOff, LuLock, LuMedal, LuSettings } from "react-icons/lu";
 
-const fmt = (value) => (Number(value) || 0).toLocaleString();
+const fmt = (value, locale) => (Number(value) || 0).toLocaleString(locale);
 
-function minutesAgo(iso) {
+function minutesSince(iso) {
     const time = iso ? Date.parse(iso) : NaN;
     if (Number.isNaN(time)) return null;
-    const minutes = Math.max(0, Math.round((Date.now() - time) / 60000));
-    return minutes < 1 ? "Updated just now" : `Updated ${minutes} min ago`;
+    return Math.max(0, Math.round((Date.now() - time) / 60000));
 }
 
-function nameOf(user) {
-    return user?.nickname || user?.username || "Learner";
+function nameOf(user, fallback) {
+    return user?.nickname || user?.username || fallback;
 }
 
 function LearnerAvatar({ user, className }) {
-    const name = nameOf(user);
+    const t = useTranslations("ranking");
+    const name = nameOf(user, t("learner"));
     return (
         <Avatar className={cn("size-8 shrink-0", className)}>
             <AvatarImage src={user?.image || undefined} alt="" className="object-cover" />
@@ -51,7 +51,8 @@ function LearnerAvatar({ user, className }) {
 
 /** Name linking to the profile; `stretch` makes the whole (relative) row clickable. */
 function LearnerLink({ user, isViewer, stretch = false }) {
-    const name = nameOf(user);
+    const t = useTranslations("ranking");
+    const name = nameOf(user, t("learner"));
     return (
         <Link
             href={`/profile/${encodeURIComponent(user.username)}`}
@@ -62,8 +63,8 @@ function LearnerLink({ user, isViewer, stretch = false }) {
             title={name}
         >
             {name}
-            {isViewer ? <span className="ml-1.5 text-xs font-semibold text-primary-ink">(You)</span> : null}
-            <span className="sr-only">. View profile</span>
+            {isViewer ? <span className="ml-1.5 text-xs font-semibold text-primary-ink">{t("you")}</span> : null}
+            <span className="sr-only">{t("viewProfile")}</span>
         </Link>
     );
 }
@@ -74,9 +75,11 @@ const PODIUM_ICON = { 1: LuCrown, 2: LuMedal, 3: LuMedal };
 const PODIUM_TONE = { 1: "bg-xp-soft text-xp", 2: "bg-muted text-muted-foreground", 3: "bg-warning-soft text-warning" };
 
 function Podium({ entries, board, viewerId }) {
+    const t = useTranslations("ranking");
+    const locale = useLocale();
     if (entries.length === 0) return null;
     return (
-        <ol className="m-0 list-none divide-y overflow-hidden rounded-lg border bg-card p-0" aria-label="Top 3">
+        <ol className="m-0 list-none divide-y overflow-hidden rounded-lg border bg-card p-0" aria-label={t("podium")}>
             {entries.map((entry, index) => {
                 const Icon = PODIUM_ICON[entry.position];
                 return (
@@ -98,7 +101,7 @@ function Podium({ entries, board, viewerId }) {
                             <RankBadge tier={entry.tier} title={entry.tierTitle} />
                         </div>
                         <span className="text-sm font-semibold tabular">
-                            {fmt(entry.score)} <span className="text-xs font-medium text-muted-foreground">{SCORE_UNITS[board]}</span>
+                            {fmt(entry.score, locale)} <span className="text-xs font-medium text-muted-foreground">{t(`units.${board}`)}</span>
                         </span>
                     </li>
                 );
@@ -108,7 +111,10 @@ function Podium({ entries, board, viewerId }) {
 }
 
 function BoardTable({ entries, board, period, viewerId, pinned }) {
-    const caption = `Leaderboard, ${BOARD_LABELS[board]}, ${PERIOD_LABELS[period].toLowerCase()}`;
+    const t = useTranslations("ranking");
+    const tBoard = useTranslations("shell.level");
+    const locale = useLocale();
+    const caption = t("caption", { board: tBoard(`boards.${board}`), period: t(`periods.${period}`).toLocaleLowerCase(locale) });
     const rows = pinned ? [...entries, pinned] : entries;
 
     return (
@@ -120,9 +126,9 @@ function BoardTable({ entries, board, period, viewerId, pinned }) {
                     <TableHeader>
                         <TableRow className="hover:bg-transparent">
                             <TableHead scope="col" className="w-16 pl-4">#</TableHead>
-                            <TableHead scope="col">Learner</TableHead>
-                            <TableHead scope="col">Tier</TableHead>
-                            <TableHead scope="col" className="pr-4 text-right">Score</TableHead>
+                            <TableHead scope="col">{t("columns.learner")}</TableHead>
+                            <TableHead scope="col">{t("columns.tier")}</TableHead>
+                            <TableHead scope="col" className="pr-4 text-right">{t("columns.score")}</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -148,7 +154,7 @@ function BoardTable({ entries, board, period, viewerId, pinned }) {
                                         </span>
                                     </TableCell>
                                     <TableCell><RankBadge tier={entry.tier} title={entry.tierTitle} /></TableCell>
-                                    <TableCell className="pr-4 text-right font-semibold tabular">{fmt(entry.score)}</TableCell>
+                                    <TableCell className="pr-4 text-right font-semibold tabular">{fmt(entry.score, locale)}</TableCell>
                                 </TableRow>
                             );
                         })}
@@ -177,7 +183,7 @@ function BoardTable({ entries, board, period, viewerId, pinned }) {
                                 <LearnerLink user={entry.user} isViewer={isViewer} stretch />
                                 <RankBadge tier={entry.tier} title={entry.tierTitle} />
                             </div>
-                            <span className="shrink-0 text-sm font-semibold tabular">{fmt(entry.score)}</span>
+                            <span className="shrink-0 text-sm font-semibold tabular">{fmt(entry.score, locale)}</span>
                         </li>
                     );
                 })}
@@ -187,32 +193,34 @@ function BoardTable({ entries, board, period, viewerId, pinned }) {
 }
 
 function StandingCard({ me, board, period }) {
-    const unit = SCORE_UNITS[board];
+    const t = useTranslations("ranking");
+    const locale = useLocale();
+    const unit = t(`units.${board}`);
     const ranked = Boolean(me?.position);
 
     return (
         <section aria-labelledby="ranking-me-heading" className="flex flex-col gap-3 rounded-lg border bg-card p-4">
             <div className="flex items-center justify-between gap-2">
-                <h2 id="ranking-me-heading" className="text-sm font-semibold text-foreground">Your standing</h2>
+                <h2 id="ranking-me-heading" className="text-sm font-semibold text-foreground">{t("standing.title")}</h2>
                 <RankBadge tier={me?.tier} title={me?.title} />
             </div>
 
             {ranked ? (
                 <div className="flex items-baseline gap-3">
-                    <span className="text-3xl font-semibold tabular">#{fmt(me.position)}</span>
+                    <span className="text-3xl font-semibold tabular">#{fmt(me.position, locale)}</span>
                     <span className="text-sm text-muted-foreground tabular">
-                        {fmt(me.score)} {unit} · {PERIOD_LABELS[period].toLowerCase()}
+                        {t("standing.scoreLine", { score: fmt(me.score, locale), unit, period: t(`periods.${period}`).toLocaleLowerCase(locale) })}
                     </span>
                 </div>
             ) : (
                 <div className="space-y-2">
                     <p className="text-sm text-muted-foreground">
                         {period === "30d"
-                            ? "No score in the last 30 days yet. Complete a lesson or a challenge to join this board."
-                            : "Complete a lesson to join the leaderboard."}
+                            ? t("standing.noScore30d")
+                            : t("standing.noScoreAll")}
                     </p>
                     <Button asChild size="sm">
-                        <Link href="/learning"><LuBookOpen />Go to My learning</Link>
+                        <Link href="/learning"><LuBookOpen />{t("standing.goLearning")}</Link>
                     </Button>
                 </div>
             )}
@@ -224,11 +232,11 @@ function StandingCard({ me, board, period }) {
                     <LuEyeOff className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                     {me.optedOut ? (
                         <span>
-                            You are hidden from the leaderboard; only you see this position.{" "}
-                            <Link href="/settings#settings-privacy" className="font-medium text-primary-ink hover:underline">Settings</Link>
+                            {t("standing.hidden")}{" "}
+                            <Link href="/settings#settings-privacy" className="font-medium text-primary-ink hover:underline">{t("standing.settings")}</Link>
                         </span>
                     ) : (
-                        <span>Staff and locked accounts are not shown on the leaderboard; only you see this position.</span>
+                        <span>{t("standing.staff")}</span>
                     )}
                 </p>
             ) : null}
@@ -237,10 +245,13 @@ function StandingCard({ me, board, period }) {
 }
 
 function TierLadder({ tiers, current, board }) {
+    const t = useTranslations("ranking");
+    const tBoard = useTranslations("shell.level");
+    const locale = useLocale();
     return (
         <section aria-labelledby="ranking-tiers-heading" className="flex flex-col gap-3 rounded-lg border bg-card p-4">
             <h2 id="ranking-tiers-heading" className="text-sm font-semibold text-foreground">
-                {BOARD_LABELS[board]} tiers
+                {t("tiers", { board: tBoard(`boards.${board}`) })}
             </h2>
             <ol className="m-0 flex list-none flex-col gap-1.5 p-0">
                 {[...tiers].reverse().map((tier) => (
@@ -255,20 +266,21 @@ function TierLadder({ tiers, current, board }) {
                         <span className="flex items-center gap-2">
                             <span className={cn("size-2 rounded-full", TIER_DOT[tier.tier] || TIER_DOT[1])} aria-hidden="true" />
                             <span className={tier.tier === current ? "font-semibold" : undefined}>{tier.title}</span>
-                            {tier.tier === current ? <span className="text-xs text-muted-foreground">(you)</span> : null}
+                            {tier.tier === current ? <span className="text-xs text-muted-foreground">{t("youLower")}</span> : null}
                         </span>
-                        <span className="text-xs text-muted-foreground tabular">{fmt(tier.minScore)}+</span>
+                        <span className="text-xs text-muted-foreground tabular">{fmt(tier.minScore, locale)}+</span>
                     </li>
                 ))}
             </ol>
-            {board === "overall" ? <p className="text-xs text-muted-foreground">{OVERALL_FORMULA}</p> : null}
+            {board === "overall" ? <p className="text-xs text-muted-foreground">{t("formula")}</p> : null}
         </section>
     );
 }
 
 function BoardSkeleton() {
+    const t = useTranslations("ranking");
     return (
-        <div className="flex flex-col gap-3" role="status" aria-busy="true" aria-label="Loading leaderboard">
+        <div className="flex flex-col gap-3" role="status" aria-busy="true" aria-label={t("loading")}>
             <div className="grid gap-3 sm:grid-cols-3">
                 {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-20 rounded-lg" />)}
             </div>
@@ -280,21 +292,23 @@ function BoardSkeleton() {
 }
 
 export function RankingSkeleton({ board = "overall", period = "all" }) {
+    const t = useTranslations("ranking");
+    const tBoard = useTranslations("shell.level");
     return (
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10 [&>*]:![animation:none]" role="status" aria-busy="true" aria-label="Loading leaderboard">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10 [&>*]:![animation:none]" role="status" aria-busy="true" aria-label={t("loading")}>
             <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div className="space-y-2">
-                    <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Leaderboard</h1>
+                    <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{t("title")}</h1>
                     <p className="max-w-[60ch] text-sm text-muted-foreground">
-                        Rankings from the EXP and points you earn in lessons and challenges. Spending points never lowers your rank.
+                        {t("intro")}
                     </p>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                    <span className="text-xs font-medium text-muted-foreground">Period</span>
+                    <span className="text-xs font-medium text-muted-foreground">{t("period")}</span>
                     <div className="inline-flex h-9 items-center rounded-md border p-1">
                         {PERIODS.map((value) => (
                             <span key={value} className={cn("px-3 text-xs font-medium", value === period ? "rounded-sm bg-muted text-foreground" : "text-muted-foreground")}>
-                                {PERIOD_LABELS[value]}
+                                {t(`periods.${value}`)}
                             </span>
                         ))}
                     </div>
@@ -305,7 +319,7 @@ export function RankingSkeleton({ board = "overall", period = "all" }) {
                 <div className="flex h-10 items-center gap-4">
                     {BOARDS.map((value) => (
                         <span key={value} className={cn("border-b-2 px-3 py-2 text-sm font-medium", value === board ? "border-primary text-foreground" : "border-transparent text-muted-foreground")}>
-                            {BOARD_LABELS[value]}
+                            {tBoard(`boards.${value}`)}
                         </span>
                     ))}
                 </div>
@@ -325,6 +339,9 @@ export function RankingSkeleton({ board = "overall", period = "all" }) {
 }
 
 export default function RankingPage({ viewerId: propViewerId }) {
+    const t = useTranslations("ranking");
+    const tBoard = useTranslations("shell.level");
+    const locale = useLocale();
     const { status, data: session } = useSession();
     const router = useRouter();
     const pathname = usePathname();
@@ -358,19 +375,20 @@ export default function RankingPage({ viewerId: propViewerId }) {
             tierTitle: me.title,
         }
         : null;
-    const updated = minutesAgo(data?.updatedAt);
+    const minutes = minutesSince(data?.updatedAt);
+    const updated = minutes === null ? null : minutes < 1 ? t("updatedNow") : t("updatedMinutes", { minutes });
 
     return (
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10">
             <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div className="space-y-2">
-                    <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Leaderboard</h1>
+                    <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{t("title")}</h1>
                     <p className="max-w-[60ch] text-sm text-muted-foreground">
-                        Rankings from the EXP and points you earn in lessons and challenges. Spending points never lowers your rank.
+                        {t("intro")}
                     </p>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                    <span id="ranking-period-label" className="text-xs font-medium text-muted-foreground">Period</span>
+                    <span id="ranking-period-label" className="text-xs font-medium text-muted-foreground">{t("period")}</span>
                     <ToggleGroup
                         type="single"
                         variant="outline"
@@ -380,7 +398,7 @@ export default function RankingPage({ viewerId: propViewerId }) {
                     >
                         {PERIODS.map((value) => (
                             <ToggleGroupItem key={value} value={value} className="px-3">
-                                {PERIOD_LABELS[value]}
+                                {t(`periods.${value}`)}
                             </ToggleGroupItem>
                         ))}
                     </ToggleGroup>
@@ -388,15 +406,15 @@ export default function RankingPage({ viewerId: propViewerId }) {
             </header>
 
             <p className="sr-only" aria-live="polite">
-                {isFetching ? "" : `Showing ${BOARD_LABELS[board]} leaderboard, ${PERIOD_LABELS[period].toLowerCase()}`}
+                {isFetching ? "" : t("showing", { board: tBoard(`boards.${board}`), period: t(`periods.${period}`).toLocaleLowerCase(locale) })}
             </p>
 
             <Tabs value={board} onValueChange={(value) => setQuery({ board: value })} className="gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b">
-                    <TabsList variant="line" className="h-10" aria-label="Leaderboard">
+                    <TabsList variant="line" className="h-10" aria-label={t("tabs")}>
                         {BOARDS.map((value) => (
                             <TabsTrigger key={value} value={value} className="flex-none px-3">
-                                {BOARD_LABELS[value]}
+                                {tBoard(`boards.${value}`)}
                             </TabsTrigger>
                         ))}
                     </TabsList>
@@ -410,7 +428,7 @@ export default function RankingPage({ viewerId: propViewerId }) {
                         {value !== board ? null : showLoading ? (
                             <BoardSkeleton />
                         ) : isError ? (
-                            <ErrorReload data={error} refetch={refetch} title="Could not load the leaderboard" />
+                            <ErrorReload data={error} refetch={refetch} title={t("loadFailed")} />
                         ) : (
                             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:items-start">
                                 <div className="order-2 flex min-w-0 flex-col gap-4 lg:order-1 lg:row-span-2">
@@ -421,10 +439,10 @@ export default function RankingPage({ viewerId: propViewerId }) {
                                                     <LuLock aria-hidden="true" />
                                                 </EmptyMedia>
                                                 <EmptyTitle>
-                                                    <h2 className="text-sm font-semibold">The public leaderboard opens soon</h2>
+                                                    <h2 className="text-sm font-semibold">{t("notPublicTitle")}</h2>
                                                 </EmptyTitle>
                                                 <EmptyDescription className="max-w-[48ch]">
-                                                    Until then you can follow your own tier and position here and on your profile.
+                                                    {t("notPublicText")}
                                                 </EmptyDescription>
                                             </EmptyHeader>
                                         </Empty>
@@ -433,13 +451,13 @@ export default function RankingPage({ viewerId: propViewerId }) {
                                             <EmptyHeader>
                                                 <EmptyTitle>
                                                     <h2 className="text-sm font-semibold">
-                                                        {period === "30d" ? "No one has scored in the last 30 days yet" : "No one is ranked yet"}
+                                                        {period === "30d" ? t("emptyTitle30d") : t("emptyTitleAll")}
                                                     </h2>
                                                 </EmptyTitle>
-                                                <EmptyDescription>Be the first: finish a lesson or pass a challenge.</EmptyDescription>
+                                                <EmptyDescription>{t("emptyText")}</EmptyDescription>
                                             </EmptyHeader>
                                             <EmptyContent>
-                                                <Button asChild size="sm"><Link href="/learning"><LuBookOpen />Go to My learning</Link></Button>
+                                                <Button asChild size="sm"><Link href="/learning"><LuBookOpen />{t("goLearning")}</Link></Button>
                                             </EmptyContent>
                                         </Empty>
                                     ) : (
@@ -458,7 +476,7 @@ export default function RankingPage({ viewerId: propViewerId }) {
                                 <div className="order-3 flex flex-col gap-4">
                                     <TierLadder tiers={data?.tiers || []} current={me?.tier} board={board} />
                                     <Button asChild variant="ghost" size="sm" className="self-start">
-                                        <Link href="/settings#settings-privacy"><LuSettings />Leaderboard privacy</Link>
+                                        <Link href="/settings#settings-privacy"><LuSettings />{t("privacy")}</Link>
                                     </Button>
                                 </div>
                             </div>

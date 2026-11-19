@@ -191,5 +191,14 @@
   "realtime": {
     "challengePassed": "Challenge passed",
     "open": "Open"
+  },
+  "sidebar": {
+    "label": "Main navigation",
+    "groups": {
+      "workspace": "Workspace",
+      "resources": "Resources",
+      "community": "Community"
+    },
+    "learning": "Learning"
   }
 }

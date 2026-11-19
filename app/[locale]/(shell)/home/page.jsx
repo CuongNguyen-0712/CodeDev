@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 
 import { getAuthSession } from "@/lib/session";
@@ -10,10 +11,12 @@ import HomePage, { HomePageSkeleton } from "@/components/home/homePage";
 // (docs/rendering-strategy-plan.md, decision on /home).
 export const instant = false;
 
-export async function generateMetadata() {
+export async function generateMetadata({ params }) {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "home" });
     return {
-        title: 'Home | CodeDev',
-        description: 'Your level, the next lesson to open, the courses you are taking and courses picked for you.',
+        title: `${t("metaTitle")} | CodeDev`,
+        description: t("metaDescription"),
     };
 }
 

@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { LogoMark, LogoWordmark } from "@/components/ui/logo";
@@ -39,26 +40,26 @@ import {
 
 const NAVIGATION = [
   {
-    title: 'Workspace',
+    title: 'workspace', // i18n-ignore: message key
     items: [
-      { name: 'Home', value: 'home', icon: LuHouse, access: 'auth' },
-      { name: 'Learning', value: 'learning', icon: LuCode, access: 'auth' },
-      { name: 'Courses', value: 'course', icon: LuLibrary, access: 'public' },
+      { name: 'navigation.home', value: 'home', icon: LuHouse, access: 'auth' },
+      { name: 'shell.sidebar.learning', value: 'learning', icon: LuCode, access: 'auth' },
+      { name: 'navigation.courses', value: 'course', icon: LuLibrary, access: 'public' },
     ]
   },
   {
-    title: 'Resources',
+    title: 'resources', // i18n-ignore: message key
     items: [
-      { name: 'Roadmap', value: 'roadmap', icon: LuMap, access: 'public' },
-      { name: 'Blog', value: 'blog', icon: LuNewspaper, access: 'public' },
-      { name: 'About', value: 'about', icon: LuInfo, access: 'public' },
+      { name: 'navigation.roadmap', value: 'roadmap', icon: LuMap, access: 'public' },
+      { name: 'navigation.blog', value: 'blog', icon: LuNewspaper, access: 'public' },
+      { name: 'navigation.about', value: 'about', icon: LuInfo, access: 'public' },
     ]
   },
   {
-    title: 'Community',
+    title: 'community', // i18n-ignore: message key
     items: [
-      { name: 'Contacts', value: 'contact', icon: LuContact, access: 'auth' },
-      { name: 'Leaderboard', value: 'ranking', icon: LuTrophy, access: 'auth' },
+      { name: 'navigation.contacts', value: 'contact', icon: LuContact, access: 'auth' },
+      { name: 'navigation.ranking', value: 'ranking', icon: LuTrophy, access: 'auth' },
     ]
   },
 ];
@@ -69,6 +70,7 @@ function hrefFor(value, session) {
 }
 
 export default function Dashboard() {
+  const t = useTranslations();
   const { data, status } = useSession();
   const session = data?.user ? data : null;
   const pathname = usePathname();
@@ -107,7 +109,7 @@ export default function Dashboard() {
     <Sidebar
       collapsible="icon"
       role="navigation"
-      aria-label="Main navigation"
+      aria-label={t('shell.sidebar.label')}
       className="[--sidebar:var(--card)] [--sidebar-accent:var(--muted)] [--sidebar-accent-foreground:var(--foreground)] [--sidebar-border:var(--border)]"
     >
       <SidebarHeader className="h-12 justify-center border-b border-sidebar-border">
@@ -137,7 +139,7 @@ export default function Dashboard() {
         ) : (
           menus.map((section) => (
             <SidebarGroup key={section.title} className="py-1 first:pt-2">
-              <SidebarGroupLabel className="text-[0.6875rem] font-semibold tracking-wider uppercase text-muted-foreground">{section.title}</SidebarGroupLabel>
+              <SidebarGroupLabel className="text-[0.6875rem] font-semibold tracking-wider uppercase text-muted-foreground">{t(`shell.sidebar.groups.${section.title}`)}</SidebarGroupLabel>
               <SidebarMenu>
                 {section.items.map((item) => {
                   const active = isItemActive(item.value);
@@ -147,7 +149,7 @@ export default function Dashboard() {
                       <SidebarMenuButton
                         asChild
                         isActive={active}
-                        tooltip={item.name}
+                        tooltip={t(item.name)}
                         className={cn(
                           "relative text-foreground/85 [&>svg]:text-muted-foreground hover:[&>svg]:text-foreground",
                           "data-[active=true]:bg-primary-soft data-[active=true]:font-semibold data-[active=true]:text-primary-soft-foreground data-[active=true]:[&>svg]:text-primary-ink",
@@ -163,7 +165,7 @@ export default function Dashboard() {
                           onClick={closeOnMobile}
                         >
                           <Icon />
-                          <span>{item.name}</span>
+                          <span>{t(item.name)}</span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -182,29 +184,29 @@ export default function Dashboard() {
               <SidebarMenuItem>
                 <SidebarMenuButton
                   className={hit}
-                  tooltip="Send feedback"
+                  tooltip={t('shell.navbar.menu.sendFeedback')}
                   onClick={() => {
                     closeOnMobile();
                     updateQuery({ modal: 'feedback' });
                   }}
                 >
                   <LuMessageSquareText />
-                  <span>Feedback</span>
+                  <span>{t('navigation.feedback')}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isItemActive('help')} tooltip="Help" className={hit}>
+                <SidebarMenuButton asChild isActive={isItemActive('help')} tooltip={t('navigation.help')} className={hit}>
                   <Link href="/help" onClick={closeOnMobile}>
                     <LuCircleHelp />
-                    <span>Help</span>
+                    <span>{t('navigation.help')}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={isItemActive('settings')} tooltip="Settings" className={hit}>
+                <SidebarMenuButton asChild isActive={isItemActive('settings')} tooltip={t('navigation.settings')} className={hit}>
                   <Link href="/settings" onClick={closeOnMobile}>
                     <LuSettings />
-                    <span>Settings</span>
+                    <span>{t('navigation.settings')}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -213,12 +215,12 @@ export default function Dashboard() {
             <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
-                tooltip="Sign in"
+                tooltip={t('shell.navbar.signIn')}
                 className={cn("bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground active:bg-primary-hover active:text-primary-foreground dark:text-white dark:hover:text-white", hit)}
               >
                 <Link href="/auth" onClick={closeOnMobile}>
                   <LuLogIn />
-                  <span>Sign in</span>
+                  <span>{t('shell.navbar.signIn')}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

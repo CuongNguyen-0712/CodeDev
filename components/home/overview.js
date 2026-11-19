@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { userQueries } from "@/queries/user.query";
@@ -25,11 +26,12 @@ function getInitials(name) {
 }
 
 function OverviewSkeleton() {
+    const t = useTranslations("home.overview");
     return (
         <div
             className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between"
             aria-busy="true"
-            aria-label="Loading your profile"
+            aria-label={t("loading")}
         >
             <div className="flex items-start gap-4">
                 <Skeleton className="size-14 shrink-0 rounded-full sm:size-16" />
@@ -46,24 +48,28 @@ function OverviewSkeleton() {
 }
 
 function OverallRank({ status }) {
+    const t = useTranslations("home.overview");
+    const locale = useLocale();
     const { data } = useQuery(userQueries.ranks(status));
     const overall = data?.overall;
 
     return (
         <div className="mt-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
             <span className="flex min-w-0 items-center gap-2">
-                <span className="shrink-0">Overall rank</span>
+                <span className="shrink-0">{t("overallRank")}</span>
                 {overall ? <RankBadge tier={overall.tier} title={overall.title} /> : null}
-                {overall?.position ? <span className="font-semibold text-foreground tabular">#{overall.position.toLocaleString()}</span> : null}
+                {overall?.position ? <span className="font-semibold text-foreground tabular">#{overall.position.toLocaleString(locale)}</span> : null}
             </span>
             <Link href="/ranking" className="ml-2 shrink-0 font-medium text-primary-ink hover:underline">
-                Leaderboard
+                {t("leaderboard")}
             </Link>
         </div>
     );
 }
 
 export default function HomeOverview({ viewerId }) {
+    const t = useTranslations("home.overview");
+    const locale = useLocale();
     const { status } = useSession();
 
     const isAuthed = !!viewerId || status === 'authenticated';
@@ -73,7 +79,7 @@ export default function HomeOverview({ viewerId }) {
 
     const showLoading = isSessionLoading || (isAuthed && isLoading);
 
-    const displayName = data?.name || data?.username || 'User';
+    const displayName = data?.name || data?.username || t("defaultName");
 
     const progress = levelProgress(data);
 
@@ -84,7 +90,7 @@ export default function HomeOverview({ viewerId }) {
     if (isError) {
         return (
             <ErrorReload
-                data={error || { status: 500, message: "Could not load user profile" }}
+                data={error || { status: 500, message: t("loadFailed") }}
                 refetch={refetch}
             />
         );
@@ -95,23 +101,23 @@ export default function HomeOverview({ viewerId }) {
             <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div className="space-y-2">
                     <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl lg:text-4xl">
-                        Welcome to CodeDev
+                        {t("guestTitle")}
                     </h1>
                     <p className="max-w-[60ch] text-sm text-muted-foreground">
-                        Follow programming roadmaps, take interactive courses and practise with coding challenges.
+                        {t("guestText")}
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                     <Button asChild>
                         <Link href="/auth">
                             <LuLogIn />
-                            Sign in
+                            {t("signIn")}
                         </Link>
                     </Button>
                     <Button asChild variant="outline">
                         <Link href="/course">
                             <LuLibrary />
-                            Browse courses
+                            {t("browse")}
                         </Link>
                     </Button>
                 </div>
@@ -134,12 +140,12 @@ export default function HomeOverview({ viewerId }) {
                         {displayName}
                     </h1>
                     <p className="line-clamp-2 max-w-[60ch] text-sm text-muted-foreground">
-                        {data?.bio || "Welcome back. Pick up where you stopped, or find the next course."}
+                        {data?.bio || t("bioFallback")}
                     </p>
                     <Button asChild variant="outline" size="sm" className="mt-1">
                         <Link href="/settings">
                             <LuUserPen />
-                            Edit profile
+                            {t("editProfile")}
                         </Link>
                     </Button>
                 </div>
@@ -156,7 +162,7 @@ export default function HomeOverview({ viewerId }) {
                         <div className="min-w-0">
                             <div className="flex items-center gap-2">
                                 <span className="tabular text-base font-bold text-foreground">
-                                    Level {progress.level}
+                                    {t("level", { level: progress.level })}
                                 </span>
                                 {progress.title && (
                                     <span className="truncate rounded-full bg-xp-soft px-2.5 py-0.5 tabular text-xs font-semibold text-xp">
@@ -166,8 +172,8 @@ export default function HomeOverview({ viewerId }) {
                             </div>
                             <p className="mt-0.5 tabular text-xs text-muted-foreground">
                                 {progress.isMax
-                                    ? "Maximum level reached"
-                                    : `${progress.toNext.toLocaleString()} EXP to Level ${progress.nextLevel}`}
+                                    ? t("maxLevel")
+                                    : t("toNext", { exp: progress.toNext.toLocaleString(locale), level: progress.nextLevel })}
                             </p>
                         </div>
                     </div>
@@ -175,9 +181,9 @@ export default function HomeOverview({ viewerId }) {
                     <Link
                         href="/profile"
                         className="flex shrink-0 items-center gap-1 tabular text-xs font-medium text-muted-foreground hover:text-foreground"
-                        title="View EXP history and levels"
+                        title={t("historyTitle")}
                     >
-                        <span>History</span>
+                        <span>{t("history")}</span>
                         <LuChevronRight className="size-3.5" aria-hidden="true" />
                     </Link>
                 </div>
@@ -186,7 +192,7 @@ export default function HomeOverview({ viewerId }) {
                 <div className="mt-4">
                     <div
                         role="progressbar"
-                        aria-label={`Level ${progress.level}: ${progress.percent}% progress`}
+                        aria-label={t("progressLabel", { level: progress.level, percent: progress.percent })}
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={progress.percent}
@@ -204,11 +210,11 @@ export default function HomeOverview({ viewerId }) {
                     <div className="rounded-md border border-border bg-muted p-2.5 sm:p-3">
                         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                             <LuSparkles className="size-3.5 text-primary-ink" aria-hidden="true" />
-                            <span>Experience</span>
+                            <span>{t("experience")}</span>
                         </div>
                         <div className="mt-1 flex items-baseline gap-1">
                             <span className="text-lg font-bold tabular tracking-tight text-foreground">
-                                {progress.exp.toLocaleString()}
+                                {progress.exp.toLocaleString(locale)}
                             </span>
                             <span className="tabular text-xs font-medium text-muted-foreground">EXP</span>
                         </div>
@@ -217,13 +223,13 @@ export default function HomeOverview({ viewerId }) {
                     <div className="rounded-md border border-border bg-muted p-2.5 sm:p-3">
                         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                             <LuCoins className="size-3.5 text-warning" aria-hidden="true" />
-                            <span>Points</span>
+                            <span>{t("points")}</span>
                         </div>
                         <div className="mt-1 flex items-baseline gap-1">
                             <span className="text-lg font-bold tabular tracking-tight text-foreground">
-                                {(Number(data?.points) || 0).toLocaleString()}
+                                {(Number(data?.points) || 0).toLocaleString(locale)}
                             </span>
-                            <span className="tabular text-xs font-medium text-muted-foreground">pts</span>
+                            <span className="tabular text-xs font-medium text-muted-foreground">{t("pointsUnit")}</span>
                         </div>
                     </div>
                 </div>

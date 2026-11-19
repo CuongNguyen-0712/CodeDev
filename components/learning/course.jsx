@@ -42,13 +42,13 @@ import {
 } from "react-icons/lu"
 
 // Status is always shown as a tinted badge with a text label, never colour alone.
-// `key` is the catalog.status message; `label` is the English text that components outside this task still read.
+// `key` is the catalog.status message.
 export const COURSE_STATUS = {
-    enrolled: { key: 'notStarted', label: 'Not started', variant: 'muted' }, // i18n-ignore: read by the home and profile pages
-    in_progress: { key: 'inProgress', label: 'In progress', variant: 'primary' }, // i18n-ignore: read by the home and profile pages
-    completed: { key: 'completed', label: 'Completed', variant: 'success' }, // i18n-ignore: read by the home and profile pages
-    paused: { key: 'paused', label: 'Paused', variant: 'warning' }, // i18n-ignore: read by the home and profile pages
-    cancelled: { key: 'cancelled', label: 'Cancelled', variant: 'destructive' }, // i18n-ignore: read by the home and profile pages
+    enrolled: { key: 'notStarted', variant: 'muted' },
+    in_progress: { key: 'inProgress', variant: 'primary' },
+    completed: { key: 'completed', variant: 'success' },
+    paused: { key: 'paused', variant: 'warning' },
+    cancelled: { key: 'cancelled', variant: 'destructive' },
 }
 
 const PRIMARY_ACTION = {

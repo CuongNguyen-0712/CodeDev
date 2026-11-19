@@ -1,0 +1,60 @@
+{
+  "metaTitle": "Leaderboard",
+  "metaDescription": "Overall, EXP and points rankings of CodeDev learners",
+  "title": "Leaderboard",
+  "intro": "Rankings from the EXP and points you earn in lessons and challenges. Spending points never lowers your rank.",
+  "period": "Period",
+  "periods": {
+    "all": "All time",
+    "30d": "Last 30 days"
+  },
+  "units": {
+    "overall": "pts",
+    "exp": "EXP",
+    "points": "points"
+  },
+  "updatedNow": "Updated just now",
+  "updatedMinutes": "Updated {minutes} min ago",
+  "learner": "Learner",
+  "you": "(You)",
+  "viewProfile": ". View profile",
+  "podium": "Top 3",
+  "caption": "Leaderboard, {board}, {period}",
+  "columns": {
+    "learner": "Learner",
+    "tier": "Tier",
+    "score": "Score"
+  },
+  "standing": {
+    "title": "Your standing",
+    "scoreLine": "{score} {unit} · {period}",
+    "noScore30d": "No score in the last 30 days yet. Complete a lesson or a challenge to join this board.",
+    "noScoreAll": "Complete a lesson to join the leaderboard.",
+    "goLearning": "Go to My learning",
+    "hidden": "You are hidden from the leaderboard; only you see this position.",
+    "settings": "Settings",
+    "staff": "Staff and locked accounts are not shown on the leaderboard; only you see this position."
+  },
+  "tiers": "{board} tiers",
+  "youLower": "(you)",
+  "loading": "Loading leaderboard",
+  "showing": "Showing {board} leaderboard, {period}",
+  "tabs": "Leaderboard",
+  "loadFailed": "Could not load the leaderboard",
+  "notPublicTitle": "The public leaderboard opens soon",
+  "notPublicText": "Until then you can follow your own tier and position here and on your profile.",
+  "emptyTitle30d": "No one has scored in the last 30 days yet",
+  "emptyTitleAll": "No one is ranked yet",
+  "emptyText": "Be the first: finish a lesson or pass a challenge.",
+  "goLearning": "Go to My learning",
+  "privacy": "Leaderboard privacy",
+  "formula": "Overall score = EXP + half of the points you earned, adjusted by up to ±10% for first-try accuracy once you pass 10 challenges.",
+  "summary": {
+    "title": "Ranks",
+    "notRanked": "Not ranked yet",
+    "loading": "Loading ranks",
+    "loadFailed": "Could not load your ranks",
+    "leaderboard": "Leaderboard",
+    "first": "Complete a lesson or pass a challenge to get your first rank."
+  }
+}

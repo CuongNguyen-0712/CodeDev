@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 
 import PublicProfilePage from "@/components/profile/publicProfilePage";
 
@@ -21,11 +22,12 @@ const loadProfile = cache((key) => profileService.getPublicProfile(key));
 export const instant = false;
 
 export async function generateMetadata({ params }) {
-    const { id } = await params;
+    const { id, locale } = await params;
+    const t = await getTranslations({ locale, namespace: "profile" });
     const profile = await loadProfile(decodeKey(id));
     return {
-        title: profile ? `${profile.nickname || profile.username} | CodeDev` : "Page not found | CodeDev",
-        description: profile ? `${profile.username} on CodeDev: level, ranks and learning progress.` : undefined,
+        title: `${profile ? profile.nickname || profile.username : t("notFoundTitle")} | CodeDev`,
+        description: profile ? t("publicMetaDescription", { username: profile.username }) : undefined,
         // Not indexed while public profiles are new (plan §3.2).
         robots: { index: false, follow: false },
     };

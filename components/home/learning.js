@@ -1,13 +1,13 @@
 'use client';
 
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { userQueries } from "@/queries/user.query";
 import { useSession } from "next-auth/react";
 
 import { ErrorReload } from "../ui/error";
-import { progressMapping } from "@/constants/constants";
 import { COURSE_STATUS } from "@/components/learning/course";
 import { cn } from "@/lib/utils";
 
@@ -36,18 +36,14 @@ function handleImageError(e) {
     e.currentTarget.src = FALLBACK_IMAGE;
 }
 
-function pluralCourses(count) {
-    return `${count} ${Number(count) === 1 ? 'course' : 'courses'}`;
-}
-
 function clampPercent(value) {
     const number = Number(value);
     if (!Number.isFinite(number)) return 0;
     return Math.min(100, Math.max(0, Math.round(number)));
 }
 
-function statusMeta(status) {
-    return COURSE_STATUS[status] || { label: progressMapping[status]?.label || 'Courses', variant: 'muted' };
+function statusVariant(status) {
+    return COURSE_STATUS[status]?.variant || 'muted';
 }
 
 function PanelHeader({ id, title, meta, leading = null, action = null }) {
@@ -102,6 +98,12 @@ function PanelEmpty({ icon: Icon, title, description, action = null }) {
 }
 
 export default function HomeLearning({ viewerId }) {
+    const t = useTranslations("home.learning");
+    const tCatalog = useTranslations("catalog");
+    const locale = useLocale();
+    // Unknown statuses fall back to a generic heading.
+    const statusLabel = (status) => (COURSE_STATUS[status] ? tCatalog(`status.${COURSE_STATUS[status].key}`) : t("courses"));
+    const pluralCourses = (count) => t("count", { count: Number(count) || 0 });
     const { status } = useSession();
 
     const [target, setTarget] = useState(null);
@@ -111,7 +113,7 @@ export default function HomeLearning({ viewerId }) {
     const { data, isLoading, error, isError, refetch } = useQuery(userQueries.overview(isAuthed ? 'authenticated' : status));
 
     const coursesByStatus = data?.courses?.[target] || [];
-    const targetStatusMeta = target ? statusMeta(target) : null;
+    const targetLabel = target ? statusLabel(target) : null;
 
     // The query waits for the session, so treat a loading session as loading data.
     const showLoading = (!isAuthed || isLoading) && !data;
@@ -125,12 +127,12 @@ export default function HomeLearning({ viewerId }) {
     const languages = data?.languages || [];
     const visibleLanguages = visible ? languages : languages.slice(0, SKILLS_COLLAPSED_COUNT);
 
-    const errorData = error || { status: 500, message: "Could not load your learning overview" };
+    const errorData = error || { status: 500, message: t("loadFailed") };
 
     return (
         <aside
             id="overview_sidebar"
-            aria-label="Your learning"
+            aria-label={t("label")}
             className="flex min-w-0 flex-col gap-4 @2xl:max-lg:grid @2xl:max-lg:grid-cols-2 @2xl:max-lg:items-start lg:col-start-2 lg:row-start-1"
         >
             {/* 1. Course progress */}
@@ -138,7 +140,7 @@ export default function HomeLearning({ viewerId }) {
                 {target ? (
                     <PanelHeader
                         id="home-progress-heading"
-                        title={targetStatusMeta?.label || 'Courses'}
+                        title={targetLabel || t("courses")}
                         meta={pluralCourses(data?.summary?.by_status?.[target] ?? coursesByStatus.length)}
                         leading={(
                             <Button
@@ -147,7 +149,7 @@ export default function HomeLearning({ viewerId }) {
                                 size="icon-sm"
                                 className="-ml-1.5 text-muted-foreground"
                                 onClick={() => setTarget(null)}
-                                aria-label="Back to status overview"
+                                aria-label={t("back")}
                             >
                                 <LuChevronLeft />
                             </Button>
@@ -155,7 +157,7 @@ export default function HomeLearning({ viewerId }) {
                         action={(
                             <Button asChild variant="ghost" size="sm">
                                 <Link href="/learning">
-                                    View all
+                                    {t("viewAll")}
                                     <LuArrowRight />
                                 </Link>
                             </Button>
@@ -164,12 +166,12 @@ export default function HomeLearning({ viewerId }) {
                 ) : (
                     <PanelHeader
                         id="home-progress-heading"
-                        title="Course progress"
+                        title={t("progressTitle")}
                         meta={showLoading || isError ? null : pluralCourses(totalCourses)}
                         action={(
                             <Button asChild variant="ghost" size="sm">
                                 <Link href="/learning">
-                                    View all
+                                    {t("viewAll")}
                                     <LuArrowRight />
                                 </Link>
                             </Button>
@@ -187,13 +189,13 @@ export default function HomeLearning({ viewerId }) {
                     totalCourses === 0 ? (
                         <PanelEmpty
                             icon={LuBookOpen}
-                            title="No courses yet"
-                            description="Enroll in a course and your progress will show up here."
+                            title={t("emptyTitle")}
+                            description={t("emptyText")}
                             action={(
                                 <Button asChild size="sm">
                                     <Link href="/course">
                                         <LuLibrary />
-                                        Browse courses
+                                        {t("browse")}
                                     </Link>
                                 </Button>
                             )}
@@ -201,7 +203,6 @@ export default function HomeLearning({ viewerId }) {
                     ) : (
                         <ul className="m-0 list-none divide-y p-0">
                             {statusRows.map(([s, count]) => {
-                                const meta = statusMeta(s);
                                 return (
                                     <li key={s}>
                                         <button
@@ -210,9 +211,9 @@ export default function HomeLearning({ viewerId }) {
                                             className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors outline-none hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-accent"
                                         >
                                             {/* Read as "Not started 0 courses. Show courses": starts with the visible text (WCAG 2.5.3). */}
-                                            <Badge variant={meta.variant}>{meta.label}</Badge>
+                                            <Badge variant={statusVariant(s)}>{statusLabel(s)}</Badge>
                                             <span className={cn("ml-auto text-sm tabular", count ? "text-foreground" : "text-muted-foreground")}>{count}</span>
-                                            <span className="sr-only">{count === 1 ? 'course' : 'courses'}. Show courses</span>
+                                            <span className="sr-only">{t("showCourses", { count })}</span>
                                             <LuChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
                                         </button>
                                     </li>
@@ -256,7 +257,7 @@ export default function HomeLearning({ viewerId }) {
                                                         {course.title}
                                                     </p>
                                                     <p className="truncate tabular text-xs text-muted-foreground">
-                                                        {subtitle || 'General'}
+                                                        {subtitle || t("general")}
                                                     </p>
                                                 </div>
                                             </div>
@@ -264,7 +265,7 @@ export default function HomeLearning({ viewerId }) {
                                                 <Progress
                                                     value={progressVal}
                                                     className="h-1.5 flex-1 bg-muted"
-                                                    aria-label={`${course.title} progress`}
+                                                    aria-label={t("progressAria", { title: course.title })}
                                                 />
                                                 <span className="w-10 shrink-0 text-right text-xs text-muted-foreground tabular">
                                                     {progressVal}%
@@ -280,7 +281,7 @@ export default function HomeLearning({ viewerId }) {
                             <div className="border-t p-2">
                                 <Button asChild variant="ghost" size="sm" className="w-full">
                                     <Link href="/learning">
-                                        View all {targetStatusMeta?.label?.toLowerCase()} courses
+                                        {t("viewAllStatus", { status: targetLabel.toLocaleLowerCase(locale) })}
                                         <LuArrowRight />
                                     </Link>
                                 </Button>
@@ -290,11 +291,11 @@ export default function HomeLearning({ viewerId }) {
                 ) : (
                     <PanelEmpty
                         icon={LuBookOpen}
-                        title={`No ${targetStatusMeta?.label?.toLowerCase() || ''} courses`}
-                        description="Courses with this status will be listed here."
+                        title={t("statusEmptyTitle", { status: (targetLabel || '').toLocaleLowerCase(locale) })}
+                        description={t("statusEmptyText")}
                         action={(
                             <Button asChild variant="outline" size="sm">
-                                <Link href="/learning">Open My learning</Link>
+                                <Link href="/learning">{t("openLearning")}</Link>
                             </Button>
                         )}
                     />
@@ -305,8 +306,8 @@ export default function HomeLearning({ viewerId }) {
             <section aria-labelledby="home-skills-heading" className="overflow-hidden rounded-lg border bg-card">
                 <PanelHeader
                     id="home-skills-heading"
-                    title="Language skills"
-                    meta={showLoading || isError || languages.length < 2 ? null : `${languages.length} languages`}
+                    title={t("skillsTitle")}
+                    meta={showLoading || isError || languages.length < 2 ? null : t("languageCount", { count: languages.length })}
                 />
 
                 {showLoading ? (
@@ -351,7 +352,7 @@ export default function HomeLearning({ viewerId }) {
                                             <Progress
                                                 value={percent}
                                                 className="h-1.5 bg-muted"
-                                                aria-label={`${item.name} share of your active and completed courses`}
+                                                aria-label={t("shareAria", { name: item.name })}
                                             />
                                         )}
                                     </li>
@@ -370,7 +371,7 @@ export default function HomeLearning({ viewerId }) {
                                     aria-expanded={visible}
                                     aria-controls="home-skills-list"
                                 >
-                                    {visible ? 'Show less' : `Show all ${languages.length} languages`}
+                                    {visible ? t("showLess") : t("showAll", { count: languages.length })}
                                     <LuChevronDown className={visible ? 'rotate-180 transition-transform' : 'transition-transform'} />
                                 </Button>
                             </div>
@@ -379,8 +380,8 @@ export default function HomeLearning({ viewerId }) {
                 ) : (
                     <PanelEmpty
                         icon={LuLanguages}
-                        title="No language data yet"
-                        description="Start a course to see how your active and completed courses split across languages."
+                        title={t("noLanguages")}
+                        description={t("noLanguagesText")}
                     />
                 )}
             </section>

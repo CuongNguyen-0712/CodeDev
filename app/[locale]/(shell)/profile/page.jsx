@@ -1,11 +1,14 @@
 import { Suspense } from "react";
+import { getTranslations } from "next-intl/server";
 import ProfilePage, { ProfilePageSkeleton } from "@/components/profile/profilePage";
 import { getAuthSession } from "@/lib/session";
 
-export async function generateMetadata() {
+export async function generateMetadata({ params }) {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "profile" });
     return {
-        title: "Profile | CodeDev",
-        description: "View and manage your profile information",
+        title: `${t("metaTitle")} | CodeDev`,
+        description: t("metaDescription"),
     }
 }
 

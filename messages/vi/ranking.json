@@ -1,0 +1,60 @@
+{
+  "metaTitle": "Bảng xếp hạng",
+  "metaDescription": "Xếp hạng tổng hợp, theo EXP và theo điểm của học viên CodeDev",
+  "title": "Bảng xếp hạng",
+  "intro": "Xếp hạng theo EXP và điểm bạn nhận được từ bài học và thử thách. Việc tiêu điểm không bao giờ làm tụt hạng của bạn.",
+  "period": "Khoảng thời gian",
+  "periods": {
+    "all": "Mọi lúc",
+    "30d": "30 ngày qua"
+  },
+  "units": {
+    "overall": "điểm",
+    "exp": "EXP",
+    "points": "điểm"
+  },
+  "updatedNow": "Vừa cập nhật",
+  "updatedMinutes": "Cập nhật {minutes} phút trước",
+  "learner": "Người học",
+  "you": "(Bạn)",
+  "viewProfile": ". Xem hồ sơ",
+  "podium": "Ba hạng đầu",
+  "caption": "Bảng xếp hạng, {board}, {period}",
+  "columns": {
+    "learner": "Người học",
+    "tier": "Hạng",
+    "score": "Điểm số"
+  },
+  "standing": {
+    "title": "Vị trí của bạn",
+    "scoreLine": "{score} {unit}, {period}",
+    "noScore30d": "Bạn chưa có điểm trong 30 ngày qua. Hãy hoàn thành một bài học hoặc thử thách để vào bảng này.",
+    "noScoreAll": "Hãy hoàn thành một bài học để vào bảng xếp hạng.",
+    "goLearning": "Đến Góc học tập",
+    "hidden": "Bạn đang bị ẩn khỏi bảng xếp hạng; chỉ mình bạn thấy vị trí này.",
+    "settings": "Cài đặt",
+    "staff": "Nhân viên và tài khoản bị khóa không hiện trên bảng xếp hạng; chỉ mình bạn thấy vị trí này."
+  },
+  "tiers": "Các hạng của bảng {board}",
+  "youLower": "(bạn)",
+  "loading": "Đang tải bảng xếp hạng",
+  "showing": "Đang hiện bảng xếp hạng {board}, {period}",
+  "tabs": "Bảng xếp hạng",
+  "loadFailed": "Không tải được bảng xếp hạng",
+  "notPublicTitle": "Bảng xếp hạng công khai sắp mở",
+  "notPublicText": "Trong lúc chờ, bạn có thể theo dõi hạng và vị trí của mình tại đây và trên hồ sơ.",
+  "emptyTitle30d": "Chưa ai ghi điểm trong 30 ngày qua",
+  "emptyTitleAll": "Chưa có ai được xếp hạng",
+  "emptyText": "Hãy là người đầu tiên: hoàn thành một bài học hoặc vượt qua một thử thách.",
+  "goLearning": "Đến Góc học tập",
+  "privacy": "Quyền riêng tư bảng xếp hạng",
+  "formula": "Điểm tổng hợp = EXP + một nửa số điểm bạn nhận được, điều chỉnh tối đa ±10% theo độ chính xác ngay lần đầu khi bạn vượt qua hơn 10 thử thách.",
+  "summary": {
+    "title": "Hạng",
+    "notRanked": "Chưa xếp hạng",
+    "loading": "Đang tải hạng",
+    "loadFailed": "Không tải được hạng của bạn",
+    "leaderboard": "Bảng xếp hạng",
+    "first": "Hãy hoàn thành một bài học hoặc vượt qua một thử thách để nhận hạng đầu tiên."
+  }
+}

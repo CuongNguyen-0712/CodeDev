@@ -1,5 +1,6 @@
 'use client';
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { useLocale, useTranslations } from "next-intl";
 import { LuBookOpen, LuFlag, LuLoaderCircle, LuPenLine, LuPuzzle, LuSlidersHorizontal, LuTrophy } from "react-icons/lu";
 
 import { userQueries } from "@/queries/user.query";
@@ -10,25 +11,28 @@ import { Progress } from "@/components/shadcn/progress";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { cn } from "@/lib/utils";
 
+// The label of each source is the profile.experience.sources message of the same key.
 const SOURCES = {
-    lesson: { icon: LuBookOpen, label: "Lesson completed" },
-    challenge: { icon: LuPuzzle, label: "Challenge passed" },
-    course: { icon: LuFlag, label: "Course completed" },
-    achievement: { icon: LuTrophy, label: "Achievement unlocked" },
-    blog_post: { icon: LuPenLine, label: "Blog post published" },
-    adjustment: { icon: LuSlidersHorizontal, label: "Adjustment" },
+    lesson: { icon: LuBookOpen },
+    challenge: { icon: LuPuzzle },
+    course: { icon: LuFlag },
+    achievement: { icon: LuTrophy },
+    blog_post: { icon: LuPenLine },
+    adjustment: { icon: LuSlidersHorizontal },
 };
 
 /** Earned achievements first-class, the rest with their progress (graded automatically). */
 function AchievementsCard({ achievements }) {
+    const t = useTranslations("profile.experience");
+    const locale = useLocale();
     if (!achievements?.length) return null;
     const earned = achievements.filter((a) => a.earnedAt).length;
 
     return (
         <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card lg:col-span-3">
             <div className="flex items-center justify-between border-b px-4 py-3">
-                <h2 id="achievements-heading" className="text-sm font-semibold text-foreground">Achievements</h2>
-                <span className="text-xs text-muted-foreground tabular">{earned}/{achievements.length} unlocked</span>
+                <h2 id="achievements-heading" className="text-sm font-semibold text-foreground">{t("achievements")}</h2>
+                <span className="text-xs text-muted-foreground tabular">{t("achievementsCount", { earned, total: achievements.length })}</span>
             </div>
             <ul aria-labelledby="achievements-heading" className="grid gap-px bg-border sm:grid-cols-2">
                 {achievements.map((a) => (
@@ -48,13 +52,13 @@ function AchievementsCard({ achievements }) {
                             </p>
                             <p className="text-xs text-muted-foreground">{a.description}</p>
                             {a.earnedAt ? (
-                                <p className="text-xs text-muted-foreground">Unlocked {formatDate(a.earnedAt)}</p>
+                                <p className="text-xs text-muted-foreground">{t("unlockedOn", { date: formatDate(a.earnedAt, { locale }) })}</p>
                             ) : (
                                 <div className="flex items-center gap-2">
                                     <Progress
                                         value={(a.progress / a.threshold) * 100}
                                         className="h-1.5 flex-1 bg-muted"
-                                        aria-label={`${a.title}: ${a.progress} of ${a.threshold}`}
+                                        aria-label={t("achievementAria", { title: a.title, progress: a.progress, threshold: a.threshold })}
                                     />
                                     <span className="text-xs tabular text-muted-foreground">{a.progress}/{a.threshold}</span>
                                 </div>
@@ -69,6 +73,8 @@ function AchievementsCard({ achievements }) {
 
 /** EXP history (newest first, paged) and the level table with the learner's level highlighted. */
 export default function ExperienceSection({ status, currentLevel = 1 }) {
+    const t = useTranslations("profile.experience");
+    const locale = useLocale();
     const query = useInfiniteQuery(userQueries.experience(status));
     const pages = query.data?.pages ?? [];
     const levels = pages[0]?.levels ?? [];
@@ -80,10 +86,10 @@ export default function ExperienceSection({ status, currentLevel = 1 }) {
             <HintUsageCard usage={pages[0]?.hintUsage} />
             <div className="flex min-w-0 flex-col rounded-xl border bg-card lg:col-span-2">
                 <div className="flex items-center justify-between border-b px-4 py-3">
-                    <h2 id="experience-heading" className="text-sm font-semibold text-foreground">EXP history</h2>
+                    <h2 id="experience-heading" className="text-sm font-semibold text-foreground">{t("historyTitle")}</h2>
                     {!query.isLoading && transactions.length > 0 && (
                         <span className="text-xs text-muted-foreground tabular">
-                            {transactions.length} event{transactions.length === 1 ? '' : 's'}
+                            {t("events", { count: transactions.length })}
                         </span>
                     )}
                 </div>
@@ -102,18 +108,19 @@ export default function ExperienceSection({ status, currentLevel = 1 }) {
                     </div>
                 ) : query.isError && transactions.length === 0 ? (
                     <p className="px-4 py-6 text-sm text-muted-foreground">
-                        Could not load your EXP history.{" "}
-                        <Button variant="link" size="xs" onClick={() => query.refetch()}>Try again</Button>
+                        {t("historyFailed")}{" "}
+                        <Button variant="link" size="xs" onClick={() => query.refetch()}>{t("retry")}</Button>
                     </p>
                 ) : transactions.length === 0 ? (
                     <p className="px-4 py-6 text-sm text-muted-foreground">
-                        Complete a lesson or pass a challenge to earn your first EXP.
+                        {t("historyEmpty")}
                     </p>
                 ) : (
                     <ul className="divide-y">
                         {transactions.map((tx) => {
-                            const source = SOURCES[tx.source] || SOURCES.adjustment;
-                            const Icon = source.icon;
+                            const sourceKey = SOURCES[tx.source] ? tx.source : "adjustment";
+                            const Icon = SOURCES[sourceKey].icon;
+                            const sourceLabel = t(`sources.${sourceKey}`);
                             return (
                                 <li key={tx.id} className="flex items-center gap-3 px-3.5 py-3 sm:px-4">
                                     <span className="flex shrink-0 text-muted-foreground">
@@ -121,12 +128,12 @@ export default function ExperienceSection({ status, currentLevel = 1 }) {
                                     </span>
                                     <div className="min-w-0 flex-1 space-y-0.5">
                                         <p className="truncate text-sm font-medium text-foreground">
-                                            {tx.sourceTitle || tx.reason || source.label}
+                                            {tx.sourceTitle || tx.reason || sourceLabel}
                                         </p>
                                         <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
-                                            <span>{source.label}</span>
+                                            <span>{sourceLabel}</span>
                                             <span aria-hidden="true">·</span>
-                                            <span>{formatDate(tx.createdAt)}</span>
+                                            <span>{formatDate(tx.createdAt, { locale })}</span>
                                         </p>
                                     </div>
                                     <span
@@ -146,7 +153,7 @@ export default function ExperienceSection({ status, currentLevel = 1 }) {
                     <div className="flex justify-center border-t py-3">
                         <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
                             {query.isFetchingNextPage && <LuLoaderCircle className="animate-spin" aria-hidden="true" />}
-                            {query.isFetchingNextPage ? "Loading..." : "Load more"}
+                            {query.isFetchingNextPage ? t("loadingMore") : t("loadMore")}
                         </Button>
                     </div>
                 )}
@@ -154,16 +161,16 @@ export default function ExperienceSection({ status, currentLevel = 1 }) {
 
             <div className="flex min-w-0 flex-col rounded-xl border bg-card lg:col-span-1">
                 <div className="flex items-center justify-between border-b px-4 py-3">
-                    <h2 id="levels-heading" className="text-sm font-semibold text-foreground">Levels</h2>
+                    <h2 id="levels-heading" className="text-sm font-semibold text-foreground">{t("levels")}</h2>
                     {levels.length > 0 && (
                         <span className="text-xs text-muted-foreground tabular">
-                            {levels.length} levels
+                            {t("levelCount", { count: levels.length })}
                         </span>
                     )}
                 </div>
                 <div className="flex items-center justify-between border-b bg-muted/40 px-3.5 py-1.5 tabular text-xs text-muted-foreground sm:px-4">
-                    <span>Level & Title</span>
-                    <span>Min EXP</span>
+                    <span>{t("levelHeader")}</span>
+                    <span>{t("minExp")}</span>
                 </div>
                 {levels.length === 0 ? (
                     <div className="grid gap-2 p-4">
@@ -174,7 +181,7 @@ export default function ExperienceSection({ status, currentLevel = 1 }) {
                     <ol
                         className="max-h-96 sm:max-h-[30rem] overflow-y-auto divide-y divide-border/40 py-0 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                         tabIndex={0}
-                        aria-label="Levels and the EXP each one needs"
+                        aria-label={t("levelsAria")}
                     >
                         {levels.map((lvl) => {
                             const isCurrent = lvl.level === currentLevel;
@@ -192,14 +199,14 @@ export default function ExperienceSection({ status, currentLevel = 1 }) {
                                 >
                                     <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                                         <span className="text-xs font-bold tabular shrink-0">
-                                            Lv {lvl.level}
+                                            {t("levelShort", { level: lvl.level })}
                                         </span>
                                         <span className="truncate text-xs sm:text-sm">
                                             {lvl.title}
                                         </span>
                                     </div>
                                     <span className="text-xs tabular shrink-0 font-medium ml-2">
-                                        {lvl.minExp.toLocaleString()} <span className="text-xs font-normal">EXP</span>
+                                        {lvl.minExp.toLocaleString(locale)} <span className="text-xs font-normal">EXP</span>
                                     </span>
                                 </li>
                             );

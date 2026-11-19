@@ -1,56 +1,47 @@
 'use client';
 
+import { useTranslations } from "next-intl";
 import { LuAward, LuFlame, LuGraduationCap, LuLock, LuMedal, LuShieldCheck, LuSparkles, LuZap } from "react-icons/lu";
 import { Badge } from "@/components/shadcn/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/shadcn/tooltip";
 import { cn } from "@/lib/utils";
 
+// Title and description are the profile.badges.<id> messages.
 const BADGES = [
     {
         id: "first_blood",
-        title: "First Step",
-        description: "Enrolled in your first course on CodeDev.",
         icon: LuGraduationCap,
         isUnlocked: (user, overview) => (Number(overview?.summary?.total) || 0) > 0,
     },
     {
         id: "exp_starter",
-        title: "EXP Pioneer",
-        description: "Earned your first 100 EXP from challenges.",
         icon: LuSparkles,
         isUnlocked: (user) => (Number(user?.exp) || 0) >= 100,
     },
     {
         id: "level_up",
-        title: "Level Climber",
-        description: "Reached Level 2 or higher.",
         icon: LuZap,
         isUnlocked: (user) => (Number(user?.level) || 1) >= 2,
     },
     {
         id: "course_finisher",
-        title: "Course Completer",
-        description: "Completed at least one entire course.",
         icon: LuAward,
         isUnlocked: (user, overview) => (Number(overview?.summary?.by_status?.completed) || 0) >= 1,
     },
     {
         id: "century_club",
-        title: "Century Club",
-        description: "Accumulated 500+ EXP across all challenges.",
         icon: LuShieldCheck,
         isUnlocked: (user) => (Number(user?.exp) || 0) >= 500,
     },
     {
         id: "point_master",
-        title: "Points Hoarder",
-        description: "Accumulated 200+ points to redeem premium courses.",
         icon: LuMedal,
         isUnlocked: (user) => (Number(user?.points) || 0) >= 200,
     },
 ];
 
 export default function AchievementsSection({ user, overview }) {
+    const t = useTranslations("profile.badges");
     const unlockedCount = BADGES.filter((b) => b.isUnlocked(user, overview)).length;
 
     return (
@@ -58,10 +49,10 @@ export default function AchievementsSection({ user, overview }) {
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                     <h2 id="achievements-heading" className="text-base font-semibold text-foreground">
-                        Achievements & Badges
+                        {t("title")}
                     </h2>
                     <Badge variant="outline" className="tabular text-xs">
-                        {unlockedCount}/{BADGES.length} unlocked
+                        {t("count", { count: unlockedCount, total: BADGES.length })}
                     </Badge>
                 </div>
             </div>
@@ -70,6 +61,8 @@ export default function AchievementsSection({ user, overview }) {
                 {BADGES.map((badge) => {
                     const unlocked = badge.isUnlocked(user, overview);
                     const Icon = badge.icon;
+                    const title = t(`${badge.id}.title`);
+                    const description = t(`${badge.id}.description`);
 
                     return (
                         <Tooltip key={badge.id}>
@@ -86,18 +79,18 @@ export default function AchievementsSection({ user, overview }) {
                                         {unlocked ? <Icon className="size-5" /> : <LuLock className="size-4 text-muted-foreground" />}
                                     </div>
                                     <div className="min-w-0">
-                                        <p className={cn("truncate text-xs font-semibold", unlocked ? "text-foreground" : "text-muted-foreground")}>{badge.title}</p>
+                                        <p className={cn("truncate text-xs font-semibold", unlocked ? "text-foreground" : "text-muted-foreground")}>{title}</p>
                                         <span className="text-xs text-muted-foreground">
-                                            {unlocked ? "Unlocked" : "Locked"}
+                                            {unlocked ? t("unlocked") : t("locked")}
                                         </span>
                                         {/* The tooltip needs a pointer; keyboard and screen-reader users read it here. */}
-                                        <span className="sr-only">{badge.description}</span>
+                                        <span className="sr-only">{description}</span>
                                     </div>
                                 </div>
                             </TooltipTrigger>
                             <TooltipContent side="top" className="max-w-[200px] text-center text-xs">
-                                <p className="font-semibold">{badge.title}</p>
-                                <p className="mt-0.5 text-muted-foreground">{badge.description}</p>
+                                <p className="font-semibold">{title}</p>
+                                <p className="mt-0.5 text-muted-foreground">{description}</p>
                             </TooltipContent>
                         </Tooltip>
                     );

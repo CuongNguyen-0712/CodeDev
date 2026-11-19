@@ -191,5 +191,14 @@
   "realtime": {
     "challengePassed": "Đã vượt qua thử thách",
     "open": "Mở"
+  },
+  "sidebar": {
+    "label": "Điều hướng chính",
+    "groups": {
+      "workspace": "Không gian làm việc",
+      "resources": "Tài nguyên",
+      "community": "Cộng đồng"
+    },
+    "learning": "Học tập"
   }
 }

@@ -1,0 +1,134 @@
+{
+  "metaTitle": "Hồ sơ",
+  "metaDescription": "Xem và quản lý thông tin hồ sơ của bạn",
+  "publicMetaDescription": "{username} trên CodeDev: cấp, hạng và tiến độ học.",
+  "notFoundTitle": "Không tìm thấy trang",
+  "loading": "Đang tải hồ sơ",
+  "defaultName": "Hồ sơ của bạn",
+  "empty": {
+    "in_progress": {
+      "title": "Chưa có gì đang học",
+      "description": "Hãy bắt đầu một bài học trong khóa học của bạn, nó sẽ hiện ở đây."
+    },
+    "completed": {
+      "title": "Chưa hoàn thành khóa học nào",
+      "description": "Hoàn thành mọi bài học của một khóa để thấy nó ở đây."
+    },
+    "enrolled": {
+      "title": "Không có khóa học nào chờ bắt đầu",
+      "description": "Các khóa bạn đã đăng ký nhưng chưa bắt đầu sẽ hiện ở đây."
+    }
+  },
+  "browse": "Xem khóa học",
+  "general": "Chung",
+  "progressAria": "Tiến độ {title}",
+  "viewAll": "Xem tất cả {total} trong Góc học tập",
+  "otherLanguage": "Khác",
+  "courseCount": "{count} khóa học",
+  "shareAria": "Tỷ lệ {name} trong các khóa học",
+  "activityTitle": "Hoạt động khóa học",
+  "enrolledTotal": "Đã đăng ký tổng cộng {count}",
+  "languages": "Ngôn ngữ",
+  "noLanguages": "Chưa có ngôn ngữ nào",
+  "noLanguagesText": "Ngôn ngữ của các khóa bạn đã bắt đầu hoặc hoàn thành được tính ở đây.",
+  "goLearning": "Đến Góc học tập",
+  "loadFailed": "Không tải được hồ sơ của bạn",
+  "signInTitle": "Đăng nhập để xem hồ sơ",
+  "signInText": "Tiến độ, điểm và khóa học của bạn gắn với tài khoản.",
+  "signIn": "Đăng nhập",
+  "viewPhoto": "Xem ảnh hồ sơ",
+  "emailVerified": "Email đã xác minh",
+  "emailNotVerified": "Email chưa xác minh",
+  "publicProfile": "Hồ sơ công khai",
+  "editProfile": "Sửa hồ sơ",
+  "visibleShown": "Người học khác có thể xem · hiện khóa học",
+  "visibleHidden": "Người học khác có thể xem · ẩn khóa học",
+  "hiddenFromOthers": "Ẩn với người học khác",
+  "stats": {
+    "level": "Cấp",
+    "experience": "Kinh nghiệm",
+    "points": "Điểm",
+    "pointsTitle": "{points} điểm"
+  },
+  "levelNote": "Cấp tăng theo EXP bạn nhận từ bài học, thử thách và khóa học đã hoàn thành. Điểm là số dư riêng để bạn tiêu vào khóa học; tiêu điểm không bao giờ làm giảm cấp của bạn.",
+  "public": {
+    "selfNote": "Đây là cách người học khác thấy hồ sơ của bạn.",
+    "changeShown": "Đổi nội dung hiển thị",
+    "myProfile": "Hồ sơ của tôi",
+    "memberSince": "Thành viên từ {date}",
+    "message": "Nhắn tin",
+    "coursesCompleted": "Khóa học đã hoàn thành",
+    "challengesSolved": "Thử thách đã giải",
+    "courses": "Khóa học",
+    "summary": "{inProgress} đang học · {completed} đã hoàn thành",
+    "noCourses": "Chưa bắt đầu khóa học nào.",
+    "private": "{name} giữ danh sách khóa học ở chế độ riêng tư."
+  },
+  "experience": {
+    "sources": {
+      "lesson": "Đã hoàn thành bài học",
+      "challenge": "Đã vượt qua thử thách",
+      "course": "Đã hoàn thành khóa học",
+      "achievement": "Đã mở khóa thành tựu",
+      "blog_post": "Đã đăng bài viết",
+      "adjustment": "Điều chỉnh"
+    },
+    "achievements": "Thành tựu",
+    "achievementsCount": "Đã mở khóa {earned}/{total}",
+    "unlockedOn": "Đã mở khóa {date}",
+    "achievementAria": "{title}: {progress}/{threshold}",
+    "historyTitle": "Lịch sử EXP",
+    "events": "{count} sự kiện",
+    "historyFailed": "Không tải được lịch sử EXP của bạn.",
+    "retry": "Thử lại",
+    "historyEmpty": "Hãy hoàn thành một bài học hoặc vượt qua một thử thách để nhận EXP đầu tiên.",
+    "loadingMore": "Đang tải...",
+    "loadMore": "Tải thêm",
+    "levels": "Các cấp",
+    "levelCount": "{count} cấp",
+    "levelHeader": "Cấp và danh hiệu",
+    "minExp": "EXP tối thiểu",
+    "levelsAria": "Các cấp và EXP cần cho mỗi cấp",
+    "levelShort": "Cấp {level}"
+  },
+  "hints": {
+    "title": "Sử dụng gợi ý",
+    "passed": "{count} bài tập lập trình đã vượt qua",
+    "empty": "Hãy vượt qua một bài tập lập trình để xem bạn cần gợi ý thường xuyên đến đâu.",
+    "noHint": "Không dùng gợi ý",
+    "light": "Gợi ý 1-2",
+    "assisted": "Gợi ý 3 (ví dụ mẫu)",
+    "perChallenge": "Gợi ý mỗi bài",
+    "recent": "Các bài vừa vượt qua sau gợi ý 3"
+  },
+  "badges": {
+    "title": "Thành tựu và huy hiệu",
+    "count": "Đã mở khóa {count}/{total}",
+    "unlocked": "Đã mở khóa",
+    "locked": "Chưa mở khóa",
+    "first_blood": {
+      "title": "Bước đầu tiên",
+      "description": "Đã đăng ký khóa học đầu tiên trên CodeDev."
+    },
+    "exp_starter": {
+      "title": "Người tiên phong EXP",
+      "description": "Nhận 100 EXP đầu tiên từ thử thách."
+    },
+    "level_up": {
+      "title": "Người leo cấp",
+      "description": "Đạt cấp 2 trở lên."
+    },
+    "course_finisher": {
+      "title": "Người hoàn thành khóa học",
+      "description": "Hoàn thành ít nhất một khóa học trọn vẹn."
+    },
+    "century_club": {
+      "title": "Câu lạc bộ trăm",
+      "description": "Tích lũy hơn 500 EXP qua mọi thử thách."
+    },
+    "point_master": {
+      "title": "Người tích điểm",
+      "description": "Tích lũy hơn 200 điểm để đổi khóa học premium."
+    }
+  }
+}

@@ -2,7 +2,6 @@
 import common from "./common.json";
 import navigation from "./navigation.json";
 import auth from "./auth.json";
-import dashboard from "./dashboard.json";
 import course from "./course.json";
 import lesson from "./lesson.json";
 import challenge from "./challenge.json";
@@ -21,7 +20,10 @@ import help from "./help.json";
 import onboarding from "./onboarding.json";
 import commerce from "./commerce.json";
 import learning from "./learning.json";
+import home from "./home.json";
+import ranking from "./ranking.json";
+import profile from "./profile.json";
 
-const messages = { common, navigation, auth, dashboard, course, lesson, challenge, workspace, documentation, notification, settings, catalog, validation, errors, shell, landing, roadmap, about, help, onboarding, commerce, learning };
+const messages = { common, navigation, auth, course, lesson, challenge, workspace, documentation, notification, settings, catalog, validation, errors, shell, landing, roadmap, about, help, onboarding, commerce, learning, home, ranking, profile };
 
 export default messages;

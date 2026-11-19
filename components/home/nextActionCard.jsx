@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useLinkStatus } from "next/link";
 import { useSession } from "next-auth/react";
@@ -19,6 +20,8 @@ function PendingIcon({ icon: Icon }) {
 }
 
 export default function NextActionCard({ viewerId }) {
+    const t = useTranslations("home.next");
+    const tCatalog = useTranslations("catalog");
     const { status } = useSession();
     const isAuthed = !!viewerId || status === 'authenticated';
     const { data, isLoading } = useQuery(userQueries.overview(isAuthed ? 'authenticated' : status));
@@ -51,22 +54,22 @@ export default function NextActionCard({ viewerId }) {
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="space-y-1.5">
                         <h2 className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
-                            Pick your first course
+                            {t("pickTitle")}
                         </h2>
                         <p className="max-w-[50ch] text-sm text-muted-foreground">
-                            Choose one from the catalog, or follow a roadmap for the role you want.
+                            {t("pickText")}
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-2.5">
                         <Button asChild size="default">
                             <Link href="/course">
                                 <LuLibrary aria-hidden="true" />
-                                Browse courses
+                                {t("browse")}
                             </Link>
                         </Button>
                         <Button asChild variant="outline" size="default">
                             <Link href="/roadmap">
-                                View roadmaps
+                                {t("roadmaps")}
                             </Link>
                         </Button>
                     </div>
@@ -79,6 +82,7 @@ export default function NextActionCard({ viewerId }) {
     const completed = Number(activeCourse.progress || 0);
     const percent = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
     const isStarted = inProgress.length > 0;
+    const meta = [tCatalog(isStarted ? "status.inProgress" : "status.notStarted"), activeCourse.language_name, activeCourse.category_name].filter(Boolean).join(' · ');
 
     return (
         <section
@@ -92,13 +96,12 @@ export default function NextActionCard({ viewerId }) {
                             {activeCourse.title}
                         </h2>
                         <p className="truncate text-sm text-muted-foreground">
-                            {[isStarted ? "In progress" : "Not started", activeCourse.language_name, activeCourse.category_name].filter(Boolean).join(' · ')}
-                            {total > 0 && `, ${completed} of ${total} lessons passed`}
+                            {total > 0 ? t("lessonsPassed", { meta, completed, total }) : meta}
                         </p>
                     </div>
 
                     <div className="flex max-w-md items-center gap-3">
-                        <Progress value={percent} className="h-2 flex-1" aria-label={`${activeCourse.title} progress`} />
+                        <Progress value={percent} className="h-2 flex-1" aria-label={t("progressLabel", { title: activeCourse.title })} />
                         <span className="w-10 text-right text-xs font-medium tabular text-muted-foreground">
                             {percent}%
                         </span>
@@ -109,12 +112,12 @@ export default function NextActionCard({ viewerId }) {
                     <Button asChild size="lg" className="w-full sm:w-auto">
                         <Link href={`/learning/${activeCourse.id}`}>
                             <PendingIcon icon={LuPlay} />
-                            {isStarted ? "Continue learning" : "Start course"}
+                            {isStarted ? t("continue") : t("start")}
                         </Link>
                     </Button>
                     <Button asChild variant="outline" size="lg" className="w-full sm:w-auto">
                         <Link href={`/course/${activeCourse.id}`}>
-                            Course details
+                            {t("details")}
                         </Link>
                     </Button>
                 </div>

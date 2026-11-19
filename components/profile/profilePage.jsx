@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
@@ -42,21 +43,6 @@ import {
 // Course lists shown on the profile, in the order a learner cares about them.
 const ACTIVITY_TABS = ['in_progress', 'completed', 'enrolled'];
 
-const EMPTY_COPY = {
-    in_progress: {
-        title: 'Nothing in progress',
-        description: 'Start a lesson in one of your courses and it will show up here.',
-    },
-    completed: {
-        title: 'No completed courses yet',
-        description: 'Finish every lesson in a course to see it listed here.',
-    },
-    enrolled: {
-        title: 'No courses waiting to start',
-        description: 'Courses you enroll in but have not started yet appear here.',
-    },
-};
-
 export function initials(name = '') {
     const parts = String(name).trim().split(/[\s._-]+/).filter(Boolean);
     return (parts[0]?.[0] || 'U').concat(parts[1]?.[0] || '').toUpperCase();
@@ -81,8 +67,9 @@ export function Stat({ icon: Icon, label, iconClassName, children }) {
 }
 
 function ProfileSkeleton() {
+    const t = useTranslations("profile");
     return (
-        <div className="flex flex-col gap-6" role="status" aria-busy="true" aria-label="Loading profile">
+        <div className="flex flex-col gap-6" role="status" aria-busy="true" aria-label={t("loading")}>
             <div className="flex items-start gap-4">
                 <Skeleton className="size-16 rounded-full" />
                 <div className="flex-1 space-y-2.5">
@@ -101,16 +88,17 @@ function ProfileSkeleton() {
 }
 
 export function ProfilePageSkeleton() {
+    const t = useTranslations("profile");
     return (
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10 [&>*]:![animation:none]" role="status" aria-busy="true" aria-label="Loading profile">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10 [&>*]:![animation:none]" role="status" aria-busy="true" aria-label={t("loading")}>
             <ProfileSkeleton />
         </div>
     );
 }
 
 export function CourseList({ status, courses, total }) {
+    const t = useTranslations("profile");
     if (courses.length === 0) {
-        const copy = EMPTY_COPY[status];
         return (
             <Empty className="border-0 py-8">
                 <EmptyHeader>
@@ -118,15 +106,15 @@ export function CourseList({ status, courses, total }) {
                         <LuBookOpen aria-hidden="true" />
                     </EmptyMedia>
                     <EmptyTitle>
-                        <h3 className="text-base font-semibold">{copy.title}</h3>
+                        <h3 className="text-base font-semibold">{t(`empty.${status}.title`)}</h3>
                     </EmptyTitle>
                     <EmptyDescription className="max-w-[44ch]">
-                        {copy.description}
+                        {t(`empty.${status}.description`)}
                     </EmptyDescription>
                 </EmptyHeader>
                 <EmptyContent>
                     <Button asChild variant="outline" size="sm">
-                        <Link href="/course"><LuLibrary />Browse courses</Link>
+                        <Link href="/course"><LuLibrary />{t("browse")}</Link>
                     </Button>
                 </EmptyContent>
             </Empty>
@@ -163,14 +151,14 @@ export function CourseList({ status, courses, total }) {
                                         {course.title}
                                     </span>
                                     <span className="block truncate tabular text-xs text-muted-foreground">
-                                        {[course.language_name, course.category_name].filter(Boolean).join(' / ') || 'General'}
+                                        {[course.language_name, course.category_name].filter(Boolean).join(' / ') || t("general")}
                                     </span>
                                 </span>
                                 <span className="hidden w-40 shrink-0 items-center gap-3 sm:flex">
                                     <Progress
                                         value={percent}
                                         className="h-1.5 flex-1 bg-muted"
-                                        aria-label={`${course.title} progress`}
+                                        aria-label={t("progressAria", { title: course.title })}
                                     />
                                     <span className="w-14 text-right text-xs text-muted-foreground tabular">
                                         {Number(course.progress) || 0}/{Number(course.total) || 0}
@@ -188,7 +176,7 @@ export function CourseList({ status, courses, total }) {
                 <div className="border-t px-4 py-2.5">
                     <Button asChild variant="link" size="sm" className="h-auto px-0">
                         <Link href="/learning">
-                            View all {total} in My learning
+                            {t("viewAll", { total })}
                             <LuArrowRight />
                         </Link>
                     </Button>
@@ -200,6 +188,7 @@ export function CourseList({ status, courses, total }) {
 
 /** Share of courses per language (`percentage` from the API). */
 export function LanguageList({ languages }) {
+    const t = useTranslations("profile");
     return (
         <ul className="m-0 flex list-none flex-col gap-4 rounded-lg border bg-card p-4">
             {languages.map((lang) => {
@@ -223,10 +212,10 @@ export function LanguageList({ languages }) {
                                 }}
                             />
                             <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                                {lang.name || 'Other'}
+                                {lang.name || t("otherLanguage")}
                             </span>
                             <span className="text-xs text-muted-foreground tabular">
-                                {count} {count === 1 ? 'course' : 'courses'}
+                                {t("courseCount", { count })}
                             </span>
                         </div>
                         {showShare && (
@@ -234,7 +223,7 @@ export function LanguageList({ languages }) {
                                 <Progress
                                     value={percent}
                                     className="h-1.5 flex-1 bg-muted"
-                                    aria-label={`${lang.name || 'Other'} share of courses`}
+                                    aria-label={t("shareAria", { name: lang.name || t("otherLanguage") })}
                                 />
                                 <span className="w-10 text-right text-xs text-muted-foreground tabular">
                                     {percent}%
@@ -249,6 +238,8 @@ export function LanguageList({ languages }) {
 }
 
 function ActivitySection({ status }) {
+    const t = useTranslations("profile");
+    const tCatalog = useTranslations("catalog");
     const { data, isLoading, error, isError, refetch } = useQuery(userQueries.overview(status));
 
     const byStatus = data?.summary?.by_status || {};
@@ -259,11 +250,11 @@ function ActivitySection({ status }) {
             <section aria-labelledby="profile-activity-heading" className="flex min-w-0 flex-col gap-3 lg:col-span-2">
                 <div className="flex min-h-8 items-center justify-between gap-3">
                     <h2 id="profile-activity-heading" className="text-base font-semibold text-foreground">
-                        Course activity
+                        {t("activityTitle")}
                     </h2>
                     {!isLoading && !isError && (
                         <span className="text-xs text-muted-foreground tabular">
-                            {Number(data?.summary?.total) || 0} enrolled in total
+                            {t("enrolledTotal", { count: Number(data?.summary?.total) || 0 })}
                         </span>
                     )}
                 </div>
@@ -290,7 +281,7 @@ function ActivitySection({ status }) {
                             <TabsList variant="line" className="h-9">
                                 {ACTIVITY_TABS.map((key) => (
                                     <TabsTrigger key={key} value={key} className="flex-none px-2.5">
-                                        {COURSE_STATUS[key]?.label}
+                                        {tCatalog(`status.${COURSE_STATUS[key].key}`)}
                                         <span className="text-xs text-muted-foreground tabular">
                                             {Number(byStatus[key]) || 0}
                                         </span>
@@ -314,7 +305,7 @@ function ActivitySection({ status }) {
             <section aria-labelledby="profile-languages-heading" className="flex min-w-0 flex-col gap-3">
                 <div className="flex min-h-8 items-center">
                     <h2 id="profile-languages-heading" className="text-base font-semibold text-foreground">
-                        Languages
+                        {t("languages")}
                     </h2>
                 </div>
 
@@ -334,15 +325,15 @@ function ActivitySection({ status }) {
                                 <LuCode aria-hidden="true" />
                             </EmptyMedia>
                             <EmptyTitle>
-                                <h3 className="text-base font-semibold">No languages yet</h3>
+                                <h3 className="text-base font-semibold">{t("noLanguages")}</h3>
                             </EmptyTitle>
                             <EmptyDescription>
-                                Languages from courses you start or finish are counted here.
+                                {t("noLanguagesText")}
                             </EmptyDescription>
                         </EmptyHeader>
                         <EmptyContent>
                             <Button asChild variant="outline" size="sm">
-                                <Link href="/learning"><LuBookOpen />Go to My learning</Link>
+                                <Link href="/learning"><LuBookOpen />{t("goLearning")}</Link>
                             </Button>
                         </EmptyContent>
                     </Empty>
@@ -355,6 +346,8 @@ function ActivitySection({ status }) {
 }
 
 export default function ProfilePage({ viewerId }) {
+    const t = useTranslations("profile");
+    const locale = useLocale();
     const { status } = useSession();
     const isAuthed = !!viewerId || status === 'authenticated';
     const authStatus = isAuthed ? 'authenticated' : status;
@@ -367,7 +360,7 @@ export default function ProfilePage({ viewerId }) {
     const showLoading = isSessionLoading || (isAuthed && isLoading);
 
     const fullName = [data?.surname, data?.name].filter(Boolean).join(' ');
-    const displayName = fullName || data?.username || 'Your profile';
+    const displayName = fullName || data?.username || t("defaultName");
     const progress = levelProgress(data);
     const points = Number(data?.points) || 0;
 
@@ -376,7 +369,7 @@ export default function ProfilePage({ viewerId }) {
             {showLoading ? (
                 <ProfileSkeleton />
             ) : isError ? (
-                <ErrorReload data={error} refetch={refetch} title="Could not load your profile" />
+                <ErrorReload data={error} refetch={refetch} title={t("loadFailed")} />
             ) : !isAuthed ? (
                 <Empty className="border">
                     <EmptyHeader>
@@ -384,15 +377,15 @@ export default function ProfilePage({ viewerId }) {
                             <LuUserPen aria-hidden="true" />
                         </EmptyMedia>
                         <EmptyTitle>
-                            <h1 className="text-lg font-semibold tracking-tight">Sign in to see your profile</h1>
+                            <h1 className="text-lg font-semibold tracking-tight">{t("signInTitle")}</h1>
                         </EmptyTitle>
                         <EmptyDescription className="max-w-[48ch]">
-                            Your progress, points and courses are tied to your account.
+                            {t("signInText")}
                         </EmptyDescription>
                     </EmptyHeader>
                     <EmptyContent>
                         <Button asChild size="sm">
-                            <Link href="/auth">Sign in</Link>
+                            <Link href="/auth">{t("signIn")}</Link>
                         </Button>
                     </EmptyContent>
                 </Empty>
@@ -400,7 +393,7 @@ export default function ProfilePage({ viewerId }) {
                 <>
                     <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                         <div className="flex min-w-0 items-start gap-4">
-                            <ImageLightbox src={data?.image} alt={displayName} caption={displayName} variant="avatar" label="View profile photo" className="shrink-0 rounded-full">
+                            <ImageLightbox src={data?.image} alt={displayName} caption={displayName} variant="avatar" label={t("viewPhoto")} className="shrink-0 rounded-full">
                                 <Avatar className="size-14 border sm:size-16">
                                     <AvatarImage src={data?.image || undefined} alt="" className="object-cover" />
                                     <AvatarFallback className="bg-primary-soft text-base font-semibold text-primary-soft-foreground">
@@ -420,9 +413,9 @@ export default function ProfilePage({ viewerId }) {
                                     {data?.email && <span className="break-all">{data.email}</span>}
                                     {data?.email && (
                                         data?.email_verified ? (
-                                            <Badge variant="success"><LuCircleCheck aria-hidden="true" />Email verified</Badge>
+                                            <Badge variant="success"><LuCircleCheck aria-hidden="true" />{t("emailVerified")}</Badge>
                                         ) : (
-                                            <Badge variant="warning"><LuCircleAlert aria-hidden="true" />Email not verified</Badge>
+                                            <Badge variant="warning"><LuCircleAlert aria-hidden="true" />{t("emailNotVerified")}</Badge>
                                         )
                                     )}
                                 </div>
@@ -435,11 +428,11 @@ export default function ProfilePage({ viewerId }) {
                             <div className="flex flex-wrap gap-2">
                                 {privacy?.showProfile && data?.username ? (
                                     <Button asChild variant="outline">
-                                        <Link href={`/profile/${encodeURIComponent(data.username)}`}><LuEye />Public profile</Link>
+                                        <Link href={`/profile/${encodeURIComponent(data.username)}`}><LuEye />{t("publicProfile")}</Link>
                                     </Button>
                                 ) : null}
                                 <Button asChild variant="outline">
-                                    <Link href="/settings"><LuUserPen />Edit profile</Link>
+                                    <Link href="/settings"><LuUserPen />{t("editProfile")}</Link>
                                 </Button>
                             </div>
                             {privacy ? (
@@ -449,8 +442,8 @@ export default function ProfilePage({ viewerId }) {
                                 >
                                     {privacy.showProfile ? <LuEye className="size-3.5" aria-hidden="true" /> : <LuEyeOff className="size-3.5" aria-hidden="true" />}
                                     {privacy.showProfile
-                                        ? `Visible to other learners · courses ${privacy.showLearning ? 'shown' : 'hidden'}`
-                                        : 'Hidden from other learners'}
+                                        ? t(privacy.showLearning ? "visibleShown" : "visibleHidden")
+                                        : t("hiddenFromOthers")}
                                 </Link>
                             ) : null}
                         </div>
@@ -458,22 +451,22 @@ export default function ProfilePage({ viewerId }) {
 
                     <div className="overflow-hidden rounded-lg border">
                         <dl className="m-0 grid grid-cols-3 gap-px bg-border">
-                            <Stat icon={LuTrophy} iconClassName="text-xp" label="Level">
+                            <Stat icon={LuTrophy} iconClassName="text-xp" label={t("stats.level")}>
                                 <span className="tabular font-semibold text-xp">{progress.level}</span>
                                 {progress.title ? <span className="ml-1.5 hidden text-xs font-medium text-muted-foreground sm:inline sm:truncate">{progress.title}</span> : null}
                             </Stat>
-                            <Stat icon={LuSparkles} iconClassName="text-primary-ink" label="Experience">
-                                <span className="tabular font-semibold">{progress.exp.toLocaleString()}</span>
+                            <Stat icon={LuSparkles} iconClassName="text-primary-ink" label={t("stats.experience")}>
+                                <span className="tabular font-semibold">{progress.exp.toLocaleString(locale)}</span>
                                 <span className="ml-1 text-xs font-medium text-muted-foreground">EXP</span>
                             </Stat>
-                            <Stat icon={LuCoins} iconClassName="text-warning" label="Points">
-                                <span className="tabular font-semibold" title={`${points} points`}>{formatPoints(points)}</span>
+                            <Stat icon={LuCoins} iconClassName="text-warning" label={t("stats.points")}>
+                                <span className="tabular font-semibold" title={t("stats.pointsTitle", { points: points.toLocaleString(locale) })}>{formatPoints(points, locale)}</span>
                             </Stat>
                         </dl>
                         <div className="border-t bg-card px-4 py-3">
                             <ExpProgress user={data} />
                             <p className="mt-2 text-xs text-muted-foreground">
-                                Level grows with the EXP you earn from lessons, challenges and finished courses. Points are a separate balance you can spend on courses; spending them never lowers your level.
+                                {t("levelNote")}
                             </p>
                         </div>
                     </div>
