@@ -315,7 +315,7 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `mediaDb.deleteAvatar` | db/media.db.js:150 | L8 | | |
 | `notificationDb.insert` | db/notification.db.js:14 | L8 | | |
 | `notificationDb.list` | db/notification.db.js:25 | L0 | ổn | 1 câu SQL; từ `8cc1f723` service không còn kèm đếm chưa đọc, nên 2 → 1 round trip |
-| `notificationDb.unreadCount` | db/notification.db.js:44 | L0 | đã sửa `d69cc27c`, `8cc1f723` | tách khỏi `list()`; chỉ chạy khi `badges` có `include=notifications` |
+| `notificationDb.unreadCount` | db/notification.db.js:44 | L0 | ổn | SQL không đổi; từ `8cc1f723` chỉ gọi qua `/api/user/badges`, không còn đi kèm `list()` |
 | `notificationDb.markRead` | db/notification.db.js:53 | L0 | ổn | 1 UPDATE, không đổi |
 | `notificationDb.markAllRead` | db/notification.db.js:61 | L0 | ổn | 1 UPDATE, không đổi |
 | `notificationDb.dismiss` | db/notification.db.js:70 | L0 | ổn | 1 UPDATE (xoá mềm), không đổi |
@@ -509,7 +509,7 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `POST /api/admin/users/[id]/status` | app/api/admin/users/[id]/status/route.js:9 | | | | L7 | |
 | `GET /api/admin/users/list` | app/api/admin/users/list/route.js:8 | | | | L7 | |
 | `GET /api/admin/users` | app/api/admin/users/route.js:7 | | | | L7 | |
-| `GET /api/auth/[...nextauth]` | app/api/auth/[...nextauth]/route.js:384 |  | | | L0 | `ổn`: endpoint của NextAuth (`/api/auth/session`), không bỏ được; số lần gọi giảm ở `eb400d27` (poll 60 s → 300 s) |
+| `GET /api/auth/[...nextauth]` | app/api/auth/[...nextauth]/route.js:384 |  | | | L0 | `ổn`: endpoint của NextAuth (`/api/auth/session`), không bỏ được; số lần gọi giảm nhờ đổi poll 60 s → 300 s ở `contexts/providers.jsx` (`eb400d27`) |
 | `POST /api/auth/[...nextauth]` | app/api/auth/[...nextauth]/route.js:384 |  | | | L0 | `ổn`: đăng nhập / đăng xuất của NextAuth, không chạy theo trang |
 | `POST /api/auth/link/confirm` | app/api/auth/link/confirm/route.js:23 | | | | L8 | |
 | `POST /api/auth/link/email` | app/api/auth/link/email/route.js:17 | | | | L8 | |
@@ -663,7 +663,7 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `chatQueries.inbox` (queries/chat.query.js:8) | `chatKeys.inbox(tab)` | `GET /chat/conversations` | QUERY_TIMES.live | 1 | L3 | |
 | `chatQueries.conversation` (queries/chat.query.js:17) | `chatKeys.conversation(id)` | `GET /chat/conversations/${id}` | QUERY_TIMES.live | 1 | L3 | |
 | `chatQueries.messages` (queries/chat.query.js:21) | `chatKeys.messages(id)` | `GET /chat/conversations/${id}/messages` | QUERY_TIMES.live | 1 | L3 | |
-| `chatQueries.unread` (queries/chat.query.js:30) | `chatKeys.unread()` | `GET /user/badges?include=chat` | QUERY_TIMES.live | 2 | L0 | `đã sửa` `d69cc27c`: gom với đếm thông báo thành 1 GET `/user/badges` |
+| `chatQueries.unread` (queries/chat.query.js:30) | `chatKeys.unread()` | `GET /user/badges?include=chat` | QUERY_TIMES.live | 2 | L0 | `ổn`: file không đổi; từ `d69cc27c` client gọi qua `getBadge`, gom với đếm thông báo thành 1 GET `/user/badges` |
 | `chatQueries.blocks` (queries/chat.query.js:39) | `chatKeys.blocks()` | `GET /chat/blocks` | QUERY_TIMES.personal | 1 | L3 | |
 | `codeSubmissionQueries.history` (queries/codeSubmission.query.js:14) | `codeSubmissionKeys.history(challengeId)` | `GET /challenges/${id(challengeId)}/submissions` | QUERY_TIMES.personal | 1 | L1 | |
 | `codeSubmissionQueries.code` (queries/codeSubmission.query.js:25) | `codeSubmissionKeys.code(challengeId, submissionId)` | `GET /challenges/${id(challengeId)}/submissions/${id(submissionId)}` | QUERY_TIMES.immutable | 1 | L1 | |
@@ -705,7 +705,7 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `userQueries.notificationCount` (queries/user.query.js:70) | `userKeys.notificationCount()` | `GET /user/badges?include=notifications` | QUERY_TIMES.personal | 2 | L0 | `đã sửa` `d69cc27c`, `8cc1f723`: số chưa đọc tách khỏi danh sách, gom 1 GET với chat; nằm dưới prefix `notifications` nên mutation vẫn làm mới được |
 | `userQueries.experience` (queries/user.query.js:81) | `userKeys.experience()` | `GET /user/experience` | QUERY_TIMES.personal | 1 | L4 | |
 | `userQueries.ranking` (queries/user.query.js:93) | `userKeys.ranking(board, period)` | `GET /ranking` | QUERY_TIMES.personal | 1 | L4 | |
-| `userQueries.ranks` (queries/user.query.js:103) | `userKeys.ranks()` | `GET /ranking/me` | QUERY_TIMES.personal | 3 | L0 | `đã sửa` `84502e40`: `RankUpWatcher` chỉ tải sau phần thưởng; `/home`, `/profile` còn gọi từ thẻ hạng (L4) |
+| `userQueries.ranks` (queries/user.query.js:103) | `userKeys.ranks()` | `GET /ranking/me` | QUERY_TIMES.personal | 3 | L0 | `ổn`: file không đổi; từ `84502e40` `RankUpWatcher` chỉ tải sau phần thưởng, `/home`, `/profile` còn gọi từ thẻ hạng (L4) |
 | `userQueries.privacy` (queries/user.query.js:112) | `userKeys.privacy()` | `GET /user/privacy` | QUERY_TIMES.profile | 2 | L4 | |
 | `userQueries.sessions` (queries/user.query.js:121) | `userKeys.sessions()` | `GET /user/sessions` | QUERY_TIMES.personal | 1 | L8 | |
 | `userQueries.avatars` (queries/user.query.js:131) | `userKeys.avatars()` | `GET /user/avatars` | QUERY_TIMES.profile | 1 | L4 | |
@@ -842,7 +842,7 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `useQuery @ Inbox` (components/chat/inbox.jsx:129) | `chatQueries.unread` | `GET /user/badges?include=chat` | QUERY_TIMES.live | 1 | L3 | |
 | `useQuery @ InviteForm` (components/chat/inviteFriendsDialog.jsx:26) | `teamQueries.members(status, teamId)` | `GET /teams/${teamId}/members` | QUERY_TIMES.personal | 1 | L3 | |
 | `useInfiniteQuery @ MessageList` (components/chat/messageList.jsx:80) | `chatQueries.messages` | `GET /chat/conversations/${id}/messages` | QUERY_TIMES.live | 1 | L3 | |
-| `useQuery @ MessagesNavButton` (components/chat/messagesNavButton.jsx:17) | `chatQueries.unread` | `GET /user/badges?include=chat` | QUERY_TIMES.live | 1 | L0 | `đã sửa` `d69cc27c`: dùng chung 1 GET với chuông thông báo |
+| `useQuery @ MessagesNavButton` (components/chat/messagesNavButton.jsx:17) | `chatQueries.unread` | `GET /user/badges?include=chat` | QUERY_TIMES.live | 1 | L0 | `ổn`: file không đổi; từ `d69cc27c` query của nó dùng chung 1 GET với chuông thông báo |
 | `useQuery @ MemberRows` (components/chat/teamMembersDialog.jsx:78) | `teamQueries.members(status, teamId)` | `GET /teams/${teamId}/members` | QUERY_TIMES.personal | 1 | L3 | |
 | `useQuery @ MockCheckoutPage` (components/commerce/mockCheckoutPage.jsx:35) | `commerceQueries.order(status, orderId)` | `GET /commerce/orders/${encodeURIComponent(orderId)}` | QUERY_TIMES.live | 1 | L6 | |
 | `useQuery @ OrderStatusPage` (components/commerce/orderStatusPage.jsx:119) | `commerceQueries.order(status, orderId)` | `GET /commerce/orders/${encodeURIComponent(orderId)}` | QUERY_TIMES.live | 1 | L6 | |
@@ -915,7 +915,7 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 
 Mã không phải hàm DB, route hay hook nên không có dòng riêng; kết luận ở đây.
 
-- `onReconnect` của `usePusherChannel` (`components/realtime/userRealtimeBridge.jsx:48`, gọi `refreshUserData`): **ổn**. Chỉ chạy sau khi socket rớt rồi nối lại (`hooks/usePusherChannel.js:45-54`); `invalidateQueries` chỉ tải lại query đang active; cả bốn prefix (`user`, `chat`, `friend`, `team`) đều có sự kiện realtime có thể đã bị lỡ.
+- `onReconnect` của `usePusherChannel` (`components/realtime/userRealtimeBridge.jsx:48-53`, nối vào `usePusherChannel` ở `:151`, gọi `refreshUserData`): **ổn**. Chỉ chạy sau khi socket rớt rồi nối lại (`hooks/usePusherChannel.js:45-54`); `invalidateQueries` chỉ tải lại query đang active; cả bốn prefix (`user`, `chat`, `friend`, `team`) đều có sự kiện realtime có thể đã bị lỡ.
 - `loadActor` (`lib/authz.js:20`): **ổn**. Đọc vai trò và quyền từ DB mỗi lần là lựa chọn bảo mật có chủ đích (spec §3): gỡ vai trò có hiệu lực ngay, không tin danh sách quyền trong JWT.
 
 ## 4. Request mỗi trang
