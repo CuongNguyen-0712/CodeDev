@@ -943,5 +943,5 @@ Cách đo: tab `/home` đã đăng nhập, không thao tác 10,3 phút, đếm r
 
 | Endpoint | Số lượt trong 10 phút (Trước) | Số lượt trong 10 phút (Sau) |
 |---|---|---|
-| `/api/auth/session` | 10 | |
-| `/api/chat/unread` (poll dự phòng 5 phút khi Pusher đang nối) | 0 | |
+| `/api/auth/session` | 10 | 2 |
+| `/api/chat/unread` (poll dự phòng 5 phút khi Pusher đang nối; sau khi sửa là `/api/user/badges?include=chat`) | 0 | 0 |
