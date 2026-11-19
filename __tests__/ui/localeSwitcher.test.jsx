@@ -3,19 +3,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 const assign = vi.fn();
-vi.mock("next-intl", async (importOriginal) => ({ ...(await importOriginal()), useLocale: () => "en", useTranslations: () => (key) => key }));
+let currentLocale = "en";
+vi.mock("next-intl", async (importOriginal) => ({ ...(await importOriginal()), useLocale: () => currentLocale, useTranslations: () => (key) => key }));
 // Real getPathname (prefix rules of i18n/routing); only the current path is fixed.
 vi.mock("@/i18n/navigation", async () => ({ ...(await vi.importActual("@/i18n/navigation")), usePathname: () => "/course" }));
 
 const { default: LocaleSwitcher } = await import("@/components/ui/localeSwitcher");
 
 const open = async () => {
-    fireEvent.pointerDown(await screen.findByRole("button", { name: /English/ }), { button: 0, ctrlKey: false });
+    fireEvent.pointerDown(await screen.findByRole("button", { name: /^language:/ }), { button: 0, ctrlKey: false });
 };
 
 describe("LocaleSwitcher", () => {
     beforeEach(() => {
         assign.mockClear();
+        currentLocale = "en";
         vi.stubGlobal("location", { ...window.location, search: "?level=beginner", hash: "#syllabus", assign });
     });
     afterEach(() => {
@@ -40,6 +42,15 @@ describe("LocaleSwitcher", () => {
         await open();
         fireEvent.click(await screen.findByRole("menuitemradio", { name: /Tiếng Việt/ }));
         expect(assign).toHaveBeenCalledWith("/vi/course?level=beginner#syllabus");
+    });
+
+    // A bare /course would be detected back to vi by the NEXT_LOCALE cookie; /en/course redirects and resets it.
+    it("switches to English through the /en prefix", async () => {
+        currentLocale = "vi";
+        render(<LocaleSwitcher />);
+        await open();
+        fireEvent.click(await screen.findByRole("menuitemradio", { name: /English/ }));
+        expect(assign).toHaveBeenCalledWith("/en/course?level=beginner#syllabus");
     });
 
     it("does nothing when choosing the current locale", async () => {

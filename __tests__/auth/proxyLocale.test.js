@@ -88,6 +88,18 @@ describe("proxy locale routing", () => {
             expect((await call("/studio/x", { "x-real-ip": "198.51.100.7" })).status).not.toBe(404);
         });
 
+        it("sends a hidden admin through detection like an unknown URL", async () => {
+            adminEnabled.mockReturnValue(false);
+            for (const headers of [{ "Accept-Language": "vi" }, { cookie: "NEXT_LOCALE=vi" }]) {
+                for (const path of ["/admin", "/studio/x", "/no-such-page"]) {
+                    const res = await call(path, headers);
+                    expect([307, 308], path).toContain(res.status);
+                    expect(locationOf(res).pathname, path).toBe(`/vi${path}`);
+                }
+            }
+            expect((await call("/vi/admin")).status).toBe(404);
+        });
+
         it("lets an allowed address through", async () => {
             vi.stubEnv("ADMIN_IP_ALLOWLIST", "203.0.113.9");
             vi.stubEnv("CLIENT_IP_HEADER", "x-real-ip");
@@ -163,6 +175,16 @@ describe("proxy locale routing", () => {
             expect(location.pathname).toBe("/auth");
             expect(location.searchParams.get("next")).toBe("/admin/users");
         }
+    });
+
+    it("switches back to English through the /en prefix", async () => {
+        const res = await call("/en/course/x", { cookie: "NEXT_LOCALE=vi", "Accept-Language": "vi" });
+        expect([307, 308]).toContain(res.status);
+        expect(locationOf(res).pathname).toBe("/course/x");
+        expect(res.headers.get("set-cookie") ?? "").toContain("NEXT_LOCALE=en");
+        const next = await call("/course/x", { cookie: "NEXT_LOCALE=en", "Accept-Language": "vi" });
+        expect(next.headers.get("location")).toBeNull();
+        expect(next.headers.get("x-middleware-rewrite")).toMatch(/\/en\/course\/x$/);
     });
 
     it("remembers the served locale for a year", async () => {

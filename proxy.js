@@ -71,11 +71,17 @@ export default async function proxy(req) {
         const rewrite = res.headers.get('x-middleware-rewrite')
         return splitLocale(decodePath(rewrite ? new URL(rewrite).pathname : pathname))
     }
+    // Admin switched off or a refused address: the area must look like an unknown URL (see below).
+    // The admin layout repeats both checks. The IP allowlist covers /admin only (docs/admin-panel-plan.md), not /studio.
+    const adminHidden = (path) => isAdminPath(path) && (!adminEnabled() || (/^\/admin(\/|$)/.test(path) && !adminIpAllowed(RateLimiter.getClientIp(req.headers, { trustedOnly: true }))))
+
     let i18n = handleI18n(req)
     if (i18n.headers.has('location')) {
         // Detection only moves learner pages: admin, studio and files would 404 under the detected locale.
+        // A hidden admin area does take the redirect, like any unknown URL, so it 404s the same way.
         const undetected = handleI18nUndetected(req)
-        if (undetected.headers.has('location') || !isUnlocalized(served(undetected).path)) return i18n
+        const path = undetected.headers.has('location') ? null : served(undetected).path
+        if (path === null || !isUnlocalized(path) || adminHidden(path)) return i18n
         i18n = undetected
     }
     const { locale, path } = served(i18n)
@@ -85,9 +91,8 @@ export default async function proxy(req) {
         return notFoundPage(req, locale)
     }
 
-    // Admin switched off or a refused address: the same 404 page as an unknown URL, so the area does not show it exists.
-    // The admin layout repeats both checks. The IP allowlist covers /admin only (docs/admin-panel-plan.md), not /studio.
-    if (isAdminPath(path) && (!adminEnabled() || (/^\/admin(\/|$)/.test(path) && !adminIpAllowed(RateLimiter.getClientIp(req.headers, { trustedOnly: true }))))) {
+    // Hidden admin: the same 404 page as an unknown URL, so the area does not show it exists.
+    if (adminHidden(path)) {
         return notFoundPage(req, locale)
     }
 

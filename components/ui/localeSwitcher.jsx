@@ -24,7 +24,9 @@ export default function LocaleSwitcher({ variant = "outline", size = "sm", class
         const href = pathname + window.location.search + window.location.hash;
         // A full load, not router.replace: another locale is another root layout (React refuses to re-render its
         // <head> scripts on the client), and the old locale's cached client data goes with it.
-        window.location.assign(getPathname({ href, locale: target }));
+        // forcePrefix: an unprefixed English URL would be detected back to the old locale (NEXT_LOCALE cookie);
+        // /en/... redirects to the bare URL and rewrites the cookie.
+        window.location.assign(getPathname({ href, locale: target, forcePrefix: true }));
     };
 
     const current = LOCALE_LABELS[locale]?.nativeName ?? locale.toUpperCase();
