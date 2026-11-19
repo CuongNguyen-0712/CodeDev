@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getToken } from 'next-auth/jwt'
+import createMiddleware from 'next-intl/middleware'
 
 import { canAccessRoute } from '@/auth/can'
 
@@ -13,11 +14,18 @@ import { ADMIN_CSP_HEADER, adminCsp, isAdminPage } from "@/lib/adminCsp";
 import { decodeAuthJwt } from "@/lib/authJwt";
 import { isVerifyLocked, VERIFY_REQUIRED_PATH } from "@/lib/verifyLock";
 import { pageExists } from "@/lib/pageExistence";
+import { splitLocale, withLocale } from "@/lib/localization/locale.config";
+import { routing } from "@/i18n/routing";
 
 import { match } from "path-to-regexp";
 
 // Session JWT (possibly chunked) and the refresh cookie of a session the server already ended.
 const SESSION_COOKIE_NAMES = ['next-auth.session-token', '__Secure-next-auth.session-token', 'cd_refresh', '__Host-cd_refresh']
+
+const handleI18n = createMiddleware(routing)
+
+// Admin, studio and files (first segment with a dot) are served outside the locale.
+const isUnlocalized = (path) => /^\/(admin|studio)(\/|$)/.test(path) || path.split('/')[1].includes('.')
 
 const findRoute = (pathname) => {
     return routeConfig.find(route => (
@@ -39,14 +47,20 @@ export default async function proxy(req) {
     // Same codec as next-auth: algorithm allowlist + iss/aud checks (lib/authJwt).
     const rawToken = await getToken({ req, decode: decodeAuthJwt })
     const pathname = req.nextUrl.pathname
+    const { locale, path, prefixed } = splitLocale(pathname)
+    const unlocalized = isUnlocalized(path)
 
-    if (!adminEnabled() && isAdminPath(pathname)) {
+    if (prefixed && unlocalized) {
+        return new NextResponse(null, { status: 404 })
+    }
+
+    if (!adminEnabled() && isAdminPath(path)) {
         return new NextResponse(null, { status: 404 })
     }
 
     // A missing course / roadmap / profile id answers a real 404 here: the page itself could only
     // stream its not-found UI with a 200 (lib/pageExistence).
-    if ((req.method === 'GET' || req.method === 'HEAD') && !(await pageExists(pathname))) {
+    if ((req.method === 'GET' || req.method === 'HEAD') && !(await pageExists(path))) {
         return NextResponse.rewrite(new URL('/_not-found', req.url), { status: 404 })
     }
 
@@ -54,11 +68,12 @@ export default async function proxy(req) {
     const deadSession = Boolean(rawToken && isFatalSessionError(rawToken.error))
     const token = deadSession ? null : rawToken
 
-    const route = findRoute(pathname)
+    const route = findRoute(path)
 
     // Admin pages: the script policy goes on the request too, where Next.js reads its nonce (lib/adminCsp.js).
-    const csp = isAdminPage(pathname) ? await adminCsp() : null
+    const csp = isAdminPage(path) ? await adminCsp() : null
     const next = () => {
+        if (!unlocalized) return handleI18n(req)
         if (!csp) return NextResponse.next()
         const headers = new Headers(req.headers)
         headers.set(ADMIN_CSP_HEADER, csp.value)
@@ -73,14 +88,14 @@ export default async function proxy(req) {
     }
 
     if (route.access === ACCESS.GUEST && token) {
-        return NextResponse.redirect(new URL('/home', req.url))
+        return NextResponse.redirect(new URL(withLocale('/home', locale), req.url))
     }
 
     if (route.access === ACCESS.PRIVATE || route.access === ACCESS.PROTECTED) {
         if (!token) {
             const target = deadSession
-                ? new URL(`/auth/error?error=${encodeURIComponent(rawToken.error)}`, req.url)
-                : new URL('/auth', req.url)
+                ? new URL(withLocale(`/auth/error?error=${encodeURIComponent(rawToken.error)}`, locale), req.url)
+                : new URL(withLocale('/auth', locale), req.url)
             // Learner and admin pages come back to where they were after sign-in (login reads it through safeNextPath).
             if (!deadSession) target.searchParams.set('next', pathname + req.nextUrl.search)
 
@@ -89,16 +104,16 @@ export default async function proxy(req) {
         }
 
         if (route.access === ACCESS.PROTECTED) {
-            const allowed = canAccessRoute({ pathname, user: token })
+            const allowed = canAccessRoute({ pathname: path, user: token })
 
             if (!allowed) {
-                return NextResponse.redirect(new URL('/403', req.url))
+                return NextResponse.redirect(new URL(withLocale('/403', locale), req.url))
             }
         }
 
         // Grace period over, email still unverified (plan 12.3): every signed-in page asks to verify.
         if (isVerifyLocked(token)) {
-            const target = new URL(VERIFY_REQUIRED_PATH, req.url)
+            const target = new URL(withLocale(VERIFY_REQUIRED_PATH, locale), req.url)
             target.searchParams.set('next', pathname + req.nextUrl.search)
             const res = NextResponse.redirect(target)
             res.headers.set('Cache-Control', 'private, no-store, max-age=0')

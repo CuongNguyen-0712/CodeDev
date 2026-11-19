@@ -34,6 +34,9 @@ export default defineConfig({
         hookTimeout: 30_000,
         // Integration tests share one database: run files one after another.
         fileParallelism: false,
+        // next-intl's ESM build imports `next/server` without an extension, which Node cannot resolve
+        // outside a bundler; Vite resolves it when the package is inlined.
+        server: { deps: { inline: ["next-intl"] } },
         env: {
             NODE_ENV: "test",
             DATABASE_URL: env.DATABASE_URL || "",

@@ -1,0 +1,106 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+
+/**
+ * proxy.js hands learner pages to the next-intl middleware (docs/superpowers/specs/2026-11-19-multilingual-design.md 6.1):
+ * `/vi/...` is served, unprefixed paths are rewritten to `/en/...`, admin / studio / files stay outside the locale.
+ */
+const getToken = vi.fn();
+vi.mock("next-auth/jwt", () => ({ getToken: (...args) => getToken(...args) }));
+const pageExists = vi.fn();
+vi.mock("@/lib/pageExistence", () => ({ pageExists: (...args) => pageExists(...args) }));
+vi.mock("@/lib/adminMode", async (importOriginal) => ({ ...(await importOriginal()), adminEnabled: () => true }));
+vi.mock("@/lib/adminCsp", async (importOriginal) => ({ ...(await importOriginal()), adminCsp: async () => ({ value: "csp" }) }));
+
+const { default: proxy } = await import("@/proxy");
+
+const HOUR = 3600_000;
+const token = { id: "u1", sid: "s1", accessExpiresAt: Date.now() + HOUR, verifyLockAt: null };
+const call = (path, headers) => proxy(new NextRequest("http://localhost" + path, { headers }));
+const locationOf = (res) => new URL(res.headers.get("location"));
+
+describe("proxy locale routing", () => {
+    beforeEach(() => {
+        getToken.mockReset().mockResolvedValue(null);
+        pageExists.mockReset().mockResolvedValue(true);
+    });
+
+    it("rewrites unprefixed paths to the default locale", async () => {
+        const res = await call("/course/x");
+        expect(res.headers.get("x-middleware-rewrite")).toMatch(/\/en\/course\/x$/);
+        expect(res.headers.get("location")).toBeNull();
+    });
+
+    it("serves prefixed vi paths", async () => {
+        const res = await call("/vi/course/x");
+        expect(res.headers.get("location")).toBeNull();
+        expect(res.status).not.toBe(404);
+    });
+
+    it("redirects the default-locale prefix away", async () => {
+        const res = await call("/en/course/x");
+        expect([307, 308]).toContain(res.status);
+        expect(locationOf(res).pathname).toBe("/course/x");
+    });
+
+    it("answers 404 for localized admin and studio", async () => {
+        for (const path of ["/vi/admin", "/vi/admin/users", "/vi/studio/x"]) {
+            expect((await call(path)).status).toBe(404);
+        }
+    });
+
+    it("leaves admin outside the locale", async () => {
+        const res = await call("/admin");
+        const location = locationOf(res);
+        expect(location.pathname).toBe("/auth");
+        expect(location.searchParams.get("next")).toBe("/admin");
+        expect(res.headers.get("x-middleware-rewrite")).toBeNull();
+    });
+
+    it("leaves public files alone", async () => {
+        for (const path of ["/sitemap.xml", "/robots.txt", "/service-worker.js"]) {
+            const res = await call(path);
+            expect(res.headers.get("x-middleware-rewrite")).toBeNull();
+            expect(res.headers.get("location")).toBeNull();
+        }
+    });
+
+    it("still localizes dotted ids", async () => {
+        const res = await call("/profile/john.doe");
+        expect(res.headers.get("x-middleware-rewrite")).toMatch(/\/en\/profile\/john\.doe$/);
+    });
+
+    it("checks existence on the unprefixed path", async () => {
+        pageExists.mockResolvedValue(false);
+        const res = await call("/vi/course/missing");
+        expect(res.status).toBe(404);
+        expect(pageExists).toHaveBeenCalledWith("/course/missing");
+    });
+
+    it("keeps the locale on sign-in redirects", async () => {
+        const location = locationOf(await call("/vi/settings"));
+        expect(location.pathname).toBe("/vi/auth");
+        expect(location.searchParams.get("next")).toBe("/vi/settings");
+    });
+
+    it("keeps english sign-in redirects", async () => {
+        const location = locationOf(await call("/settings"));
+        expect(location.pathname).toBe("/auth");
+        expect(location.searchParams.get("next")).toBe("/settings");
+    });
+
+    it("keeps the locale on guest redirects", async () => {
+        getToken.mockResolvedValue(token);
+        expect(locationOf(await call("/vi/auth")).pathname).toBe("/vi/home");
+    });
+
+    it("ignores Accept-Language while detection is off", async () => {
+        const res = await call("/course/x", { "Accept-Language": "vi-VN,vi;q=0.9" });
+        expect(res.headers.get("location")).toBeNull();
+        expect(res.headers.get("x-middleware-rewrite")).toMatch(/\/en\/course\/x$/);
+    });
+
+    it("sends no hreflang Link header", async () => {
+        expect((await call("/course/x")).headers.get("link")).toBeNull();
+    });
+});
