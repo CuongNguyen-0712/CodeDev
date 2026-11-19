@@ -914,15 +914,17 @@ Cách đo: dev server `localhost:3000` (commit `cd765056`), tài khoản thử m
 
 **Khung chung** (có ở mọi trang đã đăng nhập): `/api/auth/session`, `/api/pusher/auth`, `/api/ranking/me` (6). Trang trong shell thêm: `/api/user/me` (1), `/api/user/notifications` (2), `/api/chat/unread` (1). Tổng: 6 request, 10 câu SQL.
 
+**Khung chung sau khi sửa** (commit `eb400d27`): `/api/auth/session`, `/api/pusher/auth`; trang trong shell thêm `/api/user/me` (1), `/api/user/badges?include=chat,notifications` (2). Tổng: 4 request, 3 câu SQL (trước: 6 request, 10 câu SQL). `/api/ranking/me` chỉ còn ở trang có thẻ hạng (`/home`, `/profile`).
+
 | Trang | Request (Trước) | Số request (Trước) | Request (Sau) | Số request (Sau) |
 |---|---|---|---|---|
-| `/home` | khung chung (6) + `/api/user/overview` (0), `/api/recommendations?limit=6` (1), `/api/onboarding/status` (1) | 9 | | |
-| `/course` | khung chung (6) + `/api/course/filters` (1), `/api/commerce/entitlements` (1), `/api/onboarding/status` (1) | 9 | | |
-| `/course/<id>` | `/api/auth/session`, `/api/pusher/auth`, `/api/ranking/me` (6), `/api/course/viewer-state` (1). Không thấy tải lại `/api/course/course-details` trong lượt đo này (trang vừa được dựng cache) | 4 | | |
-| `/learning/<id>` | `/api/auth/session`, `/api/pusher/auth`, `/api/ranking/me` (7), `/api/user/me` (1), `/api/user/notifications` (2), `/api/user/learning-progress` (lỗi: tài khoản thử chưa ghi danh). Chưa đại diện; đo lại ở L1 với tài khoản đã ghi danh | 6 | | |
-| `/messages` | khung chung (6) + `/api/chat/conversations?tab=all` (1) | 7 | | |
-| `/profile` | khung chung (6) + `/api/user/overview` (0), `/api/user/privacy` (1), `/api/user/experience` (4) | 9 | | |
-| `/ranking` | khung chung (6) + `/api/ranking?board=overall&period=all` (3) | 7 | | |
+| `/home` | khung chung (6) + `/api/user/overview` (0), `/api/recommendations?limit=6` (1), `/api/onboarding/status` (1) | 9 | khung chung (4) + `/api/user/overview` (0), `/api/recommendations?limit=6` (2), `/api/onboarding/status` (1), `/api/ranking/me` (6, do thẻ tổng quan của trang gọi, không còn do watcher) | 8 |
+| `/course` | khung chung (6) + `/api/course/filters` (1), `/api/commerce/entitlements` (1), `/api/onboarding/status` (1) | 9 | khung chung (4) + `/api/course/filters` (1), `/api/commerce/entitlements` (1), `/api/onboarding/status` (1) | 7 |
+| `/course/<id>` | `/api/auth/session`, `/api/pusher/auth`, `/api/ranking/me` (6), `/api/course/viewer-state` (1). Không thấy tải lại `/api/course/course-details` trong lượt đo này (trang vừa được dựng cache) | 4 | `/api/auth/session`, `/api/pusher/auth`, `/api/course/viewer-state` (1) | 3 |
+| `/learning/<id>` | `/api/auth/session`, `/api/pusher/auth`, `/api/ranking/me` (7), `/api/user/me` (1), `/api/user/notifications` (2), `/api/user/learning-progress` (lỗi: tài khoản thử chưa ghi danh). Chưa đại diện; đo lại ở L1 với tài khoản đã ghi danh | 6 | `/api/auth/session`, `/api/pusher/auth`, `/api/user/me` (1), `/api/user/badges?include=notifications` (1), `/api/user/learning-progress` (lỗi: chưa ghi danh) | 5 |
+| `/messages` | khung chung (6) + `/api/chat/conversations?tab=all` (1) | 7 | khung chung (4) + `/api/chat/conversations?tab=all` (1) | 5 |
+| `/profile` | khung chung (6) + `/api/user/overview` (0), `/api/user/privacy` (1), `/api/user/experience` (4) | 9 | khung chung (4) + `/api/user/overview` (1), `/api/user/privacy` (1), `/api/user/experience` (4), `/api/ranking/me` (6, do thẻ hạng của trang gọi) | 8 |
+| `/ranking` | khung chung (6) + `/api/ranking?board=overall&period=all` (3) | 7 | khung chung (4) + `/api/ranking?board=overall&period=all` (3) | 5 |
 | `/admin` | chưa đo: tài khoản thử không có quyền admin; đo ở L7 | | | |
 
 ## 5. Tab để yên
