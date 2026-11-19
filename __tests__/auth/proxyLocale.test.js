@@ -9,7 +9,8 @@ const getToken = vi.fn();
 vi.mock("next-auth/jwt", () => ({ getToken: (...args) => getToken(...args) }));
 const pageExists = vi.fn();
 vi.mock("@/lib/pageExistence", () => ({ pageExists: (...args) => pageExists(...args) }));
-vi.mock("@/lib/adminMode", async (importOriginal) => ({ ...(await importOriginal()), adminEnabled: () => true }));
+const adminEnabled = vi.fn();
+vi.mock("@/lib/adminMode", async (importOriginal) => ({ ...(await importOriginal()), adminEnabled: () => adminEnabled() }));
 vi.mock("@/lib/adminCsp", async (importOriginal) => ({ ...(await importOriginal()), adminCsp: async () => ({ value: "csp" }) }));
 
 const { default: proxy } = await import("@/proxy");
@@ -23,6 +24,8 @@ describe("proxy locale routing", () => {
     beforeEach(() => {
         getToken.mockReset().mockResolvedValue(null);
         pageExists.mockReset().mockResolvedValue(true);
+        adminEnabled.mockReset().mockReturnValue(true);
+        vi.unstubAllEnvs();
     });
 
     it("rewrites unprefixed paths to the default locale", async () => {
@@ -55,6 +58,35 @@ describe("proxy locale routing", () => {
         expect(location.pathname).toBe("/auth");
         expect(location.searchParams.get("next")).toBe("/admin");
         expect(res.headers.get("x-middleware-rewrite")).toBeNull();
+    });
+
+    describe("hidden admin area", () => {
+        const expectNotFoundPage = (res) => {
+            expect(res.status).toBe(404);
+            expect(res.headers.get("x-middleware-rewrite")).toMatch(/\/_not-found$/);
+        };
+
+        it("answers the 404 page when admin is switched off", async () => {
+            adminEnabled.mockReturnValue(false);
+            for (const path of ["/admin", "/admin/users", "/studio/x"]) expectNotFoundPage(await call(path));
+        });
+
+        it("answers the 404 page to an address outside the allowlist", async () => {
+            vi.stubEnv("ADMIN_IP_ALLOWLIST", "203.0.113.9");
+            vi.stubEnv("CLIENT_IP_HEADER", "x-real-ip");
+            expectNotFoundPage(await call("/admin", { "x-real-ip": "198.51.100.7" }));
+            // No trusted client-IP header: the address is unknown and refused.
+            vi.stubEnv("CLIENT_IP_HEADER", "");
+            expectNotFoundPage(await call("/admin", { "x-real-ip": "203.0.113.9" }));
+        });
+
+        it("lets an allowed address through", async () => {
+            vi.stubEnv("ADMIN_IP_ALLOWLIST", "203.0.113.9");
+            vi.stubEnv("CLIENT_IP_HEADER", "x-real-ip");
+            const res = await call("/admin", { "x-real-ip": "203.0.113.9" });
+            expect(res.headers.get("x-middleware-rewrite")).toBeNull();
+            expect(locationOf(res).pathname).toBe("/auth");
+        });
     });
 
     it("leaves public files alone", async () => {

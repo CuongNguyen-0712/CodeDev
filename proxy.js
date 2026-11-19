@@ -9,11 +9,12 @@ import { routeConfig } from "@/auth/route.config";
 import { ACCESS } from "@/auth/access";
 
 import { isFatalSessionError } from "@/constants/auth";
-import { adminEnabled, isAdminPath } from "@/lib/adminMode";
+import { adminEnabled, adminIpAllowed, isAdminPath } from "@/lib/adminMode";
 import { ADMIN_CSP_HEADER, adminCsp, isAdminPage } from "@/lib/adminCsp";
 import { decodeAuthJwt } from "@/lib/authJwt";
 import { isVerifyLocked, VERIFY_REQUIRED_PATH } from "@/lib/verifyLock";
 import { pageExists } from "@/lib/pageExistence";
+import { RateLimiter } from "@/lib/rateLimit";
 import { DEFAULT_LOCALE, splitLocale, withLocale } from "@/lib/localization/locale.config";
 import { routing } from "@/i18n/routing";
 
@@ -70,8 +71,10 @@ export default async function proxy(req) {
         return new NextResponse(null, { status: 404 })
     }
 
-    if (!adminEnabled() && isAdminPath(path)) {
-        return new NextResponse(null, { status: 404 })
+    // Admin switched off or a refused address: the same 404 page as an unknown URL, so the area does not show it exists.
+    // The admin layout repeats both checks.
+    if (isAdminPath(path) && (!adminEnabled() || !adminIpAllowed(RateLimiter.getClientIp(req.headers, { trustedOnly: true })))) {
+        return NextResponse.rewrite(new URL('/_not-found', req.url), { status: 404 })
     }
 
     // A missing course / roadmap / profile id answers a real 404 here: the page itself could only
