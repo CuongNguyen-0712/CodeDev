@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
+import { Link, redirect } from "@/i18n/navigation";
 
 import MyPosts from "@/components/blog/myPosts";
 import { Button } from "@/components/shadcn/button";
@@ -12,9 +11,10 @@ export const metadata = { title: "My posts | CodeDev", robots: { index: false } 
 // Signed-in only, decided per request.
 export const instant = false;
 
-export default async function Page() {
+export default async function Page({ params }) {
+    const { locale } = await params;
     const session = await getAuthSession({ soft: true });
-    if (!session?.user?.id) redirect("/auth");
+    if (!session?.user?.id) redirect({ href: "/auth", locale });
 
     return (
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10 *:w-full *:max-w-3xl">

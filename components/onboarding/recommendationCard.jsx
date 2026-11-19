@@ -1,6 +1,6 @@
 'use client';
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 
 import { levelMapping } from "@/constants/constants";
 import { cn } from "@/lib/utils";

@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useMemo } from 'react';
-import Link from 'next/link';
+import { Link } from "@/i18n/navigation";
 import { useSession } from 'next-auth/react';
 import { useQuery } from '@tanstack/react-query';
 import { roadmapQueries } from '@/queries/roadmap.query';

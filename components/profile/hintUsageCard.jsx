@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { LuLightbulb } from "react-icons/lu";
 
 import { formatDate } from "@/components/commerce/format";

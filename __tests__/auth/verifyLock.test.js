@@ -37,6 +37,9 @@ describe("verify lock claim", () => {
         for (const bad of ["//evil.example", "/\\evil.example", "/\t/evil.example", "/\n/evil.example", "/a/..\\evil", "https://evil.example", "/auth/verify-required", "/auth", "/auth?x=1", null]) {
             expect(safeNextPath(bad)).toBe("/home");
         }
+        expect(safeNextPath("/vi/auth/verify-email")).toBe("/home");
+        expect(safeNextPath("/vi/auth?x=1")).toBe("/home");
+        expect(safeNextPath("/vi/course/x?tab=1")).toBe("/vi/course/x?tab=1");
     });
 });
 
@@ -52,7 +55,8 @@ describe("client redirect on 403", () => {
     it("goes to the lock page with `next`, but never away from /auth pages", () => {
         expect(at("/learning/x")).toHaveBeenCalledWith("/auth/verify-required?next=%2Flearning%2Fx%3Fa%3D1");
         // /auth/verify-email must finish verifying even when the navbar's own requests get 403.
-        for (const page of ["/auth/verify-email", "/auth/verify-required", "/auth"]) expect(at(page)).not.toHaveBeenCalled();
+        for (const page of ["/auth/verify-email", "/auth/verify-required", "/auth", "/vi/auth/verify-email"]) expect(at(page)).not.toHaveBeenCalled();
+        expect(at("/vi/course/x")).toHaveBeenCalledWith("/vi/auth/verify-required?next=%2Fvi%2Fcourse%2Fx%3Fa%3D1");
     });
 });
 

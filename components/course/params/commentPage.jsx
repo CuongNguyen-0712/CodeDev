@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef } from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import Form from 'next/form';
 
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";

@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useRef, useTransition } from "react"
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 import { ErrorReload } from "../../ui/error";
 
@@ -393,7 +393,6 @@ export default function StudyingPage({ params }) {
         };
     };
 
-    const pathname = usePathname();
     const searchParams = useSearchParams();
     const lessonParam = searchParams.get('lesson');
 
@@ -401,7 +400,7 @@ export default function StudyingPage({ params }) {
     const lessonUrl = (lessonId, hash = '') => {
         const query = new URLSearchParams(searchParams.toString());
         query.set('lesson', String(lessonId));
-        return `${pathname}?${query.toString()}${hash}`;
+        return `${window.location.pathname}?${query.toString()}${hash}`;
     };
 
     const isLessonUnlocked = (lesson, indexInAll) => {

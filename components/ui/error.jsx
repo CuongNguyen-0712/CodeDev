@@ -1,6 +1,6 @@
 'use client';
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useRouterActions } from "@/router/useRouterActions";
 import { cn } from "@/lib/utils";
 import { userMessage } from "@/lib/userMessage";

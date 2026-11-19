@@ -2,7 +2,7 @@
 // (app/course/[id]) and, for the rare client fallback, by previewPage. Viewer-specific and
 // interactive parts are islands (./courseIslands), each behind a small <Suspense>.
 import { Suspense } from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 
 import ExpandableText from "../../ui/expandableText";
 

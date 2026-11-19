@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 
 import { chatKeys } from "@/keys/chat.keys";

@@ -1,7 +1,7 @@
 'use client'
 
 import { useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 
 import { useCourseRegister } from "@/mutations/course.mutation";
 import { useApp } from "@/contexts/appContext";

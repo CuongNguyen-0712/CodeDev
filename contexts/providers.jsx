@@ -1,6 +1,6 @@
 'use client'
 import { useEffect } from "react"
-import { usePathname } from "next/navigation"
+import { usePathname } from "@/i18n/navigation"
 import { SessionProvider } from "next-auth/react"
 import { QueryProvider } from "./queryContext"
 import { useThemeStore } from "@/stores/themeStore"

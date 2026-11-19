@@ -1,8 +1,8 @@
 'use client';
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { LogoMark, LogoWordmark } from "@/components/ui/logo";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/i18n/navigation";
 
 import { useSession } from "next-auth/react";
 import { useQueryParams } from "@/router/useQueryParams";

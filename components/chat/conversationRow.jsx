@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 
 import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";

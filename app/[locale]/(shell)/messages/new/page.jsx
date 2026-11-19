@@ -1,4 +1,5 @@
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "@/i18n/navigation";
+import { notFound } from "next/navigation";
 
 import { NewConversationView } from "@/components/chat/conversationView";
 
@@ -25,7 +26,8 @@ async function openConversationId(userId, toUserId) {
 }
 
 // ?to=<publicId>. A missing or hidden profile answers 404, like /profile/[id]; no `to` asks to pick someone.
-export default async function Page({ searchParams }) {
+export default async function Page({ params, searchParams }) {
+    const { locale } = await params;
     const { to } = await searchParams;
     if (typeof to !== "string" || !to) return <NewConversationView recipient={null} />;
     const profile = await profileService.getPublicProfile(to);
@@ -34,7 +36,7 @@ export default async function Page({ searchParams }) {
     // Without a fresh session (expired access token) the first send still lands in the existing conversation.
     const session = await getAuthSession({ soft: true });
     const existing = session?.user?.id ? await openConversationId(session.user.id, profile.id) : null;
-    if (existing) redirect(`/messages/${existing}`);
+    if (existing) redirect({ href: `/messages/${existing}`, locale });
 
     return <NewConversationView recipient={{ id: profile.id, username: profile.username, nickname: profile.nickname, image: profile.image }} />;
 }

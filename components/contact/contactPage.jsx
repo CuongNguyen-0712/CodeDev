@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
@@ -77,7 +77,6 @@ function FindPeople({ viewerId }) {
 
 export default function Contact({ state, setState, viewerId }) {
     const { status } = useSession();
-    const pathname = usePathname();
     const searchParams = useSearchParams();
     const requested = searchParams?.get('tab');
     const tab = TABS.includes(requested) ? requested : 'find';
@@ -90,7 +89,7 @@ export default function Contact({ state, setState, viewerId }) {
     const setTab = (next) => {
         const params = new URLSearchParams(searchParams);
         params.set('tab', next);
-        window.history.replaceState(null, '', `${pathname}?${params.toString()}`);
+        window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
     };
 
     const count = (n) => (n > 0 ? <span className="text-muted-foreground tabular">{n}</span> : null);

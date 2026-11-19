@@ -1,6 +1,6 @@
 import { memo, useMemo } from "react";
 import { useSession } from 'next-auth/react';
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 
 import { useCourseVotingComment } from "@/mutations/course.mutation";
 import { cn } from "@/lib/utils";

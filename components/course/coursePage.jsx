@@ -1,6 +1,6 @@
 'use client'
 import { useMemo } from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
 
 import { courseQueries } from "@/queries/course.query";

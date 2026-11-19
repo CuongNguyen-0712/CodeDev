@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { Link } from "@/i18n/navigation";
 import { useSearchParams } from 'next/navigation';
 import { LuHouse, LuInfo, LuRefreshCw, LuTriangleAlert } from 'react-icons/lu';
 

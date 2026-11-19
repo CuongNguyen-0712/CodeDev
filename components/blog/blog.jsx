@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 
 import { SignedIn } from "@/components/auth/signedIn";
 import LoadMore from "@/components/blog/loadMore";

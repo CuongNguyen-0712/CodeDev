@@ -14,7 +14,7 @@ const replace = vi.fn();
 beforeEach(async () => {
     vi.useFakeTimers();
     replace.mockReset();
-    vi.stubGlobal("location", { replace });
+    vi.stubGlobal("location", { pathname: "/", replace });
     vi.resetModules();
     nav = await import("@/lib/authNavigation");
 });

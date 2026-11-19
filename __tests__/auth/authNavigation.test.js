@@ -1,0 +1,40 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/authSignal", () => ({ markSigningOut: vi.fn() }));
+vi.mock("@/lib/authRefresh", () => ({ resetAuthRefreshState: vi.fn() }));
+
+const { enterSignedIn, leaveSignedOut, setWebPushStop } = await import("@/lib/authNavigation");
+
+const at = (pathname) => {
+    const replace = vi.fn();
+    vi.stubGlobal("window", { location: { pathname, replace } });
+    return replace;
+};
+
+afterEach(() => {
+    setWebPushStop(null);
+    vi.unstubAllGlobals();
+});
+
+describe("locale-aware sign-in and sign-out navigation", () => {
+    it("enterSignedIn keeps the locale of the current page", () => {
+        let replace = at("/vi/course/x");
+        enterSignedIn(null);
+        expect(replace).toHaveBeenCalledWith("/vi/home");
+
+        replace = at("/vi/course/x");
+        enterSignedIn(null, "/vi/learning/y");
+        expect(replace).toHaveBeenCalledWith("/vi/learning/y");
+
+        replace = at("/course/x");
+        enterSignedIn(null);
+        expect(replace).toHaveBeenCalledWith("/home");
+    });
+
+    it("leaveSignedOut lands on the landing page of the current locale", async () => {
+        const replace = at("/vi/settings");
+        setWebPushStop(() => Promise.resolve());
+        leaveSignedOut(null);
+        await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/vi"));
+    });
+});

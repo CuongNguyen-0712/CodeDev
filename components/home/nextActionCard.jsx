@@ -1,6 +1,7 @@
 'use client';
 
-import Link, { useLinkStatus } from "next/link";
+import { Link } from "@/i18n/navigation";
+import { useLinkStatus } from "next/link";
 import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 import { userQueries } from "@/queries/user.query";

@@ -1,6 +1,6 @@
 'use client'
 
-import Link from "next/link"
+import { Link } from "@/i18n/navigation"
 
 import { ErrorReload } from "../ui/error";
 import SearchBar from "../ui/searchBar";

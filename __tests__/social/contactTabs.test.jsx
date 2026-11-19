@@ -14,6 +14,8 @@ const api = {
 };
 let params;
 const replaceState = vi.spyOn(window.history, "replaceState");
+// The page writes the URL from the real location (it carries the /vi prefix, which usePathname does not).
+window.history.pushState(null, "", "/contact");
 
 vi.mock("@/clients/user.client", () => ({ userClient: api }));
 vi.mock("@/actions/social.actions", () => ({

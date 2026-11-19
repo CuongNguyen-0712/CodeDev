@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 import { defaultFilter, isFiltered, parseListQuery, toQueryParams, LIST_SCHEMAS } from "@/lib/listFilters";
 
@@ -17,7 +17,6 @@ import { defaultFilter, isFiltered, parseListQuery, toQueryParams, LIST_SCHEMAS 
  * an empty query. Applied once per mount, so Reset clears it until the next visit.
  */
 export function useListQueryState(kind, { suggested = null } = {}) {
-    const pathname = usePathname();
     const searchParams = useSearchParams();
 
     const state = useMemo(() => parseListQuery(kind, searchParams), [kind, searchParams]);
@@ -40,12 +39,12 @@ export function useListQueryState(kind, { suggested = null } = {}) {
         }
 
         const query = params.toString();
-        const url = `${pathname}${query ? `?${query}` : ""}${window.location.hash}`;
+        const url = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
         if (url === `${window.location.pathname}${window.location.search}${window.location.hash}`) return;
 
         // `null` state: Next.js only syncs useSearchParams for entries it did not create itself.
         window.history[push ? "pushState" : "replaceState"](null, "", url);
-    }, [kind, pathname]);
+    }, [kind]);
 
     const suggestedApplied = useRef(false);
     useEffect(() => {

@@ -1,6 +1,6 @@
 'use client'
 import { useRef, useState, useTransition } from "react"
-import Link from "next/link"
+import { Link } from "@/i18n/navigation"
 
 import { useRouterActions } from "@/router/useRouterActions"
 import { useCourseWithdraw, useCourseFavorite, useCourseUnfavorite } from "@/mutations/course.mutation"

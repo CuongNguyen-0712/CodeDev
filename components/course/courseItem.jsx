@@ -1,7 +1,7 @@
 import { useState, useTransition } from "react";
 import { preload } from "react-dom";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useQuery } from "@tanstack/react-query";
 
 import { levelMapping } from "@/constants/constants";

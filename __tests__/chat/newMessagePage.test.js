@@ -15,7 +15,7 @@ vi.mock("@/services/profile.service", () => ({ profileService: { getPublicProfil
 vi.mock("@/components/chat/conversationView", () => ({ NewConversationView: () => null }));
 
 const { default: Page } = await import("@/app/[locale]/(shell)/messages/new/page");
-const open = (to) => Page({ searchParams: Promise.resolve(to === undefined ? {} : { to }) });
+const open = (to) => Page({ params: Promise.resolve({ locale: "vi" }), searchParams: Promise.resolve(to === undefined ? {} : { to }) });
 const profile = { id: "P2", username: "ada", nickname: "Ada", image: null };
 
 beforeEach(() => {
@@ -28,7 +28,7 @@ describe("/messages/new", () => {
     it("redirects to the existing direct conversation", async () => {
         findDirectConversationId.mockResolvedValue("cnv_x");
         getConversation.mockResolvedValue({ id: "cnv_x" });
-        await expect(open("P2")).rejects.toMatchObject({ url: "/messages/cnv_x" });
+        await expect(open("P2")).rejects.toMatchObject({ url: { href: "/messages/cnv_x", locale: "vi" } });
         expect(findDirectConversationId).toHaveBeenCalledWith({ userId: "P1", toUserId: "P2" });
         expect(getConversation).toHaveBeenCalledWith({ userId: "P1", conversationId: "cnv_x" });
     });

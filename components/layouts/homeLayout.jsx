@@ -2,7 +2,8 @@
 import Navbar from '@/components/ui/navbar';
 import Dashboard from '@/components/ui/dashboard';
 import dynamic from 'next/dynamic';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname } from "@/i18n/navigation";
+import { useSearchParams } from "next/navigation";
 import VerifyEmailBanner from '@/components/auth/verifyEmailBanner';
 import { SignedIn } from '@/components/auth/signedIn';
 

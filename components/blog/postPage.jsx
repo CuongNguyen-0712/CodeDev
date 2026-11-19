@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 
 import BlogMarkdown from "@/components/blog/markdown";
 import PostActions from "@/components/blog/postActions";
