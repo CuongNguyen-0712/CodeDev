@@ -24,8 +24,18 @@ const SESSION_COOKIE_NAMES = ['next-auth.session-token', '__Secure-next-auth.ses
 
 const handleI18n = createMiddleware(routing)
 
-// Admin, studio and files (first segment with a dot) are served outside the locale.
-const isUnlocalized = (path) => /^\/(admin|studio)(\/|$)/.test(path) || path.split('/')[1].includes('.')
+// Admin, studio, files (first segment with a dot) and Next.js internals (`/_next/...`) are served outside the locale.
+const isUnlocalized = (path) => /^\/(admin|studio)(\/|$)/.test(path) || /^\/(_|[^/]*\.)/.test(path)
+
+// Decodes like next-intl (middleware/utils.js decodePathname), so every check sees the path it routes on
+// (`/%76i/settings` is `/vi/settings`). A malformed path stays raw: next-intl then matches no locale either.
+const decodePath = (pathname) => {
+    try {
+        return decodeURI(pathname.replace(/%25/g, '%2525'))
+    } catch {
+        return pathname
+    }
+}
 
 const findRoute = (pathname) => {
     return routeConfig.find(route => (
@@ -47,7 +57,7 @@ export default async function proxy(req) {
     // Same codec as next-auth: algorithm allowlist + iss/aud checks (lib/authJwt).
     const rawToken = await getToken({ req, decode: decodeAuthJwt })
     const pathname = req.nextUrl.pathname
-    const { locale, path, prefixed } = splitLocale(pathname)
+    const { locale, path, prefixed } = splitLocale(decodePath(pathname))
     const unlocalized = isUnlocalized(path)
 
     if (prefixed && unlocalized) {

@@ -100,6 +100,24 @@ describe("proxy locale routing", () => {
         expect(res.headers.get("x-middleware-rewrite")).toMatch(/\/en\/course\/x$/);
     });
 
+    it("checks a percent-encoded locale prefix like next-intl decodes it", async () => {
+        const location = locationOf(await call("/%76i/settings"));
+        expect(location.pathname).toBe("/vi/auth");
+        expect((await call("/%76i/admin")).status).toBe(404);
+    });
+
+    it("leaves a malformed path unlocalized", async () => {
+        const res = await call("/%76i/settings/%E0%A4%A");
+        expect(res.headers.get("x-middleware-rewrite")).toBeNull();
+        expect(res.headers.get("location")).toBeNull();
+    });
+
+    it("leaves Next.js internals alone", async () => {
+        const res = await call("/_next/webpack-hmr");
+        expect(res.headers.get("x-middleware-rewrite")).toBeNull();
+        expect(res.headers.get("location")).toBeNull();
+    });
+
     it("sends no hreflang Link header", async () => {
         expect((await call("/course/x")).headers.get("link")).toBeNull();
     });
