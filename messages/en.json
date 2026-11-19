@@ -33,7 +33,10 @@
     "settings": "Settings",
     "admin": "Admin",
     "signOut": "Sign Out",
-    "signIn": "Sign In"
+    "signIn": "Sign In",
+    "blog": "Blog",
+    "about": "About",
+    "help": "Help"
   },
   "auth": {
     "signInTitle": "Welcome back",

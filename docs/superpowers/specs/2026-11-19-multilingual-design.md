@@ -332,3 +332,11 @@ Chưa kiểm chứng, phải thử ngay đầu bước 1 trước khi chuyển h
 1. **`getTranslations` trong phạm vi `"use cache"`.** Tài liệu next-intl không nói. Thử: chuyển riêng `components/ui/footer.jsx` (đang `"use cache"`) sang `getTranslations({ locale, namespace })`, chạy `next build`, xác nhận footer vẫn nằm trong phần tĩnh ở cả hai locale. Nếu hỏng: component cached nhận chuỗi đã dịch qua props từ component cha.
 2. **Ba root layout cùng `partialPrefetching`.** Thử: sau khi tách layout, đi qua lại giữa trang người học và admin, xác nhận vỏ `(shell)` vẫn giữ nguyên khi đi giữa các trang người học.
 3. **Rewrite 404 của `lib/pageExistence`** (`/_not-found`) có còn trả đúng trang 404 khi request mang prefix `/vi`.
+
+### Kết quả phép thử (2026-11-19)
+
+Chạy trên `npm run build` + `npm run start` (Next 16.4.6, next-intl 4.15.1).
+
+1. **`getTranslations` trong `"use cache"`: QUA, phương án chính.** `Footer({ locale })` giữ `"use cache"` và gọi `getTranslations({ locale, namespace: "navigation" })` bên trong; build không báo lỗi dữ liệu động, `/en` và `/vi` vẫn `○` (tĩnh) và footer đã dịch nằm sẵn trong `en.html`/`vi.html`. Không cần phương án dự phòng (dịch ở `ShellLayout`). Lệch so với kế hoạch: link footer dùng `next/link` + `getPathname({ href, locale })` thay cho `Link` của next-intl, vì `Link` có prop `locale` luôn ép prefix (`/en/course`, proxy lại redirect về `/course`); `getPathname` theo đúng luật `as-needed` (`/course` cho en, `/vi/course` cho vi).
+2. **Ba root layout cùng `partialPrefetching`: QUA.** Ở `/course` lưu `window.__shell = document.querySelector("header")`, bấm link Roadmap trên sidebar, sau đó `document.querySelector("header") === window.__shell` là `true`. `/admin` (khách: chuyển sang `/auth?next=%2Fadmin`) rồi quay lại `/course`: cả hai tải được.
+3. **Rewrite 404 khi có prefix `/vi`: QUA.** `/vi/course/does-not-exist` và `/course/does-not-exist` đều trả `404`, trình duyệt hiện trang "Page not found".

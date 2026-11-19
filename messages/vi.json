@@ -33,7 +33,10 @@
     "settings": "Cài đặt",
     "admin": "Quản trị",
     "signOut": "Đăng xuất",
-    "signIn": "Đăng nhập"
+    "signIn": "Đăng nhập",
+    "blog": "Blog",
+    "about": "Giới thiệu",
+    "help": "Trợ giúp"
   },
   "auth": {
     "signInTitle": "Chào mừng bạn quay lại",

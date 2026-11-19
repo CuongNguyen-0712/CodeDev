@@ -1,24 +1,29 @@
 import Link from 'next/link';
 import { cacheLife } from 'next/cache';
+import { getTranslations } from 'next-intl/server';
 
 import { FaFacebookF, FaGithub } from "react-icons/fa";
 
 import { Button } from '@/components/shadcn/button';
+import { getPathname } from '@/i18n/navigation';
 
 const LINKS = [
-    { href: '/course', label: 'Courses' },
-    { href: '/roadmap', label: 'Roadmap' },
-    { href: '/blog', label: 'Blog' },
-    { href: '/about', label: 'About' },
-    { href: '/help', label: 'Help' },
+    { href: '/course', key: 'courses' },
+    { href: '/roadmap', key: 'roadmaps' },
+    { href: '/blog', key: 'blog' },
+    { href: '/about', key: 'about' },
+    { href: '/help', key: 'help' },
 ];
 
 // Server-rendered and cached (Cache Components: the current year cannot be read while
-// prerendering); a daily refresh keeps the year right.
-export default async function Footer() {
+// prerendering); a daily refresh keeps the year right. The locale is a prop so it is part of the
+// cache key; nothing inside reads it implicitly. getPathname, not the next-intl Link: its locale
+// prop always forces a prefix (/en/course, which the proxy then redirects to /course).
+export default async function Footer({ locale }) {
     "use cache";
     cacheLife("days");
     const currentYear = new Date().getFullYear();
+    const t = await getTranslations({ locale, namespace: 'navigation' });
 
     return (
         <footer className="mt-auto w-full border-t">
@@ -29,10 +34,10 @@ export default async function Footer() {
                     {LINKS.map((link) => (
                         <Link
                             key={link.href}
-                            href={link.href}
+                            href={getPathname({ href: link.href, locale })}
                             className="inline-flex min-h-6 items-center rounded-sm hover:text-foreground"
                         >
-                            {link.label}
+                            {t(link.key)}
                         </Link>
                     ))}
                 </nav>
