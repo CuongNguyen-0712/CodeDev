@@ -247,9 +247,9 @@ describe("Invitations tab", () => {
 });
 
 describe("contact page prefetch", () => {
-    // Runs the server component under the page's Suspense and returns the HydrationBoundary state.
+    // Runs the server component under the page's PageMessages and Suspense and returns the HydrationBoundary state.
     const prefetch = async (tab) => {
-        const inner = Page({ searchParams: Promise.resolve({ tab }) }).props.children;
+        const inner = Page({ searchParams: Promise.resolve({ tab }) }).props.children.props.children;
         return (await inner.type(inner.props)).props.state.queries.map((q) => q.queryKey);
     };
 
