@@ -53,5 +53,4 @@ export default function (client, ctx) {
     }
     client.get("/ranking", "/ranking");
     client.get("/api/ranking?board=overall&period=all", "/api/ranking");
-    client.get("/api/ranking/me", "/api/ranking/me");
 }

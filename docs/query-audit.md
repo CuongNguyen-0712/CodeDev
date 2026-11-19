@@ -10,9 +10,9 @@ Sổ phủ kín của đợt tối ưu truy vấn: mỗi hàm DB, hàm SQL, rout
 | 1. DB (SQL function) | 41 | 41 file | `git ls-files "db/functions/*.sql" \| wc -l` |
 | 2. API (route.js) | 149 method | 131 file | `git ls-files "app/api/**/route.js" \| wc -l` |
 | 2. Action | 54 hàm | 10 file | `git ls-files "actions/*.actions.js" \| wc -l` |
-| 3. Client (query factory) | 59 | 10 file | `git ls-files "queries/*.query.js" \| wc -l` |
+| 3. Client (query factory) | 60 | 10 file | `git ls-files "queries/*.query.js" \| wc -l` |
 | 3. Client (mutation hook) | 73 | 9 file | `git ls-files "mutations/*.mutation.js" \| wc -l` |
-| 3. Client (inline hook) | 123 | components/, app/ và hooks/ | AST quét `useQuery(` / `useInfiniteQuery(` / `useMutation(` |
+| 3. Client (inline hook) | 125 | components/, app/ và hooks/ | AST quét `useQuery(` / `useInfiniteQuery(` / `useMutation(` |
 
 Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví dụ `grep -c "db/course.db.js" docs/query-audit.md`.
 
@@ -314,11 +314,11 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `mediaDb.restoreAvatar` | db/media.db.js:135 | L8 | | |
 | `mediaDb.deleteAvatar` | db/media.db.js:150 | L8 | | |
 | `notificationDb.insert` | db/notification.db.js:14 | L8 | | |
-| `notificationDb.list` | db/notification.db.js:25 | L0 | | |
-| `notificationDb.unreadCount` | db/notification.db.js:44 | L0 | | |
-| `notificationDb.markRead` | db/notification.db.js:53 | L0 | | |
-| `notificationDb.markAllRead` | db/notification.db.js:61 | L0 | | |
-| `notificationDb.dismiss` | db/notification.db.js:70 | L0 | | |
+| `notificationDb.list` | db/notification.db.js:25 | L0 | ổn | 1 câu SQL; từ `8cc1f723` service không còn kèm đếm chưa đọc, nên 2 → 1 round trip |
+| `notificationDb.unreadCount` | db/notification.db.js:44 | L0 | đã sửa `d69cc27c`, `8cc1f723` | tách khỏi `list()`; chỉ chạy khi `badges` có `include=notifications` |
+| `notificationDb.markRead` | db/notification.db.js:53 | L0 | ổn | 1 UPDATE, không đổi |
+| `notificationDb.markAllRead` | db/notification.db.js:61 | L0 | ổn | 1 UPDATE, không đổi |
+| `notificationDb.dismiss` | db/notification.db.js:70 | L0 | ổn | 1 UPDATE (xoá mềm), không đổi |
 | `notificationDb.courseTitle` | db/notification.db.js:78 | L8 | | |
 | `notificationDb.purgeOld` | db/notification.db.js:83 | L8 | | |
 | `onboardingDb.getCatalog` | db/onboarding.db.js:9 | L6 | | |
@@ -392,7 +392,7 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `userDb.unlinkProvider` | db/user.db.js:99 | L8 | | |
 | `userDb.getMailRecipient` | db/user.db.js:120 | L8 | | |
 | `userDb.getPermissions` | db/user.db.js:131 | L8 | | |
-| `userDb.getMe` | db/user.db.js:151 | L0 | | |
+| `userDb.getMe` | db/user.db.js:151 | L0 | ổn | 1 câu SQL (join + left join, limit 1), 1 round trip |
 | `userDb.getOverview` | db/user.db.js:191 | L4 | | |
 | `userDb.getCourseProgress` | db/user.db.js:330 | L4 | | |
 | `userDb.getLearningProgress` | db/user.db.js:410 | L1 | | |
@@ -509,15 +509,15 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `POST /api/admin/users/[id]/status` | app/api/admin/users/[id]/status/route.js:9 | | | | L7 | |
 | `GET /api/admin/users/list` | app/api/admin/users/list/route.js:8 | | | | L7 | |
 | `GET /api/admin/users` | app/api/admin/users/route.js:7 | | | | L7 | |
-| `GET /api/auth/[...nextauth]` | app/api/auth/[...nextauth]/route.js:384 | | | | L0 | |
-| `POST /api/auth/[...nextauth]` | app/api/auth/[...nextauth]/route.js:384 | | | | L0 | |
+| `GET /api/auth/[...nextauth]` | app/api/auth/[...nextauth]/route.js:384 |  | | | L0 | `ổn`: endpoint của NextAuth (`/api/auth/session`), không bỏ được; số lần gọi giảm ở `eb400d27` (poll 60 s → 300 s) |
+| `POST /api/auth/[...nextauth]` | app/api/auth/[...nextauth]/route.js:384 |  | | | L0 | `ổn`: đăng nhập / đăng xuất của NextAuth, không chạy theo trang |
 | `POST /api/auth/link/confirm` | app/api/auth/link/confirm/route.js:23 | | | | L8 | |
 | `POST /api/auth/link/email` | app/api/auth/link/email/route.js:17 | | | | L8 | |
 | `GET /api/auth/link` | app/api/auth/link/route.js:13 | | | | L8 | |
 | `DELETE /api/auth/link` | app/api/auth/link/route.js:26 | | | | L8 | |
 | `POST /api/auth/link/start` | app/api/auth/link/start/route.js:12 | | | | L8 | |
-| `POST /api/auth/logout` | app/api/auth/logout/route.js:17 | | | | L0 | |
-| `POST /api/auth/refresh` | app/api/auth/refresh/route.js:30 | | | | L0 | |
+| `POST /api/auth/logout` | app/api/auth/logout/route.js:17 |  | | | L0 | `ổn`: chỉ chạy khi người dùng đăng xuất |
+| `POST /api/auth/refresh` | app/api/auth/refresh/route.js:30 |  | | | L0 | `ổn`: chỉ xoay refresh token theo hẹn giờ riêng, không chạy theo trang |
 | `POST /api/auth/verify-email/resend` | app/api/auth/verify-email/resend/route.js:6 | | | | L8 | |
 | `POST /api/auth/verify-email` | app/api/auth/verify-email/route.js:20 | | | | L8 | |
 | `GET /api/blog/likes` | app/api/blog/likes/route.js:7 | | | | L5 | |
@@ -536,7 +536,6 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `GET /api/chat/conversations/[id]` | app/api/chat/conversations/[id]/route.js:6 | | | | L3 | |
 | `GET /api/chat/conversations` | app/api/chat/conversations/route.js:7 | | | | L3 | |
 | `GET /api/chat/messages/[id]` | app/api/chat/messages/[id]/route.js:6 | | | | L3 | |
-| `GET /api/chat/unread` | app/api/chat/unread/route.js:5 | | | | L0 | |
 | `GET /api/code-runs/[runId]` | app/api/code-runs/[runId]/route.js:6 | | | | L1 | |
 | `POST /api/commerce/checkout` | app/api/commerce/checkout/route.js:10 | | | | L6 | |
 | `GET /api/commerce/entitlements` | app/api/commerce/entitlements/route.js:5 | | | | L6 | |
@@ -566,9 +565,9 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `GET /api/onboarding/catalog` | app/api/onboarding/catalog/route.js:5 | | | | L6 | |
 | `GET /api/onboarding/status` | app/api/onboarding/status/route.js:5 | | | | L6 | |
 | `POST /api/payments/mock/[orderId]` | app/api/payments/mock/[orderId]/route.js:18 | | | | L6 | |
-| `POST /api/pusher/auth` | app/api/pusher/auth/route.js:15 | | | | L0 | |
-| `GET /api/pusher/beams-auth` | app/api/pusher/beams-auth/route.js:15 | | | | L0 | |
-| `GET /api/ranking/me` | app/api/ranking/me/route.js:5 | | | | L0 | |
+| `POST /api/pusher/auth` | app/api/pusher/auth/route.js:15 |  | | | L0 | `ổn`: ký kênh `private-user-{id}`, không bỏ được (handler không truy vấn DB) |
+| `GET /api/pusher/beams-auth` | app/api/pusher/beams-auth/route.js:15 |  | | | L0 | `ổn`: chỉ gọi khi gắn thiết bị web push, không chạy theo trang |
+| `GET /api/ranking/me` | app/api/ranking/me/route.js:5 | 6 | | | L0 | `sửa ở L4`: đã bỏ khỏi mọi trang khác (`84502e40`); còn 6 round trip ở `/home`, `/profile` (thẻ hạng) |
 | `GET /api/ranking` | app/api/ranking/route.js:6 | | | | L4 | |
 | `GET /api/recommendations` | app/api/recommendations/route.js:5 | | | | L6 | |
 | `GET /api/roadmap/details` | app/api/roadmap/details/route.js:6 | | | | L4 | |
@@ -583,8 +582,9 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `POST /api/user/delete-unverified` | app/api/user/delete-unverified/route.js:34 | | | | L8 | |
 | `GET /api/user/experience` | app/api/user/experience/route.js:8 | | | | L4 | |
 | `GET /api/user/learning-progress` | app/api/user/learning-progress/route.js:5 | | | | L1 | |
-| `GET /api/user/me` | app/api/user/me/route.js:5 | | | | L0 | |
-| `GET /api/user/notifications` | app/api/user/notifications/route.js:5 | | | | L0 | |
+| `GET /api/user/badges` | app/api/user/badges/route.js:13 | 2 (`include=chat,notifications`) | | | L0 | `đã sửa` `d69cc27c`: thay `/api/chat/unread`; chỉ tính phần có trong `include`, chạy song song |
+| `GET /api/user/me` | app/api/user/me/route.js:5 | 1 | | | L0 | `ổn`: 1 round trip, mọi component dùng chung một key |
+| `GET /api/user/notifications` | app/api/user/notifications/route.js:5 | 1 (trước: 2) | | | L0 | `đã sửa` `8cc1f723`: bỏ `unreadCount` khỏi trang; chuông chỉ tải khi mở |
 | `GET /api/user/overview` | app/api/user/overview/route.js:5 | | | | L4 | |
 | `GET /api/user/privacy` | app/api/user/privacy/route.js:5 | | | | L4 | |
 | `GET /api/user/sessions` | app/api/user/sessions/route.js:8 | | | | L8 | |
@@ -644,7 +644,7 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `action uploadBlogImageAction` | actions/upload.actions.js:20 | | | | L5 | |
 | `action updateUserProfileAction` | actions/user.actions.js:14 | | | | L4 | |
 | `action updatePrivacyAction` | actions/user.actions.js:65 | | | | L4 | |
-| `action markNotificationsAction` | actions/user.actions.js:76 | | | | L0 | |
+| `action markNotificationsAction` | actions/user.actions.js:76 | 1 | | | L0 | `ổn`: 1 UPDATE mỗi lần, giới hạn 100 id |
 | `action restoreAvatarAction` | actions/user.actions.js:98 | | | | L4 | |
 | `action deleteAvatarAction` | actions/user.actions.js:106 | | | | L4 | |
 
@@ -663,7 +663,7 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `chatQueries.inbox` (queries/chat.query.js:8) | `chatKeys.inbox(tab)` | `GET /chat/conversations` | QUERY_TIMES.live | 1 | L3 | |
 | `chatQueries.conversation` (queries/chat.query.js:17) | `chatKeys.conversation(id)` | `GET /chat/conversations/${id}` | QUERY_TIMES.live | 1 | L3 | |
 | `chatQueries.messages` (queries/chat.query.js:21) | `chatKeys.messages(id)` | `GET /chat/conversations/${id}/messages` | QUERY_TIMES.live | 1 | L3 | |
-| `chatQueries.unread` (queries/chat.query.js:30) | `chatKeys.unread()` | `GET /chat/unread` | QUERY_TIMES.live | 2 | L0 | |
+| `chatQueries.unread` (queries/chat.query.js:30) | `chatKeys.unread()` | `GET /user/badges?include=chat` | QUERY_TIMES.live | 2 | L0 | `đã sửa` `d69cc27c`: gom với đếm thông báo thành 1 GET `/user/badges` |
 | `chatQueries.blocks` (queries/chat.query.js:39) | `chatKeys.blocks()` | `GET /chat/blocks` | QUERY_TIMES.personal | 1 | L3 | |
 | `codeSubmissionQueries.history` (queries/codeSubmission.query.js:14) | `codeSubmissionKeys.history(challengeId)` | `GET /challenges/${id(challengeId)}/submissions` | QUERY_TIMES.personal | 1 | L1 | |
 | `codeSubmissionQueries.code` (queries/codeSubmission.query.js:25) | `codeSubmissionKeys.code(challengeId, submissionId)` | `GET /challenges/${id(challengeId)}/submissions/${id(submissionId)}` | QUERY_TIMES.immutable | 1 | L1 | |
@@ -698,19 +698,20 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `roadmapQueries.details` (queries/roadmap.query.js:19) | `[...roadmapKeys.details(id), scope]` | `GET /roadmap/details` | QUERY_TIMES.catalog | 2 | L4 | |
 | `teamQueries.members` (queries/team.query.js:7) | `teamKeys.members(teamId)` | `GET /teams/${teamId}/members` | QUERY_TIMES.personal | 3 | L8 | |
 | `teamQueries.invitations` (queries/team.query.js:17) | `teamKeys.invitations()` | `GET /teams/invitations` | QUERY_TIMES.personal | 1 | L8 | |
-| `userQueries.me` (queries/user.query.js:9) | `userKeys.me()` | `GET /user/me` | QUERY_TIMES.profile | 9 | L0 | |
+| `userQueries.me` (queries/user.query.js:9) | `userKeys.me()` | `GET /user/me` | QUERY_TIMES.profile | 9 | L0 | `ổn`: 1 key dùng chung 9 nơi, 1 request cho cả trang |
 | `userQueries.overview` (queries/user.query.js:20) | `userKeys.overview()` | `GET /user/overview` | QUERY_TIMES.personal | 5 | L4 | |
 | `userQueries.courseProgress` (queries/user.query.js:30) | `userKeys.courseProgressList(params)` | `GET /user/course-progress` | QUERY_TIMES.personal | 1 | L4 | |
-| `userQueries.notifications` (queries/user.query.js:54) | `userKeys.notificationList(unread)` | `GET /user/notifications` | QUERY_TIMES.personal | 3 | L0 | |
-| `userQueries.experience` (queries/user.query.js:71) | `userKeys.experience()` | `GET /user/experience` | QUERY_TIMES.personal | 1 | L4 | |
-| `userQueries.ranking` (queries/user.query.js:83) | `userKeys.ranking(board, period)` | `GET /ranking` | QUERY_TIMES.personal | 1 | L4 | |
-| `userQueries.ranks` (queries/user.query.js:93) | `userKeys.ranks()` | `GET /ranking/me` | QUERY_TIMES.personal | 3 | L0 | |
-| `userQueries.privacy` (queries/user.query.js:102) | `userKeys.privacy()` | `GET /user/privacy` | QUERY_TIMES.profile | 2 | L4 | |
-| `userQueries.sessions` (queries/user.query.js:111) | `userKeys.sessions()` | `GET /user/sessions` | QUERY_TIMES.personal | 1 | L8 | |
-| `userQueries.avatars` (queries/user.query.js:121) | `userKeys.avatars()` | `GET /user/avatars` | QUERY_TIMES.profile | 1 | L4 | |
-| `userQueries.signInMethods` (queries/user.query.js:131) | `userKeys.signInMethods()` | `GET /user/accounts` | QUERY_TIMES.personal | 1 | L8 | |
-| `userQueries.learningProgress` (queries/user.query.js:140) | `userKeys.learningProgress(courseId)` | `GET /user/learning-progress` | QUERY_TIMES.personal | 1 | L1 | |
-| `userQueries.users` (queries/user.query.js:150) | `userKeys.users(search?.trim() \|\| '')` | `GET /users` | QUERY_TIMES.personal | 2 | L4 | |
+| `userQueries.notifications` (queries/user.query.js:54) | `userKeys.notificationList(unread)` | `GET /user/notifications` | QUERY_TIMES.personal | 3 | L0 | `đã sửa` `8cc1f723`: trang không còn mang `unreadCount`; chuông chỉ tải khi mở |
+| `userQueries.notificationCount` (queries/user.query.js:70) | `userKeys.notificationCount()` | `GET /user/badges?include=notifications` | QUERY_TIMES.personal | 2 | L0 | `đã sửa` `d69cc27c`, `8cc1f723`: số chưa đọc tách khỏi danh sách, gom 1 GET với chat; nằm dưới prefix `notifications` nên mutation vẫn làm mới được |
+| `userQueries.experience` (queries/user.query.js:81) | `userKeys.experience()` | `GET /user/experience` | QUERY_TIMES.personal | 1 | L4 | |
+| `userQueries.ranking` (queries/user.query.js:93) | `userKeys.ranking(board, period)` | `GET /ranking` | QUERY_TIMES.personal | 1 | L4 | |
+| `userQueries.ranks` (queries/user.query.js:103) | `userKeys.ranks()` | `GET /ranking/me` | QUERY_TIMES.personal | 3 | L0 | `đã sửa` `84502e40`: `RankUpWatcher` chỉ tải sau phần thưởng; `/home`, `/profile` còn gọi từ thẻ hạng (L4) |
+| `userQueries.privacy` (queries/user.query.js:112) | `userKeys.privacy()` | `GET /user/privacy` | QUERY_TIMES.profile | 2 | L4 | |
+| `userQueries.sessions` (queries/user.query.js:121) | `userKeys.sessions()` | `GET /user/sessions` | QUERY_TIMES.personal | 1 | L8 | |
+| `userQueries.avatars` (queries/user.query.js:131) | `userKeys.avatars()` | `GET /user/avatars` | QUERY_TIMES.profile | 1 | L4 | |
+| `userQueries.signInMethods` (queries/user.query.js:141) | `userKeys.signInMethods()` | `GET /user/accounts` | QUERY_TIMES.personal | 1 | L8 | |
+| `userQueries.learningProgress` (queries/user.query.js:150) | `userKeys.learningProgress(courseId)` | `GET /user/learning-progress` | QUERY_TIMES.personal | 1 | L1 | |
+| `userQueries.users` (queries/user.query.js:160) | `userKeys.users(search?.trim() \|\| '')` | `GET /users` | QUERY_TIMES.personal | 2 | L4 | |
 | `useLogin` (mutations/auth.mutation.js:9) |  |  |  | 1 | L8 | |
 | `useLogOut` (mutations/auth.mutation.js:25) |  |  |  | 5 | L8 | |
 | `useCreatePost` (mutations/blog.mutation.js:20) |  |  |  | 1 | L5 | |
@@ -782,8 +783,8 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `useDeleteAvatar` (mutations/user.mutation.js:43) |  |  |  | 1 | L4 | |
 | `useRevokeOtherSessions` (mutations/user.mutation.js:57) |  |  |  | 1 | L8 | |
 | `useUpdatePrivacy` (mutations/user.mutation.js:72) |  |  |  | 1 | L4 | |
-| `useMarkNotificationsRead` (mutations/user.mutation.js:86) |  |  |  | 3 | L0 | |
-| `useDismissNotifications` (mutations/user.mutation.js:96) |  |  |  | 1 | L0 | |
+| `useMarkNotificationsRead` (mutations/user.mutation.js:86) |  |  |  | 3 | L0 | `ổn`: `onSettled` làm mới prefix `notifications` (đếm + danh sách đang mở) |
+| `useDismissNotifications` (mutations/user.mutation.js:96) |  |  |  | 1 | L0 | `ổn`: cập nhật lạc quan rồi làm mới prefix `notifications` |
 | `useQuery @ AccessAdmin` (components/admin/accessAdmin.jsx:107) | `adminQueries.users(query)` | `GET /admin/users` | QUERY_TIMES.live | 1 | L7 | |
 | `useQuery @ Entitlements` (components/admin/accessAdmin.jsx:210) | `adminQueries.entitlements(user.id)` | `GET /admin/entitlements` | QUERY_TIMES.live | 1 | L7 | |
 | `useQuery @ Entitlements` (components/admin/accessAdmin.jsx:211) | `adminQueries.courses()` | `GET /admin/courses` | QUERY_TIMES.live | 1 | L7 | |
@@ -838,10 +839,10 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `useQuery @ ConversationView` (components/chat/conversationView.jsx:183) | `chatQueries.conversation` | `GET /chat/conversations/${id}` | QUERY_TIMES.live | 1 | L3 | |
 | `useInfiniteQuery @ FriendPicker` (components/chat/friendPicker.jsx:25) | `friendQueries.list` | `GET /friends` | QUERY_TIMES.personal | 1 | L3 | |
 | `useInfiniteQuery @ InboxList` (components/chat/inbox.jsx:69) | `chatQueries.inbox` | `GET /chat/conversations` | QUERY_TIMES.live | 1 | L3 | |
-| `useQuery @ Inbox` (components/chat/inbox.jsx:129) | `chatQueries.unread` | `GET /chat/unread` | QUERY_TIMES.live | 1 | L3 | |
+| `useQuery @ Inbox` (components/chat/inbox.jsx:129) | `chatQueries.unread` | `GET /user/badges?include=chat` | QUERY_TIMES.live | 1 | L3 | |
 | `useQuery @ InviteForm` (components/chat/inviteFriendsDialog.jsx:26) | `teamQueries.members(status, teamId)` | `GET /teams/${teamId}/members` | QUERY_TIMES.personal | 1 | L3 | |
 | `useInfiniteQuery @ MessageList` (components/chat/messageList.jsx:80) | `chatQueries.messages` | `GET /chat/conversations/${id}/messages` | QUERY_TIMES.live | 1 | L3 | |
-| `useQuery @ MessagesNavButton` (components/chat/messagesNavButton.jsx:17) | `chatQueries.unread` | `GET /chat/unread` | QUERY_TIMES.live | 1 | L0 | |
+| `useQuery @ MessagesNavButton` (components/chat/messagesNavButton.jsx:17) | `chatQueries.unread` | `GET /user/badges?include=chat` | QUERY_TIMES.live | 1 | L0 | `đã sửa` `d69cc27c`: dùng chung 1 GET với chuông thông báo |
 | `useQuery @ MemberRows` (components/chat/teamMembersDialog.jsx:78) | `teamQueries.members(status, teamId)` | `GET /teams/${teamId}/members` | QUERY_TIMES.personal | 1 | L3 | |
 | `useQuery @ MockCheckoutPage` (components/commerce/mockCheckoutPage.jsx:35) | `commerceQueries.order(status, orderId)` | `GET /commerce/orders/${encodeURIComponent(orderId)}` | QUERY_TIMES.live | 1 | L6 | |
 | `useQuery @ OrderStatusPage` (components/commerce/orderStatusPage.jsx:119) | `commerceQueries.order(status, orderId)` | `GET /commerce/orders/${encodeURIComponent(orderId)}` | QUERY_TIMES.live | 1 | L6 | |
@@ -879,6 +880,7 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `useQuery @ LearningPage` (components/learning/learningPage.jsx:152) | `userQueries.overview(isAuthed ? 'authenticated' : status)` | `GET /user/overview` | QUERY_TIMES.personal | 1 | L4 | |
 | `useInfiniteQuery @ NotificationList` (components/notifications/notificationsPage.jsx:44) | `userQueries.notifications(status, { unread })` | `GET /user/notifications` | QUERY_TIMES.personal | 1 | L4 | |
 | `useInfiniteQuery @ NotificationsPage` (components/notifications/notificationsPage.jsx:90) | `userQueries.notifications(authStatus)` | `GET /user/notifications` | QUERY_TIMES.personal | 1 | L4 | |
+| `useQuery @ NotificationsPage` (components/notifications/notificationsPage.jsx:91) | `userQueries.notificationCount(authStatus)` | `GET /user/badges?include=notifications` | QUERY_TIMES.personal | 1 | L4 | |
 | `useQuery @ RecommendationsStep` (components/onboarding/onboardingPage.jsx:185) | `onboardingQueries.recommendations(sessionStatus, 6)` | `GET /recommendations` | QUERY_TIMES.personal | 1 | L6 | |
 | `useQuery @ OnboardingPage` (components/onboarding/onboardingPage.jsx:662) | `onboardingQueries.catalog()` | `GET /onboarding/catalog` | QUERY_TIMES.reference | 1 | L6 | |
 | `useQuery @ OnboardingPage` (components/onboarding/onboardingPage.jsx:663) | `onboardingQueries.status(sessionStatus)` | `GET /onboarding/status` | QUERY_TIMES.personal | 1 | L6 | |
@@ -901,12 +903,20 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `useQuery @ SessionsSection` (components/settings/sessionsSection.jsx:76) | `userQueries.sessions(status)` | `GET /user/sessions` | QUERY_TIMES.personal | 1 | L4 | |
 | `useQuery @ SettingsPage` (components/settings/settingsPage.jsx:553) | `userQueries.me(authStatus)` | `GET /user/me` | QUERY_TIMES.profile | 1 | L4 | |
 | `useQuery @ SignInMethodsSection` (components/settings/signInMethodsSection.jsx:64) | `userQueries.signInMethods(status)` | `GET /user/accounts` | QUERY_TIMES.personal | 1 | L4 | |
-| `useQuery @ LevelPointsChip` (components/ui/level.jsx:156) | `userQueries.me(status)` | `GET /user/me` | QUERY_TIMES.profile | 1 | L0 | |
-| `useQuery @ RankUpWatcher` (components/ui/level.jsx:222) | `userQueries.ranks(status)` | `GET /ranking/me` | QUERY_TIMES.personal | 1 | L0 | |
-| `useQuery @ AccountMenu` (components/ui/navbar.jsx:155) | `userQueries.me(status)` | `GET /user/me` | QUERY_TIMES.profile | 1 | L0 | |
-| `useInfiniteQuery @ NotificationCenter` (components/ui/notificationCenter.jsx:112) | `userQueries.notifications(status)` | `GET /user/notifications` | QUERY_TIMES.personal | 1 | L0 | |
+| `useQuery @ LevelPointsChip` (components/ui/level.jsx:157) | `userQueries.me(status)` | `GET /user/me` | QUERY_TIMES.profile | 1 | L0 | `ổn`: dùng chung key `userQueries.me` với `AccountMenu` |
+| `useQuery @ RankUpWatcher` (components/ui/level.jsx:226) | `userQueries.ranks(status)` (enabled khi `rewardsSeq > 0`) | `GET /ranking/me` | QUERY_TIMES.personal | 1 | L0 | `đã sửa` `84502e40`: `enabled` chỉ sau phần thưởng, mốc so sánh lưu localStorage; trang không còn gọi |
+| `useQuery @ AccountMenu` (components/ui/navbar.jsx:155) | `userQueries.me(status)` | `GET /user/me` | QUERY_TIMES.profile | 1 | L0 | `ổn`: dùng chung key `userQueries.me` với `LevelPointsChip` |
+| `useQuery @ NotificationCenter` (components/ui/notificationCenter.jsx:115) | `userQueries.notificationCount(status)` | `GET /user/badges?include=notifications` | QUERY_TIMES.personal | 1 | L0 | `đã sửa` `8cc1f723`: chuông chỉ cần số chưa đọc, gom 1 GET với chat |
+| `useInfiniteQuery @ NotificationCenter` (components/ui/notificationCenter.jsx:116) | `userQueries.notifications(status)` (enabled khi mở) | `GET /user/notifications` | QUERY_TIMES.personal | 1 | L0 | `đã sửa` `8cc1f723`: chỉ tải khi mở chuông, tải trước khi rê chuột / focus |
 | `useQuery @ useCourseDetails` (hooks/useCourseDetails.js:16) | `courseQueries.details(courseId)` | `GET /course/course-details` | QUERY_TIMES.catalog | 1 | L2 | |
 | `useQuery @ useCourseDetails` (hooks/useCourseDetails.js:17) | `courseQueries.viewer(status, courseId)` | `GET /course/viewer-state` | QUERY_TIMES.personal | 1 | L2 | |
+
+### Ghi chú L0 ngoài ba bảng
+
+Mã không phải hàm DB, route hay hook nên không có dòng riêng; kết luận ở đây.
+
+- `onReconnect` của `usePusherChannel` (`components/realtime/userRealtimeBridge.jsx:48`, gọi `refreshUserData`): **ổn**. Chỉ chạy sau khi socket rớt rồi nối lại (`hooks/usePusherChannel.js:45-54`); `invalidateQueries` chỉ tải lại query đang active; cả bốn prefix (`user`, `chat`, `friend`, `team`) đều có sự kiện realtime có thể đã bị lỡ.
+- `loadActor` (`lib/authz.js:20`): **ổn**. Đọc vai trò và quyền từ DB mỗi lần là lựa chọn bảo mật có chủ đích (spec §3): gỡ vai trò có hiệu lực ngay, không tin danh sách quyền trong JWT.
 
 ## 4. Request mỗi trang
 
