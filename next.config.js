@@ -1,3 +1,6 @@
+const createNextIntlPlugin = require('next-intl/plugin');
+const withNextIntl = createNextIntlPlugin('./i18n/request.js');
+
 const { mediaOrigins } = require('./lib/media/mediaOrigins.mjs');
 
 // Local Payload serves lesson/avatar/cover files outside production (never in production builds).
@@ -70,4 +73,4 @@ const nextConfig = {
     },
 };
 
-module.exports = nextConfig;
+module.exports = withNextIntl(nextConfig);

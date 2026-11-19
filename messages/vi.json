@@ -1,0 +1,123 @@
+{
+  "common": {
+    "save": "Lưu",
+    "cancel": "Hủy",
+    "delete": "Xóa",
+    "edit": "Chỉnh sửa",
+    "create": "Tạo mới",
+    "loading": "Đang tải...",
+    "retry": "Thử lại",
+    "back": "Quay lại",
+    "continue": "Tiếp tục",
+    "submit": "Gửi",
+    "confirm": "Xác nhận",
+    "close": "Đóng",
+    "search": "Tìm kiếm...",
+    "filter": "Bộ lọc",
+    "points": "Điểm",
+    "exp": "Kinh nghiệm",
+    "level": "Cấp độ",
+    "all": "Tất cả",
+    "free": "Miễn phí",
+    "premium": "Cao cấp"
+  },
+  "navigation": {
+    "home": "Trang chủ",
+    "courses": "Khóa học",
+    "learning": "Góc học tập",
+    "roadmaps": "Lộ trình",
+    "ranking": "Bảng xếp hạng",
+    "messages": "Tin nhắn",
+    "notifications": "Thông báo",
+    "profile": "Hồ sơ",
+    "settings": "Cài đặt",
+    "admin": "Quản trị",
+    "signOut": "Đăng xuất",
+    "signIn": "Đăng nhập"
+  },
+  "auth": {
+    "signInTitle": "Chào mừng bạn quay lại",
+    "signUpTitle": "Tạo tài khoản mới",
+    "emailLabel": "Email",
+    "passwordLabel": "Mật khẩu",
+    "forgotPassword": "Quên mật khẩu?",
+    "verifyNotice": "Vui lòng xác minh địa chỉ email để mở khóa toàn bộ tính năng.",
+    "resendVerification": "Gửi lại email xác minh"
+  },
+  "dashboard": {
+    "welcome": "Chào mừng trở lại, {name}",
+    "dailyGoal": "Mục tiêu hàng ngày",
+    "streak": "Chuỗi {days} ngày học",
+    "inProgressCourses": "Khóa học đang học",
+    "recommendedCourses": "Gợi ý cho bạn"
+  },
+  "course": {
+    "enroll": "Đăng ký ngay",
+    "enrolled": "Đã tham gia",
+    "inProgress": "Đang học",
+    "completed": "Đã hoàn thành",
+    "curriculum": "Chương trình học",
+    "overview": "Tổng quan",
+    "instructor": "Giảng viên",
+    "reviews": "Đánh giá",
+    "rating": "Xếp hạng",
+    "modules": "{count, plural, =1 {1 Chương} other {# Chương}}",
+    "lessons": "{count, plural, =1 {1 Bài học} other {# Bài học}}",
+    "duration": "Thời lượng: {minutes} phút",
+    "viewCourse": "Xem khóa học",
+    "continueLearning": "Tiếp tục học"
+  },
+  "lesson": {
+    "nextLesson": "Bài tiếp theo",
+    "previousLesson": "Bài trước",
+    "completeAndContinue": "Hoàn thành & Tiếp tục",
+    "lessonCompleted": "Đã hoàn thành bài học!",
+    "notes": "Ghi chú bài học",
+    "discussion": "Thảo luận"
+  },
+  "challenge": {
+    "runCode": "Chạy thử code",
+    "running": "Đang chạy...",
+    "submitting": "Đang nộp bài...",
+    "submitSolution": "Nộp bài giải",
+    "testCases": "Trường hợp kiểm thử",
+    "hints": "Gợi ý",
+    "hintLevel": "Gợi ý {level}",
+    "openHint": "Mở gợi ý",
+    "quizQuestion": "Câu hỏi {current} / {total}",
+    "quizSubmit": "Nộp bài trắc nghiệm",
+    "passed": "Chính xác",
+    "failed": "Chưa chính xác",
+    "explanation": "Giải thích chi tiết",
+    "codeEditor": "Trình soạn thảo mã",
+    "output": "Kết quả thực thi"
+  },
+  "workspace": {
+    "files": "Tệp tin",
+    "terminal": "Bảng điều khiển",
+    "resetCode": "Khôi phục mã ban đầu",
+    "formatCode": "Định dạng mã",
+    "executionTime": "Thời gian chạy: {ms}ms",
+    "memoryUsed": "Bộ nhớ: {kb}KB"
+  },
+  "documentation": {
+    "title": "Tài liệu",
+    "searchDocs": "Tìm kiếm tài liệu...",
+    "guides": "Hướng dẫn",
+    "apiReference": "Tham chiếu API"
+  },
+  "notification": {
+    "title": "Thông báo",
+    "markAllRead": "Đánh dấu tất cả đã đọc",
+    "empty": "Chưa có thông báo nào",
+    "announcements": "Thông báo từ hệ thống"
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "language": "Ngôn ngữ",
+    "uiLanguage": "Ngôn ngữ giao diện",
+    "contentLanguage": "Ngôn ngữ nội dung học",
+    "uiLanguageDescription": "Chọn ngôn ngữ hiển thị trên các nút bấm, menu và văn bản hệ thống.",
+    "contentLanguageDescription": "Chọn ngôn ngữ ưu tiên cho bài giảng, lý thuyết và thử thách."
+  }
+}

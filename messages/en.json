@@ -1,0 +1,123 @@
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "loading": "Loading...",
+    "retry": "Retry",
+    "back": "Back",
+    "continue": "Continue",
+    "submit": "Submit",
+    "confirm": "Confirm",
+    "close": "Close",
+    "search": "Search...",
+    "filter": "Filter",
+    "points": "Points",
+    "exp": "EXP",
+    "level": "Level",
+    "all": "All",
+    "free": "Free",
+    "premium": "Premium"
+  },
+  "navigation": {
+    "home": "Home",
+    "courses": "Courses",
+    "learning": "My Learning",
+    "roadmaps": "Roadmaps",
+    "ranking": "Leaderboard",
+    "messages": "Messages",
+    "notifications": "Notifications",
+    "profile": "Profile",
+    "settings": "Settings",
+    "admin": "Admin",
+    "signOut": "Sign Out",
+    "signIn": "Sign In"
+  },
+  "auth": {
+    "signInTitle": "Welcome back",
+    "signUpTitle": "Create an account",
+    "emailLabel": "Email",
+    "passwordLabel": "Password",
+    "forgotPassword": "Forgot password?",
+    "verifyNotice": "Please verify your email address to unlock all features.",
+    "resendVerification": "Resend verification email"
+  },
+  "dashboard": {
+    "welcome": "Welcome back, {name}",
+    "dailyGoal": "Daily Goal",
+    "streak": "{days} Day Streak",
+    "inProgressCourses": "In Progress Courses",
+    "recommendedCourses": "Recommended For You"
+  },
+  "course": {
+    "enroll": "Enroll Now",
+    "enrolled": "Enrolled",
+    "inProgress": "In Progress",
+    "completed": "Completed",
+    "curriculum": "Curriculum",
+    "overview": "Overview",
+    "instructor": "Instructor",
+    "reviews": "Reviews",
+    "rating": "Rating",
+    "modules": "{count, plural, =1 {1 Module} other {# Modules}}",
+    "lessons": "{count, plural, =1 {1 Lesson} other {# Lessons}}",
+    "duration": "Duration: {minutes} mins",
+    "viewCourse": "View Course",
+    "continueLearning": "Continue Learning"
+  },
+  "lesson": {
+    "nextLesson": "Next Lesson",
+    "previousLesson": "Previous Lesson",
+    "completeAndContinue": "Complete & Continue",
+    "lessonCompleted": "Lesson completed!",
+    "notes": "Lesson Notes",
+    "discussion": "Discussion"
+  },
+  "challenge": {
+    "runCode": "Run Code",
+    "running": "Running...",
+    "submitting": "Submitting...",
+    "submitSolution": "Submit Solution",
+    "testCases": "Test Cases",
+    "hints": "Hints",
+    "hintLevel": "Hint {level}",
+    "openHint": "Unlock Hint",
+    "quizQuestion": "Question {current} of {total}",
+    "quizSubmit": "Submit Answers",
+    "passed": "Passed",
+    "failed": "Failed",
+    "explanation": "Explanation",
+    "codeEditor": "Code Editor",
+    "output": "Console Output"
+  },
+  "workspace": {
+    "files": "Files",
+    "terminal": "Terminal",
+    "resetCode": "Reset Code",
+    "formatCode": "Format Code",
+    "executionTime": "Execution time: {ms}ms",
+    "memoryUsed": "Memory: {kb}KB"
+  },
+  "documentation": {
+    "title": "Documentation",
+    "searchDocs": "Search documentation...",
+    "guides": "Guides",
+    "apiReference": "API Reference"
+  },
+  "notification": {
+    "title": "Notifications",
+    "markAllRead": "Mark all as read",
+    "empty": "No notifications yet",
+    "announcements": "Platform Announcements"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "uiLanguage": "Interface Language",
+    "contentLanguage": "Content Language",
+    "uiLanguageDescription": "Select the language used for buttons, menus, and system text.",
+    "contentLanguageDescription": "Select your preferred language for courses, lessons, and challenges."
+  }
+}
