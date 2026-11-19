@@ -83,8 +83,10 @@
     "close": "Đóng chương trình học",
     "chapterN": "Chương {number}: ",
     "lessonProgress": "{done}/{total} bài học",
-    "kindCode": "Lập trình",
-    "kindQuiz": "Trắc nghiệm",
+    "kindCode": "Code",
+    "kindQuiz": "Quiz",
+    "kindCodeTitle": "Bài tập lập trình",
+    "kindQuizTitle": "Bài trắc nghiệm",
     "locked": "(đã khóa)",
     "completed": "(đã hoàn thành)",
     "inProgress": "(đang học)",
@@ -105,9 +107,7 @@
     "saving": "Đang lưu...",
     "markCompleted": "Đánh dấu đã hoàn thành",
     "unlockNext": "Hoàn thành bài học này để mở bài tiếp theo.",
-    "next": "Bài tiếp theo",
-    "previous": "Bài trước",
-    "locked": "(đã khóa)",
+    "step": "{direction, select, next {Bài tiếp theo} other {Bài trước}}{locked, select, true { (đã khóa)} other {}}",
     "selectTitle": "Chọn một bài học",
     "selectText": "Chọn một bài học trong chương trình học để bắt đầu đọc và viết code.",
     "lockedTitle": "Bài học này đang khóa",
@@ -122,7 +122,7 @@
   "brief": {
     "scenario": "Tình huống",
     "role": "Vai của bạn: {role}",
-    "localLab": "Phòng thực hành trên máy",
+    "localLab": "Thực hành trên máy của bạn",
     "download": "Tải dự án khởi đầu",
     "docker": "Cần image Docker <code>{image}</code>"
   },
@@ -131,7 +131,7 @@
     "types": {
       "quiz": "Kiểm tra kiến thức",
       "fix_bug": "Sửa lỗi",
-      "mini_coding": "Thử thách lập trình"
+      "mini_coding": "Bài tập lập trình"
     },
     "difficulty": {
       "easy": "Dễ",

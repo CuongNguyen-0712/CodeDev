@@ -303,7 +303,7 @@ function SyllabusPanel({
                                                                     </span>
                                                                     <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
                                                                     {hasChallenges && (
-                                                                        <Badge variant={challengeKind === 'code' ? 'info' : 'muted'} className="h-4 px-1 text-[0.6875rem]">
+                                                                        <Badge variant={challengeKind === 'code' ? 'info' : 'muted'} className="h-4 px-1 text-[0.6875rem]" title={challengeKind === 'code' ? t("kindCodeTitle") : t("kindQuizTitle")}>
                                                                             {challengeKind === 'code' ? t("kindCode") : t("kindQuiz")}
                                                                         </Badge>
                                                                     )}

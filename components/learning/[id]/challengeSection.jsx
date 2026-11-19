@@ -163,7 +163,7 @@ function ChallengeHints({ challenge, isDone, legacyHint }) {
                             </span>
                             <div className="min-w-0 space-y-1">
                                 <p className="text-xs font-medium text-muted-foreground">
-                                    <span className="sr-only">{t("hintN", { level: hint.level })}</span>{t(`hintLabels.${hint.level}`)}
+                                    <span className="sr-only">{t("hintN", { level: hint.level })}</span>{t.has(`hintLabels.${hint.level}`) ? t(`hintLabels.${hint.level}`) : null}
                                 </p>
                                 <QuizText text={hint.body} className="leading-relaxed" />
                             </div>

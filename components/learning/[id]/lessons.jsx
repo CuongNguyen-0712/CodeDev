@@ -111,7 +111,7 @@ function StepButton({ lesson, unlocked, direction, onSelect }) {
             <Arrow className="size-4 shrink-0 text-muted-foreground group-hover:text-primary-ink group-disabled:group-hover:text-muted-foreground" aria-hidden="true" />
             <span className="min-w-0 flex-1">
                 <span className={cn("flex items-center gap-1.5 text-xs text-muted-foreground", isNext ? "justify-end" : "justify-between")}>
-                    <span>{isNext ? t("next") : t("previous")}{!unlocked && ` ${t("locked")}`}</span>
+                    <span>{t("step", { direction: isNext ? "next" : "prev", locked: String(!unlocked) })}</span>
                     {unlocked && (
                         <span className="hidden font-mono text-xs text-muted-foreground sm:inline-block">
                             ({shortcut})

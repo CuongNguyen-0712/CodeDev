@@ -86,7 +86,7 @@ export default function LearningCourse({ item, index = 0 }) {
     const statusText = status ? tCatalog(`status.${status.key}`) : t('unknown')
     const statusVariant = status?.variant || 'muted'
     const action = PRIMARY_ACTION[item.status] || { key: 'continue', Icon: LuArrowRight }
-    const levelText = levelLabel(tCatalog, item.level) || t('unknown')
+    const levelText = tCatalog.has(`level.${item.level}`) ? levelLabel(tCatalog, item.level) : t('unknown')
 
     const handleWithdrawCourse = async (event) => {
         // Keep the dialog open until the request settles.

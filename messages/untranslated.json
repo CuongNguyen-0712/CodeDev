@@ -10,5 +10,8 @@
   "shell.level.exp",
   "shell.level.boards.exp",
   "shell.level.reward.exp",
-  "shell.level.reward.titleExp"
+  "shell.level.reward.titleExp",
+  "learning.syllabus.kindCode",
+  "learning.syllabus.kindQuiz",
+  "learning.syllabus.kindQuizTitle"
 ]
