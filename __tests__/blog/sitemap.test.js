@@ -31,6 +31,19 @@ describe("sitemap", () => {
     });
 });
 
+describe("sitemap languages", () => {
+    it("gives the static pages a vi alternate and nothing else", async () => {
+        listSitemap.mockResolvedValue([{ slug: "hello-abc", updatedAt: new Date() }]);
+        const out = await sitemap();
+        const statics = { "/": "/vi", "/course": "/vi/course", "/roadmap": "/vi/roadmap", "/about": "/vi/about", "/help": "/vi/help" };
+        for (const [path, vi] of Object.entries(statics)) {
+            const entry = out.find((e) => e.url === `https://codedev.example${path === "/" ? "/" : path}`);
+            expect(entry?.alternates?.languages?.vi, path).toBe(`https://codedev.example${vi}`);
+        }
+        expect(out.some((e) => /\/vi\/(course|blog)\//.test(e.url) || Object.values(e.alternates?.languages ?? {}).some((u) => /\/vi\/(course|blog)\//.test(u)))).toBe(false);
+    });
+});
+
 describe("robots", () => {
     it("disallows private areas without blocking post slugs", () => {
         const r = robots();

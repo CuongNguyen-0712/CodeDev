@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { localeAlternates } from "@/lib/localization/alternates";
 import { HydrationBoundary, QueryClient, dehydrate } from "@tanstack/react-query";
 
 import CoursePage from "@/components/course/coursePage";
@@ -16,6 +17,9 @@ export async function generateMetadata({ params }) {
     return {
         title: `${t("metaTitle")} | CodeDev`,
         description: t("description"),
+        alternates: localeAlternates("/course", locale),
+        // Translated in full, so /vi is indexed too (the layout marks other /vi pages noindex).
+        robots: { index: true, follow: true },
     }
 }
 

@@ -24,6 +24,8 @@ import { match } from "path-to-regexp";
 const SESSION_COOKIE_NAMES = ['next-auth.session-token', '__Secure-next-auth.session-token', 'cd_refresh', '__Host-cd_refresh']
 
 const handleI18n = createMiddleware(routing)
+// The same routing without Accept-Language / NEXT_LOCALE: what a path is when nobody's language moves it.
+const handleI18nUndetected = createMiddleware({ ...routing, localeDetection: false, localeCookie: false })
 
 // The 404 page of that locale: the path matches no page under app/[locale], so its catch-all renders not-found.jsx.
 // A bare `/_not-found` would be caught by [locale] as a locale and 404 inside the root layout (Next's unstyled page).
@@ -65,10 +67,18 @@ export default async function proxy(req) {
     // next-intl decides first and every check runs on the path it serves (its rewrite target), so the two cannot
     // diverge on spelling (`/%76i/settings`, `/settings%20`). Admin / studio / files are classified on that path too,
     // then served outside the locale; an unprefixed path is served as `/en/...`, so only a typed non-default prefix 404s.
-    const i18n = handleI18n(req)
-    if (i18n.headers.has('location')) return i18n
-    const rewrite = i18n.headers.get('x-middleware-rewrite')
-    const { locale, path } = splitLocale(decodePath(rewrite ? new URL(rewrite).pathname : pathname))
+    const served = (res) => {
+        const rewrite = res.headers.get('x-middleware-rewrite')
+        return splitLocale(decodePath(rewrite ? new URL(rewrite).pathname : pathname))
+    }
+    let i18n = handleI18n(req)
+    if (i18n.headers.has('location')) {
+        // Detection only moves learner pages: admin, studio and files would 404 under the detected locale.
+        const undetected = handleI18nUndetected(req)
+        if (undetected.headers.has('location') || !isUnlocalized(served(undetected).path)) return i18n
+        i18n = undetected
+    }
+    const { locale, path } = served(i18n)
     const unlocalized = isUnlocalized(path)
 
     if (unlocalized && locale !== DEFAULT_LOCALE) {

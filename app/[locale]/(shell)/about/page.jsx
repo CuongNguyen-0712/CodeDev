@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { localeAlternates } from "@/lib/localization/alternates";
 import AboutPage from "@/components/about/aboutPage";
 import { getCatalogStats, getShelfCourses } from "@/lib/cachedData";
 
@@ -9,6 +10,9 @@ export async function generateMetadata({ params }) {
     return {
         title: `${t("title")} | CodeDev`,
         description: t("description"),
+        alternates: localeAlternates("/about", locale),
+        // Translated in full, so /vi is indexed too (the layout marks other /vi pages noindex).
+        robots: { index: true, follow: true },
     };
 }
 

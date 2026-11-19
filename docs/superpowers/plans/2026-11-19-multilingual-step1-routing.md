@@ -106,7 +106,7 @@ Expected: FAIL (`splitLocale is not a function`).
 
 Thêm `splitLocale`, `withLocale`; `isSupportedLocale` so khớp chính xác. Xóa `LOCALE_COOKIE_NAME`, `CONTENT_LOCALE_COOKIE_NAME`, `LOCALE_HEADER_NAME`, `CONTENT_LOCALE_HEADER_NAME`, `normalizeLocale`.
 
-Sửa `i18n/routing.js`: thêm `localeDetection: false`, `alternateLinks: false`, `localeCookie: { maxAge: 31536000 }`, kèm một dòng comment: detection bật ở cuối bước 2 của spec.
+Sửa `i18n/routing.js`: thêm `localeDetection: false`, `alternateLinks: false`, `localeCookie: false`, kèm một dòng comment: detection và cookie (`maxAge: 31536000`) cùng bật ở cuối bước 2 của spec.
 
 - [ ] **Step 6: Chạy test, xác nhận qua**
 

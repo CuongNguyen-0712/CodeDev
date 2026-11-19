@@ -122,6 +122,8 @@ Thứ tự trong proxy: mọi nhánh trả sớm của bốn việc hiện có (
 
 Chỉ bật khi chữ giao diện đã dịch xong (hết bước 2). Trước đó `localeDetection: false` để không ai bị đẩy vào trang `/vi` toàn chữ Anh. Bot tìm kiếm không gửi `Accept-Language` nên vẫn thấy URL tiếng Anh.
 
+*Đã bật (2026-11-20, cuối bước 2):* `i18n/routing.js` có `localeDetection: true`, `localeCookie: { maxAge: 31536000 }`. Test: `__tests__/auth/proxyLocale.test.js` (Accept-Language `vi` không cookie chuyển sang `/vi/...`; cookie `NEXT_LOCALE=en` thắng; trang `/vi` ghi cookie một năm).
+
 **Điều hướng:** trong `app/[locale]/` và component người học, `Link`, `redirect`, `useRouter`, `usePathname` lấy từ `@/i18n/navigation` (76 file import `next/link`, 48 file import `next/navigation`, 12 lời gọi `redirect(`). Component admin giữ `next/link`. `auth/route.config.js` và `lib/pageExistence.js` không đổi vì chúng nhận đường đã bỏ prefix.
 
 **`LocaleSwitcher`:** `useLocale()` cho giá trị hiện tại; đổi bằng `router.replace(pathname, { locale })` của `i18n/navigation`. Không tự đọc/ghi cookie.
@@ -240,6 +242,7 @@ Nguồn của thân bài dịch là một file narrative theo locale cạnh `les
 - Trang course: bản `vi` chỉ được coi là trang riêng khi khóa có bản dịch đã xuất bản. Có: canonical là chính nó, có hreflang hai chiều, có trong sitemap. Không: canonical trỏ URL tiếng Anh, không hreflang, không vào sitemap.
 - Blog và hồ sơ: nội dung giống nhau ở mọi locale nên bản `vi` canonical về URL tiếng Anh, không hreflang. Bỏ `alternates` của blog trong `app/sitemap.js`.
 - `generateMetadata` lấy locale từ `params`, không đọc `searchParams`.
+- *Lệch khi làm bước 2 (2026-11-20):* năm trang tĩnh trên dùng `localeAlternates(path, locale)` (`lib/localization/alternates.js`) và `robots: { index: true }`, có `alternates.languages` trong sitemap. Các trang `/vi` khác (course, blog, hồ sơ…) chưa có nội dung dịch nên giữ `noindex` của `app/[locale]/layout.jsx` thay cho canonical trỏ URL tiếng Anh: cùng mục đích (Google không coi bản `/vi` là trang riêng), ít sửa hơn. Canonical/hreflang có điều kiện cho course làm ở bước 3.
 
 ### 6.6 Admin
 
@@ -278,7 +281,7 @@ Lệnh reset là thao tác xóa trên DB local: người build đưa nguyên vă
 Mỗi bước kết thúc ở trạng thái ship được; bước sau không bắt buộc phải làm ngay.
 
 1. **Route.** Dọn code dở theo mục 7 (phần không thuộc nội dung dịch), chuyển trang vào `app/[locale]/`, ba root layout, proxy, điều hướng, switcher, `<html lang>`. Kết quả: `/vi/...` chạy với chữ tiếng Anh; URL cũ không đổi; lỗi 1, 3, 4, 5, 7, 8, 9 hết.
-2. **Chữ giao diện**, theo năm lượt ở 6.2. Xong lượt cuối thì bật `localeDetection` (6.1).
+2. **Chữ giao diện**, theo năm lượt ở 6.2. Xong lượt cuối thì bật `localeDetection` (6.1). *Xong (2026-11-20, nhánh `feat/i18n-ui`).*
 3. **Nội dung dịch trong DB.** Migration, file dịch + seed, đường đọc, cache, API, vùng Translations của admin (trạng thái + nút xuất bản), tên danh mục, SEO có điều kiện. Lỗi 2, 6, 10 hết.
 4. **Thân bài học**: file narrative theo locale, dựng và đẩy tài liệu CMS, seed ghi `content_source`.
 
@@ -332,6 +335,8 @@ Chưa kiểm chứng, phải thử ngay đầu bước 1 trước khi chuyển h
 1. **`getTranslations` trong phạm vi `"use cache"`.** Tài liệu next-intl không nói. Thử: chuyển riêng `components/ui/footer.jsx` (đang `"use cache"`) sang `getTranslations({ locale, namespace })`, chạy `next build`, xác nhận footer vẫn nằm trong phần tĩnh ở cả hai locale. Nếu hỏng: component cached nhận chuỗi đã dịch qua props từ component cha.
 2. **Ba root layout cùng `partialPrefetching`.** Thử: sau khi tách layout, đi qua lại giữa trang người học và admin, xác nhận vỏ `(shell)` vẫn giữ nguyên khi đi giữa các trang người học.
 3. **Rewrite 404 của `lib/pageExistence`** (`/_not-found`) có còn trả đúng trang 404 khi request mang prefix `/vi`.
+
+Ghi thêm khi xong bước 2: Server Action và Route Handler không đọc locale, vì thông báo lỗi API giữ tiếng Anh (mục 3); khi cần chữ theo locale thì nhận `locale` qua tham số.
 
 ### Kết quả phép thử (2026-11-19)
 

@@ -10,7 +10,7 @@ vi.mock("@/i18n/navigation", async () => ({ ...(await vi.importActual("@/i18n/na
 const { default: LocaleSwitcher } = await import("@/components/ui/localeSwitcher");
 
 const open = async () => {
-    fireEvent.pointerDown(await screen.findByRole("button", { name: "language" }), { button: 0, ctrlKey: false });
+    fireEvent.pointerDown(await screen.findByRole("button", { name: /English/ }), { button: 0, ctrlKey: false });
 };
 
 describe("LocaleSwitcher", () => {
@@ -23,22 +23,29 @@ describe("LocaleSwitcher", () => {
         vi.unstubAllGlobals();
     });
 
-    it("shows the current language on the trigger", async () => {
+    it("names the trigger with the visible language", async () => {
         render(<LocaleSwitcher />);
-        expect((await screen.findByRole("button", { name: "language" })).textContent).toContain("English");
+        expect(await screen.findByRole("button", { name: "language: English" })).toBeTruthy();
+    });
+
+    it("marks the current locale as the checked radio item", async () => {
+        render(<LocaleSwitcher />);
+        await open();
+        expect((await screen.findByRole("menuitemradio", { name: /English/ })).getAttribute("aria-checked")).toBe("true");
+        expect((await screen.findByRole("menuitemradio", { name: /Tiếng Việt/ })).getAttribute("aria-checked")).toBe("false");
     });
 
     it("loads the page in the other locale, keeping path, query and hash", async () => {
         render(<LocaleSwitcher />);
         await open();
-        fireEvent.click(await screen.findByRole("menuitem", { name: /Tiếng Việt/ }));
+        fireEvent.click(await screen.findByRole("menuitemradio", { name: /Tiếng Việt/ }));
         expect(assign).toHaveBeenCalledWith("/vi/course?level=beginner#syllabus");
     });
 
     it("does nothing when choosing the current locale", async () => {
         render(<LocaleSwitcher />);
         await open();
-        fireEvent.click(await screen.findByRole("menuitem", { name: /English/ }));
+        fireEvent.click(await screen.findByRole("menuitemradio", { name: /English/ }));
         expect(assign).not.toHaveBeenCalled();
     });
 });

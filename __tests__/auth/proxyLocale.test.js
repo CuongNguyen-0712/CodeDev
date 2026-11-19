@@ -135,15 +135,40 @@ describe("proxy locale routing", () => {
         expect(locationOf(await call("/vi/auth")).pathname).toBe("/vi/home");
     });
 
-    it("ignores Accept-Language while detection is off", async () => {
+    it("redirects to the browser language on a first visit", async () => {
         const res = await call("/course/x", { "Accept-Language": "vi-VN,vi;q=0.9" });
+        expect([307, 308]).toContain(res.status);
+        expect(locationOf(res).pathname).toBe("/vi/course/x");
+    });
+
+    it("lets the NEXT_LOCALE cookie outrank the browser language", async () => {
+        const res = await call("/course/x", { "Accept-Language": "vi-VN,vi;q=0.9", cookie: "NEXT_LOCALE=en" });
         expect(res.headers.get("location")).toBeNull();
         expect(res.headers.get("x-middleware-rewrite")).toMatch(/\/en\/course\/x$/);
     });
 
-    it("writes no NEXT_LOCALE cookie while detection is off", async () => {
-        const res = await call("/course/x", { "Accept-Language": "vi" });
-        expect(res.headers.get("set-cookie") ?? "").not.toContain("NEXT_LOCALE");
+    it("stays on the default locale without Accept-Language", async () => {
+        const res = await call("/course/x");
+        expect(res.headers.get("location")).toBeNull();
+    });
+
+    it("keeps admin, studio and files out of locale detection", async () => {
+        for (const headers of [{ "Accept-Language": "vi-VN,vi;q=0.9" }, { cookie: "NEXT_LOCALE=vi" }]) {
+            for (const path of ["/service-worker.js", "/robots.txt", "/sitemap.xml", "/studio/x", "/_next/webpack-hmr"]) {
+                const res = await call(path, headers);
+                expect(res.headers.get("location"), path).toBeNull();
+                expect(res.headers.get("x-middleware-rewrite"), path).toBeNull();
+            }
+            const location = locationOf(await call("/admin/users", headers));
+            expect(location.pathname).toBe("/auth");
+            expect(location.searchParams.get("next")).toBe("/admin/users");
+        }
+    });
+
+    it("remembers the served locale for a year", async () => {
+        const cookie = (await call("/vi/course/x")).headers.get("set-cookie") ?? "";
+        expect(cookie).toContain("NEXT_LOCALE=vi");
+        expect(cookie).toMatch(/Max-Age=31536000/i);
     });
 
     it("checks a percent-encoded locale prefix like next-intl decodes it", async () => {

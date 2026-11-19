@@ -5,12 +5,13 @@ import { getPathname, usePathname } from "@/i18n/navigation";
 import {
     DropdownMenu,
     DropdownMenuContent,
-    DropdownMenuItem,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
     DropdownMenuTrigger,
 } from "@/components/shadcn/dropdown-menu";
 import { Button } from "@/components/shadcn/button";
 import { SUPPORTED_LOCALES, LOCALE_LABELS } from "@/lib/localization/locale.config";
-import { LuLanguages, LuCheck } from "react-icons/lu";
+import { LuLanguages } from "react-icons/lu";
 
 export default function LocaleSwitcher({ variant = "outline", size = "sm", className = "" }) {
     const locale = useLocale();
@@ -26,21 +27,24 @@ export default function LocaleSwitcher({ variant = "outline", size = "sm", class
         window.location.assign(getPathname({ href, locale: target }));
     };
 
+    const current = LOCALE_LABELS[locale]?.nativeName ?? locale.toUpperCase();
+
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant={variant} size={size} className={`gap-1.5 font-medium ${className}`} aria-label={t("language")}>
+                <Button variant={variant} size={size} className={`gap-1.5 font-medium ${className}`} aria-label={`${t("language")}: ${current}`}>
                     <LuLanguages className="size-4 opacity-70" />
-                    <span>{LOCALE_LABELS[locale]?.nativeName ?? locale.toUpperCase()}</span>
+                    <span className="hidden sm:inline">{current}</span>
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-40">
-                {SUPPORTED_LOCALES.map((code) => (
-                    <DropdownMenuItem key={code} onClick={() => select(code)} className="flex items-center justify-between cursor-pointer">
-                        <span>{LOCALE_LABELS[code].nativeName}</span>
-                        {code === locale && <LuCheck className="size-4 text-primary" />}
-                    </DropdownMenuItem>
-                ))}
+                <DropdownMenuRadioGroup value={locale} onValueChange={select}>
+                    {SUPPORTED_LOCALES.map((code) => (
+                        <DropdownMenuRadioItem key={code} value={code} lang={code} className="cursor-pointer">
+                            {LOCALE_LABELS[code].nativeName}
+                        </DropdownMenuRadioItem>
+                    ))}
+                </DropdownMenuRadioGroup>
             </DropdownMenuContent>
         </DropdownMenu>
     );

@@ -5,9 +5,9 @@ export const routing = defineRouting({
     locales: SUPPORTED_LOCALES,
     defaultLocale: DEFAULT_LOCALE,
     localePrefix: "as-needed",
-    // Detection is turned on at the end of step 2 of the spec.
-    localeDetection: false,
+    // An unprefixed first visit follows Accept-Language; after that the NEXT_LOCALE cookie (the last locale served) wins.
+    localeDetection: true,
+    // hreflang comes from page metadata (lib/localization/alternates.js) only on pages that have a translated twin.
     alternateLinks: false,
-    // Enabled together with localeDetection (maxAge one year) at the end of step 2: a cookie written now would outrank Accept-Language then.
-    localeCookie: false,
+    localeCookie: { maxAge: 31536000 },
 });
