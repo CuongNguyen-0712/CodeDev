@@ -794,7 +794,7 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `useInfiniteQuery @ CommentsPanel` (components/admin/blog/blogQueue.jsx:86) | `adminKeys.blogComments()` | `GET /admin/blog/comments` | QUERY_TIMES.live | 1 | L7 | |
 | `useInfiniteQuery @ BlogQueue` (components/admin/blog/blogQueue.jsx:182) | `adminKeys.blog(filters)` | `GET /admin/blog` | QUERY_TIMES.live | 1 | L7 | |
 | `useQuery @ CatalogPage` (components/admin/catalog/catalogPage.jsx:47) | `[...adminKeys.all, "catalog", kind]` | `GET /admin/catalog` | QUERY_TIMES.live | 1 | L7 | |
-| `useMutation @ CatalogPage` (components/admin/catalog/catalogPage.jsx:48) |  | `POST /admin/catalog` |  | 1 | L7 | |
+| `useMutation @ CatalogPage` (components/admin/catalog/catalogPage.jsx:48) |  | `POST /admin/catalog`; `PATCH /admin/catalog/${kind}/${id}`; `DELETE /admin/catalog/${kind}/${id}` |  | 1 | L7 | |
 | `useQuery @ ChallengeManager` (components/admin/challenges/challengeManager.jsx:40) | `adminKeys.challenges(courseId)` | `GET /admin/challenges` | QUERY_TIMES.live | 1 | L7 | |
 | `useInfiniteQuery @ ChatReports` (components/admin/chat/chatReports.jsx:29) | `adminKeys.chatReports()` | `GET /admin/chat-reports` | QUERY_TIMES.live | 1 | L7 | |
 | `useQuery @ ExpAudit` (components/admin/contentKpiAdmin.jsx:135) | `adminQueries.expAudit(requested)` | `GET /admin/exp-audit` | QUERY_TIMES.live | 1 | L7 | |
@@ -815,7 +815,7 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `useQuery @ SettingsPage` (components/admin/settings/settingsPage.jsx:193) | `[...adminKeys.all, "settings"]` | `GET /admin/settings` | QUERY_TIMES.live | 1 | L7 | |
 | `useQuery @ CommandPalette` (components/admin/shell/commandPalette.jsx:79) | `adminQueries.search` | `GET /admin/search` | QUERY_TIMES.live | 1 | L7 | |
 | `useQuery @ SystemPage` (components/admin/system/systemPage.jsx:78) | `[...adminKeys.all, "system"]` | `GET /admin/system` | QUERY_TIMES.live | 1 | L7 | |
-| `useMutation @ SystemPage` (components/admin/system/systemPage.jsx:86) |  | `POST /admin/system/dead-letters/${encodeURIComponent(id)}/retry` |  | 1 | L7 | |
+| `useMutation @ SystemPage` (components/admin/system/systemPage.jsx:86) |  | `POST /admin/system/dead-letters/${encodeURIComponent(id)}/retry`; `POST /admin/system/dead-letters/${encodeURIComponent(id)}/resolve` |  | 1 | L7 | |
 | `useQuery @ CoursesFinding` (components/admin/ui/pageFindings.jsx:12) | `adminQueries.courses()` | `GET /admin/courses` | QUERY_TIMES.live | 1 | L7 | |
 | `useQuery @ OrdersFinding` (components/admin/ui/pageFindings.jsx:25) | `adminQueries.orders()` | `GET /admin/orders` | QUERY_TIMES.live | 1 | L7 | |
 | `useInfiniteQuery @ Activity` (components/admin/users/userDetail.jsx:47) | `adminKeys.userActivity(userId, kinds)` | `GET /admin/users/${encodeURIComponent(userId)}/activity` | QUERY_TIMES.live | 1 | L7 | |
