@@ -1,1 +1,19 @@
-{}
+{
+  "usernameRequired": "Vui lòng nhập tên đăng nhập",
+  "passwordRequired": "Vui lòng nhập mật khẩu",
+  "passwordMin": "Phải có ít nhất 8 ký tự",
+  "surnameRequired": "Vui lòng nhập họ",
+  "nameRequired": "Vui lòng nhập tên",
+  "emailRequired": "Vui lòng nhập email",
+  "emailInvalid": "Email không hợp lệ",
+  "confirmPasswordRequired": "Vui lòng nhập lại mật khẩu",
+  "confirmPasswordMismatch": "Mật khẩu nhập lại phải khớp với mật khẩu",
+  "teamSizeRequired": "Vui lòng nhập quy mô nhóm",
+  "teamSizeNumeric": "Quy mô nhóm chỉ được chứa chữ số",
+  "teamSizeRange": "Quy mô nhóm phải từ 2 đến 5 người",
+  "phoneRequired": "Vui lòng nhập số điện thoại",
+  "phoneLength": "Số điện thoại phải có 10 chữ số",
+  "phoneNumeric": "Số điện thoại chỉ được chứa chữ số",
+  "titleRequired": "Vui lòng nhập tiêu đề",
+  "feedbackRequired": "Vui lòng nhập nội dung góp ý"
+}

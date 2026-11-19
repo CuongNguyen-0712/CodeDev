@@ -1,0 +1,160 @@
+{
+  "meta": {
+    "title": "Bắt đầu",
+    "description": "Cho chúng tôi biết vai trò, trình độ và mục tiêu của bạn để CodeDev gợi ý đúng khóa học."
+  },
+  "slides": {
+    "role": "Vai trò",
+    "industry": "Lĩnh vực",
+    "level": "Trình độ",
+    "goals": "Mục tiêu",
+    "language": "Ngôn ngữ",
+    "review": "Xem lại"
+  },
+  "progress": {
+    "allSet": "Đã xong",
+    "question": "Câu hỏi {current}/{total}",
+    "label": "Các câu hỏi làm quen",
+    "answered": "{label} (đã trả lời)",
+    "current": "{label} (hiện tại)"
+  },
+  "edit": "Sửa",
+  "editLabel": "Sửa {label}",
+  "editAnswers": "Sửa câu trả lời của tôi",
+  "results": {
+    "title": "Khóa học gợi ý cho bạn",
+    "description": "Được chọn dựa trên vai trò, trình độ và mục tiêu của bạn. Bạn có thể đổi câu trả lời bất cứ lúc nào trong Cài đặt.",
+    "fallback": "Chúng tôi chưa khớp được hồ sơ của bạn; đây là các khóa học phổ biến.",
+    "loading": "Đang tải gợi ý",
+    "loadError": "Không tải được gợi ý cho bạn",
+    "emptyTitle": "Chưa có gợi ý nào",
+    "emptyDesc": "Hiện chưa có khóa học nào để gợi ý. Hãy xem danh mục để tìm khóa học đầu tiên.",
+    "browse": "Xem khóa học",
+    "list": "Khóa học được gợi ý",
+    "dashboard": "Đến trang tổng quan",
+    "allSetTitle": "Bạn đã sẵn sàng",
+    "allSetDesc": "Đây là nơi chúng tôi gợi ý bạn bắt đầu."
+  },
+  "setup": {
+    "title": "Thiết lập hồ sơ học tập",
+    "description": "Sáu câu hỏi ngắn để chúng tôi gợi ý đúng khóa học. Bạn có thể đổi câu trả lời sau trong Cài đặt."
+  },
+  "problems": {
+    "role": "Hãy chọn một vai trò để tiếp tục.",
+    "level": "Hãy chọn trình độ kinh nghiệm của bạn.",
+    "goal": "Hãy chọn ít nhất một mục tiêu."
+  },
+  "errors": {
+    "finish": "Không hoàn tất được phần làm quen. Vui lòng thử lại.",
+    "save": "Không lưu được câu trả lời. Vui lòng thử lại.",
+    "skip": "Không bỏ qua được phần làm quen. Vui lòng thử lại."
+  },
+  "actions": {
+    "finishing": "Đang hoàn tất...",
+    "finish": "Hoàn tất",
+    "saving": "Đang lưu...",
+    "saveReturn": "Lưu và quay lại phần xem lại",
+    "skipQuestion": "Bỏ qua câu hỏi này",
+    "skipping": "Đang bỏ qua...",
+    "skip": "Bỏ qua lúc này"
+  },
+  "role": {
+    "title": "Bạn hướng tới vai trò nào?",
+    "description": "Chúng tôi gợi ý các khóa học xây dựng kỹ năng vai trò này cần.",
+    "legend": "Chọn một vai trò",
+    "empty": "Chưa có vai trò nào. Bạn có thể bỏ qua câu hỏi này."
+  },
+  "industry": {
+    "title": "Bạn quan tâm đến những lĩnh vực nào?",
+    "description": "Không bắt buộc. Chọn những lĩnh vực phù hợp, hoặc bỏ qua câu hỏi này.",
+    "legend": "Lĩnh vực (không bắt buộc)",
+    "empty": "Chưa có lĩnh vực nào."
+  },
+  "level": {
+    "title": "Bạn đã lập trình được bao nhiêu?",
+    "description": "Gợi ý sẽ bắt đầu từ mức khó này.",
+    "legend": "Trình độ kinh nghiệm"
+  },
+  "goals": {
+    "title": "Bạn muốn đạt được điều gì?",
+    "description": "Chọn ít nhất một. Các khóa học phục vụ những mục tiêu này sẽ được xếp lên đầu.",
+    "legend": "Mục tiêu (chọn ít nhất một)"
+  },
+  "language": {
+    "title": "Bạn có ngôn ngữ yêu thích không?",
+    "description": "Không bắt buộc. Các khóa học dùng ngôn ngữ này sẽ được xếp lên đầu.",
+    "legend": "Ngôn ngữ lập trình ưa thích",
+    "none": "Không ưu tiên",
+    "noneHint": "Khóa học ở mọi ngôn ngữ"
+  },
+  "review": {
+    "title": "Kiểm tra câu trả lời",
+    "description": "Sửa câu nào cần sửa, rồi hoàn tất để xem gợi ý.",
+    "legend": "Câu trả lời của bạn",
+    "industries": "Lĩnh vực",
+    "experience": "Trình độ kinh nghiệm",
+    "goals": "Mục tiêu",
+    "language": "Ngôn ngữ ưa thích",
+    "notChosen": "Chưa chọn",
+    "noneSelected": "Chưa chọn mục nào"
+  },
+  "page": {
+    "loading": "Đang tải phần làm quen",
+    "signInTitle": "Đăng nhập để thiết lập hồ sơ học tập",
+    "signInDesc": "Câu trả lời của bạn được lưu vào tài khoản CodeDev.",
+    "loadErrorMessage": "Không tải được phần làm quen.",
+    "loadErrorTitle": "Không tải được phần làm quen"
+  },
+  "experience": {
+    "beginner": {
+      "label": "Mới bắt đầu",
+      "hint": "Mới làm quen với lập trình hoặc vừa bắt đầu."
+    },
+    "junior": {
+      "label": "Sơ cấp",
+      "hint": "Bạn làm được các dự án nhỏ khi có người hỗ trợ."
+    },
+    "intermediate": {
+      "label": "Trung cấp",
+      "hint": "Bạn tự hoàn thiện được tính năng và muốn đi sâu hơn."
+    },
+    "advanced": {
+      "label": "Nâng cao",
+      "hint": "Bạn thiết kế được hệ thống và tìm các chủ đề chuyên sâu."
+    }
+  },
+  "recommendation": {
+    "owned": "Đã sở hữu",
+    "why": "Vì sao nên học khóa này",
+    "rating": "Đánh giá",
+    "general": "Chung",
+    "modules": "{count, plural, other {chương}}",
+    "lessons": "{count, plural, other {bài học}}",
+    "total": "tổng cộng",
+    "yourRole": "vai trò của bạn",
+    "reasons": {
+      "builtFor": "Dành cho {role}",
+      "teaches": "Dạy {skills}, những kỹ năng {role} cần có",
+      "industry": "Phù hợp với lĩnh vực của bạn",
+      "goalsMany": "Đáp ứng nhiều mục tiêu của bạn",
+      "goalsOne": "Đáp ứng một mục tiêu của bạn",
+      "matchesLevel": "Khớp với trình độ {level} của bạn",
+      "stepUp": "Cao hơn trình độ hiện tại của bạn một bậc",
+      "tooAdvanced": "Có thể còn quá khó với bạn lúc này",
+      "tooBasic": "Có thể quá cơ bản với bạn",
+      "suits": "Phù hợp với cấp {level} của bạn",
+      "review": "Ôn lại những gì bạn đã biết",
+      "buildsOn": "Tiếp nối {title}, khóa bạn đã hoàn thành",
+      "takeFirst": "Hãy học {title} trước",
+      "path": "Thuộc lộ trình học {title}",
+      "language": "Dùng {language}, ngôn ngữ bạn ưa thích",
+      "owned": "Bạn đã sở hữu khóa học này",
+      "nextStep": "Bước tiếp theo sau {title}, khóa bạn vừa hoàn thành",
+      "sameTrack": "Cùng lộ trình với khóa bạn vừa hoàn thành ({title})",
+      "community": "{percent}% người học bắt đầu khóa này đều học xong",
+      "firstCourse": "Một khóa học đầu tiên phù hợp: không cần kiến thức nền",
+      "popular": "Được nhiều người học yêu thích",
+      "newCourse": "Mới trong danh mục"
+    }
+  }
+}

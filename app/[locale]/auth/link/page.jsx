@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import AuthCardSkeleton from "@/components/auth/authCardSkeleton";
 
@@ -5,10 +6,13 @@ import LinkAccount from "@/components/auth/linkAccount"
 
 import DefaultLayout from '@/components/layouts/defaultLayout'
 
-export async function generateMetadata() {
+export async function generateMetadata({ params }) {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "auth.meta.link" });
+
     return {
-        title: "Link your account | CodeDev",
-        description: "Confirm your CodeDev password to link GitHub or Google.",
+        title: `${t("title")} | CodeDev`,
+        description: t("description"),
     }
 }
 

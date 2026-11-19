@@ -5,22 +5,17 @@ import { Field, FieldContent, FieldDescription, FieldLabel, FieldTitle } from "@
 import { RadioGroup, RadioGroupItem } from "@/components/shadcn/radio-group";
 import { cn } from "@/lib/utils";
 
-// Experience levels come from the catalog (a fixed enum); only the wording lives here.
-const LEVEL_HINTS = {
-    beginner: "New to programming or just getting started.",
-    junior: "You can build small projects with some help.",
-    intermediate: "You ship features on your own and want to go deeper.",
-    advanced: "You design systems and look for specialised topics.",
-};
-
-export function levelLabel(level) {
+// Experience levels come from the catalog (a fixed enum); the wording is in `onboarding.experience`.
+// `t` is useTranslations("onboarding"); without it (callers not translated yet) a level reads as its code.
+export function levelLabel(level, t) {
     if (!level) return "";
+    if (t?.has(`experience.${level}.label`)) return t(`experience.${level}.label`);
     const text = String(level).replace(/_/g, " ");
     return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export function levelHint(level) {
-    return LEVEL_HINTS[level] || null;
+export function levelHint(level, t) {
+    return t?.has(`experience.${level}.hint`) ? t(`experience.${level}.hint`) : null;
 }
 
 /** Same members regardless of order. */

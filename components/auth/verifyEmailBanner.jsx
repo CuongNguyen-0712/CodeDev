@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from "react"
+import { useFormatter, useTranslations } from "next-intl"
 import { Link } from "@/i18n/navigation"
 import { useSession } from "next-auth/react"
 import { useQuery } from "@tanstack/react-query"
@@ -15,7 +16,6 @@ import { LuMailWarning, LuX } from "react-icons/lu"
 
 const DISMISS_KEY = "cd_verify_banner_dismissed"
 const COOLDOWN_SEC = 60
-const formatDeadline = (value) => new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "short" })
 
 /**
  * "Verify your email" notice under the navbar for signed-in, unverified users
@@ -23,6 +23,10 @@ const formatDeadline = (value) => new Date(value).toLocaleDateString(undefined, 
  * itself once /api/user/me reports the email verified (the verify page and realtime refetch it).
  */
 export default function VerifyEmailBanner() {
+    const t = useTranslations("auth.banner")
+    const tAuth = useTranslations("auth")
+    const format = useFormatter()
+    const formatDeadline = (value) => format.dateTime(new Date(value), { day: "numeric", month: "short" })
     const { status } = useSession()
     const { data: me } = useQuery(userQueries.me(status))
     // Read once on the client; the banner never renders before /api/user/me loads, so the
@@ -51,10 +55,10 @@ export default function VerifyEmailBanner() {
         setMessage(null)
         try {
             await authClient.resendVerification()
-            setMessage("Sent. Check your inbox and spam folder.")
+            setMessage(t("sentInbox"))
             setCooldown(COOLDOWN_SEC)
         } catch (err) {
-            setMessage(err?.message || "Could not send the email. Please try again.")
+            setMessage(err?.message || tAuth("sendFailed"))
         } finally {
             setSending(false)
         }
@@ -62,9 +66,9 @@ export default function VerifyEmailBanner() {
 
     // Grace period still running (plan 12): quote the lock date; after it, the deletion date.
     const lockAhead = me.verify_lock_at && new Date(me.verify_lock_at) > new Date()
-    let notice = "Verify your email before you buy or redeem a course."
-    if (lockAhead) notice = `Verify your email by ${formatDeadline(me.verify_lock_at)} to keep using CodeDev.`
-    else if (me.purge_after) notice = `Verify your email by ${formatDeadline(me.purge_after)}, or this account and its data will be deleted.`
+    let notice = t("notice")
+    if (lockAhead) notice = t("noticeLock", { date: formatDeadline(me.verify_lock_at) })
+    else if (me.purge_after) notice = t("noticePurge", { date: formatDeadline(me.purge_after) })
 
     const handleDismiss = () => {
         setDismissed(true)
@@ -78,20 +82,20 @@ export default function VerifyEmailBanner() {
                 <p className="min-w-0">
                     {notice}{" "}
                     <span className="text-muted-foreground">
-                        {message || `We sent a link to ${maskEmail(me.email)}.`}
+                        {message || t("sentTo", { email: maskEmail(me.email) })}
                     </span>
                 </p>
                 <div className="flex shrink-0 gap-2">
                     <Button size="sm" variant="outline" onClick={handleResend} disabled={sending || cooldown > 0}>
                         {sending && <Spinner />}
-                        {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend email"}
+                        {cooldown > 0 ? t("resendIn", { seconds: cooldown }) : t("resend")}
                     </Button>
                     <Button size="sm" variant="ghost" asChild>
-                        <Link href="/settings">Change email</Link>
+                        <Link href="/settings">{t("changeEmail")}</Link>
                     </Button>
                 </div>
             </div>
-            <Button size="icon" variant="ghost" className="size-7 shrink-0" onClick={handleDismiss} aria-label="Hide for now">
+            <Button size="icon" variant="ghost" className="size-7 shrink-0" onClick={handleDismiss} aria-label={t("hide")}>
                 <LuX aria-hidden="true" />
             </Button>
         </div>

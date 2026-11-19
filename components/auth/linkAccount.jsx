@@ -1,5 +1,6 @@
 'use client'
 import { useState } from "react"
+import { useTranslations } from "next-intl"
 import { Link } from "@/i18n/navigation"
 import { useRouter } from "@/i18n/navigation"
 import { useQuery } from "@tanstack/react-query"
@@ -19,6 +20,8 @@ const PROVIDER_LABEL = { github: "GitHub", google: "Google" }
  * the OAuth callback; this page only says where, and offers Resend / Cancel.
  */
 export default function LinkAccount() {
+    const t = useTranslations("auth")
+    const tc = useTranslations("common")
     const router = useRouter()
     const [resend, setResend] = useState(null)
 
@@ -29,7 +32,7 @@ export default function LinkAccount() {
         staleTime: Infinity,
     })
     const link = data?.data
-    const provider = PROVIDER_LABEL[link?.provider] || "your account"
+    const provider = PROVIDER_LABEL[link?.provider] || t("linkAccount.yourAccount")
 
     const handleResend = async () => {
         setResend("sending")
@@ -37,7 +40,7 @@ export default function LinkAccount() {
             await authClient.emailPendingLink()
             setResend("sent")
         } catch (err) {
-            setResend(err?.status === 404 ? "This request expired. Sign in again to start over." : err?.message || "Could not send the email. Please try again.")
+            setResend(err?.status === 404 ? t("linkAccount.requestExpired") : err?.message || t("sendFailed"))
         }
     }
 
@@ -57,12 +60,12 @@ export default function LinkAccount() {
     if (isError || !link) {
         return (
             <section className="flex w-full max-w-md flex-col gap-4">
-                <h1 className="text-2xl font-semibold tracking-tight text-foreground">Link request expired</h1>
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t("linkAccount.expiredTitle")}</h1>
                 <p className="text-sm text-muted-foreground">
-                    This link request expired. Sign in with GitHub or Google again to start over.
+                    {t("linkAccount.expiredDesc")}
                 </p>
                 <Button asChild className="self-start">
-                    <Link href="/auth">Back to sign in</Link>
+                    <Link href="/auth">{t("backToSignIn")}</Link>
                 </Button>
             </section>
         )
@@ -74,21 +77,19 @@ export default function LinkAccount() {
                 <LuMailCheck className="size-6" aria-hidden="true" />
             </span>
             <div className="flex flex-col gap-2">
-                <h1 className="text-2xl font-semibold tracking-tight text-foreground">Check your inbox</h1>
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t("linkAccount.checkInbox")}</h1>
                 <p className="text-sm leading-relaxed text-muted-foreground">
-                    A CodeDev account for {link.email} already exists (@{link.username}). We sent a link to that
-                    address: open it to link {provider}
-                    {link.mode === "claim" ? " and choose a new password" : ""}. The link expires in 30 minutes.
+                    {t("linkAccount.body", { email: link.email, username: link.username, provider, claim: link.mode === "claim" ? "yes" : "no" })}
                 </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
                 <Button onClick={handleResend} disabled={resend === "sending" || resend === "sent"}>
                     {resend === "sending" && <Spinner />}
-                    {resend === "sent" ? "Sent. Check your inbox" : "Resend link"}
+                    {resend === "sent" ? t("sentCheckInbox") : t("linkAccount.resend")}
                 </Button>
                 <Button type="button" variant="ghost" onClick={handleCancel}>
-                    Cancel
+                    {tc("cancel")}
                 </Button>
             </div>
             {resend && !["sending", "sent"].includes(resend) && (

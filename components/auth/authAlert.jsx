@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from "next-intl";
 import { LuCircleAlert, LuCircleCheck, LuInfo, LuX } from "react-icons/lu";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +19,8 @@ export default function AuthAlert({
     onDismiss,
     className,
 }) {
+    const t = useTranslations("auth");
+
     if (!error) return null;
 
     const message = typeof error === "object" ? error?.message : error;
@@ -67,7 +70,7 @@ export default function AuthAlert({
                     type="button"
                     onClick={onDismiss}
                     className="ml-auto -mr-1 -mt-0.5 inline-flex size-5 items-center justify-center rounded-sm opacity-70 transition-opacity hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    aria-label="Dismiss message"
+                    aria-label={t("dismiss")}
                 >
                     <LuX className="size-3.5" aria-hidden="true" />
                 </button>

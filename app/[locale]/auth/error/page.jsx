@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { Suspense } from 'react';
 
 import ErrorPage from '@/components/auth/errorPage';
@@ -5,10 +6,13 @@ import ErrorPage from '@/components/auth/errorPage';
 import { LoadingContent } from "@/components/ui/loading";
 
 
-export async function generateMetadata() {
+export async function generateMetadata({ params }) {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "auth.meta.error" });
+
   return {
-    title: "Authentication Error",
-    description: "An error occurred during the authentication process.",
+    title: t("title"),
+    description: t("description"),
   };
 }
 

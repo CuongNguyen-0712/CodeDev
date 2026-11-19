@@ -1,5 +1,6 @@
 'use client'
 import { useState } from "react"
+import { useTranslations } from "next-intl"
 import { Link } from "@/i18n/navigation"
 import Logo from "@/components/ui/logo"
 
@@ -19,39 +20,26 @@ import {
 const ACCOUNT_FEATURES = [
     {
         icon: LuLibrary,
-        title: "Enroll in courses",
-        desc: "Join courses from the catalog and work through their lessons in order.",
+        key: "enroll",
     },
     {
         icon: LuSquareTerminal,
-        title: "Submit challenges",
-        desc: "Solve coding challenges in the browser and get them graded against hidden tests.",
+        key: "submit",
     },
     {
         icon: LuTrendingUp,
-        title: "Keep your progress",
-        desc: "Your progress is saved to your account, so you can continue on any device.",
+        key: "progress",
     },
 ]
 
-const COPY = {
-    login: {
-        title: "Sign in to CodeDev",
-        desc: "Welcome back. Sign in to continue your courses.",
-    },
-    signup: {
-        title: "Create your account",
-        desc: "It takes two short steps. You can also sign up with GitHub or Google.",
-    },
-}
-
 export default function AuthPage() {
+    const t = useTranslations("auth")
     const [activeForm, setActiveForm] = useState('login')
     const [signedUpUsername, setSignedUpUsername] = useState('')
 
     const isLogin = activeForm === 'login'
     const isSignup = activeForm === 'signup'
-    const copy = COPY[activeForm] || COPY.login
+    const copyKey = isSignup ? 'signup' : 'login'
 
     return (
         <main className="flex min-h-full w-full flex-1 flex-col lg:flex-row">
@@ -66,7 +54,7 @@ export default function AuthPage() {
                     <Button asChild variant="ghost" size="sm">
                         <Link href="/">
                             <LuArrowLeft />
-                            Back to home
+                            {t("backToHome")}
                         </Link>
                     </Button>
                 </div>
@@ -75,15 +63,15 @@ export default function AuthPage() {
                     <div className="flex w-full max-w-sm flex-col gap-6">
                         <header className="flex flex-col gap-2">
                             <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-                                {copy.title}
+                                {t(`page.${copyKey}.title`)}
                             </h1>
-                            <p className="text-sm text-muted-foreground">{copy.desc}</p>
+                            <p className="text-sm text-muted-foreground">{t(`page.${copyKey}.desc`)}</p>
                         </header>
 
                         <Tabs value={activeForm} onValueChange={setActiveForm} className="gap-6">
-                            <TabsList className="w-full" aria-label="Sign in or create an account">
-                                <TabsTrigger value="login">Sign in</TabsTrigger>
-                                <TabsTrigger value="signup">Create account</TabsTrigger>
+                            <TabsList className="w-full" aria-label={t("page.tabsLabel")}>
+                                <TabsTrigger value="login">{t("signIn")}</TabsTrigger>
+                                <TabsTrigger value="signup">{t("createAccount")}</TabsTrigger>
                             </TabsList>
 
                             {/* Both forms stay mounted so typed values survive switching tabs. */}
@@ -114,22 +102,22 @@ export default function AuthPage() {
             >
                 <div className="flex flex-col gap-2">
                     <h2 id="auth-aside-title" className="text-lg font-semibold tracking-tight text-foreground">
-                        What an account gives you
+                        {t("page.asideTitle")}
                     </h2>
                     <p className="text-sm leading-relaxed text-muted-foreground">
-                        You can browse courses without signing in. An account lets you enroll and keeps your work.
+                        {t("page.asideDesc")}
                     </p>
                 </div>
 
                 <ul className="flex list-none flex-col gap-5">
-                    {ACCOUNT_FEATURES.map(({ icon: Icon, title, desc }) => (
-                        <li key={title} className="flex items-start gap-3">
+                    {ACCOUNT_FEATURES.map(({ icon: Icon, key }) => (
+                        <li key={key} className="flex items-start gap-3">
                             <span className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-background text-foreground">
                                 <Icon className="size-4" aria-hidden="true" />
                             </span>
                             <div className="flex flex-col gap-0.5">
-                                <h3 className="text-sm font-medium text-foreground">{title}</h3>
-                                <p className="text-sm leading-relaxed text-muted-foreground">{desc}</p>
+                                <h3 className="text-sm font-medium text-foreground">{t(`page.features.${key}.title`)}</h3>
+                                <p className="text-sm leading-relaxed text-muted-foreground">{t(`page.features.${key}.desc`)}</p>
                             </div>
                         </li>
                     ))}
@@ -138,7 +126,7 @@ export default function AuthPage() {
                 <Button asChild variant="outline" className="self-start">
                     <Link href="/course">
                         <LuLibrary />
-                        Browse courses first
+                        {t("page.browseFirst")}
                     </Link>
                 </Button>
             </aside>

@@ -1,10 +1,12 @@
 import { useState } from "react"
+import { useTranslations } from "next-intl"
 
 import { useQueryClient } from "@tanstack/react-query"
 import { enterSignedIn, HOME_PATH } from "@/lib/authNavigation"
 import { useSignUp } from "@/mutations/user.mutation"
 import { SignUpSchema, SignUpStep1Schema, SignUpStep2Schema } from "@/lib/definition"
 import { validate } from "@/lib/validate"
+import { translateIssue } from "@/lib/localization/translateIssue"
 import { useApp } from "@/contexts/appContext"
 import { authClient } from "@/clients/auth.client"
 import { cn, maskEmail } from "@/lib/utils"
@@ -28,9 +30,15 @@ import {
 } from "react-icons/lu"
 import { SiGithub, SiGoogle } from "react-icons/si"
 
-const STEPS = ["Your details", "Account"]
+const STEPS = ["stepDetails", "stepAccount"]
+const PROVIDER_LABEL = { github: "GitHub", google: "Google" }
 
 export default function Signup({ active, changeForm, onSignedUp }) {
+    const t = useTranslations("auth")
+    const tRoot = useTranslations()
+    const tc = useTranslations("common")
+    // Field issues are zod arrays (validation.* keys) or one plain string set after a server reply.
+    const issues = (value) => Array.isArray(value) ? value.map((message) => translateIssue(tRoot, message)) : value
     const [step, setStep] = useState(0)
 
     const { showAlert: alert } = useApp()
@@ -104,8 +112,8 @@ export default function Signup({ active, changeForm, onSignedUp }) {
         signUpMutation.mutate(formData, {
             onSuccess: (response) => {
                 alert(201, response?.data?.verificationSent
-                    ? `Account created. We sent a verification link to ${maskEmail(formData.email)}. Sign in to continue.`
-                    : "Account created. Sign in to continue.")
+                    ? t("signup.created", { email: maskEmail(formData.email) })
+                    : t("signup.createdNoMail"))
                 onSignedUp?.(formData.username)
                 setFormData(defaultState)
                 setStep(0)
@@ -119,10 +127,10 @@ export default function Signup({ active, changeForm, onSignedUp }) {
                 // Smart error mapping: if email is already registered
                 if (rawMessage.toLowerCase().includes("email") || status === 409) {
                     setStep(0)
-                    setValidation(prev => ({ ...prev, email: "This email is already registered" }))
+                    setValidation(prev => ({ ...prev, email: t("signup.emailTaken") }))
                     setServerError({
-                        message: "An account with this email already exists.",
-                        actionLabel: "Sign in instead",
+                        message: t("signup.emailExists"),
+                        actionLabel: t("signup.signInInstead"),
                         onAction: changeForm,
                     })
                     return
@@ -131,18 +139,18 @@ export default function Signup({ active, changeForm, onSignedUp }) {
                 // If username is taken
                 if (rawMessage.toLowerCase().includes("username")) {
                     setStep(1)
-                    setValidation(prev => ({ ...prev, username: "This username is already taken" }))
-                    setServerError("This username is already taken. Please choose another username.")
+                    setValidation(prev => ({ ...prev, username: t("signup.usernameTaken") }))
+                    setServerError(t("signup.usernameTakenAlert"))
                     return
                 }
 
                 // General error formatting
                 if (status === 429) {
-                    setServerError("Too many sign-up attempts. Please wait a moment before trying again.")
+                    setServerError(t("signup.tooMany"))
                     return
                 }
 
-                setServerError(rawMessage || "Sign up failed. Please check your information and try again.")
+                setServerError(translateIssue(tRoot, rawMessage) || t("signup.failed"))
             }
         })
     }
@@ -203,14 +211,14 @@ export default function Signup({ active, changeForm, onSignedUp }) {
             if (response?.redirecting) return
 
             if (!response?.ok) {
-                setServerError(response?.error || `Sign in with ${value} failed. Please try again.`)
+                setServerError(response?.error || t("providerSignInFailed", { provider: PROVIDER_LABEL[value] }))
                 return
             }
 
-            alert(200, "Signed in. Redirecting…")
+            alert(200, t("signedInRedirecting"))
             enterSignedIn(queryClient, HOME_PATH)
         } catch (error) {
-            setServerError(error?.message || `Sign in with ${value} failed. Please try again.`)
+            setServerError(error?.message || t("providerSignInFailed", { provider: PROVIDER_LABEL[value] }))
         } finally {
             setIsPending(null)
         }
@@ -228,9 +236,9 @@ export default function Signup({ active, changeForm, onSignedUp }) {
             className="flex flex-col gap-6"
             onSubmit={handleSubmit}
             noValidate
-            aria-label="Create an account"
+            aria-label={t("signup.formLabel")}
         >
-            <ol className="grid list-none grid-cols-2 gap-3" aria-label="Sign up progress">
+            <ol className="grid list-none grid-cols-2 gap-3" aria-label={t("signup.progressLabel")}>
                 {STEPS.map((label, index) => {
                     const isCurrent = step === index
                     const isDone = step > index
@@ -263,9 +271,9 @@ export default function Signup({ active, changeForm, onSignedUp }) {
                                         </span>
                                     )}
                                     <span className={cn("font-medium", isCurrent ? "text-foreground" : "text-muted-foreground group-hover:text-foreground")}>
-                                        {label}
+                                        {t(`signup.${label}`)}
                                     </span>
-                                    {isDone && <span className="sr-only">(completed)</span>}
+                                    {isDone && <span className="sr-only">{t("signup.completed")}</span>}
                                 </span>
                             </button>
                         </li>
@@ -278,24 +286,24 @@ export default function Signup({ active, changeForm, onSignedUp }) {
                     <div className="grid gap-3 sm:grid-cols-2">
                         <InputGroup
                             name="surname"
-                            label="Surname"
+                            label={t("surnameLabel")}
                             type="text"
                             value={formData.surname}
                             onChange={handleChange}
                             onBlur={handleValidation}
-                            error={validation?.surname}
+                            error={issues(validation?.surname)}
                             reset={(name) => handleClearInput(name)}
                             disabled={isBusy}
                             autoComplete="family-name"
                         />
                         <InputGroup
                             name="name"
-                            label="Given name"
+                            label={t("givenNameLabel")}
                             type="text"
                             value={formData.name}
                             onChange={handleChange}
                             onBlur={handleValidation}
-                            error={validation?.name}
+                            error={issues(validation?.name)}
                             reset={(name) => handleClearInput(name)}
                             disabled={isBusy}
                             autoComplete="given-name"
@@ -303,12 +311,12 @@ export default function Signup({ active, changeForm, onSignedUp }) {
                     </div>
                     <InputGroup
                         name="email"
-                        label="Email"
+                        label={t("emailLabel")}
                         type="email"
                         value={formData.email}
                         onChange={handleChange}
                         onBlur={handleValidation}
-                        error={validation?.email}
+                        error={issues(validation?.email)}
                         icon={<LuAtSign />}
                         reset={(name) => handleClearInput(name)}
                         disabled={isBusy}
@@ -320,12 +328,12 @@ export default function Signup({ active, changeForm, onSignedUp }) {
                 <FieldGroup className="gap-2.5">
                     <InputGroup
                         name="username"
-                        label="Username"
+                        label={t("usernameLabel")}
                         type="text"
                         value={formData.username}
                         onChange={handleChange}
                         onBlur={handleValidation}
-                        error={validation?.username}
+                        error={issues(validation?.username)}
                         icon={<LuUser />}
                         reset={(name) => handleClearInput(name)}
                         disabled={isBusy}
@@ -333,27 +341,27 @@ export default function Signup({ active, changeForm, onSignedUp }) {
                     />
                     <InputGroup
                         name="password"
-                        label="Password"
+                        label={t("passwordLabel")}
                         type="password"
                         value={formData.password}
                         onChange={handleChange}
                         onBlur={handleValidation}
-                        error={validation?.password}
+                        error={issues(validation?.password)}
                         icon={<LuKeyRound />}
                         reset={(name) => handleClearInput(name)}
                         disabled={isBusy}
                         isPassword={true}
                         autoComplete="new-password"
-                        description="At least 8 characters."
+                        description={t("signup.passwordHint")}
                     />
                     <InputGroup
                         name="re_password"
-                        label="Confirm password"
+                        label={t("confirmPasswordLabel")}
                         type="password"
                         value={formData.re_password}
                         onChange={handleChange}
                         onBlur={handleValidation}
-                        error={validation?.re_password}
+                        error={issues(validation?.re_password)}
                         icon={<LuLock />}
                         reset={(name) => handleClearInput(name)}
                         disabled={isBusy}
@@ -374,7 +382,7 @@ export default function Signup({ active, changeForm, onSignedUp }) {
                         onClick={handleNextStep}
                         disabled={isBusy}
                     >
-                        Continue
+                        {tc("continue")}
                         <LuArrowRight />
                     </Button>
                 ) : (
@@ -387,11 +395,11 @@ export default function Signup({ active, changeForm, onSignedUp }) {
                             disabled={isBusy}
                         >
                             <LuArrowLeft />
-                            Back
+                            {tc("back")}
                         </Button>
                         <Button type="submit" size="lg" disabled={isBusy}>
                             {signUpMutation.isPending ? <Spinner /> : <LuUserPlus />}
-                            {signUpMutation.isPending ? "Creating account..." : "Create account"}
+                            {signUpMutation.isPending ? t("signup.submitting") : t("createAccount")}
                         </Button>
                     </div>
                 )}
@@ -399,7 +407,7 @@ export default function Signup({ active, changeForm, onSignedUp }) {
 
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
                 <span className="h-px flex-1 bg-border" aria-hidden="true" />
-                <span>or sign up with</span>
+                <span>{t("signup.orSignUp")}</span>
                 <span className="h-px flex-1 bg-border" aria-hidden="true" />
             </div>
 
@@ -409,27 +417,27 @@ export default function Signup({ active, changeForm, onSignedUp }) {
                     variant="outline"
                     onClick={() => handleCallback('github')}
                     disabled={isBusy}
-                    aria-label="Sign up with GitHub"
+                    aria-label={t("signup.signUpWith", { provider: "GitHub" })}
                 >
                     {isPending === 'github' ? <Spinner /> : <SiGithub aria-hidden="true" />}
-                    GitHub
+                    {/* i18n-ignore: brand */}GitHub
                 </Button>
                 <Button
                     type="button"
                     variant="outline"
                     onClick={() => handleCallback('google')}
                     disabled={isBusy}
-                    aria-label="Sign up with Google"
+                    aria-label={t("signup.signUpWith", { provider: "Google" })}
                 >
                     {isPending === 'google' ? <Spinner /> : <SiGoogle aria-hidden="true" />}
-                    Google
+                    {/* i18n-ignore: brand */}Google
                 </Button>
             </div>
 
             <p className="text-center text-sm text-muted-foreground">
-                Already have an account?{" "}
+                {t("signup.haveAccount")}{" "}
                 <Button type="button" variant="link" className="h-auto p-0" onClick={changeForm}>
-                    Sign in
+                    {t("signIn")}
                 </Button>
             </p>
         </form>

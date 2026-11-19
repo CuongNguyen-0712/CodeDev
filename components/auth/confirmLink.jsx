@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
 import { Link } from "@/i18n/navigation"
 import { useQueryClient } from "@tanstack/react-query"
 
@@ -16,16 +17,13 @@ import { LuCircleAlert, LuCircleCheck, LuLock } from "react-icons/lu"
 
 const PROVIDER_LABEL = { github: "GitHub", google: "Google" }
 
+// Result states: the `auth.confirmLink.<copy>` message group and whether it is a success.
 const COPY = {
-    linked_claim: () => ({
-        title: "Account linked",
-        desc: "Your email is verified and your new password is set. Every other device was signed out.",
-        ok: true,
-    }),
-    linked_confirm: (label) => ({ title: `${label} is linked`, desc: `You can now sign in with ${label}.`, ok: true }),
-    expired: () => ({ title: "This link has expired", desc: "Links work for 30 minutes. Sign in with GitHub or Google again to get a new one.", ok: false }),
-    in_use: () => ({ title: "This account is already linked", desc: "It belongs to another CodeDev account. Sign in with that account, or disconnect it there first.", ok: false }),
-    invalid: () => ({ title: "This link is not valid", desc: "It may have been used already, replaced by a newer link, or your email changed since it was sent.", ok: false }),
+    linked_claim: { copy: "linkedClaim", ok: true },
+    linked_confirm: { copy: "linkedConfirm", ok: true },
+    expired: { copy: "expired", ok: false },
+    in_use: { copy: "inUse", ok: false },
+    invalid: { copy: "invalid", ok: false },
 }
 
 /**
@@ -35,6 +33,8 @@ const COPY = {
  * A claim then signs in with the new password: the new session.
  */
 export default function ConfirmLink() {
+    const t = useTranslations("auth")
+    const tc = useTranslations("common")
     const queryClient = useQueryClient()
     const [link, setLink] = useState({ token: null, mode: "claim", provider: null })
     const [values, setValues] = useState({ password: "", re_password: "" })
@@ -58,7 +58,7 @@ export default function ConfirmLink() {
         }))
     }, [])
 
-    const label = PROVIDER_LABEL[result?.provider || link.provider] || "GitHub or Google"
+    const label = PROVIDER_LABEL[result?.provider || link.provider] || t("anyProvider")
     const claim = link.mode === "claim"
 
     const handleChange = (e) => {
@@ -70,8 +70,8 @@ export default function ConfirmLink() {
         e.preventDefault()
         if (pending) return
         if (claim) {
-            if (values.password.length < 8) return setError("The password must be at least 8 characters.")
-            if (values.password !== values.re_password) return setError("The passwords do not match.")
+            if (values.password.length < 8) return setError(t("confirmLink.passwordShort"))
+            if (values.password !== values.re_password) return setError(t("confirmLink.passwordMismatch"))
         }
 
         setPending(true)
@@ -83,7 +83,7 @@ export default function ConfirmLink() {
             data = err?.data?.data
             if (data?.status === "password_required" || data?.status === "weak_password") {
                 setLink((l) => ({ ...l, mode: "claim" }))
-                setError(err?.message || "Choose a new password to finish.")
+                setError(err?.message || t("confirmLink.choosePassword"))
                 setPending(false)
                 return
             }
@@ -102,20 +102,18 @@ export default function ConfirmLink() {
         return (
             <section className="flex w-full max-w-md flex-col gap-6">
                 <div className="flex flex-col gap-2">
-                    <h1 className="text-2xl font-semibold tracking-tight text-foreground">Link {label} to your account</h1>
+                    <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t("confirmLink.title", { provider: label })}</h1>
                     <p className="text-sm leading-relaxed text-muted-foreground">
-                        {claim
-                            ? "Choose a new password. Linking verifies your email, signs you out on every device and replaces every previous way to sign in to this account."
-                            : `Confirm to sign in with ${label} from now on. Nothing else changes.`}
+                        {claim ? t("confirmLink.claimDesc") : t("confirmLink.confirmDesc", { provider: label })}
                     </p>
                 </div>
 
-                <form className="flex flex-col gap-6" onSubmit={handleConfirm} noValidate aria-label={`Link ${label}`}>
+                <form className="flex flex-col gap-6" onSubmit={handleConfirm} noValidate aria-label={t("confirmLink.formLabel", { provider: label })}>
                     {claim && (
                         <FieldGroup className="gap-2.5">
                             <InputGroup
                                 name="password"
-                                label="New password"
+                                label={t("newPasswordLabel")}
                                 type="password"
                                 value={values.password}
                                 onChange={handleChange}
@@ -127,7 +125,7 @@ export default function ConfirmLink() {
                             />
                             <InputGroup
                                 name="re_password"
-                                label="Confirm new password"
+                                label={t("confirmNewPasswordLabel")}
                                 type="password"
                                 value={values.re_password}
                                 onChange={handleChange}
@@ -143,10 +141,10 @@ export default function ConfirmLink() {
                     <div className="flex gap-2">
                         <Button type="submit" disabled={pending || !link.token}>
                             {pending && <Spinner />}
-                            {pending ? "Linking..." : claim ? "Link and sign in" : "Confirm link"}
+                            {pending ? t("confirmLink.linking") : claim ? t("confirmLink.linkAndSignIn") : t("confirmLink.confirm")}
                         </Button>
                         <Button asChild variant="ghost">
-                            <Link href="/auth">Cancel</Link>
+                            <Link href="/auth">{tc("cancel")}</Link>
                         </Button>
                     </div>
                 </form>
@@ -155,25 +153,25 @@ export default function ConfirmLink() {
     }
 
     const key = result.status === "linked" ? `linked_${result.mode === "confirm" ? "confirm" : "claim"}` : result.status
-    const copy = (COPY[key] || COPY.invalid)(label)
-    const Icon = copy.ok ? LuCircleCheck : LuCircleAlert
+    const state = COPY[key] || COPY.invalid
+    const Icon = state.ok ? LuCircleCheck : LuCircleAlert
 
     return (
         <section className="flex w-full max-w-md flex-col items-start gap-5">
-            <span className={copy.ok
+            <span className={state.ok
                 ? "flex shrink-0 text-success"
                 : "flex shrink-0 text-destructive"}>
                 <Icon className="size-5" aria-hidden="true" />
             </span>
             <div className="flex flex-col gap-2">
-                <h1 className="text-2xl font-semibold tracking-tight text-foreground">{copy.title}</h1>
-                <p className="text-sm leading-relaxed text-muted-foreground">{copy.desc}</p>
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t(`confirmLink.${state.copy}.title`, { provider: label })}</h1>
+                <p className="text-sm leading-relaxed text-muted-foreground">{t(`confirmLink.${state.copy}.desc`, { provider: label })}</p>
             </div>
             {key === "linked_confirm" ? (
-                <Button onClick={() => authClient.loginWithProvider(result.provider)}>Sign in with {label}</Button>
+                <Button onClick={() => authClient.loginWithProvider(result.provider)}>{t("confirmLink.signInWith", { provider: label })}</Button>
             ) : (
                 <Button asChild>
-                    <Link href="/auth">{copy.ok ? "Sign in" : "Back to sign in"}</Link>
+                    <Link href="/auth">{state.ok ? t("signIn") : t("backToSignIn")}</Link>
                 </Button>
             )}
         </section>

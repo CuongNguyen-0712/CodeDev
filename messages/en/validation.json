@@ -1,1 +1,19 @@
-{}
+{
+  "usernameRequired": "Username is required",
+  "passwordRequired": "Password is required",
+  "passwordMin": "Must be at least 8 characters",
+  "surnameRequired": "Surname is required",
+  "nameRequired": "Name is required",
+  "emailRequired": "Email is required",
+  "emailInvalid": "Email is invalid",
+  "confirmPasswordRequired": "Confirm password is required",
+  "confirmPasswordMismatch": "Confirm password must match password",
+  "teamSizeRequired": "Team size is required",
+  "teamSizeNumeric": "Team size must contain numbers only",
+  "teamSizeRange": "Team size must be between 2 and 5",
+  "phoneRequired": "Phone is required",
+  "phoneLength": "Phone must be 10 digits",
+  "phoneNumeric": "Phone must be a number",
+  "titleRequired": "Title is required",
+  "feedbackRequired": "Feedback is required"
+}

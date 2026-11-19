@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
+import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useApp } from "@/contexts/appContext";
 import { userQueries } from "@/queries/user.query";
 import { userKeys } from "@/keys/user.keys";
 import { validate } from "@/lib/validate";
+import { translateIssue } from "@/lib/localization/translateIssue";
 import { UpdateInfoSchema } from "@/lib/definition";
 import { uploadAvatarAction } from "@/actions/upload.actions";
 
@@ -76,10 +78,10 @@ function diff(values, data, fields) {
     }, {});
 }
 
-function fieldErrors(values, changed) {
+function fieldErrors(values, changed, t) {
     const { errors } = validate(UpdateInfoSchema, values);
     return Object.keys(changed).reduce((acc, key) => {
-        if (errors?.[key]) acc[key] = errors[key];
+        if (errors?.[key]) acc[key] = errors[key].map((message) => translateIssue(t, message));
         return acc;
     }, {});
 }
@@ -280,6 +282,7 @@ function PhotoSection({ data, onSaved }) {
 // Shared form logic for the sections that edit text fields on the account.
 function useProfileForm({ data, fields, onSaved, successMessage }) {
     const { showAlert: alert } = useApp();
+    const tRoot = useTranslations();
 
     const [draft, setDraft] = useState(null);
     const [errors, setErrors] = useState({});
@@ -296,7 +299,7 @@ function useProfileForm({ data, fields, onSaved, successMessage }) {
         setDraft(next);
 
         const nextChanged = diff(next, data, fields);
-        setErrors(fieldErrors({ ...pick(data, ['surname', 'name', 'email', 'phone']), ...next }, nextChanged));
+        setErrors(fieldErrors({ ...pick(data, ['surname', 'name', 'email', 'phone']), ...next }, nextChanged, tRoot));
     };
 
     const reset = () => {
@@ -312,7 +315,7 @@ function useProfileForm({ data, fields, onSaved, successMessage }) {
         e.preventDefault();
         if (!isDirty || pending) return;
 
-        const nextErrors = fieldErrors({ ...pick(data, ['surname', 'name', 'email', 'phone']), ...values }, changed);
+        const nextErrors = fieldErrors({ ...pick(data, ['surname', 'name', 'email', 'phone']), ...values }, changed, tRoot);
         if (Object.keys(nextErrors).length > 0) {
             setErrors(nextErrors);
             alert(400, 'Please check the form for errors before saving');

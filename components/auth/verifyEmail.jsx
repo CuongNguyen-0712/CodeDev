@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
 import { Link } from "@/i18n/navigation"
 import { useSession } from "next-auth/react"
 import { useQueryClient } from "@tanstack/react-query"
@@ -13,15 +14,17 @@ import { Spinner } from "@/components/shadcn/spinner"
 
 import { LuCircleAlert, LuCircleCheck, LuMailCheck } from "react-icons/lu"
 
+// The `auth.verifyEmail.<copy>` message group of each state and whether it is a success.
 const COPY = {
-    verified: { title: "Email verified", desc: "Thanks, your email address is confirmed.", ok: true },
-    already_verified: { title: "Your email is already verified", desc: "Nothing else to do here.", ok: true },
-    expired: { title: "This link has expired", desc: "Verification links work for 24 hours. Get a new one below.", ok: false },
-    invalid: { title: "This link is not valid", desc: "It may have been replaced by a newer link, or your email changed since it was sent.", ok: false },
+    verified: { copy: "verified", ok: true },
+    already_verified: { copy: "alreadyVerified", ok: true },
+    expired: { copy: "expired", ok: false },
+    invalid: { copy: "invalid", ok: false },
 }
 
 /** /auth/verify-email?token=… (docs/email-verification-plan.md 4B and 6.5). */
 export default function VerifyEmail() {
+    const t = useTranslations("auth")
     const { data: session, status: sessionStatus, update } = useSession()
     const queryClient = useQueryClient()
     const [state, setState] = useState("verifying")
@@ -56,7 +59,7 @@ export default function VerifyEmail() {
             await authClient.resendVerification()
             setResend("sent")
         } catch (err) {
-            setResend(err?.message || "Could not send the email. Please try again.")
+            setResend(err?.message || t("sendFailed"))
         }
     }
 
@@ -64,7 +67,7 @@ export default function VerifyEmail() {
         return (
             <section className="flex flex-col items-center gap-3 py-16 text-muted-foreground" aria-busy="true">
                 <Spinner />
-                <p className="text-sm">Verifying your email...</p>
+                <p className="text-sm">{t("verifyEmail.verifying")}</p>
             </section>
         )
     }
@@ -81,19 +84,19 @@ export default function VerifyEmail() {
                 <Icon className="size-5" aria-hidden="true" />
             </span>
             <div className="flex flex-col gap-2">
-                <h1 className="text-2xl font-semibold tracking-tight text-foreground">{copy.title}</h1>
-                <p className="text-sm leading-relaxed text-muted-foreground">{copy.desc}</p>
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t(`verifyEmail.${copy.copy}.title`)}</h1>
+                <p className="text-sm leading-relaxed text-muted-foreground">{t(`verifyEmail.${copy.copy}.desc`)}</p>
             </div>
 
             {copy.ok ? (
                 <Button asChild>
-                    <Link href={signedIn ? "/home" : "/auth"}>{signedIn ? "Continue learning" : "Sign in"}</Link>
+                    <Link href={signedIn ? "/home" : "/auth"}>{signedIn ? t("verifyEmail.continueLearning") : t("signIn")}</Link>
                 </Button>
             ) : signedIn ? (
                 <div className="flex flex-col gap-2">
                     <Button onClick={handleResend} disabled={resend === "sending" || resend === "sent"}>
                         {resend === "sending" ? <Spinner /> : <LuMailCheck />}
-                        {resend === "sent" ? "Sent. Check your inbox" : "Send a new link"}
+                        {resend === "sent" ? t("sentCheckInbox") : t("verifyEmail.sendNew")}
                     </Button>
                     {resend && !["sending", "sent"].includes(resend) && (
                         <p className="text-sm text-destructive" role="alert">{resend}</p>
@@ -101,7 +104,7 @@ export default function VerifyEmail() {
                 </div>
             ) : (
                 <Button asChild>
-                    <Link href="/auth">Sign in to get a new link</Link>
+                    <Link href="/auth">{t("verifyEmail.signInForNew")}</Link>
                 </Button>
             )}
         </section>

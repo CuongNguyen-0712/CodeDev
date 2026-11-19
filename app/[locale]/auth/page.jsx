@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { Suspense } from 'react'
 
 import AuthPage from "@/components/auth/authPage"
@@ -6,10 +7,13 @@ import { LoadingRedirect } from '@/components/ui/loading'
 
 import DefaultLayout from '@/components/layouts/defaultLayout'
 
-export async function generateMetadata() {
+export async function generateMetadata({ params }) {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "auth.meta.signIn" });
+
     return {
-        title: "Sign in or create an account | CodeDev",
-        description: "Sign in to continue your courses, or create an account to enroll, submit challenges and keep your progress.",
+        title: `${t("title")} | CodeDev`,
+        description: t("description"),
     }
 }
 

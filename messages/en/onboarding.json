@@ -1,0 +1,160 @@
+{
+  "meta": {
+    "title": "Get started",
+    "description": "Tell us your role, level and goals so CodeDev can recommend the right courses."
+  },
+  "slides": {
+    "role": "Role",
+    "industry": "Industry",
+    "level": "Level",
+    "goals": "Goals",
+    "language": "Language",
+    "review": "Review"
+  },
+  "progress": {
+    "allSet": "All set",
+    "question": "Question {current} of {total}",
+    "label": "Onboarding questions",
+    "answered": "{label} (answered)",
+    "current": "{label} (current)"
+  },
+  "edit": "Edit",
+  "editLabel": "Edit {label}",
+  "editAnswers": "Edit my answers",
+  "results": {
+    "title": "Your recommended courses",
+    "description": "Picked from your role, experience level and goals. You can change your answers any time in Settings.",
+    "fallback": "We could not match your profile yet; these are popular courses.",
+    "loading": "Loading recommendations",
+    "loadError": "Could not load your recommendations",
+    "emptyTitle": "No recommendations yet",
+    "emptyDesc": "There are no courses to suggest right now. Browse the catalog to find something to start with.",
+    "browse": "Browse courses",
+    "list": "Recommended courses",
+    "dashboard": "Go to dashboard",
+    "allSetTitle": "You are all set",
+    "allSetDesc": "Here is where we suggest you start."
+  },
+  "setup": {
+    "title": "Set up your learning profile",
+    "description": "Six short questions so we can recommend the right courses. You can change your answers later in Settings."
+  },
+  "problems": {
+    "role": "Choose a role to continue.",
+    "level": "Choose your experience level.",
+    "goal": "Choose at least one goal."
+  },
+  "errors": {
+    "finish": "Could not finish onboarding. Please try again.",
+    "save": "Could not save your answers. Please try again.",
+    "skip": "Could not skip onboarding. Please try again."
+  },
+  "actions": {
+    "finishing": "Finishing...",
+    "finish": "Finish",
+    "saving": "Saving...",
+    "saveReturn": "Save and return to review",
+    "skipQuestion": "Skip this question",
+    "skipping": "Skipping...",
+    "skip": "Skip for now"
+  },
+  "role": {
+    "title": "What role are you aiming for?",
+    "description": "We suggest courses that build the skills this role needs.",
+    "legend": "Choose one role",
+    "empty": "No roles are available yet. You can skip this question."
+  },
+  "industry": {
+    "title": "Which industries interest you?",
+    "description": "Optional. Pick any that apply, or skip this question.",
+    "legend": "Industries (optional)",
+    "empty": "No industries are available yet."
+  },
+  "level": {
+    "title": "How much programming have you done?",
+    "description": "Recommendations start at this difficulty.",
+    "legend": "Experience level"
+  },
+  "goals": {
+    "title": "What do you want to get out of it?",
+    "description": "Choose at least one. Courses that serve these goals come first.",
+    "legend": "Goals (choose at least one)"
+  },
+  "language": {
+    "title": "Do you have a favourite language?",
+    "description": "Optional. Courses in this language are ranked first.",
+    "legend": "Preferred programming language",
+    "none": "No preference",
+    "noneHint": "Courses in every language"
+  },
+  "review": {
+    "title": "Check your answers",
+    "description": "Edit any of them, then finish to see your recommendations.",
+    "legend": "Your answers",
+    "industries": "Industries",
+    "experience": "Experience level",
+    "goals": "Goals",
+    "language": "Preferred language",
+    "notChosen": "Not chosen",
+    "noneSelected": "None selected"
+  },
+  "page": {
+    "loading": "Loading onboarding",
+    "signInTitle": "Sign in to set up your learning profile",
+    "signInDesc": "Your answers are saved to your CodeDev account.",
+    "loadErrorMessage": "Could not load onboarding.",
+    "loadErrorTitle": "Could not load onboarding"
+  },
+  "experience": {
+    "beginner": {
+      "label": "Beginner",
+      "hint": "New to programming or just getting started."
+    },
+    "junior": {
+      "label": "Junior",
+      "hint": "You can build small projects with some help."
+    },
+    "intermediate": {
+      "label": "Intermediate",
+      "hint": "You ship features on your own and want to go deeper."
+    },
+    "advanced": {
+      "label": "Advanced",
+      "hint": "You design systems and look for specialised topics."
+    }
+  },
+  "recommendation": {
+    "owned": "Owned",
+    "why": "Why this course",
+    "rating": "Rating",
+    "general": "General",
+    "modules": "{count, plural, one {module} other {modules}}",
+    "lessons": "{count, plural, one {lesson} other {lessons}}",
+    "total": "total",
+    "yourRole": "your role",
+    "reasons": {
+      "builtFor": "Built for {role}s",
+      "teaches": "Teaches {skills}, skills {role}s need",
+      "industry": "Relevant to your industry",
+      "goalsMany": "Serves several of your goals",
+      "goalsOne": "Serves one of your goals",
+      "matchesLevel": "Matches your {level} level",
+      "stepUp": "A step up from your current level",
+      "tooAdvanced": "May be too advanced for now",
+      "tooBasic": "May be too basic for you",
+      "suits": "Suits your level {level}",
+      "review": "A review of what you know",
+      "buildsOn": "Builds on {title}, which you completed",
+      "takeFirst": "Take {title} first",
+      "path": "Part of the {title} learning path",
+      "language": "Uses {language}, your preferred language",
+      "owned": "You already own this course",
+      "nextStep": "Next step after {title}, which you just completed",
+      "sameTrack": "Same track as the course you just completed ({title})",
+      "community": "{percent}% of learners who start it finish it",
+      "firstCourse": "A good first course: no prerequisites",
+      "popular": "Popular with other learners",
+      "newCourse": "New in the catalog"
+    }
+  }
+}

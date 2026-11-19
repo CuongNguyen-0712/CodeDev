@@ -1,10 +1,12 @@
 import { useState } from "react"
 import { useSearchParams } from "next/navigation"
+import { useTranslations } from "next-intl"
 
 import { useQueryClient } from '@tanstack/react-query'
 import { enterSignedIn } from '@/lib/authNavigation'
 import { safeNextPath } from "@/lib/verifyLock"
 import { validate } from "@/lib/validate"
+import { translateIssue } from "@/lib/localization/translateIssue"
 import { useApp } from "@/contexts/appContext"
 import { SignInSchema } from "@/lib/definition"
 import { authClient } from "@/clients/auth.client"
@@ -21,21 +23,28 @@ import { Spinner } from "@/components/shadcn/spinner"
 import { LuLock, LuLogIn, LuUser } from "react-icons/lu"
 import { SiGithub, SiGoogle } from "react-icons/si"
 
-function formatLoginError(error) {
+// Known failures get the translated sentence; anything else is the server's own message.
+function formatLoginError(t, error) {
     const raw = String(error || "")
     if (raw.includes("CredentialsSignin") || raw.includes("check your credentials") || raw.includes("401")) {
-        return "Incorrect username or password. Please verify your credentials and try again."
+        return t("login.errors.credentials")
     }
     if (raw.includes("429") || raw.includes("Too many")) {
-        return "Too many sign-in attempts. Please wait a moment before trying again."
+        return t("login.errors.tooMany")
     }
     if (raw.includes("500") || raw.includes("fetch failed") || raw.includes("Network")) {
-        return "Unable to connect to the authentication server. Please check your network connection."
+        return t("login.errors.network")
     }
-    return error || "Sign in failed. Please check your credentials."
+    return error || t("login.errors.generic")
 }
 
+const PROVIDER_LABEL = { github: "GitHub", google: "Google" }
+
 export default function Login({ active, changeForm, initialUsername = '' }) {
+    const t = useTranslations("auth")
+    const tRoot = useTranslations()
+    const issues = (list) => list?.map((message) => translateIssue(tRoot, message))
+
     const [formData, setFormData] = useState({
         username: initialUsername,
         password: '',
@@ -70,16 +79,16 @@ export default function Login({ active, changeForm, initialUsername = '' }) {
         loginMutation.mutate(formData, {
             onSuccess: (response) => {
                 if (!response?.ok) {
-                    setServerError(formatLoginError(response?.error))
+                    setServerError(formatLoginError(t, response?.error))
                     return
                 }
 
-                alert(200, "Signed in. Redirecting…")
+                alert(200, t("signedInRedirecting"))
                 enterSignedIn(queryClient, target)
             },
 
             onError: (error) => {
-                setServerError(formatLoginError(error?.message || error?.status))
+                setServerError(formatLoginError(t, error?.message || error?.status))
             },
 
             onSettled: () => {
@@ -143,14 +152,14 @@ export default function Login({ active, changeForm, initialUsername = '' }) {
             if (response?.redirecting) return
 
             if (!response?.ok) {
-                setServerError(response?.error || `Sign in with ${value} failed. Please try again.`)
+                setServerError(response?.error || t("providerSignInFailed", { provider: PROVIDER_LABEL[value] }))
                 return
             }
 
-            alert(200, "Signed in. Redirecting…")
+            alert(200, t("signedInRedirecting"))
             enterSignedIn(queryClient, target)
         } catch (error) {
-            setServerError(error?.message || `Sign in with ${value} failed. Please try again.`)
+            setServerError(error?.message || t("providerSignInFailed", { provider: PROVIDER_LABEL[value] }))
         } finally {
             setIsPending(null)
         }
@@ -168,16 +177,16 @@ export default function Login({ active, changeForm, initialUsername = '' }) {
             className="flex flex-col gap-6"
             onSubmit={handleSubmit}
             noValidate
-            aria-label="Sign in"
+            aria-label={t("login.formLabel")}
         >
             <FieldGroup className="gap-2.5">
                 <InputGroup
                     name="username"
-                    label="Username"
+                    label={t("usernameLabel")}
                     type="text"
                     value={formData.username}
                     onChange={handleChange}
-                    error={validation?.username}
+                    error={issues(validation?.username)}
                     icon={<LuUser />}
                     reset={(name) => handleClearInput(name)}
                     disabled={isBusy}
@@ -186,11 +195,11 @@ export default function Login({ active, changeForm, initialUsername = '' }) {
                 />
                 <InputGroup
                     name="password"
-                    label="Password"
+                    label={t("passwordLabel")}
                     type="password"
                     value={formData.password}
                     onChange={handleChange}
-                    error={validation?.password}
+                    error={issues(validation?.password)}
                     icon={<LuLock />}
                     reset={(name) => handleClearInput(name)}
                     disabled={isBusy}
@@ -205,13 +214,13 @@ export default function Login({ active, changeForm, initialUsername = '' }) {
 
                 <Button type="submit" size="lg" className="w-full" disabled={isBusy}>
                     {loginMutation.isPending ? <Spinner /> : <LuLogIn />}
-                    {loginMutation.isPending ? "Signing in..." : "Sign in"}
+                    {loginMutation.isPending ? t("login.submitting") : t("signIn")}
                 </Button>
             </div>
 
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
                 <span className="h-px flex-1 bg-border" aria-hidden="true" />
-                <span>or continue with</span>
+                <span>{t("login.orContinue")}</span>
                 <span className="h-px flex-1 bg-border" aria-hidden="true" />
             </div>
 
@@ -221,27 +230,27 @@ export default function Login({ active, changeForm, initialUsername = '' }) {
                     variant="outline"
                     onClick={() => handleCallback('github')}
                     disabled={isBusy}
-                    aria-label="Continue with GitHub"
+                    aria-label={t("login.continueWith", { provider: "GitHub" })}
                 >
                     {isPending === 'github' ? <Spinner /> : <SiGithub aria-hidden="true" />}
-                    GitHub
+                    {/* i18n-ignore: brand */}GitHub
                 </Button>
                 <Button
                     type="button"
                     variant="outline"
                     onClick={() => handleCallback('google')}
                     disabled={isBusy}
-                    aria-label="Continue with Google"
+                    aria-label={t("login.continueWith", { provider: "Google" })}
                 >
                     {isPending === 'google' ? <Spinner /> : <SiGoogle aria-hidden="true" />}
-                    Google
+                    {/* i18n-ignore: brand */}Google
                 </Button>
             </div>
 
             <p className="text-center text-sm text-muted-foreground">
-                Don&apos;t have an account?{" "}
+                {t("login.noAccount")}{" "}
                 <Button type="button" variant="link" className="h-auto p-0" onClick={changeForm}>
-                    Create one
+                    {t("login.createOne")}
                 </Button>
             </p>
         </form>

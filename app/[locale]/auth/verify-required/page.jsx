@@ -1,13 +1,17 @@
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react"
 
 import VerifyRequired from "@/components/auth/verifyRequired"
 
 import DefaultLayout from '@/components/layouts/defaultLayout'
 
-export async function generateMetadata() {
+export async function generateMetadata({ params }) {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "auth.meta.verifyRequired" });
+
     return {
-        title: "Verify your email | CodeDev",
-        description: "Confirm your email address to keep using CodeDev.",
+        title: `${t("title")} | CodeDev`,
+        description: t("description"),
     }
 }
 

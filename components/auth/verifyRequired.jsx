@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from "react"
+import { useFormatter, useTranslations } from "next-intl"
 import { Link, useRouter } from "@/i18n/navigation"
 import { useSearchParams } from "next/navigation"
 import { useSession } from "next-auth/react"
@@ -24,7 +25,6 @@ import { Spinner } from "@/components/shadcn/spinner"
 import { LuMailWarning } from "react-icons/lu"
 
 const COOLDOWN_SEC = 60
-const formatDate = (value) => new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
 
 /**
  * /auth/verify-required (docs/email-verification-plan.md 12.3): where proxy.js and the API
@@ -32,6 +32,10 @@ const formatDate = (value) => new Date(value).toLocaleDateString(undefined, { da
  * verified, in this tab or anywhere else (realtime refetches /api/user/me).
  */
 export default function VerifyRequired() {
+    const t = useTranslations("auth")
+    const tc = useTranslations("common")
+    const format = useFormatter()
+    const formatDate = (value) => format.dateTime(new Date(value), { day: "numeric", month: "short", year: "numeric" })
     const router = useRouter()
     const next = safeNextPath(useSearchParams().get("next"))
     const queryClient = useQueryClient()
@@ -70,8 +74,8 @@ export default function VerifyRequired() {
     if (status === "unauthenticated") {
         return (
             <section className="flex w-full max-w-md flex-col items-start gap-4">
-                <h1 className="text-2xl font-semibold tracking-tight text-foreground">Sign in to continue</h1>
-                <Button asChild><Link href="/auth">Sign in</Link></Button>
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t("verifyRequired.signInTitle")}</h1>
+                <Button asChild><Link href="/auth">{t("signIn")}</Link></Button>
             </section>
         )
     }
@@ -89,10 +93,10 @@ export default function VerifyRequired() {
         setMessage(null)
         try {
             await authClient.resendVerification()
-            setMessage("Sent. Check your inbox and spam folder.")
+            setMessage(t("banner.sentInbox"))
             setCooldown(COOLDOWN_SEC)
         } catch (err) {
-            setMessage(err?.message || "Could not send the email. Please try again.")
+            setMessage(err?.message || t("sendFailed"))
         } finally {
             setSending(false)
         }
@@ -102,7 +106,7 @@ export default function VerifyRequired() {
         event.preventDefault()
         const value = email.trim().toLowerCase()
         if (!EMAIL_PATTERN.test(value)) {
-            setEmailError("Enter a valid email address.")
+            setEmailError(t("verifyRequired.emailInvalid"))
             return
         }
         setSaving(true)
@@ -112,10 +116,10 @@ export default function VerifyRequired() {
             await queryClient.invalidateQueries({ queryKey: userKeys.me() })
             setEditing(false)
             setEmail("")
-            setMessage(`Email updated. We sent a link to ${maskEmail(value)}.`)
+            setMessage(t("verifyRequired.emailUpdated", { email: maskEmail(value) }))
             setCooldown(COOLDOWN_SEC)
         } catch (err) {
-            setEmailError(err?.message || "Could not update your email. Please try again.")
+            setEmailError(err?.message || t("verifyRequired.updateFailed"))
         } finally {
             setSaving(false)
         }
@@ -134,10 +138,10 @@ export default function VerifyRequired() {
                 <LuMailWarning className="size-5" aria-hidden="true" />
             </span>
             <div className="flex flex-col gap-2">
-                <h1 className="text-2xl font-semibold tracking-tight text-foreground">Verify your email to continue</h1>
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t("verifyRequired.title")}</h1>
                 <p className="text-sm leading-relaxed text-muted-foreground">
-                    {`Your 7-day grace period ended on ${formatDate(me.verify_lock_at || session.verifyLockAt)}. Confirm ${maskEmail(me.email)} to keep using CodeDev.`}
-                    {me.purge_after && ` If you don't, this account and its learning data are deleted on ${formatDate(me.purge_after)}.`}
+                    {t("verifyRequired.graceEnded", { date: formatDate(me.verify_lock_at || session.verifyLockAt), email: maskEmail(me.email) })}
+                    {me.purge_after && ` ${t("verifyRequired.purgeNotice", { date: formatDate(me.purge_after) })}`}
                 </p>
                 <p className="text-sm text-muted-foreground" role="status">{message}</p>
             </div>
@@ -145,19 +149,19 @@ export default function VerifyRequired() {
             <div className="flex flex-wrap gap-2">
                 <Button onClick={handleResend} disabled={sending || cooldown > 0}>
                     {sending && <Spinner />}
-                    {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend email"}
+                    {cooldown > 0 ? t("banner.resendIn", { seconds: cooldown }) : t("banner.resend")}
                 </Button>
                 <Button variant="outline" onClick={() => setEditing((v) => !v)} aria-expanded={editing}>
-                    Change email
+                    {t("banner.changeEmail")}
                 </Button>
                 <Button variant="ghost" onClick={handleSignOut} disabled={logoutMutation.isPending}>
-                    {logoutMutation.isPending ? "Signing out..." : "Sign out"}
+                    {logoutMutation.isPending ? t("verifyRequired.signingOut") : t("verifyRequired.signOut")}
                 </Button>
             </div>
 
             {editing && (
                 <form onSubmit={handleChangeEmail} className="flex w-full flex-col gap-2" noValidate>
-                    <Label htmlFor="verify-required-email">New email</Label>
+                    <Label htmlFor="verify-required-email">{t("verifyRequired.newEmail")}</Label>
                     <div className="flex w-full gap-2">
                         <Input
                             id="verify-required-email"
@@ -170,7 +174,7 @@ export default function VerifyRequired() {
                         />
                         <Button type="submit" disabled={saving}>
                             {saving && <Spinner />}
-                            Save
+                            {tc("save")}
                         </Button>
                     </div>
                     {emailError && <p id="verify-required-email-error" className="text-sm text-destructive" role="alert">{emailError}</p>}

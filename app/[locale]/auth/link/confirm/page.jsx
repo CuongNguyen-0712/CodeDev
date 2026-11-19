@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import AuthCardSkeleton from "@/components/auth/authCardSkeleton";
 
@@ -5,10 +6,13 @@ import ConfirmLink from "@/components/auth/confirmLink"
 
 import DefaultLayout from '@/components/layouts/defaultLayout'
 
-export async function generateMetadata() {
+export async function generateMetadata({ params }) {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "auth.meta.linkConfirm" });
+
     return {
-        title: "Confirm account link | CodeDev",
-        description: "Confirm linking GitHub or Google to your CodeDev account.",
+        title: `${t("title")} | CodeDev`,
+        description: t("description"),
         // The token is in the URL until the page removes it: never send it as a Referer.
         referrer: "no-referrer",
     }
