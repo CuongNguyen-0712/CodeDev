@@ -42,6 +42,7 @@ import { Skeleton } from "@/components/shadcn/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/shadcn/tooltip";
 import { ExpProgress, levelProgress } from "@/components/ui/level";
 import NotificationCenter from "@/components/ui/notificationCenter";
+import LocaleSwitcher from "@/components/ui/localeSwitcher";
 import MessagesNavButton from "@/components/chat/messagesNavButton";
 
 import {
@@ -461,6 +462,7 @@ export default function Navbar() {
       <PageBreadcrumb />
 
       <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+        <LocaleSwitcher variant="ghost" size="sm" />
         <ThemeToggle />
         {status === 'authenticated' && <NotificationCenter />}
         {status === 'authenticated' && <MessagesNavButton />}
