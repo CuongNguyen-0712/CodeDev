@@ -106,27 +106,45 @@ describe("proxy locale routing", () => {
         expect((await call("/%76i/admin")).status).toBe(404);
     });
 
-    it("checks the pathname next-intl routes on (decoded, control characters dropped, slashes collapsed)", async () => {
+    it("checks the pathname next-intl serves (decoded, control characters and spaces dropped, slashes collapsed)", async () => {
         const signIn = {
             "/%09settings": "/auth",
             "/settings%0A": "/auth",
             "/settings//": "/auth",
             "/messages//5": "/auth",
             "/%09admin": "/auth",
+            "/settings%20": "/auth",
+            "/settings%00": "/auth",
+            "/settings%0B": "/auth",
+            "/settings%1F": "/auth",
+            "/settings%09%20": "/auth",
+            "/settings%20%09": "/auth",
+            "/settings%20/": "/auth",
+            "/settings/%20": "/auth",
+            "/admin%20": "/auth",
             "/%76i/settings": "/vi/auth",
             "/vi%09/settings": "/vi/auth",
             "/%09vi/settings": "/vi/auth",
             "/vi/%09settings": "/vi/auth",
             "/vi/messages//5": "/vi/auth",
+            "/vi/settings%20": "/vi/auth",
+            "/vi/settings%0B": "/vi/auth",
         };
         for (const [path, auth] of Object.entries(signIn)) {
             const res = await call(path);
             expect(res.headers.get("location"), path).not.toBeNull();
             expect(locationOf(res).pathname, path).toBe(auth);
         }
-        for (const path of ["/vi/%0Dadmin", "/vi//admin", "/%76i/admin"]) {
+        for (const path of ["/vi/%0Dadmin", "/vi//admin", "/%76i/admin", "/vi/admin%20"]) {
             expect((await call(path)).status, path).toBe(404);
         }
+    });
+
+    it("keeps signed-in pages out of caches whatever the spelling", async () => {
+        getToken.mockResolvedValue(token);
+        const res = await call("/settings%20");
+        expect(res.headers.get("location")).toBeNull();
+        expect(res.headers.get("cache-control")).toContain("private, no-store");
     });
 
     it("leaves a malformed path unlocalized", async () => {

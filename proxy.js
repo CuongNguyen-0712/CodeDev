@@ -14,7 +14,7 @@ import { ADMIN_CSP_HEADER, adminCsp, isAdminPage } from "@/lib/adminCsp";
 import { decodeAuthJwt } from "@/lib/authJwt";
 import { isVerifyLocked, VERIFY_REQUIRED_PATH } from "@/lib/verifyLock";
 import { pageExists } from "@/lib/pageExistence";
-import { splitLocale, withLocale } from "@/lib/localization/locale.config";
+import { DEFAULT_LOCALE, splitLocale, withLocale } from "@/lib/localization/locale.config";
 import { routing } from "@/i18n/routing";
 
 import { match } from "path-to-regexp";
@@ -27,17 +27,13 @@ const handleI18n = createMiddleware(routing)
 // Admin, studio, files (first segment with a dot) and Next.js internals (`/_next/...`) are served outside the locale.
 const isUnlocalized = (path) => /^\/(admin|studio)(\/|$)/.test(path) || /^\/(_|[^/]*\.)/.test(path)
 
-// Copy of next-intl 4.15.1 decodePathname + sanitizePathname (dist/esm/development/middleware/utils.js; not exported):
-// the checks must see the exact pathname next-intl routes on. Re-check both on a next-intl upgrade.
-// A malformed path stays raw: next-intl then forwards it unrouted (Next.js answers 400).
-const routedPath = (pathname) => {
-    let decoded
+// Decoded like next-intl decodes (`%25` kept), as the checks expect. A malformed path stays raw (Next.js answers 400).
+const decodePath = (pathname) => {
     try {
-        decoded = decodeURI(pathname.replace(/%25/g, '%2525'))
+        return decodeURI(pathname.replace(/%25/g, '%2525'))
     } catch {
         return pathname
     }
-    return decoded.replace(/\\/g, '%5C').replace(/[\t\n\r]/g, '').replace(/\/+/g, '/')
 }
 
 const findRoute = (pathname) => {
@@ -60,10 +56,17 @@ export default async function proxy(req) {
     // Same codec as next-auth: algorithm allowlist + iss/aud checks (lib/authJwt).
     const rawToken = await getToken({ req, decode: decodeAuthJwt })
     const pathname = req.nextUrl.pathname
-    const { locale, path, prefixed } = splitLocale(routedPath(pathname))
+
+    // next-intl decides first and every check runs on the path it serves (its rewrite target), so the two cannot
+    // diverge on spelling (`/%76i/settings`, `/settings%20`). Admin / studio / files are classified on that path too,
+    // then served outside the locale; an unprefixed path is served as `/en/...`, so only a typed non-default prefix 404s.
+    const i18n = handleI18n(req)
+    if (i18n.headers.has('location')) return i18n
+    const rewrite = i18n.headers.get('x-middleware-rewrite')
+    const { locale, path } = splitLocale(decodePath(rewrite ? new URL(rewrite).pathname : pathname))
     const unlocalized = isUnlocalized(path)
 
-    if (prefixed && unlocalized) {
+    if (unlocalized && locale !== DEFAULT_LOCALE) {
         return new NextResponse(null, { status: 404 })
     }
 
@@ -86,7 +89,7 @@ export default async function proxy(req) {
     // Admin pages: the script policy goes on the request too, where Next.js reads its nonce (lib/adminCsp.js).
     const csp = isAdminPage(path) ? await adminCsp() : null
     const next = () => {
-        if (!unlocalized) return handleI18n(req)
+        if (!unlocalized) return i18n
         if (!csp) return NextResponse.next()
         const headers = new Headers(req.headers)
         headers.set(ADMIN_CSP_HEADER, csp.value)
