@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -25,7 +26,7 @@ const MIN_REASON = 5;
 const MAX_REASON = 500;
 
 // Drops the zod path prefix the API puts on field errors.
-const errorText = (error) => (error?.message || "Something went wrong").replace(/^reason: /, "");
+const errorText = (error, fallback) => (error?.message || fallback).replace(/^reason: /, "");
 
 // Signed-out users go to sign-in and come back to the page they were on, filters included.
 function useSignedIn() {
@@ -42,6 +43,7 @@ function useSignedIn() {
  * at once, then takes the server's answer, or goes back on error. Re-seeding waits while a click is pending.
  */
 export function LikeButton({ postId, pageIds, likeCount, authorId, onPost = false, className }) {
+    const t = useTranslations("blog.actions");
     const { showAlert } = useApp();
     const { signedIn, loading, userId, toSignIn } = useSignedIn();
     const feed = useQuery(blogQueries.feedState(pageIds, !onPost));
@@ -75,7 +77,7 @@ export function LikeButton({ postId, pageIds, likeCount, authorId, onPost = fals
             onSuccess: (result) => setState({ liked: result.liked, count: result.likeCount }),
             onError: (error) => {
                 setState(before);
-                showAlert(error?.status || 500, errorText(error));
+                showAlert(error?.status || 500, errorText(error, t("somethingWrong")));
             },
         });
     };
@@ -83,10 +85,10 @@ export function LikeButton({ postId, pageIds, likeCount, authorId, onPost = fals
     // Your own post: a count to read, not a button that looks broken.
     if (own) {
         return (
-            <span className={cn("inline-flex items-center text-sm font-medium", className, "hover:bg-transparent hover:text-muted-foreground")} title="Your post">
+            <span className={cn("inline-flex items-center text-sm font-medium", className, "hover:bg-transparent hover:text-muted-foreground")} title={t("yourPost")}>
                 <LuHeart aria-hidden="true" />
                 <span className="tabular-nums" aria-hidden="true">{state.count}</span>
-                <span className="sr-only">{state.count} {state.count === 1 ? "like" : "likes"} on your post</span>
+                <span className="sr-only">{t("likesOnYourPost", { count: state.count })}</span>
             </span>
         );
     }
@@ -98,7 +100,7 @@ export function LikeButton({ postId, pageIds, likeCount, authorId, onPost = fals
                 className,
                 "[&_svg]:transition-transform [&_svg]:duration-150 motion-safe:active:[&_svg]:scale-90",
             )}
-            aria-label={state.count > 0 ? `Like, ${state.count} ${state.count === 1 ? "like" : "likes"}` : "Like"}
+            aria-label={state.count > 0 ? t("likeWithCount", { count: state.count }) : t("like")}
             aria-pressed={state.liked}
             onClick={toggle}
         >
@@ -108,12 +110,12 @@ export function LikeButton({ postId, pageIds, likeCount, authorId, onPost = fals
     );
 }
 
-const commentLabel = (count) => (count > 0 ? `Comment, ${count} ${count === 1 ? "comment" : "comments"}` : "Comment");
-
 /** The feed's Comment link, with the live count from the page's shared feed-state query. */
 export function CommentButton({ postId, pageIds, slug, commentCount, className }) {
+    const t = useTranslations("blog.actions");
     const { data } = useQuery(blogQueries.feedState(pageIds));
     const count = data?.counts?.[postId]?.commentCount ?? commentCount;
+    const commentLabel = (n) => (n > 0 ? t("commentWithCount", { count: n }) : t("comment"));
     return (
         <Button asChild variant="ghost" className={className}>
             <Link href={`/blog/${slug}#comments`} aria-label={commentLabel(count)}>
@@ -125,15 +127,16 @@ export function CommentButton({ postId, pageIds, slug, commentCount, className }
 }
 
 function ReportDialog({ open, onOpenChange, postId, onReported }) {
+    const t = useTranslations("blog.actions");
     const { showAlert } = useApp();
     const report = useReportPost();
     const [reason, setReason] = useState("");
 
     const submit = () => report.mutate({ id: postId, reason: reason.trim() }, {
-        onSuccess: () => { showAlert(200, "Thanks, the post was reported"); onReported(); },
+        onSuccess: () => { showAlert(200, t("reportThanks")); onReported(); },
         onError: (error) => {
             if (error?.status === 409) onReported();
-            else showAlert(error?.status || 500, errorText(error));
+            else showAlert(error?.status || 500, errorText(error, t("somethingWrong")));
         },
     });
 
@@ -141,11 +144,11 @@ function ReportDialog({ open, onOpenChange, postId, onReported }) {
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Report this post</DialogTitle>
-                    <DialogDescription>Tell the moderators what is wrong with it. They review every report.</DialogDescription>
+                    <DialogTitle>{t("reportTitle")}</DialogTitle>
+                    <DialogDescription>{t("reportBody")}</DialogDescription>
                 </DialogHeader>
                 <Field>
-                    <FieldLabel htmlFor="report-reason">Reason</FieldLabel>
+                    <FieldLabel htmlFor="report-reason">{t("reason")}</FieldLabel>
                     <Textarea
                         id="report-reason"
                         value={reason}
@@ -154,13 +157,13 @@ function ReportDialog({ open, onOpenChange, postId, onReported }) {
                         className="h-24 resize-none field-sizing-fixed"
                         autoFocus
                     />
-                    <FieldDescription>At least {MIN_REASON} characters. {reason.length}/{MAX_REASON}</FieldDescription>
+                    <FieldDescription>{t("reasonHint", { min: MIN_REASON, length: reason.length, max: MAX_REASON })}</FieldDescription>
                 </Field>
                 <DialogFooter>
-                    <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+                    <Button variant="outline" onClick={() => onOpenChange(false)}>{t("cancel")}</Button>
                     <Button disabled={reason.trim().length < MIN_REASON || report.isPending} onClick={submit}>
                         {report.isPending && <Spinner />}
-                        Report post
+                        {t("reportPost")}
                     </Button>
                 </DialogFooter>
             </DialogContent>
@@ -170,6 +173,7 @@ function ReportDialog({ open, onOpenChange, postId, onReported }) {
 
 /** Like, comments, share and report for the post page, laid out like the feed bar; the counts are the cached values. */
 export default function PostActions({ postId, slug, title, likeCount, commentCount }) {
+    const t = useTranslations("blog.actions");
     const { loading, signedIn, toSignIn } = useSignedIn();
     const viewerQuery = useQuery(blogQueries.viewer(postId));
     const viewer = viewerQuery.data;
@@ -177,6 +181,7 @@ export default function PostActions({ postId, slug, title, likeCount, commentCou
     const [reportedNow, setReportedNow] = useState(false);
     const reported = reportedNow || Boolean(viewer?.reported);
     const comments = viewer?.commentCount ?? commentCount;
+    const commentLabel = (n) => (n > 0 ? t("commentWithCount", { count: n }) : t("comment"));
 
     const startReport = () => {
         if (loading) return;
@@ -201,12 +206,12 @@ export default function PostActions({ postId, slug, title, likeCount, commentCou
                 {(viewer ? !viewer.own : viewerQuery.isError) && (reported ? (
                     <span className="inline-flex h-10 items-center gap-2 px-3 text-sm font-medium text-muted-foreground [&_svg]:size-5">
                         <LuCheck aria-hidden="true" />
-                        Reported
+                        {t("reported")}
                     </span>
                 ) : (
                     <Button variant="ghost" className={BAR_BUTTON} onClick={startReport}>
                         <LuFlag aria-hidden="true" />
-                        Report
+                        {t("report")}
                     </Button>
                 ))}
             </div>

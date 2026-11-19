@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -20,6 +21,7 @@ import { LuUsers } from "react-icons/lu";
  * `exclude` ids (people already in the team or invited) are left out of the list.
  */
 export default function FriendPicker({ value, onChange, max, exclude = [], disabled = false }) {
+    const t = useTranslations("chat");
     const { status } = useSession();
     const hidden = new Set(exclude);
     const query = useInfiniteQuery({
@@ -35,7 +37,7 @@ export default function FriendPicker({ value, onChange, max, exclude = [], disab
 
     // Compact like the other dialog errors; PersonList's own first-load error is the full-page one.
     if (query.isError && !query.data) {
-        return <ErrorReload data={query.error} refetch={() => query.refetch()} compact title="Could not load your friends" />;
+        return <ErrorReload data={query.error} refetch={() => query.refetch()} compact title={t("picker.loadError")} />;
     }
 
     return (
@@ -44,12 +46,12 @@ export default function FriendPicker({ value, onChange, max, exclude = [], disab
                 <PersonList
                     query={query}
                     noun="friends"
-                    errorTitle="Could not load your friends"
+                    errorTitle={t("picker.loadError")}
                     empty={query.data?.hasFriends ? (
-                        <PeopleEmpty icon={LuUsers} title="All your friends are already in this team" description="Friends who are members or invited are not listed." />
+                        <PeopleEmpty icon={LuUsers} title={t("picker.allInTeam")} description={t("picker.allInTeamBody")} />
                     ) : (
-                        <PeopleEmpty icon={LuUsers} title="No friends to add" description="Teams are made of friends. Add friends on Contact first.">
-                            <Button asChild variant="outline" size="sm"><Link href="/contact">Find people</Link></Button>
+                        <PeopleEmpty icon={LuUsers} title={t("picker.none")} description={t("picker.noneBody")}>
+                            <Button asChild variant="outline" size="sm"><Link href="/contact">{t("picker.findPeople")}</Link></Button>
                         </PeopleEmpty>
                     )}
                     renderRow={(friend) => {
@@ -66,7 +68,7 @@ export default function FriendPicker({ value, onChange, max, exclude = [], disab
                                     <span className="min-w-0 flex-1">
                                         <span className="block truncate font-medium text-foreground">{friend.username}</span>
                                         <span className="block truncate text-xs text-muted-foreground">
-                                            {friend.nickname && friend.nickname !== 'None' ? friend.nickname : 'No nickname'}
+                                            {friend.nickname && friend.nickname !== 'None' ? friend.nickname : t("noNickname")}
                                         </span>
                                     </span>
                                 </label>
@@ -75,7 +77,7 @@ export default function FriendPicker({ value, onChange, max, exclude = [], disab
                     }}
                 />
             </div>
-            <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">{value.length}/{max} selected</p>
+            <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">{t("picker.selected", { count: value.length, max })}</p>
         </div>
     );
 }

@@ -1,24 +1,26 @@
 'use client'
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 
 import { useChatTypingStore } from "@/stores/chatTypingStore";
 
 import UserAvatar from "@/components/chat/userAvatar";
 import { cn } from "@/lib/utils";
 
-const nameOf = (member) => member?.nickname || member?.username || "Someone";
+const nameOf = (member, someone) => member?.nickname || member?.username || someone;
 
 // Up to three typers' avatars, overlapped, each bobbing a beat after the one before; "+N" for the rest.
 // The ring in the surface colour cuts each avatar out of the one under it.
 function TypingAvatars({ typers, size, ring }) {
+    const t = useTranslations("chat");
     const shown = typers.slice(0, 3);
     const extra = typers.length - shown.length;
     return (
         <span className="flex shrink-0 -space-x-2">
             {shown.map((typer, i) => (
                 <span key={typer.id} className={cn("animate-typing-avatar rounded-full ring-2", ring)} style={{ animationDelay: `${i * 180}ms` }}>
-                    <UserAvatar name={nameOf(typer)} image={typer.image} className={size} />
+                    <UserAvatar name={nameOf(typer, t("someone"))} image={typer.image} className={size} />
                 </span>
             ))}
             {extra > 0 && (
@@ -41,6 +43,7 @@ const Dots = () => [0, 1, 2].map((i) => (
  * `bubble={false}` (the one live region stays here) and a `floating` bar above the composer (sight only).
  */
 export default function TypingLine({ conversationId, members = [], meId, onShow, bubble = true, floating = false }) {
+    const t = useTranslations("chat");
     // The entry object itself: a stable reference until a ping changes it (a filtered array would re-render forever).
     const entry = useChatTypingStore((s) => s.byConversation[conversationId]);
     const [now, setNow] = useState(() => Date.now());
@@ -57,11 +60,11 @@ export default function TypingLine({ conversationId, members = [], meId, onShow,
         .filter((userId) => userId !== meId && entry[userId] > now)
         .map((userId) => members.find((m) => m.id === userId) ?? { id: userId }), [entry, now, meId, members]);
 
-    const names = typers.map(nameOf);
+    const names = typers.map((typer) => nameOf(typer, t("someone")));
     const text = names.length === 0 ? ""
-        : names.length === 1 ? `${names[0]} is typing`
-            : names.length === 2 ? `${names[0]} and ${names[1]} are typing`
-                : "Several people are typing";
+        : names.length === 1 ? t("typing.one", { name: names[0] })
+            : names.length === 2 ? t("typing.two", { first: names[0], second: names[1] })
+                : t("typing.many");
 
     const visible = typers.length > 0;
     useEffect(() => { if (visible && bubble && !floating) onShow?.(); }, [visible, bubble, floating, onShow]);

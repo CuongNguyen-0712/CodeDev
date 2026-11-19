@@ -1,5 +1,6 @@
 import { redirect } from "@/i18n/navigation";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 
 import { NewConversationView } from "@/components/chat/conversationView";
 
@@ -7,7 +8,11 @@ import { getAuthSession } from "@/lib/session";
 import { chatService } from "@/services/chat.service";
 import { profileService } from "@/services/profile.service";
 
-export const metadata = { title: "New message | CodeDev", robots: { index: false, follow: false } };
+export async function generateMetadata({ params }) {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "chat.meta" });
+    return { title: t("newMessage"), robots: { index: false, follow: false } };
+}
 
 // Reads the recipient's public profile and the viewer's conversations per request.
 export const instant = false;

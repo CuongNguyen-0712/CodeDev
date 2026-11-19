@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
@@ -13,6 +14,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/shadcn/too
 import { LuMessageSquare } from "react-icons/lu";
 
 export default function MessagesNavButton() {
+    const t = useTranslations("chat.nav");
     const { status } = useSession();
     const data = useQuery({ ...chatQueries.unread(), enabled: status === 'authenticated' }).data;
     // What the live region last announced; only a rise in the unread count is spoken.
@@ -21,7 +23,7 @@ export default function MessagesNavButton() {
     const unread = data?.unread ?? 0;
     if (data && live.count !== unread) {
         const added = live.count === null ? 0 : unread - live.count;
-        setLive({ count: unread, message: added > 0 ? `${added} new message${added > 1 ? 's' : ''}` : live.message });
+        setLive({ count: unread, message: added > 0 ? t("newMessages", { count: added }) : live.message });
     }
 
     if (status !== 'authenticated') return null;
@@ -37,7 +39,7 @@ export default function MessagesNavButton() {
                         size="icon"
                         className="relative size-8 text-muted-foreground hover:text-foreground"
                     >
-                        <Link href="/messages" aria-label={`Messages, ${unread} unread`}>
+                        <Link href="/messages" aria-label={t("unread", { count: unread })}>
                             <LuMessageSquare className="size-4" />
                             {unread > 0 && (
                                 <span
@@ -50,7 +52,7 @@ export default function MessagesNavButton() {
                         </Link>
                     </Button>
                 </TooltipTrigger>
-                <TooltipContent side="bottom">Messages</TooltipContent>
+                <TooltipContent side="bottom">{t("tooltip")}</TooltipContent>
             </Tooltip>
         </>
     );

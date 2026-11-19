@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 
 import { formatFileSize, isAllowedFile } from "@/lib/chat/fileInfo";
 import { ATTACHMENT_ACCEPT, IMAGE_TYPES, MAX_ATTACHMENTS, MAX_BODY, MAX_FILE_BYTES, MAX_IMAGE_BYTES } from "@/lib/chat/limits";
@@ -18,23 +19,22 @@ import { Textarea } from "@/components/shadcn/textarea";
 import { LuCheck, LuPaperclip, LuReply, LuSendHorizontal, LuTriangleAlert, LuX } from "react-icons/lu";
 
 const COUNTER_FROM = MAX_BODY * 0.9;
-const UPLOAD_FAILED = "The file could not be uploaded.";
 
-async function imageSize(file) {
+async function imageSize(file, t) {
     try {
         const bitmap = await createImageBitmap(file);
         const size = { width: bitmap.width, height: bitmap.height };
         bitmap.close();
         return size;
     } catch {
-        throw new Error("This image could not be read.");
+        throw new Error(t("imageUnreadable"));
     }
 }
 
 // XMLHttpRequest for the progress events. A PUT ticket (S3, Upstash) sends the file as the body with the ticket's
 // headers; a POST ticket (Cloudinary) sends a form of its fields, then the file. Content-Length is set by the
 // browser, which refuses it from script.
-function put({ url, method = "PUT", headers = {}, fields }, file, onProgress) {
+function put({ url, method = "PUT", headers = {}, fields }, file, onProgress, failed) {
     return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.open(method, url);
@@ -49,8 +49,8 @@ function put({ url, method = "PUT", headers = {}, fields }, file, onProgress) {
             }
         }
         xhr.upload.onprogress = (event) => event.lengthComputable && onProgress(event.loaded / event.total);
-        xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(UPLOAD_FAILED)));
-        xhr.onerror = () => reject(new Error(UPLOAD_FAILED));
+        xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(failed)));
+        xhr.onerror = () => reject(new Error(failed));
         xhr.send(body);
     });
 }
@@ -59,11 +59,11 @@ function put({ url, method = "PUT", headers = {}, fields }, file, onProgress) {
 const kindOf = (file) => (IMAGE_TYPES.includes(file.type) ? "image" : isAllowedFile(file.name) ? "file" : null);
 
 // [status, message] for a file the composer will not upload: 400 wrong type, 413 too large (as Settings does for avatars).
-function refusal(file) {
+function refusal(file, t) {
     const kind = kindOf(file);
-    if (!kind) return [400, `${file.name}: this file type can't be sent.`];
+    if (!kind) return [400, t("refusedType", { name: file.name })];
     const max = kind === "image" ? MAX_IMAGE_BYTES : MAX_FILE_BYTES;
-    if (file.size > max) return [413, `${file.name} is larger than ${max / 1_000_000} MB.`];
+    if (file.size > max) return [413, t("refusedSize", { name: file.name, max: max / 1_000_000 })];
     return null;
 }
 
@@ -78,6 +78,7 @@ function refusal(file) {
  * The parent leaves edit mode after a save; the text typed before Edit comes back then.
  */
 export default function Composer({ conversationId, imagesAllowed = false, optimistic = false, replyTo, onCancelReply, editing, onSaveEdit, onCancelEdit, onEditDraftChange, onSubmit }) {
+    const t = useTranslations("chat.composer");
     const inputId = useId();
     const fileRef = useRef(null);
     const boxRef = useRef(null);
@@ -116,13 +117,13 @@ export default function Composer({ conversationId, imagesAllowed = false, optimi
 
     const upload = async (file, key, kind) => {
         try {
-            const meta = kind === "image" ? { kind, contentType: file.type, ...(await imageSize(file)) } : { kind };
+            const meta = kind === "image" ? { kind, contentType: file.type, ...(await imageSize(file, t)) } : { kind };
             const { attachmentId, upload: target } = await createUpload.mutateAsync({ conversationId, name: file.name, size: file.size, ...meta });
-            await put(target, file, (progress) => update(key, { progress }));
+            await put(target, file, (progress) => update(key, { progress }), t("uploadFailed"));
             update(key, { status: "done", progress: 1, attachmentId, width: meta.width, height: meta.height });
         } catch (err) {
             // A 503 ("Chat images are not configured") lands here too: a toast and a marker on the image, never thrown.
-            const message = userMessage(err, UPLOAD_FAILED);
+            const message = userMessage(err, t("uploadFailed"));
             update(key, { status: "error", error: message });
             showAlert(err?.status || 500, `${file.name}: ${message}`);
         }
@@ -131,9 +132,9 @@ export default function Composer({ conversationId, imagesAllowed = false, optimi
     const pick = (event) => {
         const files = [...(event.target.files || [])];
         event.target.value = "";
-        const problems = files.map(refusal).filter(Boolean);
-        const accepted = files.filter((file) => !refusal(file)).slice(0, MAX_ATTACHMENTS - images.length);
-        if (accepted.length < files.length - problems.length) problems.push([400, `You can attach up to ${MAX_ATTACHMENTS} files.`]);
+        const problems = files.map((file) => refusal(file, t)).filter(Boolean);
+        const accepted = files.filter((file) => !refusal(file, t)).slice(0, MAX_ATTACHMENTS - images.length);
+        if (accepted.length < files.length - problems.length) problems.push([400, t("maxAttachments", { max: MAX_ATTACHMENTS })]);
         // A refused file is a toast, like an oversized avatar in Settings; the thumbnails show only what was kept.
         for (const [status, message] of problems) showAlert(status, message);
 
@@ -190,7 +191,7 @@ export default function Composer({ conversationId, imagesAllowed = false, optimi
             // The server deleted the rejected upload (the error does not name which), so a resend would 422 forever: drop every chip, keep the text.
             if (err?.status === 422 && /uploaded \w+ is invalid/i.test(err.message)) {
                 setImages([]);
-                showAlert(422, "An attachment was rejected. Add your attachments again.");
+                showAlert(422, t("attachmentRejected"));
             } else {
                 setImages((current) => (current.length ? current : sent.images));
                 setError(userMessage(err));
@@ -208,12 +209,12 @@ export default function Composer({ conversationId, imagesAllowed = false, optimi
                 // Bordered, so it stays visible on the pill both at rest (muted) and on focus (background).
                 <div className="flex items-center gap-2 rounded-2xl border bg-background py-1.5 pr-1 pl-3 text-xs dark:bg-card">
                     <LuReply aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-                    <p className="min-w-0 flex-1 truncate">Replying to <span className="font-medium">{replyTo.senderName}</span>: {replyTo.preview}</p>
-                    <Button type="button" variant="ghost" size="icon-xs" onClick={onCancelReply} aria-label="Cancel reply"><LuX aria-hidden="true" /></Button>
+                    <p className="min-w-0 flex-1 truncate">{t.rich("replyingTo", { name: replyTo.senderName, preview: replyTo.preview, b: (chunks) => <span className="font-medium">{chunks}</span> })}</p>
+                    <Button type="button" variant="ghost" size="icon-xs" onClick={onCancelReply} aria-label={t("cancelReply")}><LuX aria-hidden="true" /></Button>
                 </div>
             )}
             {images.length > 0 && (
-                <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Attachments to send">
+                <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label={t("attachments")}>
                     {images.map((image) => (image.kind === "file" ? (
                         <li key={image.key} className="relative flex h-16 w-52 max-w-full items-center gap-2 overflow-hidden rounded-md border bg-muted py-2 pr-8 pl-3">
                             {image.status === "error"
@@ -224,10 +225,10 @@ export default function Composer({ conversationId, imagesAllowed = false, optimi
                                 <span className="text-xs text-muted-foreground tabular-nums">{formatFileSize(image.size)}</span>
                             </div>
                             {image.status === "uploading" && (
-                                <Progress value={Math.round(image.progress * 100)} aria-label={`Uploading ${image.name}`} className="absolute inset-x-2 bottom-1 h-1 w-auto" />
+                                <Progress value={Math.round(image.progress * 100)} aria-label={t("uploading", { name: image.name })} className="absolute inset-x-2 bottom-1 h-1 w-auto" />
                             )}
                             {image.status === "error" && <span className="sr-only">{image.name}: {image.error}</span>}
-                            <Button type="button" variant="ghost" size="icon-xs" onClick={() => remove(image)} aria-label={`Remove ${image.name}`} className="absolute top-0.5 right-0.5">
+                            <Button type="button" variant="ghost" size="icon-xs" onClick={() => remove(image)} aria-label={t("remove", { name: image.name })} className="absolute top-0.5 right-0.5">
                                 <LuX aria-hidden="true" />
                             </Button>
                         </li>
@@ -236,7 +237,7 @@ export default function Composer({ conversationId, imagesAllowed = false, optimi
                             {/* eslint-disable-next-line @next/next/no-img-element -- a local blob: preview */}
                             <img src={image.url} alt={image.name} className="size-full object-cover" />
                             {image.status === "uploading" && (
-                                <Progress value={Math.round(image.progress * 100)} aria-label={`Uploading ${image.name}`} className="absolute inset-x-1 bottom-1 h-1 w-auto" />
+                                <Progress value={Math.round(image.progress * 100)} aria-label={t("uploading", { name: image.name })} className="absolute inset-x-1 bottom-1 h-1 w-auto" />
                             )}
                             {image.status === "error" && (
                                 <span className="absolute inset-0 flex items-center justify-center bg-background/70 text-destructive">
@@ -244,7 +245,7 @@ export default function Composer({ conversationId, imagesAllowed = false, optimi
                                     <span className="sr-only">{image.name}: {image.error}</span>
                                 </span>
                             )}
-                            <Button type="button" variant="ghost" size="icon-xs" onClick={() => remove(image)} aria-label={`Remove ${image.name}`} className="absolute top-0.5 right-0.5 bg-background/80">
+                            <Button type="button" variant="ghost" size="icon-xs" onClick={() => remove(image)} aria-label={t("remove", { name: image.name })} className="absolute top-0.5 right-0.5 bg-background/80">
                                 <LuX aria-hidden="true" />
                             </Button>
                         </li>
@@ -262,7 +263,7 @@ export default function Composer({ conversationId, imagesAllowed = false, optimi
                             className="shrink-0 rounded-full text-muted-foreground hover:bg-background hover:text-foreground dark:hover:bg-card"
                             onClick={() => fileRef.current?.click()}
                             disabled={images.length >= MAX_ATTACHMENTS}
-                            aria-label="Attach files"
+                            aria-label={t("attach")}
                         >
                             <LuPaperclip aria-hidden="true" />
                         </Button>
@@ -284,14 +285,14 @@ export default function Composer({ conversationId, imagesAllowed = false, optimi
                     }}
                     maxLength={MAX_BODY}
                     rows={1}
-                    placeholder="Write a message"
-                    aria-label={editing ? "Edit message" : "Message"}
+                    placeholder={t("placeholder")}
+                    aria-label={editing ? t("editMessage") : t("message")}
                     aria-describedby={error ? `${inputId}-error` : undefined}
                     // Grows with the text from one line (36px: 20px line + 8px top and bottom, the buttons' height);
                     // max-h-36 is about six lines of text-sm, then it scrolls.
                     className="min-h-9 max-h-36 flex-1 resize-none overflow-y-auto border-0 bg-transparent px-1.5 py-2 text-sm leading-5 shadow-none placeholder:text-muted-foreground focus-visible:ring-0 md:text-sm dark:bg-transparent"
                 />
-                <Button type="submit" size="icon" disabled={!canSend} aria-label={editing ? "Save changes" : "Send"} className="shrink-0 rounded-full disabled:bg-transparent disabled:text-muted-foreground disabled:opacity-100">
+                <Button type="submit" size="icon" disabled={!canSend} aria-label={editing ? t("saveChanges") : t("send")} className="shrink-0 rounded-full disabled:bg-transparent disabled:text-muted-foreground disabled:opacity-100">
                     {pending ? <Spinner /> : editing ? <LuCheck aria-hidden="true" /> : <LuSendHorizontal aria-hidden="true" />}
                 </Button>
             </div>

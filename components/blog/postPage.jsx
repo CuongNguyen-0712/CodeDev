@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
 import BlogMarkdown from "@/components/blog/markdown";
@@ -15,9 +16,10 @@ import { mediaOrigins } from "@/lib/media/mediaOrigins.mjs";
 
 
 function TableOfContents({ headings }) {
+    const t = useTranslations("blog.page");
     return (
         <nav aria-labelledby="toc-heading" className="sticky top-20 flex flex-col gap-3 border-l pl-4">
-            <h2 id="toc-heading" className="text-sm font-semibold text-foreground">On this page</h2>
+            <h2 id="toc-heading" className="text-sm font-semibold text-foreground">{t("onThisPage")}</h2>
             <ol className="flex list-none flex-col gap-2 p-0 text-sm">
                 {headings.map((heading) => (
                     <li key={heading.id} className={heading.depth === 3 ? "pl-3" : undefined}>
@@ -33,6 +35,7 @@ function TableOfContents({ headings }) {
 
 /** `headings` (h2/h3 with ids) and `related` (other published posts) come from the page. */
 export default function PostPage({ post, headings = [], related = [] }) {
+    const t = useTranslations("blog.page");
     const jsonLd = blogPostingJsonLd(post, siteOrigin());
     // A contents list for one heading is noise.
     const showToc = headings.length >= 2;
@@ -80,7 +83,7 @@ export default function PostPage({ post, headings = [], related = [] }) {
             {related.length > 0 && (
                 <section aria-labelledby="related-heading" className="flex min-w-0 flex-col gap-2 pt-4 xl:col-start-1">
                     <h2 id="related-heading" className="text-xl font-semibold tracking-tight text-foreground">
-                        {topic ? `More about ${topic}` : "More posts"}
+                        {topic ? t("moreAbout", { topic }) : t("morePosts")}
                     </h2>
                     <div className="flex flex-col gap-4 pt-2">
                         {related.map((item) => <PostCard key={item.id} post={item} compact />)}

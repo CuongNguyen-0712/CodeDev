@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 
-import { ConfirmDialog } from "@/components/admin/confirmDialog";
+import ConfirmDialog from "@/components/blog/confirmDialog";
 import { AuthorAvatar } from "@/components/blog/postCard";
 import { ErrorReload } from "@/components/ui/error";
 import { Button } from "@/components/shadcn/button";
@@ -24,7 +25,7 @@ import { LuLogIn, LuMessagesSquare, LuTrash2 } from "react-icons/lu";
 const MAX_BODY = 2000;
 
 // Drops the zod path prefix the API puts on field errors.
-const errorText = (error) => (error?.message || "Something went wrong").replace(/^body: /, "");
+const errorText = (error, fallback) => (error?.message || fallback).replace(/^body: /, "");
 
 function CommentSkeleton() {
     return (
@@ -44,6 +45,8 @@ function CommentSkeleton() {
 
 /** The body is user content: plain text only, never Markdown or HTML. */
 export function CommentItem({ comment, onDelete, deleting = false }) {
+    const t = useTranslations("blog.comments");
+    const locale = useLocale();
     const [confirming, setConfirming] = useState(false);
     return (
         // 32px avatar and a 10px gap: the same 42px indent and row padding as the course comments (commentItem.jsx).
@@ -55,13 +58,13 @@ export function CommentItem({ comment, onDelete, deleting = false }) {
                         {comment.author.username}
                     </Link>
                     <span aria-hidden="true">·</span>
-                    <time className="text-xs" dateTime={new Date(comment.createdAt).toISOString()}>{formatRelative(comment.createdAt)}</time>
+                    <time className="text-xs" dateTime={new Date(comment.createdAt).toISOString()}>{formatRelative(comment.createdAt, locale)}</time>
                     {comment.own && (
                         <Button
                             variant="ghost"
                             size="icon-sm"
                             className="ml-auto text-muted-foreground hover:bg-destructive-soft hover:text-destructive"
-                            aria-label="Delete comment"
+                            aria-label={t("delete")}
                             disabled={deleting}
                             onClick={() => setConfirming(true)}
                         >
@@ -75,9 +78,9 @@ export function CommentItem({ comment, onDelete, deleting = false }) {
                 <ConfirmDialog
                     open={confirming}
                     onOpenChange={setConfirming}
-                    title="Delete comment"
-                    description="This comment will be removed for everyone. This cannot be undone."
-                    confirmLabel="Delete comment"
+                    title={t("delete")}
+                    description={t("deleteBody")}
+                    confirmLabel={t("delete")}
                     onConfirm={() => onDelete(comment.id)}
                 />
             )}
@@ -86,6 +89,7 @@ export function CommentItem({ comment, onDelete, deleting = false }) {
 }
 
 function CommentForm({ postId, slug }) {
+    const t = useTranslations("blog.comments");
     const { status } = useSession();
     const { showAlert } = useApp();
     const add = useAddComment(postId);
@@ -96,11 +100,11 @@ function CommentForm({ postId, slug }) {
     if (status !== "authenticated") {
         return (
             <div className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm text-muted-foreground">Sign in to join the discussion.</p>
+                <p className="text-sm text-muted-foreground">{t("signInPrompt")}</p>
                 <Button asChild variant="outline" size="sm" className="self-start sm:self-auto">
                     <Link href={`/auth?next=${encodeURIComponent(`/blog/${slug}#comments`)}`}>
                         <LuLogIn aria-hidden="true" />
-                        Sign in to comment
+                        {t("signInToComment")}
                     </Link>
                 </Button>
             </div>
@@ -113,7 +117,7 @@ function CommentForm({ postId, slug }) {
         if (!body.trim() || add.isPending) return;
         add.mutate(body.trim(), {
             onSuccess: () => setBody(""),
-            onError: (error) => showAlert(error?.status || 500, errorText(error)),
+            onError: (error) => showAlert(error?.status || 500, errorText(error, t("somethingWrong"))),
         });
     };
 
@@ -129,8 +133,8 @@ function CommentForm({ postId, slug }) {
                 }}
                 maxLength={MAX_BODY}
                 rows={3}
-                placeholder="Share what you think"
-                aria-label="Comment"
+                placeholder={t("placeholder")}
+                aria-label={t("label")}
                 className="h-20 resize-none border-0 bg-transparent px-1 shadow-none field-sizing-fixed focus-visible:ring-0 dark:bg-transparent"
             />
             <div className="flex items-center justify-between gap-3">
@@ -138,7 +142,7 @@ function CommentForm({ postId, slug }) {
                 <span className="text-xs text-muted-foreground tabular-nums">{body.length > MAX_BODY * 0.8 && `${body.length}/${MAX_BODY}`}</span>
                 <Button type="submit" disabled={!body.trim() || add.isPending}>
                     {add.isPending && <Spinner />}
-                    Post comment
+                    {t("post")}
                 </Button>
             </div>
         </form>
@@ -147,6 +151,7 @@ function CommentForm({ postId, slug }) {
 
 /** `initialCount` is the cached comment count; the viewer query takes over once it loads. */
 export default function PostComments({ postId, slug, initialCount }) {
+    const t = useTranslations("blog.comments");
     const { showAlert } = useApp();
     const query = useInfiniteQuery({ ...blogQueries.comments(postId), retry: retryTransient });
     const viewer = useQuery(blogQueries.viewer(postId));
@@ -154,11 +159,11 @@ export default function PostComments({ postId, slug, initialCount }) {
 
     const items = query.data?.pages.flatMap((page) => page.items) || [];
     const count = viewer.data?.commentCount ?? initialCount;
-    const onDelete = (id) => remove.mutate(id, { onError: (error) => showAlert(error?.status || 500, errorText(error)) });
+    const onDelete = (id) => remove.mutate(id, { onError: (error) => showAlert(error?.status || 500, errorText(error, t("somethingWrong"))) });
 
     return (
         <section id="comments" aria-labelledby="comments-heading" className="flex min-w-0 scroll-mt-20 flex-col gap-6 border-t pt-8 xl:col-start-1">
-            <h2 id="comments-heading" className="text-xl font-semibold tracking-tight text-foreground">Comments ({count})</h2>
+            <h2 id="comments-heading" className="text-xl font-semibold tracking-tight text-foreground">{t("heading", { count })}</h2>
             <CommentForm postId={postId} slug={slug} />
             {query.isLoading && (
                 <ul aria-busy="true" className="list-none divide-y rounded-lg border bg-card p-0">
@@ -172,8 +177,8 @@ export default function PostComments({ postId, slug, initialCount }) {
                         <EmptyMedia variant="icon">
                             <LuMessagesSquare aria-hidden="true" />
                         </EmptyMedia>
-                        <EmptyTitle><h3 className="text-sm font-semibold">No comments yet</h3></EmptyTitle>
-                        <EmptyDescription>Be the first to share what you think.</EmptyDescription>
+                        <EmptyTitle><h3 className="text-sm font-semibold">{t("none")}</h3></EmptyTitle>
+                        <EmptyDescription>{t("noneBody")}</EmptyDescription>
                     </EmptyHeader>
                 </Empty>
             )}
@@ -186,7 +191,7 @@ export default function PostComments({ postId, slug, initialCount }) {
                 <div className="flex justify-center">
                     <Button variant="outline" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>
                         {query.isFetchingNextPage && <Spinner />}
-                        Load more
+                        {t("loadMore")}
                     </Button>
                 </div>
             )}

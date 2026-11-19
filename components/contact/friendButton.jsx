@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 
 import { useApp } from "@/contexts/appContext";
 import { useFriendAction } from "@/mutations/friend.mutation";
@@ -21,6 +22,7 @@ import { LuCheck, LuClock, LuUserPlus, LuX } from "react-icons/lu";
  * the row leaves after an answer (so the answer is toasted) and a sent request reads Cancel instead of Requested.
  */
 export default function FriendButton({ user, friendship, invitation = false }) {
+    const t = useTranslations("contact");
     const { showAlert } = useApp();
     const { send, respond, cancel } = useFriendAction();
     const [confirming, setConfirming] = useState(false);
@@ -31,7 +33,7 @@ export default function FriendButton({ user, friendship, invitation = false }) {
     // mutateAsync: an optimistic change can unmount this row before the answer comes back.
     const run = (mutation, input, done) => mutation.mutateAsync(input).then(
         () => { if (invitation && done) showAlert(200, done); },
-        failAlert(showAlert),
+        failAlert(showAlert, t("somethingWrong")),
     );
 
     if (friendship === 'friends') return null;
@@ -40,13 +42,13 @@ export default function FriendButton({ user, friendship, invitation = false }) {
         const answering = respond.isPending && respond.variables?.accept;
         return (
             <>
-                <Button size="sm" disabled={busy} onClick={() => run(respond, { userId: user.id, accept: true }, `You and ${name} are now friends`)} aria-label={`Accept friend request from ${name}`}>
+                <Button size="sm" disabled={busy} onClick={() => run(respond, { userId: user.id, accept: true }, t("button.nowFriends", { name }))} aria-label={t("button.acceptAria", { name })}>
                     {answering ? <Spinner /> : <LuCheck aria-hidden="true" />}
-                    <span className="max-sm:sr-only">Accept</span>
+                    <span className="max-sm:sr-only">{t("button.accept")}</span>
                 </Button>
-                <Button variant="outline" size="sm" disabled={busy} onClick={() => run(respond, { userId: user.id, accept: false }, `Declined ${name}'s request`)} aria-label={`Decline friend request from ${name}`}>
+                <Button variant="outline" size="sm" disabled={busy} onClick={() => run(respond, { userId: user.id, accept: false }, t("button.declined", { name }))} aria-label={t("button.declineAria", { name })}>
                     {respond.isPending && !answering ? <Spinner /> : <LuX aria-hidden="true" />}
-                    <span className="max-sm:sr-only">Decline</span>
+                    <span className="max-sm:sr-only">{t("button.decline")}</span>
                 </Button>
             </>
         );
@@ -54,8 +56,8 @@ export default function FriendButton({ user, friendship, invitation = false }) {
 
     if (friendship === 'sent') {
         const [label, Icon, aria] = invitation
-            ? ['Cancel', LuX, `Cancel friend request to ${name}`]
-            : ['Requested', LuClock, `Requested, cancel request to ${name}`];
+            ? [t("button.cancel"), LuX, t("button.cancelAria", { name })]
+            : [t("button.requested"), LuClock, t("button.requestedAria", { name })];
         return (
             <>
                 <Button variant="outline" size="sm" disabled={busy} onClick={() => setConfirming(true)} aria-label={aria}>
@@ -65,16 +67,16 @@ export default function FriendButton({ user, friendship, invitation = false }) {
                 <AlertDialog open={confirming} onOpenChange={(next) => !cancel.isPending && setConfirming(next)}>
                     <AlertDialogContent>
                         <AlertDialogHeader>
-                            <AlertDialogTitle>Cancel your request to {name}?</AlertDialogTitle>
+                            <AlertDialogTitle>{t("button.cancelTitle", { name })}</AlertDialogTitle>
                             <AlertDialogDescription>
-                                {name} will no longer see your invitation. You can send a new one later.
+                                {t("button.cancelBody", { name })}
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                            <AlertDialogCancel disabled={cancel.isPending}>Keep request</AlertDialogCancel>
-                            <AlertDialogAction disabled={cancel.isPending} onClick={() => run(cancel, user.id, `Request to ${name} cancelled`)}>
+                            <AlertDialogCancel disabled={cancel.isPending}>{t("button.keep")}</AlertDialogCancel>
+                            <AlertDialogAction disabled={cancel.isPending} onClick={() => run(cancel, user.id, t("button.cancelled", { name }))}>
                                 {cancel.isPending && <Spinner />}
-                                Cancel request
+                                {t("button.cancelRequest")}
                             </AlertDialogAction>
                         </AlertDialogFooter>
                     </AlertDialogContent>
@@ -84,9 +86,9 @@ export default function FriendButton({ user, friendship, invitation = false }) {
     }
 
     return (
-        <Button size="sm" disabled={busy} onClick={() => run(send, user.id)} aria-label={`Add friend ${name}`}>
+        <Button size="sm" disabled={busy} onClick={() => run(send, user.id)} aria-label={t("button.addAria", { name })}>
             {busy ? <Spinner /> : <LuUserPlus aria-hidden="true" />}
-            <span className="max-sm:sr-only">Add friend</span>
+            <span className="max-sm:sr-only">{t("button.add")}</span>
         </Button>
     );
 }

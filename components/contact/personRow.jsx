@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
 
@@ -56,9 +57,10 @@ export function PersonSkeletonWithActions() {
  * level and actions; Message for anyone but me.
  */
 export function PersonRow({ item, actions, index = 0, viewerId }) {
+    const t = useTranslations("contact.person");
     const { data: session } = useSession();
     const currentUserId = viewerId ?? session?.user?.id;
-    const name = item.username || 'Unknown user';
+    const name = item.username || t("unknown");
     const profileHref = item.showProfile && item.username ? `/profile/${encodeURIComponent(item.username)}` : null;
     return (
         <li className="animate-enter flex items-center gap-3 px-4 py-3" style={{ '--enter-index': index % 20 }}>
@@ -74,17 +76,17 @@ export function PersonRow({ item, actions, index = 0, viewerId }) {
                         {profileHref ? (
                             <Link
                                 href={profileHref}
-                                aria-label={`View profile of ${name}`}
+                                aria-label={t("viewProfile", { name })}
                                 className="rounded-sm hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                             >
                                 {name}
                             </Link>
                         ) : name}
                     </span>
-                    {item.friendship === 'friends' && <Badge variant="primary" className="shrink-0">Friend</Badge>}
+                    {item.friendship === 'friends' && <Badge variant="primary" className="shrink-0">{t("friend")}</Badge>}
                 </p>
                 <p className="m-0 truncate text-xs text-muted-foreground">
-                    {item.nickname && item.nickname !== 'None' ? item.nickname : 'No nickname'}
+                    {item.nickname && item.nickname !== 'None' ? item.nickname : t("noNickname")}
                 </p>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2">
@@ -96,9 +98,9 @@ export function PersonRow({ item, actions, index = 0, viewerId }) {
                     {actions}
                     {currentUserId && item.id !== currentUserId ? (
                         <Button asChild variant="outline" size="sm">
-                            <Link href={`/messages/new?to=${encodeURIComponent(item.id)}`} aria-label={`Message ${name}`}>
+                            <Link href={`/messages/new?to=${encodeURIComponent(item.id)}`} aria-label={t("messageAria", { name })}>
                                 <LuMessageSquare aria-hidden="true" />
-                                <span className="max-sm:sr-only">Message</span>
+                                <span className="max-sm:sr-only">{t("message")}</span>
                             </Link>
                         </Button>
                     ) : null}
@@ -124,9 +126,11 @@ export function PeopleEmpty({ icon: Icon, title, description, children }) {
 
 /**
  * An infinite list of people from a useInfiniteQuery result: skeleton, first-load error, `empty`, rows, then the
- * scroll sentinel. `noun` names the rows in the footer lines ("Loading more friends...").
+ * scroll sentinel. `noun` is a key of contact.person.nouns that names the rows in the footer lines ("Loading more friends...").
  */
 export function PersonList({ query, noun, errorTitle, empty, renderRow, skeleton: Row = PersonSkeleton }) {
+    const t = useTranslations("contact.person");
+    const nounText = t.has(`nouns.${noun}`) ? t(`nouns.${noun}`) : noun;
     const { status } = useSession();
     const { data, isLoading, isError, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage, isPlaceholderData } = query;
     const items = data?.pages?.flatMap((page) => page?.items || []) || [];
@@ -158,19 +162,19 @@ export function PersonList({ query, noun, errorTitle, empty, renderRow, skeleton
                 {isFetchingNextPage ? (
                     <span className="flex items-center gap-2">
                         <LuLoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-                        Loading more {noun}...
+                        {t("loadingMore", { noun: nounText })}
                     </span>
                 ) : isError ? (
                     <span className="flex items-center gap-2 text-sm" role="alert">
-                        Could not load more {noun}.
-                        <Button variant="link" size="xs" onClick={() => fetchNextPage()}>Try again</Button>
+                        {t("loadMoreError", { noun: nounText })}
+                        <Button variant="link" size="xs" onClick={() => fetchNextPage()}>{t("tryAgain")}</Button>
                     </span>
                 ) : hasNextPage ? (
                     <span ref={setRef} className="flex items-center gap-2">
-                        <Button variant="link" size="xs" onClick={() => fetchNextPage()}>Load more</Button>
+                        <Button variant="link" size="xs" onClick={() => fetchNextPage()}>{t("loadMore")}</Button>
                     </span>
                 ) : (
-                    <span>End of the list</span>
+                    <span>{t("end")}</span>
                 )}
             </div>
         </>

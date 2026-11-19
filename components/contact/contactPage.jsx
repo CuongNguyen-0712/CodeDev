@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -22,6 +23,7 @@ import { LuInbox, LuSearch, LuSend, LuUserPlus, LuUsers, LuUserSearch, LuX } fro
 const TABS = ['find', 'friends', 'invitations'];
 
 function FindPeople({ viewerId }) {
+    const t = useTranslations("contact");
     const { status } = useSession();
     const [search, setSearch] = useState('');
     const isAuthed = !!viewerId || status === 'authenticated';
@@ -30,16 +32,16 @@ function FindPeople({ viewerId }) {
     const people = query.data?.pages?.flatMap((page) => page?.items || []) || [];
     const hasQuery = search.trim().length > 0;
     const isInitialLoading = !isAuthed && query.isLoading && people.length === 0;
-    const countLabel = `${people.length}${query.hasNextPage ? '+' : ''} ${people.length === 1 ? 'person' : 'people'}`;
+    const countArgs = { count: people.length, more: query.hasNextPage ? "yes" : "no" };
     const listLabel = isInitialLoading
-        ? 'Loading people...'
-        : `${countLabel}${hasQuery ? ` matching "${search.trim()}"` : ''}`;
+        ? t("find.loadingPeople")
+        : hasQuery ? t("find.countMatching", { ...countArgs, query: search.trim() }) : t("find.count", countArgs);
 
     return (
         <>
-            <section className="w-full" aria-label="Search people">
+            <section className="w-full" aria-label={t("find.searchLabel")}>
                 <SearchBar
-                    placeholder="Search by username..."
+                    placeholder={t("find.placeholder")}
                     search={search}
                     setSearch={setSearch}
                     pending={query.isLoading}
@@ -57,13 +59,13 @@ function FindPeople({ viewerId }) {
                     query={query}
                     noun="people"
                     skeleton={PersonSkeletonWithActions}
-                    errorTitle="Could not load learners"
+                    errorTitle={t("find.errorTitle")}
                     empty={hasQuery ? (
-                        <PeopleEmpty icon={LuUserSearch} title="No one matches this username" description="Check the spelling or try a shorter part of the username.">
-                            <Button variant="outline" size="sm" onClick={() => setSearch('')}>Clear search</Button>
+                        <PeopleEmpty icon={LuUserSearch} title={t("find.noMatch")} description={t("find.noMatchBody")}>
+                            <Button variant="outline" size="sm" onClick={() => setSearch('')}>{t("find.clear")}</Button>
                         </PeopleEmpty>
                     ) : (
-                        <PeopleEmpty icon={LuUserSearch} title="No other learners yet" description="New learners will appear here as they join." />
+                        <PeopleEmpty icon={LuUserSearch} title={t("find.none")} description={t("find.noneBody")} />
                     )}
                     renderRow={(item, index) => (
                         <PersonRow key={item.id} item={item} index={index} viewerId={viewerId}
@@ -76,6 +78,7 @@ function FindPeople({ viewerId }) {
 }
 
 export default function Contact({ state, setState, viewerId }) {
+    const t = useTranslations("contact.page");
     const { status } = useSession();
     const searchParams = useSearchParams();
     const requested = searchParams?.get('tab');
@@ -99,10 +102,10 @@ export default function Contact({ state, setState, viewerId }) {
             <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div className="space-y-2">
                     <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                        Contacts
+                        {t("title")}
                     </h1>
                     <p className="max-w-[60ch] text-sm text-muted-foreground">
-                        Find other CodeDev learners, add them as friends and answer the requests you receive.
+                        {t("intro")}
                     </p>
                 </div>
                 {typeof setState === 'function' && (
@@ -112,7 +115,7 @@ export default function Contact({ state, setState, viewerId }) {
                         size="icon-sm"
                         className="self-start sm:self-auto"
                         onClick={() => setState(false)}
-                        aria-label="Close contacts"
+                        aria-label={t("close")}
                     >
                         <LuX />
                     </Button>
@@ -121,9 +124,9 @@ export default function Contact({ state, setState, viewerId }) {
 
             <Tabs value={tab} onValueChange={setTab}>
                 <TabsList>
-                    <TabsTrigger value="find"><LuUserSearch aria-hidden="true" />Find people</TabsTrigger>
-                    <TabsTrigger value="friends"><LuUsers aria-hidden="true" />Friends{count(counts?.friends)}</TabsTrigger>
-                    <TabsTrigger value="invitations"><LuUserPlus aria-hidden="true" />Invitations{count((counts?.received ?? 0) + (counts?.teamInvitations ?? 0))}</TabsTrigger>
+                    <TabsTrigger value="find"><LuUserSearch aria-hidden="true" />{t("tabFind")}</TabsTrigger>
+                    <TabsTrigger value="friends"><LuUsers aria-hidden="true" />{t("tabFriends")}{count(counts?.friends)}</TabsTrigger>
+                    <TabsTrigger value="invitations"><LuUserPlus aria-hidden="true" />{t("tabInvitations")}{count((counts?.received ?? 0) + (counts?.teamInvitations ?? 0))}</TabsTrigger>
                 </TabsList>
             </Tabs>
 
@@ -146,35 +149,36 @@ export default function Contact({ state, setState, viewerId }) {
  * Mirrors the frame, header, tabs and person list rows so there is no layout jump.
  */
 export function ContactSkeleton({ tab = 'find' }) {
+    const t = useTranslations("contact");
     return (
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10 [&>*]:![animation:none]" role="status" aria-busy="true" aria-label="Loading contacts">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10 [&>*]:![animation:none]" role="status" aria-busy="true" aria-label={t("page.loading")}>
             <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div className="space-y-2">
                     <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                        Contacts
+                        {t("page.title")}
                     </h1>
                     <p className="max-w-[60ch] text-sm text-muted-foreground">
-                        Find other CodeDev learners, add them as friends and answer the requests you receive.
+                        {t("page.intro")}
                     </p>
                 </div>
             </header>
 
             <Tabs defaultValue={tab} value={tab} onValueChange={() => {}}>
                 <TabsList>
-                    <TabsTrigger value="find"><LuUserSearch aria-hidden="true" />Find people</TabsTrigger>
-                    <TabsTrigger value="friends"><LuUsers aria-hidden="true" />Friends</TabsTrigger>
-                    <TabsTrigger value="invitations"><LuUserPlus aria-hidden="true" />Invitations</TabsTrigger>
+                    <TabsTrigger value="find"><LuUserSearch aria-hidden="true" />{t("page.tabFind")}</TabsTrigger>
+                    <TabsTrigger value="friends"><LuUsers aria-hidden="true" />{t("page.tabFriends")}</TabsTrigger>
+                    <TabsTrigger value="invitations"><LuUserPlus aria-hidden="true" />{t("page.tabInvitations")}</TabsTrigger>
                 </TabsList>
             </Tabs>
 
             {tab === 'friends' ? (
-                <section aria-label="Friends" className="flex flex-col gap-3">
+                <section aria-label={t("friends.label")} className="flex flex-col gap-3">
                     <div className="flex w-full flex-col gap-2.5">
                         <InputGroup className="h-10 bg-background">
                             <InputGroupAddon aria-hidden="true">
                                 <LuSearch />
                             </InputGroupAddon>
-                            <InputGroupInput type="search" placeholder="Search your friends..." readOnly aria-label="Search your friends..." />
+                            <InputGroupInput type="search" placeholder={t("friends.searchPlaceholder")} readOnly aria-label={t("friends.searchPlaceholder")} />
                         </InputGroup>
                     </div>
                     <ul className="@container m-0 list-none divide-y overflow-hidden rounded-lg border bg-card p-0" aria-busy="true">
@@ -186,7 +190,7 @@ export function ContactSkeleton({ tab = 'find' }) {
                     <section className="flex flex-col gap-3">
                         <h2 className="flex min-h-8 items-center gap-2 text-sm font-medium text-foreground">
                             <LuInbox className="size-4 text-muted-foreground" aria-hidden="true" />
-                            Received
+                            {t("page.received")}
                         </h2>
                         <ul className="@container m-0 list-none divide-y overflow-hidden rounded-lg border bg-card p-0" aria-busy="true">
                             {Array.from({ length: 3 }, (_, index) => <PersonSkeletonWithActions key={index} />)}
@@ -195,7 +199,7 @@ export function ContactSkeleton({ tab = 'find' }) {
                     <section className="flex flex-col gap-3">
                         <h2 className="flex min-h-8 items-center gap-2 text-sm font-medium text-foreground">
                             <LuSend className="size-4 text-muted-foreground" aria-hidden="true" />
-                            Sent
+                            {t("page.sent")}
                         </h2>
                         <ul className="@container m-0 list-none divide-y overflow-hidden rounded-lg border bg-card p-0" aria-busy="true">
                             {Array.from({ length: 3 }, (_, index) => <PersonSkeletonWithActions key={index} />)}
@@ -204,7 +208,7 @@ export function ContactSkeleton({ tab = 'find' }) {
                 </div>
             ) : (
                 <>
-                    <section className="w-full" aria-label="Search people">
+                    <section className="w-full" aria-label={t("find.searchLabel")}>
                         <div className="flex w-full flex-col gap-2.5">
                             <InputGroup className="h-10 bg-background">
                                 <InputGroupAddon aria-hidden="true">
@@ -212,9 +216,9 @@ export function ContactSkeleton({ tab = 'find' }) {
                                 </InputGroupAddon>
                                 <InputGroupInput
                                     type="search"
-                                    placeholder="Search by username..."
+                                    placeholder={t("find.placeholder")}
                                     readOnly
-                                    aria-label="Search by username..."
+                                    aria-label={t("find.placeholder")}
                                 />
                             </InputGroup>
                         </div>
@@ -223,7 +227,7 @@ export function ContactSkeleton({ tab = 'find' }) {
                     <section aria-labelledby="contacts-list-heading" className="flex flex-col gap-3">
                         <h2 id="contacts-list-heading" className="flex min-h-8 items-center gap-2 text-sm font-medium text-foreground">
                             <LuUsers className="size-4 text-muted-foreground" aria-hidden="true" />
-                            <span aria-live="polite">Loading people...</span>
+                            <span aria-live="polite">{t("find.loadingPeople")}</span>
                         </h2>
 
                         <ul className="@container m-0 list-none divide-y overflow-hidden rounded-lg border bg-card p-0" aria-busy="true">

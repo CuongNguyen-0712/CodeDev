@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -49,13 +50,14 @@ export function useLeaveWhenGone(error) {
 }
 
 export function EmptyThread() {
+    const t = useTranslations("chat.list");
     return (
         // Compact (gap-3 p-4): on a phone the pane leaves the thread only a few lines above the composer.
         <Empty className="m-auto flex-none gap-3 border border-dashed p-4 md:p-6">
             <EmptyHeader>
                 <EmptyMedia variant="icon"><LuMessageSquare aria-hidden="true" /></EmptyMedia>
-                <EmptyTitle>Say hello</EmptyTitle>
-                <EmptyDescription>Messages you send appear here.</EmptyDescription>
+                <EmptyTitle>{t("sayHello")}</EmptyTitle>
+                <EmptyDescription>{t("sayHelloBody")}</EmptyDescription>
             </EmptyHeader>
         </Empty>
     );
@@ -76,6 +78,7 @@ function ThreadSkeleton() {
  * only when the reader is already at the bottom, and only then (tab visible) is the newest server seq marked read.
  */
 export default function MessageList({ conversation, meId, failures, editing, onCancelEdit, ...handlers }) {
+    const t = useTranslations("chat.list");
     const id = conversation.id;
     const query = useInfiniteQuery({ ...chatQueries.messages(id), retry: retryTransient });
     const unsent = useChatOutboxStore(selectUnsent(id));
@@ -155,7 +158,7 @@ export default function MessageList({ conversation, meId, failures, editing, onC
     // A quote of a message that is not in the loaded pages cannot be scrolled to.
     const jumpTo = ({ id: messageId }) => {
         const target = scroller.current?.querySelector(`[data-message-id="${messageId}"]`);
-        if (!target) return showAlert(0, "Original message is not loaded");
+        if (!target) return showAlert(0, t("notLoaded"));
         const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
         target.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
         target.focus({ preventScroll: true });
@@ -201,18 +204,18 @@ export default function MessageList({ conversation, meId, failures, editing, onC
 
     if (query.isPending || gone) return <div className="min-h-0 flex-1"><ThreadSkeleton /></div>;
     if (query.isError && items.length === 0) {
-        return <div className="min-h-0 flex-1 p-4"><ErrorReload data={query.error} refetch={() => query.refetch()} title="Could not load the messages" /></div>;
+        return <div className="min-h-0 flex-1 p-4"><ErrorReload data={query.error} refetch={() => query.refetch()} title={t("loadError")} /></div>;
     }
 
     return (
         // The jump button and the floating typing bar are absolute siblings of the scroller, so they do not scroll away.
         <div className="relative flex min-h-0 flex-1 flex-col">
-        <div ref={setScroller} onScroll={onScroll} role="log" aria-label="Messages" aria-hidden={editing ? "true" : undefined} inert={editing ? true : undefined} tabIndex={0} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pt-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-4">
+        <div ref={setScroller} onScroll={onScroll} role="log" aria-label={t("label")} aria-hidden={editing ? "true" : undefined} inert={editing ? true : undefined} tabIndex={0} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pt-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-4">
             <div ref={sentinelRef} aria-hidden="true" className="h-px" />
             {/* Fixed height while more pages exist, so the spinner appearing never shifts the thread. */}
             {query.hasNextPage && (
                 <div className="flex h-8 shrink-0 items-center justify-center">
-                    {query.isFetchingNextPage && <Spinner aria-label="Loading earlier messages" />}
+                    {query.isFetchingNextPage && <Spinner aria-label={t("loadingEarlier")} />}
                 </div>
             )}
             {items.length === 0 ? <EmptyThread /> : (
@@ -239,7 +242,7 @@ export default function MessageList({ conversation, meId, failures, editing, onC
         {scrolledUp && <TypingLine conversationId={id} members={conversation.members} meId={meId} floating />}
         {scrolledUp && !editing && (
             <Button type="button" size="icon" variant="secondary" onClick={jumpToLatest} className="absolute right-3 bottom-3 z-10 rounded-full shadow-md"
-                aria-label={newSinceScroll > 0 ? `Jump to latest messages, ${newSinceScroll} new` : "Jump to latest messages"}>
+                aria-label={newSinceScroll > 0 ? t("jumpNew", { count: newSinceScroll }) : t("jump")}>
                 <LuArrowDown aria-hidden="true" />
                 {newSinceScroll > 0 && (
                     <span aria-hidden="true" className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-[11px] font-semibold leading-none text-primary-foreground tabular ring-2 ring-background">

@@ -1,14 +1,16 @@
 import { Suspense } from "react"
+import { getTranslations } from "next-intl/server";
 
 import Blog, { BlogSkeleton } from "@/components/blog/blog"
 
 import { TAG_PATTERN } from "@/lib/blog/tags.mjs";
 import { getBlogPage, getBlogTopics } from "@/lib/cachedData";
 
-export const metadata = {
-    title: "Blog | CodeDev",
-    description: "Articles about programming, learning to code and updates to CodeDev.",
-};
+export async function generateMetadata({ params }) {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "blog.meta" });
+    return { title: t("title"), description: t("description") };
+}
 
 // `searchParams` is runtime data: reading it inside <Suspense> keeps the shell prerendered; the
 // list itself comes from the cached getter.

@@ -1,6 +1,7 @@
 'use client'
 
 import { useId } from "react";
+import { useTranslations } from "next-intl";
 
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/shadcn/field";
 import { InputGroup, InputGroupInput } from "@/components/shadcn/input-group";
@@ -9,10 +10,11 @@ export const TEAM_NAME_MAX = 20;
 
 /** The team name input with its always-visible N/20 counter (code points, as teamNameSchema counts); shared by New team and Rename. */
 export default function TeamNameField({ value, onChange, error, disabled }) {
+    const t = useTranslations("chat.team");
     const id = useId();
     return (
         <Field data-invalid={Boolean(error) || undefined}>
-            <FieldLabel htmlFor={`${id}-name`}>Team name</FieldLabel>
+            <FieldLabel htmlFor={`${id}-name`}>{t("name")}</FieldLabel>
             <InputGroup>
                 <InputGroupInput
                     id={`${id}-name`}

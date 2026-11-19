@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 
 import ConversationView from "@/components/chat/conversationView";
 
@@ -23,10 +24,11 @@ const loadConversation = cache(async (conversationId) => {
 });
 
 export async function generateMetadata({ params }) {
-    const { id } = await params;
+    const { id, locale } = await params;
     const conversation = await loadConversation(id);
+    const t = await getTranslations({ locale, namespace: "chat" });
     return {
-        title: conversation === null ? "Page not found | CodeDev" : `${conversation?.title || "Messages"} | CodeDev`,
+        title: conversation === null ? t("meta.notFound") : t("meta.conversation", { title: conversation?.title || t("page.title") }),
         robots: { index: false, follow: false },
     };
 }

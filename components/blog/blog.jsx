@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
 import { SignedIn } from "@/components/auth/signedIn";
@@ -19,11 +20,12 @@ import { LuFileText, LuLibrary, LuNewspaper, LuPenLine } from "react-icons/lu";
 
 // The sidebar's first card: why to write, then the two actions. Signed-in readers only (see Blog).
 function WriteCard() {
+    const t = useTranslations("blog.feed");
     return (
         <section aria-labelledby="blog-write-heading" className="flex flex-col gap-3 rounded-xl border bg-card p-4">
             <div className="space-y-1">
-                <h2 id="blog-write-heading" className="text-sm font-semibold text-foreground">Share what you learned</h2>
-                <p className="text-sm text-muted-foreground">A reviewed post earns EXP and points.</p>
+                <h2 id="blog-write-heading" className="text-sm font-semibold text-foreground">{t("writeCardTitle")}</h2>
+                <p className="text-sm text-muted-foreground">{t("writeCardBody")}</p>
             </div>
             <WriteActions />
         </section>
@@ -31,18 +33,19 @@ function WriteCard() {
 }
 
 function WriteActions() {
+    const t = useTranslations("blog.feed");
     return (
         <div className="flex flex-col gap-2">
             <Button asChild>
                 <Link href="/blog/new">
                     <LuPenLine aria-hidden="true" />
-                    Write a post
+                    {t("writeAPost")}
                 </Link>
             </Button>
             <Button asChild variant="outline">
                 <Link href="/blog/me">
                     <LuFileText aria-hidden="true" />
-                    My posts
+                    {t("myPosts")}
                 </Link>
             </Button>
         </div>
@@ -57,13 +60,14 @@ const PILL_ON = "border-primary bg-primary text-primary-foreground dark:text-whi
 const PILL_OFF = "bg-background text-foreground [a&]:hover:border-primary/40 [a&]:hover:bg-primary-soft";
 
 function TopicPill({ href, current, children, count }) {
+    const t = useTranslations("blog.feed");
     return (
         <Badge asChild variant="outline" className={`${PILL} ${current ? PILL_ON : PILL_OFF}`}>
             <Link href={href} aria-current={current ? "page" : undefined}>
                 {children}
                 {count != null && (
                     <span className={`text-xs tabular-nums ${current ? "opacity-80" : "text-muted-foreground"}`}>
-                        {count}<span className="sr-only"> {count === 1 ? "post" : "posts"}</span>
+                        {count}<span className="sr-only"> {t("postsUnit", { count })}</span>
                     </span>
                 )}
             </Link>
@@ -73,14 +77,15 @@ function TopicPill({ href, current, children, count }) {
 
 // `scroll` (below lg): one row that scrolls sideways, so the topics never push the first post down.
 function TagNav({ tags, tag, scroll = false }) {
+    const t = useTranslations("blog.feed");
     return (
-        <nav aria-label="Filter by topic">
+        <nav aria-label={t("filterByTopic")}>
             <ul className={scroll
                 ? "-mx-4 flex list-none flex-nowrap gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] *:shrink-0 sm:-mx-6 sm:px-6"
                 : "flex list-none flex-wrap gap-2 p-0"}
             >
                 <li>
-                    <TopicPill href="/blog" current={!tag}>All posts</TopicPill>
+                    <TopicPill href="/blog" current={!tag}>{t("allPosts")}</TopicPill>
                 </li>
                 {tags.map(({ name, posts }) => (
                     <li key={name}>
@@ -135,9 +140,10 @@ function PostCardSkeleton({ cover }) {
 
 /** The feed while it loads: the same frame, header, columns and card shape as `Blog`. */
 export function BlogSkeleton() {
+    const t = useTranslations("blog.feed");
     const pills = ["w-20", "w-24", "w-16", "w-20"];
     return (
-        <div className={`${FRAME} [&>*]:![animation:none]`} role="status" aria-busy="true" aria-label="Loading posts">
+        <div className={`${FRAME} [&>*]:![animation:none]`} role="status" aria-busy="true" aria-label={t("loading")}>
             <div className="flex flex-col gap-2">
                 <Skeleton className="h-9 w-28 sm:h-10" />
                 <Skeleton className="my-0.5 h-4 w-80 max-w-full" />
@@ -166,6 +172,7 @@ export function BlogSkeleton() {
 }
 
 export default function Blog({ initial, tag, topics = [] }) {
+    const t = useTranslations("blog.feed");
     const items = initial?.items || [];
     // The server's most used topics ({ name, posts }); the shown posts' tags only when that list did not load.
     const tags = topics.length > 0
@@ -183,22 +190,22 @@ export default function Blog({ initial, tag, topics = [] }) {
             <header className="flex flex-col gap-2">
                 <div className="flex items-start justify-between gap-3">
                     <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                        {tag ? `Posts about ${tag}` : "Blog"}
+                        {tag ? t("titleTag", { tag }) : t("title")}
                     </h1>
                     <SignedIn>
                         <Button asChild size="sm" className="mt-1 shrink-0 @4xl:hidden">
                             <Link href="/blog/new">
                                 <LuPenLine aria-hidden="true" />
-                                Write
+                                {t("write")}
                             </Link>
                         </Button>
                     </SignedIn>
                 </div>
                 <p className="max-w-[60ch] text-sm text-muted-foreground">
-                    Knowledge and learning experience shared by CodeDev learners.
+                    {t("intro")}
                     <SignedIn>
                         <Link href="/blog/me" className="ml-1.5 font-medium whitespace-nowrap text-primary-ink underline-offset-4 hover:underline @4xl:hidden">
-                            My posts
+                            {t("myPosts")}
                         </Link>
                     </SignedIn>
                 </p>
@@ -220,29 +227,29 @@ export default function Blog({ initial, tag, topics = [] }) {
                                     <LuNewspaper aria-hidden="true" />
                                 </EmptyMedia>
                                 <EmptyTitle>
-                                    <h2 className="text-lg font-medium tracking-tight">{tag ? `No posts about ${tag}` : "No posts yet"}</h2>
+                                    <h2 className="text-lg font-medium tracking-tight">{tag ? t("noPostsTag", { tag }) : t("noPosts")}</h2>
                                 </EmptyTitle>
                                 <EmptyDescription>
-                                    {tag ? "Nobody has written about this topic yet." : "Be the first to share what you learned."}
+                                    {tag ? t("emptyTag") : t("empty")}
                                 </EmptyDescription>
                             </EmptyHeader>
                             <EmptyContent className="flex-row flex-wrap justify-center">
                                 {tag ? (
                                     <Button asChild variant="outline">
-                                        <Link href="/blog">All posts</Link>
+                                        <Link href="/blog">{t("allPosts")}</Link>
                                     </Button>
                                 ) : (
                                     <>
                                         <Button asChild>
                                             <Link href="/blog/new">
                                                 <LuPenLine aria-hidden="true" />
-                                                Write a post
+                                                {t("writeAPost")}
                                             </Link>
                                         </Button>
                                         <Button asChild variant="outline">
                                             <Link href="/course">
                                                 <LuLibrary aria-hidden="true" />
-                                                Browse courses
+                                                {t("browseCourses")}
                                             </Link>
                                         </Button>
                                     </>
@@ -261,14 +268,14 @@ export default function Blog({ initial, tag, topics = [] }) {
                     )}
                 </div>
 
-                <aside className="hidden @4xl:block" aria-label="Write and browse topics">
+                <aside className="hidden @4xl:block" aria-label={t("asideLabel")}>
                     <div className="sticky top-20 flex flex-col gap-4">
                         <SignedIn>
                             <WriteCard />
                         </SignedIn>
                         {tags.length > 0 && (
                             <section aria-labelledby="blog-topics-heading" className="flex flex-col gap-3 rounded-xl border bg-card p-4">
-                                <h2 id="blog-topics-heading" className="text-sm font-semibold text-foreground">Topics</h2>
+                                <h2 id="blog-topics-heading" className="text-sm font-semibold text-foreground">{t("topics")}</h2>
                                 <TagNav tags={tags} tag={tag} />
                             </section>
                         )}

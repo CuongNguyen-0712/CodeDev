@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useSession } from "next-auth/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
@@ -22,6 +23,7 @@ import { Spinner } from "@/components/shadcn/spinner";
 import { LuEllipsis, LuUserMinus, LuUsers } from "react-icons/lu";
 
 function FriendMenu({ user, name }) {
+    const t = useTranslations("contact");
     const { showAlert } = useApp();
     const { remove } = useFriendAction();
     const [confirming, setConfirming] = useState(false);
@@ -29,35 +31,35 @@ function FriendMenu({ user, name }) {
 
     // mutateAsync: the optimistic change removes this row before the answer comes back.
     const unfriend = () => remove.mutateAsync(user.id).then(
-        () => showAlert(200, `${name} is no longer your friend`),
-        failAlert(showAlert),
+        () => showAlert(200, t("friends.noLonger", { name })),
+        failAlert(showAlert, t("somethingWrong")),
     );
 
     return (
         <>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button size="icon-sm" variant="ghost" className="text-muted-foreground data-[state=open]:bg-accent" aria-label={`More actions for ${name}`}>
+                    <Button size="icon-sm" variant="ghost" className="text-muted-foreground data-[state=open]:bg-accent" aria-label={t("friends.moreActions", { name })}>
                         <LuEllipsis />
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
-                    <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}><LuUserMinus />Unfriend</DropdownMenuItem>
+                    <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}><LuUserMinus />{t("friends.unfriend")}</DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
             <AlertDialog open={confirming} onOpenChange={(next) => !busy && setConfirming(next)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Unfriend {name}?</AlertDialogTitle>
+                        <AlertDialogTitle>{t("friends.unfriendTitle", { name })}</AlertDialogTitle>
                         <AlertDialogDescription>
-                            {name} leaves your friends list. Your conversation stays, and either of you can send a new request.
+                            {t("friends.unfriendBody", { name })}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel disabled={busy}>{t("friends.cancel")}</AlertDialogCancel>
                         <AlertDialogAction variant="destructive" disabled={busy} onClick={unfriend}>
                             {busy && <Spinner />}
-                            Unfriend
+                            {t("friends.unfriend")}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
@@ -71,6 +73,7 @@ function FriendMenu({ user, name }) {
  * shortcut: rows are not virtualised (pages of 20); virtualise if someone has more than ~1,000 friends.
  */
 export default function FriendsTab({ viewerId }) {
+    const t = useTranslations("contact.friends");
     const { status } = useSession();
     const [search, setSearch] = useState('');
     const isAuthed = !!viewerId || status === 'authenticated';
@@ -78,19 +81,19 @@ export default function FriendsTab({ viewerId }) {
     const hasQuery = search.trim().length > 0;
 
     return (
-        <section aria-label="Friends" className="flex flex-col gap-3">
-            <SearchBar placeholder="Search your friends..." search={search} setSearch={setSearch} pending={query.isLoading} isFilter={false} />
+        <section aria-label={t("label")} className="flex flex-col gap-3">
+            <SearchBar placeholder={t("searchPlaceholder")} search={search} setSearch={setSearch} pending={query.isLoading} isFilter={false} />
             <PersonList
                 query={query}
                 noun="friends"
                 skeleton={PersonSkeletonWithActions}
-                errorTitle="Could not load your friends"
+                errorTitle={t("errorTitle")}
                 empty={hasQuery ? (
-                    <PeopleEmpty icon={LuUsers} title="No friends match this name" description="Check the spelling or try a shorter part of the name.">
-                        <Button variant="outline" size="sm" onClick={() => setSearch('')}>Clear search</Button>
+                    <PeopleEmpty icon={LuUsers} title={t("noMatch")} description={t("noMatchBody")}>
+                        <Button variant="outline" size="sm" onClick={() => setSearch('')}>{t("clear")}</Button>
                     </PeopleEmpty>
                 ) : (
-                    <PeopleEmpty icon={LuUsers} title="No friends yet" description="Send a friend request from Find people. Once it is accepted, they show up here." />
+                    <PeopleEmpty icon={LuUsers} title={t("none")} description={t("noneBody")} />
                 )}
                 renderRow={(item, index) => (
                     <PersonRow key={item.id} item={item} index={index} viewerId={viewerId} actions={<FriendMenu user={item} name={item.username} />} />

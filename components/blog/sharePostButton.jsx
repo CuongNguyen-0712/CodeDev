@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { Button } from "@/components/shadcn/button";
 import { useApp } from "@/contexts/appContext";
 
@@ -8,6 +10,7 @@ import { LuShare2 } from "react-icons/lu";
 // The device's share sheet where there is one (phones); otherwise copies the post's URL,
 // as CopyCourseLink does for courses (components/course/params/courseIslands.jsx).
 export default function SharePostButton({ slug, title, className }) {
+    const t = useTranslations("blog.actions");
     const { showAlert: alert } = useApp();
     const share = async () => {
         const url = `${window.location.origin}/blog/${slug}`;
@@ -18,16 +21,16 @@ export default function SharePostButton({ slug, title, className }) {
         }
         try {
             await navigator.clipboard.writeText(url);
-            alert(200, "Post link copied");
+            alert(200, t("linkCopied"));
         } catch {
-            alert(0, "Copy this link: " + url);
+            alert(0, t("copyLink", { url }));
         }
     };
 
     return (
         <Button variant="ghost" className={className} onClick={share}>
             <LuShare2 aria-hidden="true" />
-            Share
+            {t("share")}
         </Button>
     );
 }

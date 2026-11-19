@@ -1,3 +1,4 @@
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/shadcn/avatar";
@@ -25,6 +26,8 @@ export function AuthorAvatar({ author, size = "sm" }) {
 
 /** Author, date and reading time on one line; each part keeps its words together when the line wraps. */
 export function PostMeta({ post, linkAuthor = false, className }) {
+    const t = useTranslations("blog.feed");
+    const locale = useLocale();
     return (
         <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground", className)}>
             <AuthorAvatar author={post.author} />
@@ -36,9 +39,9 @@ export function PostMeta({ post, linkAuthor = false, className }) {
                 <span className="font-medium text-foreground">{post.author.username}</span>
             )}
             <span aria-hidden="true">·</span>
-            <time className="whitespace-nowrap" dateTime={new Date(post.publishedAt).toISOString()}>{formatPostDate(post.publishedAt)}</time>
+            <time className="whitespace-nowrap" dateTime={new Date(post.publishedAt).toISOString()}>{formatPostDate(post.publishedAt, locale)}</time>
             <span aria-hidden="true">·</span>
-            <span className="whitespace-nowrap">{post.readingMinutes} min read</span>
+            <span className="whitespace-nowrap">{t("readingTime", { minutes: post.readingMinutes })}</span>
         </div>
     );
 }
@@ -50,6 +53,8 @@ export function PostMeta({ post, linkAuthor = false, className }) {
  * `compact` (related posts) drops the image and the action bar.
  */
 export default function PostCard({ post, pageIds, compact = false }) {
+    const t = useTranslations("blog.feed");
+    const locale = useLocale();
     const ids = pageIds ?? [post.id];
     const tags = (post.tags || []).slice(0, CARD_TAGS);
     // Related posts sit under an h2 ("More about …"), so their titles are one level down.
@@ -67,9 +72,9 @@ export default function PostCard({ post, pageIds, compact = false }) {
                         {post.author.username}
                     </Link>
                     <p className="flex gap-x-1.5 text-xs text-muted-foreground">
-                        <time className="whitespace-nowrap" dateTime={new Date(post.publishedAt).toISOString()}>{formatPostDate(post.publishedAt)}</time>
+                        <time className="whitespace-nowrap" dateTime={new Date(post.publishedAt).toISOString()}>{formatPostDate(post.publishedAt, locale)}</time>
                         <span aria-hidden="true">·</span>
-                        <span className="whitespace-nowrap">{post.readingMinutes} min read</span>
+                        <span className="whitespace-nowrap">{t("readingTime", { minutes: post.readingMinutes })}</span>
                     </p>
                 </div>
             </header>

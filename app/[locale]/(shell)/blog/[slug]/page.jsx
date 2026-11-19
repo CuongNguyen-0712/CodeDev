@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 
 import PostPage from "@/components/blog/postPage";
 
@@ -19,13 +20,14 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }) {
-    const { slug } = await params;
+    const { slug, locale } = await params;
     const post = await getPublicPost(slug).catch(() => null);
+    const t = await getTranslations({ locale, namespace: "blog.meta" });
 
-    if (!post) return { title: "Post not found | CodeDev" };
+    if (!post) return { title: t("notFound") };
 
     return {
-        title: `${post.title} | CodeDev Blog`,
+        title: t("post", { title: post.title }),
         description: post.excerpt,
         alternates: { canonical: `/blog/${post.slug}` },
         openGraph: {

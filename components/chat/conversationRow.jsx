@@ -1,3 +1,4 @@
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
 import { formatRelative } from "@/lib/format";
@@ -9,7 +10,9 @@ import { Badge } from "@/components/shadcn/badge";
 import { Skeleton } from "@/components/shadcn/skeleton";
 
 export function ConversationRow({ item, active = false }) {
-    const title = item.title || "Conversation";
+    const t = useTranslations("chat");
+    const locale = useLocale();
+    const title = item.title || t("row.conversation");
     const team = item.kind === "team";
     // Unread is told by ink (foreground vs muted) and the dot, never by a background tint alone.
     const ink = item.unread ? "text-foreground" : "text-muted-foreground";
@@ -27,18 +30,18 @@ export function ConversationRow({ item, active = false }) {
             <div className="min-w-0 flex-1 space-y-0.5">
                 <p className={cn("flex min-w-0 items-center gap-2 text-sm", item.unread ? "font-semibold" : "font-medium", ink)}>
                     <span className="truncate">{title}</span>
-                    {team && <Badge variant="secondary" className="shrink-0">Team</Badge>}
+                    {team && <Badge variant="secondary" className="shrink-0">{t("teamBadge")}</Badge>}
                 </p>
-                <p className={cn("line-clamp-2 text-xs", ink)}>{item.lastMessage?.preview || "No messages yet"}</p>
+                <p className={cn("line-clamp-2 text-xs", ink)}>{item.lastMessage?.preview || t("row.noMessages")}</p>
                 {item.lastMessageAt && (
                     <p className="text-xs text-muted-foreground">
-                        <time dateTime={item.lastMessageAt}>{formatRelative(item.lastMessageAt)}</time>
+                        <time dateTime={item.lastMessageAt}>{formatRelative(item.lastMessageAt, locale)}</time>
                     </p>
                 )}
             </div>
             {item.unread && (
                 <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary-ink">
-                    <span className="sr-only">Unread</span>
+                    <span className="sr-only">{t("row.unread")}</span>
                 </span>
             )}
         </Link>

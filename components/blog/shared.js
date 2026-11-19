@@ -17,6 +17,6 @@ export const READING_PROSE = "text-[1.0625rem] leading-[1.75] [&_h2]:mt-10 [&_h2
 // A post's topic badges, on the card and on the post page: 28px, so they can be tapped.
 export const TAG_BADGE = "h-7 px-2.5";
 
-// UTC so the server and the browser print the same day.
-export const formatPostDate = (value) =>
-    new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value));
+// UTC so the server and the browser print the same day; `locale` is the displayed one.
+export const formatPostDate = (value, locale) =>
+    new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value));

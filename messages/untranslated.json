@@ -18,5 +18,10 @@
   "workspace.coding.earnedExp",
   "ranking.units.exp",
   "ranking.standing.scoreLine",
-  "settings.account.email"
+  "settings.account.email",
+  "blog.meta.title",
+  "blog.feed.title",
+  "blog.editor.markdown",
+  "chat.meta.conversation",
+  "chat.bubble.reactionCount"
 ]

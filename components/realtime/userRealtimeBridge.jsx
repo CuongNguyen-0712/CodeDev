@@ -34,6 +34,7 @@ import { createTeamHandler } from "@/lib/team/realtimeHandler";
  */
 export function UserRealtimeBridge() {
     const t = useTranslations("shell.realtime");
+    const tChat = useTranslations("chat");
     const { data: session, status } = useSession();
     const queryClient = useQueryClient();
     const pathname = usePathname();
@@ -131,7 +132,7 @@ export function UserRealtimeBridge() {
             // chat-message, chat-message-updated, chat-reaction, chat-read, chat-typing, chat-conversation-updated
             [events.CHAT_MESSAGE]: (payload) => {
                 // Outside /messages and in a visible tab only; a later message of the same conversation replaces the toast.
-                const toast = messageToast({ pathname, visible: document.visibilityState === "visible", meId: userId, payload });
+                const toast = messageToast({ pathname, visible: document.visibilityState === "visible", meId: userId, payload, requestTitle: tChat("toast.request") });
                 if (toast) {
                     const text = toast.description ? `${toast.title}: ${toast.description}` : toast.title;
                     notify(0, text, { id: toast.id, callback: () => router.push(toast.href), actionLabel: t("open") });

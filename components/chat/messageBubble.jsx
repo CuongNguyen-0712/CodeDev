@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 
 import { formatFileSize } from "@/lib/chat/fileInfo";
 import { EDIT_WINDOW_MS } from "@/lib/chat/limits";
@@ -42,16 +43,17 @@ const QUICK = "shrink-0 text-muted-foreground opacity-0 transition-opacity group
 const CHIP = "inline-flex h-6 items-center gap-1 rounded-full border px-2 text-xs font-medium tabular-nums transition-colors";
 
 const MAX_IMAGE_H = 288;   // px, the max-h-72 cap: width must follow it, or a tall image is squeezed instead of scaled
-const nameOf = (user) => user?.nickname || user?.username || "Someone";
+const nameOf = (user, someone) => user?.nickname || user?.username || someone;
 
 function Status({ message, others, failure, onRetry, onDiscard }) {
-    if (message.status === "sending") return <span>Sending...</span>;
+    const t = useTranslations("chat.bubble");
+    if (message.status === "sending") return <span>{t("sending")}</span>;
     if (message.status === "failed") {
         return (
             <span className="flex flex-wrap items-center justify-end gap-x-1 text-destructive">
-                {failure?.message || "Not sent"}
-                {failure?.retryable !== false && <Button type="button" variant="link" size="xs" onClick={() => onRetry(message)}>Retry</Button>}
-                <Button type="button" variant="link" size="xs" onClick={() => onDiscard(message)}>Discard</Button>
+                {failure?.message || t("notSent")}
+                {failure?.retryable !== false && <Button type="button" variant="link" size="xs" onClick={() => onRetry(message)}>{t("retry")}</Button>}
+                <Button type="button" variant="link" size="xs" onClick={() => onDiscard(message)}>{t("discard")}</Button>
             </span>
         );
     }
@@ -60,7 +62,7 @@ function Status({ message, others, failure, onRetry, onDiscard }) {
     return (
         <span className={cn("inline-flex", seen && "text-primary-ink")}>
             <Icon className="size-3.5" aria-hidden="true" />
-            <span className="sr-only">{seen ? "Seen" : "Sent"}</span>
+            <span className="sr-only">{seen ? t("seen") : t("sent")}</span>
         </span>
     );
 }
@@ -72,6 +74,11 @@ function Status({ message, others, failure, onRetry, onDiscard }) {
  * the message after a jump to it.
  */
 export default function MessageBubble({ message, mine = false, meId, others, showSender = false, groupStart = true, groupEnd = true, failure, canReact = false, flash = false, onRetry, onDiscard, onStartEdit, onUnsend, onReport, onReply, onReact, onJump }) {
+    const t = useTranslations("chat.bubble");
+    const tc = useTranslations("chat");
+    const someone = tc("someone");
+    const locale = useLocale();
+    const who = (user) => nameOf(user, someone);
     const [openedAt, setOpenedAt] = useState(0);
     const [confirmUnsend, setConfirmUnsend] = useState(false);
     const [reporting, setReporting] = useState(false);
@@ -87,13 +94,13 @@ export default function MessageBubble({ message, mine = false, meId, others, sho
     const files = (message.attachments || []).filter((a) => a.kind === "file");
     // An unsent image shows its local blob preview; a sent one opens through the attachment route (also its original).
     const gallery = images.map((a, index) => {
-        const alt = images.length > 1 ? `Attached image ${index + 1} of ${images.length}` : "Attached image";
+        const alt = images.length > 1 ? t("attachedImageOf", { index: index + 1, total: images.length }) : t("attachedImage");
         return unsent ? { src: a.previewUrl, alt } : { src: `/api/chat/attachments/${a.id}`, alt, original: `/api/chat/attachments/${a.id}` };
     });
     const lift = message.replyTo ? "-mt-3 relative" : "";   // the reply's first piece covers the quote's bottom padding
     const copy = () => navigator.clipboard.writeText(message.body).then(
-        () => showAlert(200, "Copied"),
-        () => showAlert(500, "Could not copy the message."),
+        () => showAlert(200, t("copied")),
+        () => showAlert(500, t("copyFailed")),
     );
 
     return (
@@ -101,21 +108,21 @@ export default function MessageBubble({ message, mine = false, meId, others, sho
         // the avatar sits beside the last bubble, not beside the time under it. Name and time line up with the
         // bubble's text: 32px avatar + 8px gap + the bubble's 12px padding = pl-13.
         <li data-message-id={message.id ?? undefined} data-flash={flash || undefined} tabIndex={-1} className={cn("group/msg flex flex-col outline-none", mine ? "items-end" : "items-start", groupStart ? "mt-4 first:mt-0" : "mt-0.5")}>
-            {showSender && !mine && groupStart && <span className="mb-1 pl-13 text-xs text-muted-foreground">{nameOf(message.sender)}</span>}
+            {showSender && !mine && groupStart && <span className="mb-1 pl-13 text-xs text-muted-foreground">{who(message.sender)}</span>}
             <div className={cn("flex w-full items-end gap-2", mine && "flex-row-reverse")}>
                 {!mine && (groupEnd
-                    ? <UserAvatar name={nameOf(message.sender)} image={message.sender?.image} className="size-8" />
+                    ? <UserAvatar name={who(message.sender)} image={message.sender?.image} className="size-8" />
                     : <span aria-hidden="true" className="size-8 shrink-0" />)}
                 <div className={cn("flex max-w-[85%] min-w-0 flex-col gap-1 rounded-2xl transition-shadow motion-reduce:transition-none group-data-[flash]/msg:ring-2 group-data-[flash]/msg:ring-ring group-data-[flash]/msg:ring-offset-2 group-data-[flash]/msg:ring-offset-background sm:max-w-[75%]", mine ? "items-end" : "items-start")}>
                     <Popover open={reacting} onOpenChange={setReacting}>
                     <PopoverAnchor asChild>
                     <div className={cn("flex min-w-0 max-w-full items-center gap-1", mine && "flex-row-reverse")}>
                         {message.deleted ? (
-                            <p className="rounded-2xl border px-3 py-2 text-sm text-muted-foreground italic">This message was unsent</p>
+                            <p className="rounded-2xl border px-3 py-2 text-sm text-muted-foreground italic">{t("unsentMessage")}</p>
                         ) : (
                             // Images, files and text are separate pieces, like other messengers: only text sits in a coloured bubble.
                             <div className={cn("flex min-w-0 max-w-full flex-col gap-1", mine ? "items-end" : "items-start", message.status === "sending" && "opacity-70")}>
-                                <ReplyQuote replyTo={message.replyTo} replierName={nameOf(message.sender)} replierId={message.sender?.id} mine={mine} meId={meId} onJump={onJump} />
+                                <ReplyQuote replyTo={message.replyTo} replierName={who(message.sender)} replierId={message.sender?.id} mine={mine} meId={meId} onJump={onJump} />
                                 {images.length > 0 && (
                                     <div className={cn("overflow-hidden rounded-2xl", lift, images.length > 1 && "grid w-64 max-w-full grid-cols-2 gap-0.5")}>
                                         {images.map((a, index) => {
@@ -135,7 +142,7 @@ export default function MessageBubble({ message, mine = false, meId, others, sho
                                             );
                                             // Unsent images open their blob preview; the original link is only offered once the send claimed the attachment.
                                             return (
-                                                <ImageLightbox key={a.id} images={gallery} index={index} label="View image" className={cn("block focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring", tile)}>{img}</ImageLightbox>
+                                                <ImageLightbox key={a.id} images={gallery} index={index} label={t("viewImage")} className={cn("block focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring", tile)}>{img}</ImageLightbox>
                                             );
                                         })}
                                     </div>
@@ -163,8 +170,8 @@ export default function MessageBubble({ message, mine = false, meId, others, sho
                                     );
                                     // Same look, no link, until the message is sent (the route answers 404 before that).
                                     return unsent
-                                        ? <div key={a.id} role="group" aria-disabled="true" aria-label={`${a.name}, ${size}, not sent yet`} className={card}>{inner}</div>
-                                        : <a key={a.id} href={`/api/chat/attachments/${a.id}`} download aria-label={`Download ${a.name}, ${size}`} className={card}>{inner}</a>;
+                                        ? <div key={a.id} role="group" aria-disabled="true" aria-label={t("fileNotSent", { name: a.name, size })} className={card}>{inner}</div>
+                                        : <a key={a.id} href={`/api/chat/attachments/${a.id}`} download aria-label={t("download", { name: a.name, size })} className={card}>{inner}</a>;
                                 })}
                                 {message.body && (
                                     // dark:bg-accent: muted is almost the card colour in dark mode, so the bubble disappeared.
@@ -175,18 +182,18 @@ export default function MessageBubble({ message, mine = false, meId, others, sho
                             </div>
                         )}
                         {hasMenu && onReply && (
-                            <Button type="button" size="icon-sm" variant="ghost" onClick={() => onReply(message)} aria-label="Reply to message" className={QUICK}><LuReply aria-hidden="true" /></Button>
+                            <Button type="button" size="icon-sm" variant="ghost" onClick={() => onReply(message)} aria-label={t("replyToMessage")} className={QUICK}><LuReply aria-hidden="true" /></Button>
                         )}
                         {hasMenu && canReact && (
                             <PopoverTrigger asChild>
-                                <Button type="button" size="icon-sm" variant="ghost" aria-label="React to message" className={QUICK}><LuSmilePlus aria-hidden="true" /></Button>
+                                <Button type="button" size="icon-sm" variant="ghost" aria-label={t("reactToMessage")} className={QUICK}><LuSmilePlus aria-hidden="true" /></Button>
                             </PopoverTrigger>
                         )}
                         {hasMenu && (
                             <DropdownMenu onOpenChange={(open) => open && setOpenedAt(Date.now())}>
                                 {/* The trigger shows on hover or focus of the row; always where there is no hover (touch). */}
                                 <DropdownMenuTrigger asChild>
-                                    <Button size="icon-sm" variant="ghost" className="shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/msg:opacity-100 focus-visible:opacity-100 data-[state=open]:bg-accent data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100" aria-label={`More actions for ${nameOf(message.sender)}`}>
+                                    <Button size="icon-sm" variant="ghost" className="shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/msg:opacity-100 focus-visible:opacity-100 data-[state=open]:bg-accent data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100" aria-label={t("moreActions", { name: who(message.sender) })}>
                                         <LuEllipsis />
                                     </Button>
                                 </DropdownMenuTrigger>
@@ -203,18 +210,18 @@ export default function MessageBubble({ message, mine = false, meId, others, sho
                                         else onReply(message);
                                     }}
                                 >
-                                    {onReply && <DropdownMenuItem onSelect={() => { afterMenu.current = "reply"; }}><LuReply />Reply</DropdownMenuItem>}
-                                    {canReact && <DropdownMenuItem onSelect={() => { afterMenu.current = "react"; }}><LuSmilePlus />React</DropdownMenuItem>}
-                                    {message.body && <DropdownMenuItem onSelect={copy}><LuCopy />Copy</DropdownMenuItem>}
+                                    {onReply && <DropdownMenuItem onSelect={() => { afterMenu.current = "reply"; }}><LuReply />{t("reply")}</DropdownMenuItem>}
+                                    {canReact && <DropdownMenuItem onSelect={() => { afterMenu.current = "react"; }}><LuSmilePlus />{t("react")}</DropdownMenuItem>}
+                                    {message.body && <DropdownMenuItem onSelect={copy}><LuCopy />{t("copy")}</DropdownMenuItem>}
                                     {(onReply || canReact || message.body) && <DropdownMenuSeparator />}
                                     {mine ? (
                                         <>
-                                            {canEdit && <DropdownMenuItem onSelect={() => { afterMenu.current = "edit"; }}><LuPencil />Edit</DropdownMenuItem>}
+                                            {canEdit && <DropdownMenuItem onSelect={() => { afterMenu.current = "edit"; }}><LuPencil />{t("edit")}</DropdownMenuItem>}
                                             {canEdit && <DropdownMenuSeparator />}
-                                            <DropdownMenuItem variant="destructive" onSelect={() => setConfirmUnsend(true)}><LuUndo2 />Unsend</DropdownMenuItem>
+                                            <DropdownMenuItem variant="destructive" onSelect={() => setConfirmUnsend(true)}><LuUndo2 />{t("unsend")}</DropdownMenuItem>
                                         </>
                                     ) : (
-                                        <DropdownMenuItem variant="destructive" onSelect={() => setReporting(true)}><LuFlag />Report</DropdownMenuItem>
+                                        <DropdownMenuItem variant="destructive" onSelect={() => setReporting(true)}><LuFlag />{t("report")}</DropdownMenuItem>
                                     )}
                                 </DropdownMenuContent>
                             </DropdownMenu>
@@ -228,7 +235,7 @@ export default function MessageBubble({ message, mine = false, meId, others, sho
                     )}
                     </Popover>
                     {!message.deleted && message.reactions?.length > 0 && (
-                        <ul className={cn("m-0 flex list-none flex-wrap gap-1 p-0", mine && "justify-end")} aria-label="Reactions">
+                        <ul className={cn("m-0 flex list-none flex-wrap gap-1 p-0", mine && "justify-end")} aria-label={t("reactions")}>
                             {message.reactions.map(({ emoji, count, userIds }) => {
                                 const reacted = userIds.includes(meId);
                                 const inner = (<><span aria-hidden={!canReact || undefined}>{emoji}</span><span aria-hidden={!canReact || undefined}>{count}</span></>);
@@ -238,12 +245,12 @@ export default function MessageBubble({ message, mine = false, meId, others, sho
                                             <button
                                                 type="button"
                                                 aria-pressed={reacted}
-                                                aria-label={`${emoji} ${count}, ${reacted ? "remove your reaction" : "add your reaction"}`}
+                                                aria-label={t("reactionToggle", { emoji, count, reacted: reacted ? "yes" : "no" })}
                                                 onClick={() => onReact(message, emoji)}
                                                 className={cn(CHIP, "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", reacted ? "border-primary bg-primary-soft text-primary-ink" : "border-transparent bg-muted text-foreground hover:bg-accent dark:bg-accent dark:hover:bg-muted")}
                                             >{inner}</button>
                                         ) : (
-                                            <span role="img" aria-label={`${emoji} ${count}`} className={cn(CHIP, "border-transparent bg-muted text-foreground dark:bg-accent")}>{inner}</span>
+                                            <span role="img" aria-label={t("reactionCount", { emoji, count })} className={cn(CHIP, "border-transparent bg-muted text-foreground dark:bg-accent")}>{inner}</span>
                                         )}
                                     </li>
                                 );
@@ -255,8 +262,8 @@ export default function MessageBubble({ message, mine = false, meId, others, sho
             {/* The time once per group; a message being sent, failed or edited keeps its own line. */}
             {(groupEnd || failure || message.status === "sending" || (message.editedAt && !message.deleted)) && (
                 <p className={cn("mt-1 flex items-center gap-1.5 text-xs text-muted-foreground", mine ? "pr-3" : "pl-13")}>
-                    {message.createdAt && <time dateTime={message.createdAt}>{formatRelative(message.createdAt)}</time>}
-                    {message.editedAt && !message.deleted && <span>edited</span>}
+                    {message.createdAt && <time dateTime={message.createdAt}>{formatRelative(message.createdAt, locale)}</time>}
+                    {message.editedAt && !message.deleted && <span>{t("edited")}</span>}
                     {mine && !message.deleted && <Status message={message} others={others} failure={failure} onRetry={onRetry} onDiscard={onDiscard} />}
                 </p>
             )}
@@ -264,12 +271,12 @@ export default function MessageBubble({ message, mine = false, meId, others, sho
             <AlertDialog open={confirmUnsend} onOpenChange={setConfirmUnsend}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Unsend this message?</AlertDialogTitle>
-                        <AlertDialogDescription>It is removed for everyone in this conversation, with its images.</AlertDialogDescription>
+                        <AlertDialogTitle>{t("unsendTitle")}</AlertDialogTitle>
+                        <AlertDialogDescription>{t("unsendBody")}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction variant="destructive" onClick={() => onUnsend(message)}>Unsend</AlertDialogAction>
+                        <AlertDialogCancel>{tc("cancel")}</AlertDialogCancel>
+                        <AlertDialogAction variant="destructive" onClick={() => onUnsend(message)}>{t("unsend")}</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

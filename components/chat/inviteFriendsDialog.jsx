@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 
@@ -20,6 +21,7 @@ import { Dialog } from "@/components/shadcn/dialog";
 import { LuUsers } from "react-icons/lu";
 
 function InviteForm({ teamId, onOpenChange }) {
+    const t = useTranslations("chat");
     const { status } = useSession();
     const { showAlert } = useApp();
     const { invite } = useTeamAction();
@@ -31,21 +33,21 @@ function InviteForm({ teamId, onOpenChange }) {
     const free = Math.max(0, TEAM_SIZE - taken.length);
 
     const submit = () => invite.mutate({ teamId, userIds }, {
-        onSuccess: () => { showAlert(200, userIds.length === 1 ? "Invitation sent" : "Invitations sent"); onOpenChange(false); },
-        onError: failAlert(showAlert),
+        onSuccess: () => { showAlert(200, t("team.invitationSent", { count: userIds.length })); onOpenChange(false); },
+        onError: failAlert(showAlert, t("somethingWrong")),
     });
 
     let body;
     if (members.isPending) body = <MembersSkeleton />;
-    else if (members.isError) body = <ErrorReload data={members.error} refetch={() => members.refetch()} compact title="Could not load the members" />;
-    else if (free === 0) body = <PeopleEmpty icon={LuUsers} title="The team is full" description={`A team has ${TEAM_SIZE} places, invitations included.`} />;
+    else if (members.isError) body = <ErrorReload data={members.error} refetch={() => members.refetch()} compact title={t("team.loadMembersError")} />;
+    else if (free === 0) body = <PeopleEmpty icon={LuUsers} title={t("team.full")} description={t("team.fullBody", { size: TEAM_SIZE })} />;
     else body = <FriendPicker value={userIds} onChange={setUserIds} max={free} exclude={taken.map((m) => m.id)} disabled={invite.isPending} />;
 
     return (
         <TeamFormContent
-            title="Invite friends"
-            description="They join the team when they accept."
-            submitLabel="Invite"
+            title={t("team.inviteTitle")}
+            description={t("team.inviteBody")}
+            submitLabel={t("team.invite")}
             canSubmit={free > 0 && userIds.length > 0}
             pending={invite.isPending}
             onSubmit={submit}

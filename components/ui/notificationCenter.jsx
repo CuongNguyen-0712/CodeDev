@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useSession } from "next-auth/react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -28,6 +28,7 @@ import { LuBell, LuCheck, LuX } from "react-icons/lu";
  */
 export function NotificationItem({ item, onOpen, onDismiss, compact = false, preview = false }) {
     const t = useTranslations("notification");
+    const locale = useLocale();
     const { icon: Icon, className, team } = notificationKind(item.kind);
     const Row = preview ? 'div' : Link;
     const rowProps = preview ? {} : { href: item.link || '/notifications', onClick: () => onOpen?.(item) };
@@ -56,7 +57,7 @@ export function NotificationItem({ item, onOpen, onDismiss, compact = false, pre
                     </p>
                     <p className="text-xs text-muted-foreground">
                         {team && <>{t("team")} · </>}
-                        <time dateTime={item.createdAt}>{formatRelative(item.createdAt)}</time>
+                        <time dateTime={item.createdAt}>{formatRelative(item.createdAt, locale)}</time>
                     </p>
                 </div>
                 {!item.read && (

@@ -23,7 +23,10 @@ import learning from "./learning.json";
 import home from "./home.json";
 import ranking from "./ranking.json";
 import profile from "./profile.json";
+import blog from "./blog.json";
+import chat from "./chat.json";
+import contact from "./contact.json";
 
-const messages = { common, navigation, auth, course, lesson, challenge, workspace, documentation, notification, settings, catalog, validation, errors, shell, landing, roadmap, about, help, onboarding, commerce, learning, home, ranking, profile };
+const messages = { common, navigation, auth, course, lesson, challenge, workspace, documentation, notification, settings, catalog, validation, errors, shell, landing, roadmap, about, help, onboarding, commerce, learning, home, ranking, profile, blog, chat, contact };
 
 export default messages;

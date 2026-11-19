@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -43,12 +44,13 @@ export function InboxSkeleton() {
 const TABS = ['all', 'requests'];
 
 function LoadMore({ hasNextPage, isFetchingNextPage, fetchNextPage, isError }) {
+    const t = useTranslations("chat.inbox");
     if (isError) {
         return (
             <div className="flex justify-center py-3 text-sm text-muted-foreground" role="alert">
                 <span className="flex items-center gap-2">
-                    Could not load more conversations.
-                    <Button variant="link" size="xs" onClick={() => fetchNextPage()}>Try again</Button>
+                    {t("loadMoreError")}
+                    <Button variant="link" size="xs" onClick={() => fetchNextPage()}>{t("tryAgain")}</Button>
                 </span>
             </div>
         );
@@ -58,13 +60,14 @@ function LoadMore({ hasNextPage, isFetchingNextPage, fetchNextPage, isError }) {
         <div className="flex justify-center py-3">
             <Button type="button" variant="outline" size="sm" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
                 {isFetchingNextPage && <LuLoaderCircle className="animate-spin" aria-hidden="true" />}
-                {isFetchingNextPage ? 'Loading...' : 'Load more'}
+                {isFetchingNextPage ? t("loading") : t("loadMore")}
             </Button>
         </div>
     );
 }
 
 function InboxList({ tab, filter, activeId }) {
+    const t = useTranslations("chat.inbox");
     const { status } = useSession();
     const query = useInfiniteQuery({ ...chatQueries.inbox(tab), enabled: status === 'authenticated' });
     const items = query.data?.pages?.flatMap((page) => page?.items || []) ?? [];
@@ -73,7 +76,7 @@ function InboxList({ tab, filter, activeId }) {
     const shown = needle ? items.filter((item) => (item.title || '').toLowerCase().includes(needle)) : items;
 
     if (!isLoading && query.isError && items.length === 0) {
-        return <ErrorReload data={query.error} refetch={() => query.refetch()} title="Could not load your conversations" />;
+        return <ErrorReload data={query.error} refetch={() => query.refetch()} title={t("loadError")} />;
     }
 
     const loadMore = (
@@ -87,12 +90,12 @@ function InboxList({ tab, filter, activeId }) {
 
     if (!isLoading && shown.length === 0) {
         const Icon = tab === 'requests' ? LuInbox : LuMessageSquare;
-        const title = needle ? "No matching conversations" : tab === 'requests' ? "No message requests" : "No conversations yet";
+        const title = needle ? t("noMatch") : tab === 'requests' ? t("noRequests") : t("noConversations");
         const description = needle
-            ? "Try a different name, or load more conversations."
+            ? t("noMatchBody")
             : tab === 'requests'
-                ? "When someone you don't know messages you, it shows up here first."
-                : "Start a conversation from someone's profile.";
+                ? t("noRequestsBody")
+                : t("noConversationsBody");
         return (
             <div className="flex flex-col">
                 <Empty className="border border-dashed">
@@ -120,6 +123,7 @@ function InboxList({ tab, filter, activeId }) {
 }
 
 export default function Inbox({ activeId }) {
+    const t = useTranslations("chat.inbox");
     const { status } = useSession();
     const searchParams = useSearchParams();
     const requested = searchParams?.get('tab');
@@ -132,7 +136,7 @@ export default function Inbox({ activeId }) {
         // Phones: the layout has no padding (the pane runs edge to edge), so the inbox keeps its own.
         <div className={`flex min-w-0 flex-col gap-4 max-md:px-4 max-md:pt-4 max-md:pb-2 ${CHAT_HEIGHT}`}>
             <Button type="button" variant="outline" size="sm" className="shrink-0 self-start" onClick={() => setCreating(true)}>
-                <LuUsers aria-hidden="true" />New team
+                <LuUsers aria-hidden="true" />{t("newTeam")}
             </Button>
             <NewTeamDialog open={creating} onOpenChange={setCreating} />
             <InputGroup>
@@ -141,16 +145,16 @@ export default function Inbox({ activeId }) {
                     type="search"
                     value={filter}
                     onChange={(e) => setFilter(e.target.value)}
-                    placeholder="Filter conversations"
-                    aria-label="Filter conversations"
+                    placeholder={t("filter")}
+                    aria-label={t("filter")}
                     autoComplete="off"
                 />
             </InputGroup>
             <Tabs value={tab} onValueChange={setTab}>
                 <TabsList>
-                    <TabsTrigger value="all"><LuMessageSquare aria-hidden="true" />All</TabsTrigger>
+                    <TabsTrigger value="all"><LuMessageSquare aria-hidden="true" />{t("tabAll")}</TabsTrigger>
                     <TabsTrigger value="requests">
-                        <LuInbox aria-hidden="true" />Requests
+                        <LuInbox aria-hidden="true" />{t("tabRequests")}
                         {requests > 0 && <span className="text-muted-foreground tabular">{requests}</span>}
                     </TabsTrigger>
                 </TabsList>

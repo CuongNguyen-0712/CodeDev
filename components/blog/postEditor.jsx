@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -34,24 +35,25 @@ const BlogMarkdown = dynamic(() => import("@/components/blog/markdown"), { loadi
 const MEDIA_ORIGINS = (process.env.NEXT_PUBLIC_MEDIA_ORIGINS || "https://res.cloudinary.com").split(",");
 
 const MAX_TAGS = 5;
-const placeholder = (n) => `![Uploading… ${n}]()`;
+const placeholder = (n) => `![Uploading… ${n}]()`;   // i18n-ignore: transient Markdown token, replaced when the upload ends
 // The server prefixes zod issues with their field path ("tags.0: Invalid tag"); the author only needs the message.
-const errorText = (error) => (error?.message || "The post was not saved").replace(/^(title|tags|body|submit|appealReason)(\.\d+)?: /, "");
+const errorText = (error, fallback) => (error?.message || fallback).replace(/^(title|tags|body|submit|appealReason)(\.\d+)?: /, "");
 
 // The help line under the body: one chip per piece of syntax.
-// The composer's Markdown buttons (lib/blog/markdownInsert.mjs): what the chip shows and what it is called.
+// The composer's Markdown buttons (lib/blog/markdownInsert.mjs): what the chip shows (syntax, not translated) and the key of its name.
 const MARKDOWN_BUTTONS = [
-    { action: "h2", label: "H2", name: "Heading 2" },
-    { action: "h3", label: "H3", name: "Heading 3" },
-    { action: "h4", label: "H4", name: "Heading 4" },
-    { action: "bold", label: "**bold**", name: "Bold" },
-    { action: "code", label: "`code`", name: "Inline code" },
-    { action: "codeblock", label: "```js app.js", name: "Code block with a file name" },
-    { action: "list", label: "- list", name: "List" },
-    { action: "link", label: "[text](url)", name: "Link" },
+    { action: "h2", label: "H2" },   // i18n-ignore: Markdown syntax
+    { action: "h3", label: "H3" },   // i18n-ignore: Markdown syntax
+    { action: "h4", label: "H4" },   // i18n-ignore: Markdown syntax
+    { action: "bold", label: "**bold**" },   // i18n-ignore: Markdown syntax
+    { action: "code", label: "`code`" },   // i18n-ignore: Markdown syntax
+    { action: "codeblock", label: "```js app.js" },   // i18n-ignore: Markdown syntax
+    { action: "list", label: "- list" },   // i18n-ignore: Markdown syntax
+    { action: "link", label: "[text](url)" },   // i18n-ignore: Markdown syntax
 ];
 
 function Form({ post, trusted }) {
+    const t = useTranslations("blog.editor");
     const router = useRouter();
     const { showAlert } = useApp();
     const create = useCreatePost();
@@ -80,18 +82,18 @@ function Form({ post, trusted }) {
     const live = post?.status === "published";
     const pending = create.isPending || update.isPending;
     const busy = pending || created || uploading > 0;
-    const submitLabel = appealing ? "Send appeal" : live ? "Save changes" : trusted ? "Publish" : "Submit for review";
-    const submitHint = appealing ? "A moderator reviews your appeal."
-        : live ? "Changes show on the post as soon as you save."
-            : trusted ? "Your post goes live when you publish."
-                : "A moderator reviews it before it goes live.";
+    const submitLabel = appealing ? t("sendAppeal") : live ? t("saveChanges") : trusted ? t("publish") : t("submitForReview");
+    const submitHint = appealing ? t("hintAppeal")
+        : live ? t("hintLive")
+            : trusted ? t("hintTrusted")
+                : t("hintReview");
 
     // Every part is a tag; `rest` (the text after the last comma) stays in the input.
     const takeTags = (parts, rest = "") => {
         const result = addTags(tags, parts, MAX_TAGS);
         setTags(result.tags);
         if (result.tags.length) clearError("tags");
-        setTagError(result.invalid.length ? `"${result.invalid.join('", "')}" is not a valid tag. Use letters, numbers and hyphens, up to 30 characters.` : "");
+        setTagError(result.invalid.length ? t("invalidTag", { tags: result.invalid.join('", "') }) : "");
         setTagInput(rest);
     };
 
@@ -123,7 +125,7 @@ function Form({ post, trusted }) {
             setBody((current) => current.replace(token, `![image](${url})`));
         } catch (error) {
             setBody((current) => current.replace(token, ""));
-            showAlert(error?.status || 500, error?.message || "The image was not uploaded");
+            showAlert(error?.status || 500, error?.message || t("imageNotUploaded"));
         } finally {
             setUploading((n) => n - 1);
         }
@@ -157,9 +159,9 @@ function Form({ post, trusted }) {
     const save = (submit) => {
         // Missing fields are reported on the field, and the first one takes focus; toasts are for server errors.
         const missing = {
-            ...(!title.trim() && { title: "Add a title" }),
-            ...(!tags.length && { tags: "Add at least one tag" }),
-            ...(appealing && !appealReason.trim() && { appeal: "Explain why this post should be restored" }),
+            ...(!title.trim() && { title: t("addTitle") }),
+            ...(!tags.length && { tags: t("addTag") }),
+            ...(appealing && !appealReason.trim() && { appeal: t("explainAppeal") }),
         };
         setErrors(missing);
         const first = missing.title ? "post-title" : missing.tags ? "post-tags" : missing.appeal ? "post-appeal" : null;
@@ -172,16 +174,16 @@ function Form({ post, trusted }) {
             submit,
             ...(appealing ? { appealReason: appealReason.trim() } : {}),
         };
-        const onError = (error) => showAlert(error?.status || 500, errorText(error));
+        const onError = (error) => showAlert(error?.status || 500, errorText(error, t("notSaved")));
         // The publish toast replaces the plain alert when the server paid EXP.
         const announce = (saved, alert) => saved?.rewards
-            ? announceRewards(saved.rewards, { title: "Post published", id: `blog-published:${saved.id}` })
+            ? announceRewards(saved.rewards, { title: t("published"), id: `blog-published:${saved.id}` })
             : showAlert(200, alert);
 
         if (post) {
             update.mutate({ id: post.id, ...input }, {
                 onSuccess: (saved) => {
-                    announce(saved, appealing ? "Appeal sent" : live ? "Changes saved" : submit ? "Post submitted" : "Draft saved");
+                    announce(saved, appealing ? t("appealSent") : live ? t("changesSaved") : submit ? t("submitted") : t("draftSaved"));
                     if (submit) router.push("/blog/me");
                 },
                 onError,
@@ -190,7 +192,7 @@ function Form({ post, trusted }) {
             create.mutate(input, {
                 onSuccess: (saved) => {
                     setCreated(true);
-                    announce(saved, submit ? "Post submitted" : "Draft saved");
+                    announce(saved, submit ? t("submitted") : t("draftSaved"));
                     router.replace(submit ? "/blog/me" : `/blog/edit/${saved.id}`);
                 },
                 onError,
@@ -208,29 +210,28 @@ function Form({ post, trusted }) {
         >
             {post?.status === "rejected" && post.rejectReason && (
                 <p role="status" className="rounded-lg border border-warning/20 bg-warning-soft p-3 text-sm text-warning">
-                    Rejected: {post.rejectReason}
+                    {t("rejected", { reason: post.rejectReason })}
                 </p>
             )}
             {post?.status === "hidden" && (
                 <p role="status" className="rounded-lg border border-warning/20 bg-warning-soft p-3 text-sm text-warning">
-                    This post was hidden{post.hiddenReason ? `: ${post.hiddenReason}` : "."}
-                    {locked ? " Your appeal was already used." : ""}
+                    {t("hidden", { hasReason: post.hiddenReason ? "yes" : "no", reason: post.hiddenReason ?? "", used: locked ? "yes" : "no" })}
                 </p>
             )}
             {underAppeal && (
                 <p role="status" className="rounded-lg border border-warning/20 bg-warning-soft p-3 text-sm text-warning">
-                    Your appeal is waiting for review.
+                    {t("underAppeal")}
                 </p>
             )}
 
             <Field>
-                <FieldLabel htmlFor="post-title">Title</FieldLabel>
+                <FieldLabel htmlFor="post-title">{t("title")}</FieldLabel>
                 <Input
                     id="post-title"
                     className="h-10 bg-card text-base font-medium dark:bg-card"
                     value={title}
                     maxLength={150}
-                    placeholder="What did you learn? e.g. Reading a PostgreSQL query plan"
+                    placeholder={t("titlePlaceholder")}
                     disabled={locked}
                     aria-invalid={errors.title ? true : undefined}
                     aria-describedby={errors.title ? "post-title-help post-title-error" : "post-title-help"}
@@ -242,14 +243,14 @@ function Form({ post, trusted }) {
             </Field>
 
             <Field>
-                <FieldLabel htmlFor="post-tags">Tags</FieldLabel>
+                <FieldLabel htmlFor="post-tags">{t("tags")}</FieldLabel>
                 <div className="flex flex-wrap items-center gap-2">
                     {tags.map((tag) => (
                         <Badge key={tag} variant="primary" className="gap-1">
                             {tag}
                             <button
                                 type="button"
-                                aria-label={`Remove tag ${tag}`}
+                                aria-label={t("removeTag", { tag })}
                                 // A 20px target with its own focus ring: the Badge's ring does not reach an inner button.
                                 // The ring is inset, because the Badge clips anything drawn outside it.
                                 className="-mr-1 inline-flex size-5 cursor-pointer items-center justify-center rounded-sm hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50"
@@ -264,7 +265,7 @@ function Form({ post, trusted }) {
                         id="post-tags"
                         className="w-40 flex-1 bg-card dark:bg-card"
                         value={tagInput}
-                        placeholder="Add a tag"
+                        placeholder={t("addTagPlaceholder")}
                         disabled={locked || tags.length >= MAX_TAGS}
                         aria-invalid={tagError || errors.tags ? true : undefined}
                         aria-describedby={tagError || errors.tags ? "post-tags-help post-tags-error" : "post-tags-help"}
@@ -274,7 +275,7 @@ function Form({ post, trusted }) {
                     />
                 </div>
                 {/* Help first, so it does not move when an error appears under it. */}
-                <FieldDescription id="post-tags-help">Press Enter or comma to add. Up to {MAX_TAGS} tags.</FieldDescription>
+                <FieldDescription id="post-tags-help">{t("tagHelp", { max: MAX_TAGS })}</FieldDescription>
                 {(tagError || errors.tags) && <FieldError id="post-tags-error">{tagError || errors.tags}</FieldError>}
             </Field>
 
@@ -283,14 +284,14 @@ function Form({ post, trusted }) {
             <Tabs value={tab} onValueChange={setTab} className="gap-0 overflow-hidden rounded-lg border bg-card focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30 focus-within:ring-inset">
                 <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-2 py-1.5">
                     <TabsList>
-                        <TabsTrigger value="write">Write</TabsTrigger>
-                        <TabsTrigger value="preview">Preview</TabsTrigger>
+                        <TabsTrigger value="write">{t("write")}</TabsTrigger>
+                        <TabsTrigger value="preview">{t("preview")}</TabsTrigger>
                     </TabsList>
                     {/* Only on Write: on Preview it would insert into a textarea nobody sees. */}
                     {tab === "write" && (
                         <Button type="button" variant="ghost" size="sm" disabled={locked} onClick={() => fileRef.current?.click()}>
                             {uploading > 0 ? <Spinner /> : <LuImagePlus aria-hidden="true" />}
-                            Add image
+                            {t("addImage")}
                         </Button>
                     )}
                     <input ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={onFile} />
@@ -298,13 +299,13 @@ function Form({ post, trusted }) {
                 <TabsContent value="write">
                     <Textarea
                         ref={textareaRef}
-                        aria-label="Post body in Markdown"
+                        aria-label={t("bodyLabel")}
                         aria-describedby="post-body-help"
                         // Fixed height (the base grows with the text): the page and its action bar stay put while writing.
                         // Borderless on the card colour: the composer box draws the frame and the focus ring.
                         className="h-[min(28rem,55dvh)] min-h-64 resize-none overflow-y-auto rounded-none border-0 bg-transparent px-4 py-3 font-mono leading-relaxed shadow-none field-sizing-fixed focus-visible:ring-0 dark:bg-transparent"
                         value={body}
-                        placeholder="Write in Markdown. Paste an image to upload it."
+                        placeholder={t("bodyPlaceholder")}
                         disabled={locked}
                         onChange={(event) => setBody(event.target.value)}
                         onPaste={onPaste}
@@ -314,20 +315,20 @@ function Form({ post, trusted }) {
                     <div className="h-[min(28rem,55dvh)] min-h-64 overflow-y-auto px-5 py-4">
                         {/* Same size and column as the post page, so the preview is what readers get. */}
                         <div className="max-w-[40rem]">
-                            {body.trim() ? <BlogMarkdown body={body} origins={MEDIA_ORIGINS} className={READING_PROSE} /> : <p className="text-sm text-muted-foreground">Nothing to preview yet.</p>}
+                            {body.trim() ? <BlogMarkdown body={body} origins={MEDIA_ORIGINS} className={READING_PROSE} /> : <p className="text-sm text-muted-foreground">{t("nothingToPreview")}</p>}
                         </div>
                     </div>
                 </TabsContent>
                 <div id="post-body-help" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
                     {/* The hints are buttons: each inserts its syntax at the caret, or wraps the selected text. */}
-                    <span role="toolbar" aria-label="Markdown" className="flex flex-wrap items-center gap-1.5">
-                        <span className="mr-0.5" aria-hidden="true">Markdown</span>
-                        {MARKDOWN_BUTTONS.map(({ action, label, name }) => (
+                    <span role="toolbar" aria-label={t("markdown")} className="flex flex-wrap items-center gap-1.5">
+                        <span className="mr-0.5" aria-hidden="true">{t("markdown")}</span>
+                        {MARKDOWN_BUTTONS.map(({ action, label }) => (
                             <button
                                 key={action}
                                 type="button"
-                                aria-label={name}
-                                title={name}
+                                aria-label={t(`md.${action}`)}
+                                title={t(`md.${action}`)}
                                 disabled={locked || tab !== "write"}
                                 onClick={() => format(action)}
                                 className="cursor-pointer rounded border bg-background px-1.5 py-0.5 font-mono text-[0.6875rem] leading-none text-foreground transition-colors hover:border-primary/40 hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
@@ -336,13 +337,13 @@ function Form({ post, trusted }) {
                             </button>
                         ))}
                     </span>
-                    <span className="tabular-nums">{wordCount} {wordCount === 1 ? "word" : "words"} · {Math.max(1, Math.ceil(wordCount / 200))} min read</span>
+                    <span className="tabular-nums">{t("stats", { words: wordCount, minutes: Math.max(1, Math.ceil(wordCount / 200)) })}</span>
                 </div>
             </Tabs>
 
             {appealing && (
                 <Field>
-                    <FieldLabel htmlFor="post-appeal">Appeal reason</FieldLabel>
+                    <FieldLabel htmlFor="post-appeal">{t("appealReason")}</FieldLabel>
                     <Textarea
                         id="post-appeal"
                         value={appealReason}
@@ -351,7 +352,7 @@ function Form({ post, trusted }) {
                         onChange={(event) => { setAppealReason(event.target.value); clearError("appeal"); }}
                         className="h-24 resize-none field-sizing-fixed"
                     />
-                    <FieldDescription id="post-appeal-help">You can appeal a hidden post once.</FieldDescription>
+                    <FieldDescription id="post-appeal-help">{t("appealHint")}</FieldDescription>
                     {errors.appeal && <FieldError id="post-appeal-error">{errors.appeal}</FieldError>}
                 </Field>
             )}
@@ -359,7 +360,7 @@ function Form({ post, trusted }) {
             {locked ? (
                 <div>
                     <Button asChild variant="outline">
-                        <Link href="/blog/me">Back to my posts</Link>
+                        <Link href="/blog/me">{t("backToMine")}</Link>
                     </Button>
                 </div>
             ) : (
@@ -373,12 +374,12 @@ function Form({ post, trusted }) {
                     </Button>
                     {!appealing && !live && (
                         <Button type="button" variant="outline" disabled={busy} onClick={() => save(false)} className="max-sm:px-3">
-                            Save draft
+                            {t("saveDraft")}
                         </Button>
                     )}
                     <p className="order-last basis-full text-xs text-muted-foreground sm:order-none sm:basis-auto sm:pl-2">{submitHint}</p>
                     <Button asChild variant="ghost" className="ml-auto max-sm:px-3">
-                        <Link href="/blog/me">Cancel</Link>
+                        <Link href="/blog/me">{t("cancel")}</Link>
                     </Button>
                 </div>
             )}
@@ -388,13 +389,14 @@ function Form({ post, trusted }) {
 
 // `id` is the post public id when editing; without it the form starts empty.
 export default function PostEditor({ id }) {
+    const t = useTranslations("blog.editor");
     const mine = useQuery({ ...blogQueries.mine(), retry: retryTransient });
     const post = useQuery({ ...blogQueries.post(id), enabled: !!id, retry: retryTransient });
 
     if (mine.isPending || (id && post.isPending)) {
         // The form's shape: Title, Tags (with its help line), Write/Preview with Add image, the body, the actions.
         return (
-            <div className="flex flex-col gap-5" aria-busy="true" aria-label="Loading the editor">
+            <div className="flex flex-col gap-5" aria-busy="true" aria-label={t("loading")}>
                 <div className="flex flex-col gap-3">
                     <Skeleton className="h-4 w-10" />
                     <Skeleton className="h-10 w-full" />
@@ -423,9 +425,9 @@ export default function PostEditor({ id }) {
         if (post.error?.status !== 404) return <ErrorReload data={post.error} refetch={() => post.refetch()} />;
         return (
             <div className="flex flex-col items-start gap-3">
-                <p role="alert" className="text-sm">This post does not exist.</p>
+                <p role="alert" className="text-sm">{t("notExist")}</p>
                 <Button asChild variant="outline">
-                    <Link href="/blog/me">Back to my posts</Link>
+                    <Link href="/blog/me">{t("backToMine")}</Link>
                 </Button>
             </div>
         );

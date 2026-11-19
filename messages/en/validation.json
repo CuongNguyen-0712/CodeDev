@@ -15,5 +15,8 @@
   "phoneLength": "Phone must be 10 digits",
   "phoneNumeric": "Phone must be a number",
   "titleRequired": "Title is required",
-  "feedbackRequired": "Feedback is required"
+  "feedbackRequired": "Feedback is required",
+  "teamNameLength": "Team name must be 1 to 20 characters",
+  "teamMembers": "Invite 1 to 4 friends",
+  "reportReasonMin": "Give a reason of at least 5 characters"
 }

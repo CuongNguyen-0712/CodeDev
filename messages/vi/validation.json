@@ -15,5 +15,8 @@
   "phoneLength": "Số điện thoại phải có 10 chữ số",
   "phoneNumeric": "Số điện thoại chỉ được chứa chữ số",
   "titleRequired": "Vui lòng nhập tiêu đề",
-  "feedbackRequired": "Vui lòng nhập nội dung góp ý"
+  "feedbackRequired": "Vui lòng nhập nội dung góp ý",
+  "teamNameLength": "Tên nhóm phải dài từ 1 đến 20 ký tự",
+  "teamMembers": "Hãy mời từ 1 đến 4 người bạn",
+  "reportReasonMin": "Hãy nêu lý do dài ít nhất 5 ký tự"
 }

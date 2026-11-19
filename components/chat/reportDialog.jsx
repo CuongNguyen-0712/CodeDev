@@ -1,8 +1,10 @@
 'use client'
 
 import { useId, useState } from "react";
+import { useTranslations } from "next-intl";
 
-import { reportSchema } from "@/lib/validation/blog";
+import { translateIssue } from "@/lib/localization/translateIssue";
+import { reportFormSchema } from "@/lib/validation/blog";
 
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -16,6 +18,8 @@ import { Textarea } from "@/components/shadcn/textarea";
  * The admin ConfirmDialog is the model; it lives under components/admin, so chat keeps its own.
  */
 export default function ReportDialog({ open, onOpenChange, onConfirm }) {
+    const t = useTranslations("chat");
+    const tRoot = useTranslations();
     const id = useId();
     const [reason, setReason] = useState("");
     const [error, setError] = useState("");
@@ -26,10 +30,10 @@ export default function ReportDialog({ open, onOpenChange, onConfirm }) {
     };
 
     const confirm = (event) => {
-        const parsed = reportSchema.safeParse({ reason });
+        const parsed = reportFormSchema.safeParse({ reason });
         if (!parsed.success) {
             event.preventDefault();
-            setError(parsed.error.issues[0]?.message || "Give a reason of at least 5 characters");
+            setError(translateIssue(tRoot, parsed.error.issues[0]?.message) || t("report.short"));
             return;
         }
         onConfirm(parsed.data.reason);
@@ -40,11 +44,11 @@ export default function ReportDialog({ open, onOpenChange, onConfirm }) {
         <AlertDialog open={open} onOpenChange={handleOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Report this message?</AlertDialogTitle>
-                    <AlertDialogDescription>Moderators will review it. The sender is not told who reported it.</AlertDialogDescription>
+                    <AlertDialogTitle>{t("report.title")}</AlertDialogTitle>
+                    <AlertDialogDescription>{t("report.body")}</AlertDialogDescription>
                 </AlertDialogHeader>
                 <Field data-invalid={Boolean(error) || undefined}>
-                    <FieldLabel htmlFor={`${id}-reason`}>Reason</FieldLabel>
+                    <FieldLabel htmlFor={`${id}-reason`}>{t("report.reason")}</FieldLabel>
                     <Textarea
                         id={`${id}-reason`}
                         value={reason}
@@ -56,12 +60,12 @@ export default function ReportDialog({ open, onOpenChange, onConfirm }) {
                         autoFocus
                     />
                     {error ? <FieldError id={`${id}-reason-hint`}>{error}</FieldError> : (
-                        <FieldDescription id={`${id}-reason-hint`}>At least 5 characters.</FieldDescription>
+                        <FieldDescription id={`${id}-reason-hint`}>{t("report.hint")}</FieldDescription>
                     )}
                 </Field>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction variant="destructive" onClick={confirm}>Report</AlertDialogAction>
+                    <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+                    <AlertDialogAction variant="destructive" onClick={confirm}>{t("report.report")}</AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>

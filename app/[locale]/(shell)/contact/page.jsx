@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { getTranslations } from "next-intl/server";
 import { HydrationBoundary, QueryClient, dehydrate } from "@tanstack/react-query";
 import ContactPage, { ContactSkeleton } from "@/components/contact/contactPage";
 
@@ -7,10 +8,11 @@ import { friendQueries } from "@/queries/friend.query";
 import { userQueries } from "@/queries/user.query";
 import { getAuthSession } from "@/lib/session";
 
-export const metadata = {
-    title: "Contacts | CodeDev",
-    description: "Find other CodeDev learners, add them as friends and answer friend requests.",
-};
+export async function generateMetadata({ params }) {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "contact.meta" });
+    return { title: t("title"), description: t("description") };
+}
 
 // The first page of each list, as the client asks for it (same limit as its route).
 const FIRST_PAGES = {

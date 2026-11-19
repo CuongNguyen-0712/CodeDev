@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 
@@ -27,31 +28,32 @@ import { LuUserMinus } from "react-icons/lu";
 const LIST = "m-0 list-none divide-y overflow-hidden rounded-lg border p-0";
 
 function RemoveDialog({ open, target, onOpenChange, teamId }) {
+    const t = useTranslations("chat");
     const { showAlert } = useApp();
     const { remove } = useTeamAction();
     const busy = remove.isPending;
     const name = target?.username;
     const confirm = () => remove.mutateAsync({ teamId, userId: target.id }).then(
-        () => showAlert(200, target.role === "invited" ? `${name}'s invitation was withdrawn` : `${name} was removed from the team`),
-        failAlert(showAlert),
+        () => showAlert(200, target.role === "invited" ? t("team.withdrawn", { name }) : t("team.removed", { name })),
+        failAlert(showAlert, t("somethingWrong")),
     );
 
     return (
         <AlertDialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Remove {name}?</AlertDialogTitle>
+                    <AlertDialogTitle>{t("team.removeTitle", { name })}</AlertDialogTitle>
                     <AlertDialogDescription>
                         {target?.role === "invited"
-                            ? `${name}'s invitation is withdrawn.`
-                            : `${name} leaves the team and stops receiving its messages.`}
+                            ? t("team.removeInvited", { name })
+                            : t("team.removeMember", { name })}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel disabled={busy}>{t("cancel")}</AlertDialogCancel>
                     <AlertDialogAction variant="destructive" disabled={busy} onClick={confirm}>
                         {busy && <Spinner />}
-                        Remove
+                        {t("team.remove")}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
@@ -74,6 +76,7 @@ export function MembersSkeleton() {
 }
 
 function MemberRows({ teamId }) {
+    const t = useTranslations("chat");
     const { data: session, status } = useSession();
     const query = useQuery(teamQueries.members(status, teamId));
     // The target outlives the open flag, so the closing dialog keeps its words.
@@ -81,7 +84,7 @@ function MemberRows({ teamId }) {
     const [confirming, setConfirming] = useState(false);
 
     if (query.isPending) return <MembersSkeleton />;
-    if (query.isError) return <ErrorReload data={query.error} refetch={() => query.refetch()} compact title="Could not load the members" />;
+    if (query.isError) return <ErrorReload data={query.error} refetch={() => query.refetch()} compact title={t("team.loadMembersError")} />;
 
     const items = query.data.items;
     const isHost = items.some((m) => m.role === "host" && m.id === session?.user?.id);
@@ -94,15 +97,15 @@ function MemberRows({ teamId }) {
                         <div className="min-w-0 flex-1">
                             <p className="m-0 truncate text-sm font-medium text-foreground">{member.username}</p>
                             <p className="m-0 truncate text-xs text-muted-foreground">
-                                {member.nickname && member.nickname !== "None" ? member.nickname : "No nickname"}
+                                {member.nickname && member.nickname !== "None" ? member.nickname : t("noNickname")}
                             </p>
                         </div>
-                        {member.role === "host" && <Badge variant="secondary">Host</Badge>}
-                        {member.role === "invited" && <Badge variant="outline">Invited</Badge>}
+                        {member.role === "host" && <Badge variant="secondary">{t("team.host")}</Badge>}
+                        {member.role === "invited" && <Badge variant="outline">{t("team.invited")}</Badge>}
                         {isHost && member.role !== "host" && (
-                            <Button variant="ghost" size="sm" aria-label={`Remove ${member.username} from the team`} onClick={() => { setRemoving(member); setConfirming(true); }}>
+                            <Button variant="ghost" size="sm" aria-label={t("team.removeFromTeam", { name: member.username })} onClick={() => { setRemoving(member); setConfirming(true); }}>
                                 <LuUserMinus aria-hidden="true" />
-                                <span className="max-sm:sr-only">Remove</span>
+                                <span className="max-sm:sr-only">{t("team.remove")}</span>
                             </Button>
                         )}
                     </li>
@@ -115,12 +118,13 @@ function MemberRows({ teamId }) {
 
 /** Members in join order (`title` is the menu's "Members (n/5)" label): the host and invited are labelled; the host can remove anyone else, after a confirmation. */
 export default function TeamMembersDialog({ open, onOpenChange, teamId, title }) {
+    const t = useTranslations("chat.team");
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
-                    <DialogDescription>In the order they joined.</DialogDescription>
+                    <DialogDescription>{t("inOrder")}</DialogDescription>
                 </DialogHeader>
                 {open && <MemberRows teamId={teamId} />}
             </DialogContent>

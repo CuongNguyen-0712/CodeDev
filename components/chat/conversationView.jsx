@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
@@ -46,23 +47,23 @@ import { LuArrowLeft, LuBan, LuEllipsis, LuLogOut, LuPencil, LuUserPlus, LuUserR
 // The pane fills the space below the navbar (CHAT_HEIGHT) and the thread scrolls inside it, keeping the composer in view.
 // Phones: edge to edge with no border; the navbar's bottom line is the pane's top (a border here doubled it).
 const PANE = `flex ${CHAT_HEIGHT} flex-col overflow-hidden rounded-lg border bg-card max-md:rounded-none max-md:border-0`;
-const CANT_SEND = "You can't send messages in this conversation";
 
-const nameOf = (user) => user?.nickname || user?.username || "Someone";
+const nameOf = (user, someone) => user?.nickname || user?.username || someone;
 // The words the inbox uses for a message without text.
 const previewOf = (m) => (m.body ? (m.body.includes("```") ? "[code]" : m.body.slice(0, 80)) : m.attachments?.some((a) => a.kind === "file") ? "[file]" : "[image]");
 
 function ThreadHeader({ name, image, subtitle, team = false, children }) {
+    const t = useTranslations("chat");
     return (
         <header className="flex items-center gap-3 border-b px-3 py-2.5">
             <Button asChild variant="ghost" size="icon-sm" className="md:hidden">
-                <Link href="/messages" aria-label="Back to conversations"><LuArrowLeft aria-hidden="true" /></Link>
+                <Link href="/messages" aria-label={t("view.back")}><LuArrowLeft aria-hidden="true" /></Link>
             </Button>
             {team ? <TeamAvatar /> : <UserAvatar name={name} image={image} />}
             <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-center gap-2">
                     <h2 className="truncate text-base font-semibold text-foreground">{name}</h2>
-                    {team && <Badge variant="secondary" className="shrink-0">Team</Badge>}
+                    {team && <Badge variant="secondary" className="shrink-0">{t("teamBadge")}</Badge>}
                 </div>
                 {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
             </div>
@@ -83,21 +84,22 @@ function PaneSkeleton() {
 }
 
 function HeaderMenu({ name, other }) {
+    const t = useTranslations("chat.view");
     const [blocking, setBlocking] = useState(false);
     return (
         <>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button size="icon-sm" variant="ghost" className="text-muted-foreground data-[state=open]:bg-accent" aria-label={`More actions for ${name}`}>
+                    <Button size="icon-sm" variant="ghost" className="text-muted-foreground data-[state=open]:bg-accent" aria-label={t("moreActions", { name })}>
                         <LuEllipsis />
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
                     <DropdownMenuItem asChild>
-                        <Link href={`/profile/${other.id}`}><LuUserRound />View profile</Link>
+                        <Link href={`/profile/${other.id}`}><LuUserRound />{t("viewProfile")}</Link>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem variant="destructive" onSelect={() => setBlocking(true)}><LuBan />Block</DropdownMenuItem>
+                    <DropdownMenuItem variant="destructive" onSelect={() => setBlocking(true)}><LuBan />{t("block")}</DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
             <BlockDialog open={blocking} onOpenChange={setBlocking} name={name} userId={other.id} />
@@ -107,27 +109,28 @@ function HeaderMenu({ name, other }) {
 
 /** Confirms leaving; a host is told who takes over (the earliest joined member, spec rule 7) or that the team ends. */
 function LeaveTeamDialog({ open, onOpenChange, name, teamId, members, isHost }) {
+    const t = useTranslations("chat");
     const router = useRouter();
     const { showAlert } = useApp();
     const { leave } = useTeamAction();
     const busy = leave.isPending;
     const next = members?.find((m) => m.role === "member");
-    const confirm = () => leave.mutateAsync(teamId).then(() => { showAlert(200, `You left ${name}`); router.replace("/messages"); }, failAlert(showAlert));
+    const confirm = () => leave.mutateAsync(teamId).then(() => { showAlert(200, t("view.left", { name })); router.replace("/messages"); }, failAlert(showAlert, t("somethingWrong")));
 
     return (
         <AlertDialog open={open} onOpenChange={(value) => !busy && onOpenChange(value)}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Leave {name}?</AlertDialogTitle>
+                    <AlertDialogTitle>{t("view.leaveTitle", { name })}</AlertDialogTitle>
                     <AlertDialogDescription>
-                        {!isHost ? "You will stop receiving messages from this team." : next ? `${next.username} becomes the host.` : "The team will end."}
+                        {!isHost ? t("view.leaveMember") : next ? t("view.leaveNext", { name: next.username }) : t("view.leaveEnd")}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel disabled={busy}>{t("cancel")}</AlertDialogCancel>
                     <AlertDialogAction variant="destructive" disabled={busy} onClick={confirm}>
                         {busy && <Spinner />}
-                        Leave
+                        {t("view.leave")}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
@@ -137,6 +140,7 @@ function LeaveTeamDialog({ open, onOpenChange, name, teamId, members, isHost }) 
 
 /** The team conversation's menu: Members and Leave for everyone; Invite friends and Rename team only for the host. */
 function TeamMenu({ name, teamId, conversationId, meId, fallbackCount }) {
+    const t = useTranslations("chat.view");
     const { status } = useSession();
     const members = useQuery(teamQueries.members(status, teamId)).data?.items;
     const [dialog, setDialog] = useState(null);   // "members" | "invite" | "rename" | "leave"
@@ -144,23 +148,23 @@ function TeamMenu({ name, teamId, conversationId, meId, fallbackCount }) {
     const count = members ? members.filter((m) => m.role !== "invited").length : fallbackCount;
     // Invitations hold places too (rule 2); only the host is sent them.
     const invited = members ? members.length - count : 0;
-    const membersLabel = `Members (${count}/${TEAM_SIZE}${invited ? ` · ${invited} invited` : ""})`;
+    const membersLabel = t("members", { count, size: TEAM_SIZE, invited });
     const dialogProps = (key) => ({ open: dialog === key, onOpenChange: (open) => setDialog(open ? key : null), teamId });
 
     return (
         <>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button size="icon-sm" variant="ghost" className="text-muted-foreground data-[state=open]:bg-accent" aria-label={`More actions for ${name}`}>
+                    <Button size="icon-sm" variant="ghost" className="text-muted-foreground data-[state=open]:bg-accent" aria-label={t("moreActions", { name })}>
                         <LuEllipsis />
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
                     <DropdownMenuItem onSelect={() => setDialog("members")}><LuUsers />{membersLabel}</DropdownMenuItem>
-                    {isHost && <DropdownMenuItem onSelect={() => setDialog("invite")}><LuUserPlus />Invite friends</DropdownMenuItem>}
-                    {isHost && <DropdownMenuItem onSelect={() => setDialog("rename")}><LuPencil />Rename team</DropdownMenuItem>}
+                    {isHost && <DropdownMenuItem onSelect={() => setDialog("invite")}><LuUserPlus />{t("invite")}</DropdownMenuItem>}
+                    {isHost && <DropdownMenuItem onSelect={() => setDialog("rename")}><LuPencil />{t("rename")}</DropdownMenuItem>}
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem variant="destructive" onSelect={() => setDialog("leave")}><LuLogOut />Leave team</DropdownMenuItem>
+                    <DropdownMenuItem variant="destructive" onSelect={() => setDialog("leave")}><LuLogOut />{t("leaveTeam")}</DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
             <TeamMembersDialog {...dialogProps("members")} title={membersLabel} />
@@ -171,13 +175,17 @@ function TeamMenu({ name, teamId, conversationId, meId, fallbackCount }) {
     );
 }
 
-const CantSend = () => <p className="rounded-lg border bg-muted/50 px-4 py-3 text-sm text-muted-foreground">{CANT_SEND}</p>;
+function CantSend() {
+    const t = useTranslations("chat.view");
+    return <p className="rounded-lg border bg-muted/50 px-4 py-3 text-sm text-muted-foreground">{t("cantSend")}</p>;
+}
 
 /** The open conversation: header, request banner, thread, typing line and composer. */
 export default function ConversationView({ conversationId }) {
+    const t = useTranslations("chat");
     const router = useRouter();
     const { showAlert } = useApp();
-    const fail = failAlert(showAlert);
+    const fail = failAlert(showAlert, t("somethingWrong"));
     const { data: session, status } = useSession();
     const meId = session?.user?.id;
     const query = useQuery({ ...chatQueries.conversation(conversationId), enabled: status === "authenticated", retry: retryTransient });
@@ -225,12 +233,12 @@ export default function ConversationView({ conversationId }) {
     }, [conversationId]);
 
     if (status === "loading" || query.isPending || gone) return <PaneSkeleton />;
-    if (query.isError) return <ErrorReload data={query.error} refetch={() => query.refetch()} title="Could not load this conversation" />;
+    if (query.isError) return <ErrorReload data={query.error} refetch={() => query.refetch()} title={t("view.loadError")} />;
 
     const conversation = query.data;
     const replyTo = reply?.conversationId === conversationId ? reply : null;
     const editingNow = editing?.conversationId === conversationId ? editing : null;
-    const name = conversation.title || "Conversation";
+    const name = conversation.title || t("row.conversation");
     const me = conversation.members.find((m) => m.id === meId);
     const other = conversation.kind === "direct" ? conversation.members.find((m) => m.id !== meId) : null;
     // A pending member means a request: no images until it is accepted (server rule).
@@ -241,7 +249,7 @@ export default function ConversationView({ conversationId }) {
         () => setFailures(({ [input.clientId]: _done, ...rest }) => rest),
         (error) => {
             // 403: refused for good, so no Retry. 404: the conversation is gone for this member.
-            setFailures((f) => ({ ...f, [input.clientId]: { retryable: error?.status !== 403, message: error?.status === 403 ? CANT_SEND : undefined } }));
+            setFailures((f) => ({ ...f, [input.clientId]: { retryable: error?.status !== 403, message: error?.status === 403 ? t("view.cantSend") : undefined } }));
             if (error?.status === 404) { fail(error); router.replace("/messages"); }
             throw error;
         },
@@ -276,7 +284,7 @@ export default function ConversationView({ conversationId }) {
     const handlers = {
         canReact: me?.state === "accepted",
         // A pending member can reply (sending accepts the request); only a member who can send gets Reply.
-        onReply: conversation.canSend ? (m) => { setEditing(null); setReply({ conversationId, id: m.id, senderId: m.sender?.id, senderName: nameOf(m.sender), preview: previewOf(m) }); } : undefined,
+        onReply: conversation.canSend ? (m) => { setEditing(null); setReply({ conversationId, id: m.id, senderId: m.sender?.id, senderName: nameOf(m.sender, t("someone")), preview: previewOf(m) }); } : undefined,
         onReact: (m, emoji) => toggle({ messageId: m.id, emoji }, { onError: fail }),
         onRetry: (m) => deliver({ clientId: m.clientId, body: m.body, attachmentIds: m.attachmentIds ?? [] }).catch(() => { }),
         onDiscard: discard,
@@ -284,12 +292,12 @@ export default function ConversationView({ conversationId }) {
         onStartEdit: conversation.canSend ? (m) => { setReply(null); setEditing({ conversationId, id: m.id, body: m.body }); } : undefined,
         onUnsend: (m) => recall.mutateAsync({ conversationId, messageId: m.id }).catch(fail),
         onReport: (m, reason) => report.mutateAsync({ messageId: m.id, reason })
-            .then(() => showAlert(200, "Thanks. Moderators will review this message."), fail),
+            .then(() => showAlert(200, t("view.reportThanks")), fail),
     };
 
     return (
         <div className={PANE}>
-            <ThreadHeader name={name} image={conversation.image} team={conversation.kind === "team"} subtitle={conversation.kind === "direct" ? undefined : `${conversation.members.length} ${conversation.members.length === 1 ? "member" : "members"}`}>
+            <ThreadHeader name={name} image={conversation.image} team={conversation.kind === "team"} subtitle={conversation.kind === "direct" ? undefined : t("view.memberCount", { count: conversation.members.length })}>
                 {other && <HeaderMenu name={name} other={other} />}
                 {conversation.kind === "team" && conversation.teamId && (
                     <TeamMenu name={name} teamId={conversation.teamId} conversationId={conversationId} meId={meId} fallbackCount={conversation.members.length} />
@@ -315,6 +323,7 @@ export default function ConversationView({ conversationId }) {
  * toUserId; the server reuses the direct conversation if one exists, so either way it opens the result.
  */
 export function NewConversationView({ recipient }) {
+    const t = useTranslations("chat.view");
     const router = useRouter();
     const send = useSendMessage(undefined);
     const attempt = useRef(null);   // { body, clientId }: a resend of the same text keeps its clientId
@@ -324,11 +333,11 @@ export function NewConversationView({ recipient }) {
             <Empty className="h-full border border-dashed">
                 <EmptyHeader>
                     <EmptyMedia variant="icon"><LuUsers aria-hidden="true" /></EmptyMedia>
-                    <EmptyTitle>Choose someone to message</EmptyTitle>
-                    <EmptyDescription>Open a learner&apos;s profile and choose Message.</EmptyDescription>
+                    <EmptyTitle>{t("chooseSomeone")}</EmptyTitle>
+                    <EmptyDescription>{t("chooseSomeoneBody")}</EmptyDescription>
                 </EmptyHeader>
                 <EmptyContent>
-                    <Button asChild variant="outline" size="sm"><Link href="/contact">Find people</Link></Button>
+                    <Button asChild variant="outline" size="sm"><Link href="/contact">{t("findPeople")}</Link></Button>
                 </EmptyContent>
             </Empty>
         );

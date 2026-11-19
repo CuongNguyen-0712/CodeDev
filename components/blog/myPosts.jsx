@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useQuery } from "@tanstack/react-query";
 
-import { ConfirmDialog } from "@/components/admin/confirmDialog";
+import ConfirmDialog from "@/components/blog/confirmDialog";
 import { formatPostDate } from "@/components/blog/shared";
 import { ErrorReload } from "@/components/ui/error";
 import { Badge } from "@/components/shadcn/badge";
@@ -20,14 +21,16 @@ import { blogQueries } from "@/queries/blog.query";
 import { LuHeart, LuMessageCircle, LuPenLine, LuShieldQuestion, LuTrash2 } from "react-icons/lu";
 
 const STATUS = {
-    draft: { label: "Draft", variant: "muted" },
-    pending: { label: "Pending", variant: "info" },
-    published: { label: "Published", variant: "success" },
-    rejected: { label: "Rejected", variant: "warning" },
-    hidden: { label: "Hidden", variant: "destructive" },
+    draft: "muted",
+    pending: "info",
+    published: "success",
+    rejected: "warning",
+    hidden: "destructive",
 };
 
 export default function MyPosts() {
+    const t = useTranslations("blog.mine");
+    const locale = useLocale();
     const { showAlert } = useApp();
     const remove = useDeletePost();
     const [target, setTarget] = useState(null);
@@ -36,14 +39,14 @@ export default function MyPosts() {
     const items = query.data?.items || [];
 
     const confirmDelete = () => remove.mutate(target.id, {
-        onSuccess: () => showAlert(200, "Post deleted"),
-        onError: (error) => showAlert(error?.status || 500, error?.message || "The post was not deleted"),
+        onSuccess: () => showAlert(200, t("deleted")),
+        onError: (error) => showAlert(error?.status || 500, error?.message || t("notDeleted")),
     });
 
     if (query.isPending) {
         return (
             // A row's shape: title, then status · date · counts; Edit and delete on the right from sm.
-            <ul className="flex flex-col gap-3" aria-busy="true" aria-label="Loading your posts">
+            <ul className="flex flex-col gap-3" aria-busy="true" aria-label={t("loading")}>
                 {Array.from({ length: 3 }, (_, index) => (
                     <li key={index} className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-start">
                         <div className="min-w-0 flex-1 space-y-2">
@@ -70,14 +73,14 @@ export default function MyPosts() {
                     <EmptyMedia variant="icon">
                         <LuPenLine aria-hidden="true" />
                     </EmptyMedia>
-                    <EmptyTitle><h2 className="text-lg font-medium tracking-tight">No posts yet</h2></EmptyTitle>
-                    <EmptyDescription>Share what you learned with other learners.</EmptyDescription>
+                    <EmptyTitle><h2 className="text-lg font-medium tracking-tight">{t("empty")}</h2></EmptyTitle>
+                    <EmptyDescription>{t("emptyBody")}</EmptyDescription>
                 </EmptyHeader>
                 <EmptyContent>
                     <Button asChild>
                         <Link href="/blog/new">
                             <LuPenLine aria-hidden="true" />
-                            Write a post
+                            {t("write")}
                         </Link>
                     </Button>
                 </EmptyContent>
@@ -89,7 +92,7 @@ export default function MyPosts() {
         <>
             <ul className="flex flex-col gap-3">
                 {items.map((post) => {
-                    const status = STATUS[post.status] || { label: post.status, variant: "muted" };
+                    const statusVariant = STATUS[post.status] || "muted";
                     const appealRejected = post.status === "hidden" && post.appealedAt;
                     const canAppeal = post.status === "hidden" && !post.appealedAt;
                     // A published title opens the post; any other opens the editor, the only place it can be read.
@@ -102,32 +105,32 @@ export default function MyPosts() {
                                 {/* Tells drafts with similar titles apart. */}
                                 {post.excerpt && <p className="line-clamp-1 text-sm text-muted-foreground">{post.excerpt}</p>}
                                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                                    <Badge variant={status.variant}>{status.label}</Badge>
-                                    <span>Updated {formatPostDate(post.updatedAt)}</span>
+                                    <Badge variant={statusVariant}>{STATUS[post.status] ? t(`status.${post.status}`) : post.status}</Badge>
+                                    <span>{t("updated", { date: formatPostDate(post.updatedAt, locale) })}</span>
                                     {post.status === "published" && (
                                         <>
                                             <span className="inline-flex items-center gap-1">
                                                 <LuHeart className="size-3.5" aria-hidden="true" />
                                                 <span className="tabular-nums">{post.likeCount ?? 0}</span>
-                                                <span className="sr-only">{post.likeCount === 1 ? "like" : "likes"}</span>
+                                                <span className="sr-only">{t("likesUnit", { count: post.likeCount ?? 0 })}</span>
                                             </span>
                                             <span className="inline-flex items-center gap-1">
                                                 <LuMessageCircle className="size-3.5" aria-hidden="true" />
                                                 <span className="tabular-nums">{post.commentCount ?? 0}</span>
-                                                <span className="sr-only">{post.commentCount === 1 ? "comment" : "comments"}</span>
+                                                <span className="sr-only">{t("commentsUnit", { count: post.commentCount ?? 0 })}</span>
                                             </span>
                                         </>
                                     )}
                                 </div>
                                 {post.status === "rejected" && post.rejectReason && (
-                                    <p className="text-sm break-words text-warning">Rejected: {post.rejectReason}</p>
+                                    <p className="text-sm break-words text-warning">{t("rejected", { reason: post.rejectReason })}</p>
                                 )}
                                 {post.status === "hidden" && (
                                     <>
-                                        {post.hiddenReason && <p className="text-sm break-words text-muted-foreground">Hidden: {post.hiddenReason}</p>}
+                                        {post.hiddenReason && <p className="text-sm break-words text-muted-foreground">{t("hidden", { reason: post.hiddenReason })}</p>}
                                         {/* The one line with a deadline: it must not read like the rest of the meta. */}
-                                        {post.purgeAt && <p className="text-sm font-medium text-destructive">Deletes on {formatPostDate(post.purgeAt)}</p>}
-                                        {appealRejected && <p className="text-sm text-muted-foreground">Appeal rejected</p>}
+                                        {post.purgeAt && <p className="text-sm font-medium text-destructive">{t("deletesOn", { date: formatPostDate(post.purgeAt, locale) })}</p>}
+                                        {appealRejected && <p className="text-sm text-muted-foreground">{t("appealRejected")}</p>}
                                     </>
                                 )}
                             </div>
@@ -135,7 +138,7 @@ export default function MyPosts() {
                                 <Button asChild variant="outline" size="sm" className="max-sm:h-9">
                                     <Link href={`/blog/edit/${post.id}`}>
                                         {canAppeal ? <LuShieldQuestion aria-hidden="true" /> : <LuPenLine aria-hidden="true" />}
-                                        {canAppeal ? "Appeal" : "Edit"}
+                                        {canAppeal ? t("appeal") : t("edit")}
                                     </Link>
                                 </Button>
                                 <Button
@@ -144,7 +147,7 @@ export default function MyPosts() {
                                     className="text-muted-foreground hover:bg-destructive-soft hover:text-destructive max-sm:size-9"
                                     disabled={deleting}
                                     onClick={() => setTarget(post)}
-                                    aria-label={`Delete "${post.title}"`}
+                                    aria-label={t("deleteLabel", { title: post.title })}
                                 >
                                     <LuTrash2 aria-hidden="true" />
                                 </Button>
@@ -157,9 +160,9 @@ export default function MyPosts() {
             <ConfirmDialog
                 open={!!target}
                 onOpenChange={(open) => !open && setTarget(null)}
-                title="Delete this post?"
-                description={target ? `"${target.title}" will be deleted for good.` : "This post will be deleted for good."}
-                confirmLabel="Delete post"
+                title={t("confirmTitle")}
+                description={target ? t("confirmBody", { title: target.title }) : t("confirmBodyFallback")}
+                confirmLabel={t("confirmLabel")}
                 onConfirm={confirmDelete}
             />
         </>
