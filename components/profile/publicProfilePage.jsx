@@ -34,7 +34,7 @@ export default function PublicProfilePage({ profile }) {
     const languages = Array.isArray(profile.languages) ? profile.languages : [];
     const sinceDate = profile.memberSince ? new Date(profile.memberSince) : null;
     const since = sinceDate && !Number.isNaN(sinceDate.getTime())
-        ? format.dateTime(sinceDate, { month: "short", year: "numeric" })
+        ? format.dateTime(sinceDate, { month: "long", year: "numeric" })
         : null;
 
     return (

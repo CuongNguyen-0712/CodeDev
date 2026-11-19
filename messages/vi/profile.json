@@ -124,11 +124,11 @@
     },
     "century_club": {
       "title": "Câu lạc bộ trăm",
-      "description": "Tích lũy hơn 500 EXP qua mọi thử thách."
+      "description": "Tích lũy từ 500 EXP trở lên qua mọi thử thách."
     },
     "point_master": {
       "title": "Người tích điểm",
-      "description": "Tích lũy hơn 200 điểm để đổi khóa học premium."
+      "description": "Tích lũy từ 200 điểm trở lên để đổi khóa học premium."
     }
   }
 }

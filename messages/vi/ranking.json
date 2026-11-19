@@ -1,6 +1,6 @@
 {
   "metaTitle": "Bảng xếp hạng",
-  "metaDescription": "Xếp hạng tổng hợp, theo EXP và theo điểm của học viên CodeDev",
+  "metaDescription": "Xếp hạng tổng hợp, theo EXP và theo điểm của người học CodeDev",
   "title": "Bảng xếp hạng",
   "intro": "Xếp hạng theo EXP và điểm bạn nhận được từ bài học và thử thách. Việc tiêu điểm không bao giờ làm tụt hạng của bạn.",
   "period": "Khoảng thời gian",
@@ -27,7 +27,7 @@
   },
   "standing": {
     "title": "Vị trí của bạn",
-    "scoreLine": "{score} {unit}, {period}",
+    "scoreLine": "{score} {unit} · {period}",
     "noScore30d": "Bạn chưa có điểm trong 30 ngày qua. Hãy hoàn thành một bài học hoặc thử thách để vào bảng này.",
     "noScoreAll": "Hãy hoàn thành một bài học để vào bảng xếp hạng.",
     "goLearning": "Đến Góc học tập",
@@ -48,7 +48,7 @@
   "emptyText": "Hãy là người đầu tiên: hoàn thành một bài học hoặc vượt qua một thử thách.",
   "goLearning": "Đến Góc học tập",
   "privacy": "Quyền riêng tư bảng xếp hạng",
-  "formula": "Điểm tổng hợp = EXP + một nửa số điểm bạn nhận được, điều chỉnh tối đa ±10% theo độ chính xác ngay lần đầu khi bạn vượt qua hơn 10 thử thách.",
+  "formula": "Điểm tổng hợp = EXP + một nửa số điểm bạn nhận được, điều chỉnh tối đa ±10% theo độ chính xác ngay lần đầu khi bạn đã vượt qua 10 thử thách.",
   "summary": {
     "title": "Hạng",
     "notRanked": "Chưa xếp hạng",
