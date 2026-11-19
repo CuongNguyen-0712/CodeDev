@@ -2,6 +2,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
 import { formatRelative } from "@/lib/format";
+import { previewLabel } from "@/lib/chat/previewLabel";
 import { cn } from "@/lib/utils";
 
 import TeamAvatar from "@/components/chat/teamAvatar";
@@ -32,7 +33,7 @@ export function ConversationRow({ item, active = false }) {
                     <span className="truncate">{title}</span>
                     {team && <Badge variant="secondary" className="shrink-0">{t("teamBadge")}</Badge>}
                 </p>
-                <p className={cn("line-clamp-2 text-xs", ink)}>{item.lastMessage?.preview || t("row.noMessages")}</p>
+                <p className={cn("line-clamp-2 text-xs", ink)}>{previewLabel(item.lastMessage?.preview, t) || t("row.noMessages")}</p>
                 {item.lastMessageAt && (
                     <p className="text-xs text-muted-foreground">
                         <time dateTime={item.lastMessageAt}>{formatRelative(item.lastMessageAt, locale)}</time>

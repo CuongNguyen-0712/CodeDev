@@ -204,6 +204,12 @@
     "two": "{first} and {second} are typing",
     "many": "Several people are typing"
   },
+  "preview": {
+    "deleted": "This message was unsent",
+    "code": "[code]",
+    "image": "[image]",
+    "file": "[file]"
+  },
   "toast": {
     "request": "New message request"
   }

@@ -30,6 +30,9 @@ const { default: Inbox } = await import("@/components/chat/inbox");
 const { default: Composer } = await import("@/components/chat/composer");
 const { default: MessagesNavButton } = await import("@/components/chat/messagesNavButton");
 const { ContactSkeleton } = await import("@/components/contact/contactPage");
+const { PersonList } = await import("@/components/contact/personRow");
+const { ConversationRow } = await import("@/components/chat/conversationRow");
+const { previewLabel } = await import("@/lib/chat/previewLabel");
 
 const withQuery = (ui) => render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>,
@@ -61,6 +64,21 @@ describe("blog, chat and contact strings in vi", () => {
         render(<ContactSkeleton tab="friends" />);
         expect(screen.getByText("Danh bạ")).toBeTruthy();
         expect(screen.getByPlaceholderText("Tìm bạn bè của bạn...")).toBeTruthy();
+    });
+
+    it("team invitation list footer uses the translated noun", () => {
+        const query = { isLoading: false, isError: false, data: { pages: [{ items: [{ id: 1 }] }] }, hasNextPage: true, isFetchingNextPage: true };
+        render(<PersonList query={query} noun="teamInvitations" errorTitle="x" empty={null} renderRow={(i) => <li key={i.id}>row</li>} />);
+        expect(screen.getByText("Đang tải thêm lời mời vào nhóm...")).toBeTruthy();
+    });
+
+    it("server preview tokens render translated; user text is untouched", () => {
+        const item = { id: "c1", kind: "direct", title: "Ada", lastMessage: { preview: "This message was unsent" }, unread: false };
+        render(<ConversationRow item={item} />);
+        expect(screen.getByText("Tin nhắn này đã được thu hồi")).toBeTruthy();
+        const t = (k) => k;
+        expect(previewLabel("[image]", t)).toBe("preview.image");
+        expect(previewLabel("hello", t)).toBe("hello");
     });
 
     it("relative times follow the locale", () => {

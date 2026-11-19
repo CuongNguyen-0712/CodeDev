@@ -21,6 +21,7 @@ import { chatKeys } from "@/keys/chat.keys";
 import { friendKeys } from "@/keys/friend.keys";
 import { teamKeys } from "@/keys/team.keys";
 import { messageToast } from "@/lib/chat/messageToast";
+import { previewLabel } from "@/lib/chat/previewLabel";
 import { createChatHandlers } from "@/lib/chat/realtimeHandlers";
 import { applyFriendChange } from "@/lib/social/friendCache";
 import { createTeamHandler } from "@/lib/team/realtimeHandler";
@@ -134,7 +135,7 @@ export function UserRealtimeBridge() {
                 // Outside /messages and in a visible tab only; a later message of the same conversation replaces the toast.
                 const toast = messageToast({ pathname, visible: document.visibilityState === "visible", meId: userId, payload, requestTitle: tChat("toast.request") });
                 if (toast) {
-                    const text = toast.description ? `${toast.title}: ${toast.description}` : toast.title;
+                    const text = toast.description ? `${toast.title}: ${previewLabel(toast.description, tChat)}` : toast.title;
                     notify(0, text, { id: toast.id, callback: () => router.push(toast.href), actionLabel: t("open") });
                 }
                 return chatHandlers["chat-message"](payload);

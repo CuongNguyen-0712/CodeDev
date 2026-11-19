@@ -130,7 +130,8 @@ export function PeopleEmpty({ icon: Icon, title, description, children }) {
  */
 export function PersonList({ query, noun, errorTitle, empty, renderRow, skeleton: Row = PersonSkeleton }) {
     const t = useTranslations("contact.person");
-    const nounText = t.has(`nouns.${noun}`) ? t(`nouns.${noun}`) : noun;
+    // No fallback: a wrong noun key must show up as a missing message, not as English text.
+    const nounText = t(`nouns.${noun}`);
     const { status } = useSession();
     const { data, isLoading, isError, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage, isPlaceholderData } = query;
     const items = data?.pages?.flatMap((page) => page?.items || []) || [];

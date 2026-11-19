@@ -50,7 +50,7 @@
     "receivedNoneBody": "Khi ai đó gửi lời mời kết bạn cho bạn, lời mời sẽ hiện ở đây.",
     "loadError": "Không thể tải các lời mời của bạn",
     "sentTitle": "Đã gửi",
-    "sentNone": "Chưa có yêu cầu đang chờ",
+    "sentNone": "Chưa có lời mời đang chờ",
     "sentNoneBody": "Các lời mời bạn gửi từ mục Tìm người sẽ chờ ở đây cho đến khi được trả lời.",
     "joined": "Bạn đã tham gia {team}",
     "declinedTeam": "Đã từ chối lời mời vào {team}",

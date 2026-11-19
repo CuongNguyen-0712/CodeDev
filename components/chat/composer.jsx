@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { formatFileSize, isAllowedFile } from "@/lib/chat/fileInfo";
 import { ATTACHMENT_ACCEPT, IMAGE_TYPES, MAX_ATTACHMENTS, MAX_BODY, MAX_FILE_BYTES, MAX_IMAGE_BYTES } from "@/lib/chat/limits";
+import { previewLabel } from "@/lib/chat/previewLabel";
 import { userMessage } from "@/lib/userMessage";
 
 import FileIcon from "@/components/chat/fileIcon";
@@ -79,6 +80,7 @@ function refusal(file, t) {
  */
 export default function Composer({ conversationId, imagesAllowed = false, optimistic = false, replyTo, onCancelReply, editing, onSaveEdit, onCancelEdit, onEditDraftChange, onSubmit }) {
     const t = useTranslations("chat.composer");
+    const tChat = useTranslations("chat");
     const inputId = useId();
     const fileRef = useRef(null);
     const boxRef = useRef(null);
@@ -209,7 +211,7 @@ export default function Composer({ conversationId, imagesAllowed = false, optimi
                 // Bordered, so it stays visible on the pill both at rest (muted) and on focus (background).
                 <div className="flex items-center gap-2 rounded-2xl border bg-background py-1.5 pr-1 pl-3 text-xs dark:bg-card">
                     <LuReply aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-                    <p className="min-w-0 flex-1 truncate">{t.rich("replyingTo", { name: replyTo.senderName, preview: replyTo.preview, b: (chunks) => <span className="font-medium">{chunks}</span> })}</p>
+                    <p className="min-w-0 flex-1 truncate">{t.rich("replyingTo", { name: replyTo.senderName, preview: previewLabel(replyTo.preview, tChat), b: (chunks) => <span className="font-medium">{chunks}</span> })}</p>
                     <Button type="button" variant="ghost" size="icon-xs" onClick={onCancelReply} aria-label={t("cancelReply")}><LuX aria-hidden="true" /></Button>
                 </div>
             )}

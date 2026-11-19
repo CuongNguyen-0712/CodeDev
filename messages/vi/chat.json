@@ -86,7 +86,7 @@
     "noRequests": "Chưa có yêu cầu nhắn tin",
     "noConversations": "Chưa có cuộc trò chuyện nào",
     "noMatchBody": "Hãy thử tên khác, hoặc tải thêm cuộc trò chuyện.",
-    "noRequestsBody": "Khi một người bạn không quen nhắn tin cho bạn, tin nhắn sẽ hiện ở đây trước.",
+    "noRequestsBody": "Khi người lạ nhắn tin cho bạn, tin nhắn sẽ hiện ở đây trước.",
     "noConversationsBody": "Hãy bắt đầu cuộc trò chuyện từ hồ sơ của một người.",
     "loadError": "Không thể tải các cuộc trò chuyện của bạn",
     "newTeam": "Nhóm mới",
@@ -158,7 +158,7 @@
     "invite": "Mời",
     "withdrawn": "Đã rút lại lời mời với {name}",
     "removed": "{name} đã bị xóa khỏi nhóm",
-    "removeTitle": "Xóa {name}?",
+    "removeTitle": "Xóa {name} khỏi nhóm?",
     "removeInvited": "Lời mời với {name} sẽ được rút lại.",
     "removeMember": "{name} sẽ rời nhóm và không nhận tin nhắn của nhóm nữa.",
     "remove": "Xóa",
@@ -203,6 +203,12 @@
     "one": "{name} đang nhập",
     "two": "{first} và {second} đang nhập",
     "many": "Nhiều người đang nhập"
+  },
+  "preview": {
+    "deleted": "Tin nhắn này đã được thu hồi",
+    "code": "[mã]",
+    "image": "[ảnh]",
+    "file": "[tệp]"
   },
   "toast": {
     "request": "Yêu cầu nhắn tin mới"

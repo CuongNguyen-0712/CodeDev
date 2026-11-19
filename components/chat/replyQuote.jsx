@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from "next-intl";
+import { previewLabel } from "@/lib/chat/previewLabel";
 import { LuReply } from "react-icons/lu";
 
 import { cn } from "@/lib/utils";
@@ -12,12 +13,13 @@ import { cn } from "@/lib/utils";
  */
 export default function ReplyQuote({ replyTo, replierName, replierId, mine, meId, onJump }) {
     const t = useTranslations("chat.quote");
+    const tc = useTranslations("chat");
     if (!replyTo) return null;
     const toMe = replyTo.senderId === meId;
     const label = mine
         ? (toMe ? t("yourself") : t("toName", { name: replyTo.senderName }))
         : (toMe ? t("toYou", { name: replierName }) : replyTo.senderId === replierId ? t("toOwn", { name: replierName }) : t("toOther", { name: replierName, other: replyTo.senderName }));
-    const preview = replyTo.deleted ? t("unsentOriginal") : replyTo.preview;
+    const preview = replyTo.deleted ? t("unsentOriginal") : previewLabel(replyTo.preview, tc);
     return (
         <>
             <p aria-hidden="true" className={cn("flex items-center gap-1 px-3 text-xs text-muted-foreground", mine ? "self-end" : "self-start")}>

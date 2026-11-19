@@ -99,7 +99,7 @@ function TeamSection({ viewerId }) {
             </h2>
             <PersonList
                 query={query}
-                noun="team invitations"
+                noun="teamInvitations"
                 errorTitle={t("teamsError")}
                 empty={<PeopleEmpty icon={LuUsers} title={t("teamsNone")} description={t("teamsNoneBody")} />}
                 renderRow={(item) => <TeamInvitationRow key={item.team.id} item={item} />}
