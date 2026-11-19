@@ -243,6 +243,7 @@ Nguồn của thân bài dịch là một file narrative theo locale cạnh `les
 - Blog và hồ sơ: nội dung giống nhau ở mọi locale nên bản `vi` canonical về URL tiếng Anh, không hreflang. Bỏ `alternates` của blog trong `app/sitemap.js`.
 - `generateMetadata` lấy locale từ `params`, không đọc `searchParams`.
 - *Lệch khi làm bước 2 (2026-11-20):* năm trang tĩnh trên dùng `localeAlternates(path, locale)` (`lib/localization/alternates.js`) và `robots: { index: true }`, có `alternates.languages` trong sitemap. Các trang `/vi` khác (course, blog, hồ sơ…) chưa có nội dung dịch nên giữ `noindex` của `app/[locale]/layout.jsx` thay cho canonical trỏ URL tiếng Anh: cùng mục đích (Google không coi bản `/vi` là trang riêng), ít sửa hơn. Canonical/hreflang có điều kiện cho course làm ở bước 3.
+- *Cache dùng chung (2026-11-20):* phản hồi thay đổi theo cookie `NEXT_LOCALE` / header `Accept-Language` (proxy chọn locale khi URL không có tiền tố), nên một cache HTML dùng chung đặt phía trước (CDN, reverse proxy) phải thêm `Vary: Cookie, Accept-Language` hoặc bỏ qua cache cho các phản hồi đó. Hiện chưa có cache dùng chung nên chưa làm.
 
 ### 6.6 Admin
 

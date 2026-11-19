@@ -15,6 +15,7 @@
   "learning.syllabus.kindQuiz",
   "workspace.coding.tabConsole",
   "workspace.coding.earnedExp",
+  "workspace.editor.codeFallback",
   "ranking.units.exp",
   "ranking.standing.scoreLine",
   "settings.account.email",
@@ -22,5 +23,6 @@
   "blog.feed.title",
   "blog.editor.markdown",
   "chat.meta.conversation",
+  "chat.preview.code",
   "chat.bubble.reactionCount"
 ]

@@ -33,6 +33,12 @@ Use these Vietnamese terms in every `messages/vi/*.json` file so the same thing 
 | feedback | góp ý |
 | order | đơn hàng |
 | checkout | thanh toán |
+| username | tên đăng nhập |
+| learner / student | người học |
+| dashboard / home (signed-in) | Trang chủ |
+| code (source code) | code (never "mã"; "mã" is for codes like a verification code) |
+| reset (back to the starting state) | đặt lại |
+| restore (bring back an earlier version) | khôi phục |
 
 ## Voice
 

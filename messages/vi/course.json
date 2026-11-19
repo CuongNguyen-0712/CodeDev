@@ -3,10 +3,8 @@
   "enrolled": "Đã đăng ký học",
   "inProgress": "Đang học",
   "completed": "Đã hoàn thành",
-  "curriculum": "Chương trình học",
   "overview": "Tổng quan",
   "instructor": "Giảng viên",
-  "reviews": "Đánh giá",
   "modules": "{count, plural, =1 {1 Chương} other {# Chương}}",
   "lessons": "{count, plural, =1 {1 Bài học} other {# Bài học}}",
   "duration": "Thời lượng: {minutes} phút",
@@ -89,7 +87,7 @@
       "chapters": "Chương",
       "lessons": "Bài học",
       "duration": "Thời lượng",
-      "students": "Học viên"
+      "students": "Người học"
     },
     "ratingCount": "({count} lượt đánh giá)",
     "noRatings": "Chưa có đánh giá",

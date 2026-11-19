@@ -19,7 +19,8 @@ export async function generateMetadata({ params }) {
         title: `${t("metaTitle")} | CodeDev`,
         description: t("description"),
         alternates: localeAlternates("/course", locale),
-        // Translated in full, so /vi is indexed too (the layout marks other /vi pages noindex).
+        // The page UI is translated, so /vi is indexed too (the layout marks other /vi pages noindex);
+        // the course cards stay database content until step 3.
         robots: { index: true, follow: true },
     }
 }

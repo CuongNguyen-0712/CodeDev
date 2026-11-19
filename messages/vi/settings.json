@@ -17,7 +17,7 @@
   "sections": {
     "photo": { "title": "Ảnh hồ sơ", "description": "Hiển thị trên hồ sơ, trong menu tài khoản và trong Danh bạ." },
     "personal": { "title": "Thông tin cá nhân", "description": "Họ tên, biệt danh, số điện thoại và giới thiệu của bạn." },
-    "account": { "title": "Tài khoản", "description": "Tên người dùng và địa chỉ email dùng để đăng nhập." },
+    "account": { "title": "Tài khoản", "description": "Tên đăng nhập và địa chỉ email dùng để đăng nhập." },
     "preferences": { "title": "Tùy chọn học tập", "description": "Vai trò, ngành nghề, trình độ, mục tiêu và ngôn ngữ ưa thích của bạn. Dùng để gợi ý khóa học phù hợp hơn." },
     "notifications": { "title": "Thông báo trình duyệt", "description": "Thông báo từ trình duyệt cho những gì đến hộp thư của bạn. Đặt riêng cho từng thiết bị." },
     "orders": { "title": "Đơn hàng và điểm", "description": "Các khóa học đã mua, điểm đã đổi và lịch sử điểm của bạn.", "action": "Xem đơn hàng và điểm" },
@@ -77,7 +77,7 @@
     "surname": "Họ",
     "name": "Tên",
     "nickname": "Biệt danh",
-    "nicknameHint": "Hiển thị cạnh tên người dùng trong Danh bạ.",
+    "nicknameHint": "Hiển thị cạnh tên đăng nhập trong Danh bạ.",
     "phone": "Số điện thoại",
     "phoneHint": "10 chữ số, chỉ gồm số.",
     "bio": "Giới thiệu",
@@ -90,8 +90,8 @@
     "updateFailed": "Không thể cập nhật thông tin của bạn"
   },
   "account": {
-    "username": "Tên người dùng",
-    "usernameHint": "Không thể đổi tên người dùng.",
+    "username": "Tên đăng nhập",
+    "usernameHint": "Không thể đổi tên đăng nhập.",
     "email": "Email",
     "status": "Trạng thái",
     "verified": "Đã xác minh",
@@ -153,7 +153,7 @@
     "loading": "Đang tải cách đăng nhập",
     "loadError": "Không thể tải cách đăng nhập của bạn",
     "password": "Mật khẩu",
-    "passwordOn": "Đăng nhập bằng tên người dùng và mật khẩu.",
+    "passwordOn": "Đăng nhập bằng tên đăng nhập và mật khẩu.",
     "passwordOff": "Tài khoản này chưa có mật khẩu.",
     "connected": "Đã liên kết",
     "notConnected": "Chưa liên kết",
