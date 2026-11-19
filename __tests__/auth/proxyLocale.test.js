@@ -46,9 +46,11 @@ describe("proxy locale routing", () => {
         expect(locationOf(res).pathname).toBe("/course/x");
     });
 
-    it("answers 404 for localized admin and studio", async () => {
-        for (const path of ["/vi/admin", "/vi/admin/users", "/vi/studio/x"]) {
-            expect((await call(path)).status).toBe(404);
+    it("answers the 404 page for localized admin, studio and files", async () => {
+        for (const path of ["/vi/admin", "/vi/admin/users", "/vi/studio/x", "/vi/sitemap.xml"]) {
+            const res = await call(path);
+            expect(res.status, path).toBe(404);
+            expect(res.headers.get("x-middleware-rewrite"), path).toMatch(/\/_not-found$/);
         }
     });
 
@@ -78,6 +80,12 @@ describe("proxy locale routing", () => {
             // No trusted client-IP header: the address is unknown and refused.
             vi.stubEnv("CLIENT_IP_HEADER", "");
             expectNotFoundPage(await call("/admin", { "x-real-ip": "203.0.113.9" }));
+        });
+
+        it("does not apply the allowlist to studio", async () => {
+            vi.stubEnv("ADMIN_IP_ALLOWLIST", "203.0.113.9");
+            vi.stubEnv("CLIENT_IP_HEADER", "x-real-ip");
+            expect((await call("/studio/x", { "x-real-ip": "198.51.100.7" })).status).not.toBe(404);
         });
 
         it("lets an allowed address through", async () => {

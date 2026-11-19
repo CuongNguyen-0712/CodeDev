@@ -68,12 +68,12 @@ export default async function proxy(req) {
     const unlocalized = isUnlocalized(path)
 
     if (unlocalized && locale !== DEFAULT_LOCALE) {
-        return new NextResponse(null, { status: 404 })
+        return NextResponse.rewrite(new URL('/_not-found', req.url), { status: 404 })
     }
 
     // Admin switched off or a refused address: the same 404 page as an unknown URL, so the area does not show it exists.
-    // The admin layout repeats both checks.
-    if (isAdminPath(path) && (!adminEnabled() || !adminIpAllowed(RateLimiter.getClientIp(req.headers, { trustedOnly: true })))) {
+    // The admin layout repeats both checks. The IP allowlist covers /admin only (docs/admin-panel-plan.md), not /studio.
+    if (isAdminPath(path) && (!adminEnabled() || (/^\/admin(\/|$)/.test(path) && !adminIpAllowed(RateLimiter.getClientIp(req.headers, { trustedOnly: true }))))) {
         return NextResponse.rewrite(new URL('/_not-found', req.url), { status: 404 })
     }
 
