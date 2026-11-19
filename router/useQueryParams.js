@@ -1,5 +1,5 @@
 "use client";
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 
 export function useQueryParams() {
     const router = useRouter();

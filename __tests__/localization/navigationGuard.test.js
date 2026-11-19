@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
  * Learner code navigates through @/i18n/navigation so links, redirects and the router keep the
  * /vi prefix. Admin and studio are English-only and keep the plain Next.js imports.
  */
-const ROOTS = ["app/[locale]", "components", "contexts", "hooks"].map((dir) => path.resolve(dir));
+const ROOTS = ["app/[locale]", "components", "contexts", "hooks", "router"].map((dir) => path.resolve(dir));
 const SKIP_DIR = path.resolve("components/admin");
 // footer.jsx renders next/link with getPathname() hrefs on purpose (see the comment in that file).
 const ALLOWED_LINK = new Set([path.resolve("components/ui/footer.jsx")]);
