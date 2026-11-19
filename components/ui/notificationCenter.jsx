@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { userQueries } from "@/queries/user.query";
 import { useMarkNotificationsRead } from "@/mutations/user.mutation";
@@ -109,17 +109,24 @@ export function NotificationEmpty({ unreadOnly = false, className }) {
 
 export default function NotificationCenter() {
     const { status } = useSession();
-    const query = useInfiniteQuery(userQueries.notifications(status));
-    const markRead = useMarkNotificationsRead();
+    const queryClient = useQueryClient();
     const [open, setOpen] = useState(false);
+    // The bell only needs a number; the list loads once it is opened (or about to be).
+    const countQuery = useQuery(userQueries.notificationCount(status));
+    const query = useInfiniteQuery({ ...userQueries.notifications(status), enabled: status === "authenticated" && open });
+    const markRead = useMarkNotificationsRead();
+    // Skipped once cached: on the shared infinite key a stale prefetch refetches every loaded page; opening refetches stale data anyway.
+    const prefetchList = () => {
+        const options = userQueries.notifications(status);
+        if (queryClient.getQueryData(options.queryKey) === undefined) queryClient.prefetchInfiniteQuery(options);
+    };
     // What the live region last announced; only a rise in the unread count is spoken.
     const [live, setLive] = useState({ count: null, message: '' });
 
-    const first = query.data?.pages?.[0];
-    const items = first?.items ?? [];
-    const unreadCount = first?.unreadCount ?? 0;
+    const items = query.data?.pages?.[0]?.items ?? [];
+    const unreadCount = countQuery.data ?? 0;
 
-    if (first && live.count !== unreadCount) {
+    if (countQuery.data !== undefined && live.count !== unreadCount) {
         const added = live.count === null ? 0 : unreadCount - live.count;
         setLive({ count: unreadCount, message: added > 0 ? `${added} new notification${added > 1 ? 's' : ''}` : live.message });
     }
@@ -147,6 +154,8 @@ export default function NotificationCenter() {
                             size="icon"
                             className="relative size-8 text-muted-foreground hover:text-foreground"
                             aria-label={`Notifications (${unreadCount} unread)`}
+                            onPointerEnter={prefetchList}
+                            onFocus={prefetchList}
                         >
                             <LuBell className="size-4" />
                             {unreadCount > 0 && (

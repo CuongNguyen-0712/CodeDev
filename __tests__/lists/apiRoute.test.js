@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getAuthSession = vi.fn();
 const requireAuthSession = vi.fn();
 vi.mock("@/lib/session", () => ({ getAuthSession, requireAuthSession }));
 
 const { apiRoute, requirePublicId } = await import("@/lib/routeHandler");
+const { recordDb } = await import("@/lib/queryCount");
 
 const req = () => new Request("http://localhost/api/x");
 
@@ -38,6 +39,42 @@ describe("apiRoute", () => {
         const res = await apiRoute(() => "never")(req());
         expect(res.status).toBe(401);
         expect(await res.json()).toMatchObject({ success: false, message: "Unauthorized" });
+    });
+});
+
+describe("apiRoute query counting", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+        vi.restoreAllMocks();
+    });
+
+    it("reports query counts in Server-Timing outside production", async () => {
+        const res = await apiRoute(async () => ({ ok: true }), { auth: "none" })(new Request("http://localhost/api/x"));
+        expect(res.headers.get("Server-Timing")).toMatch(/^db;dur=[\d.]+;desc="\d+ queries", redis;desc="\d+ commands"$/);
+    });
+
+    it("sends no Server-Timing in production, nor on a Response the handler returns", async () => {
+        vi.stubEnv("NODE_ENV", "production");
+        const res = await apiRoute(async () => ({ ok: true }), { auth: "none" })(req());
+        expect(res.headers.get("Server-Timing")).toBeNull();
+
+        vi.stubEnv("NODE_ENV", "test");
+        const own = await apiRoute(async () => new Response("x"), { auth: "none" })(req());
+        expect(own.headers.get("Server-Timing")).toBeNull();
+    });
+
+    it("warns when a request passes the threshold", async () => {
+        vi.stubEnv("DB_QUERY_WARN", "1");
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        await apiRoute(async () => { recordDb(1); recordDb(1); return null; }, { auth: "none" })(req());
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("[queries] api/x: 2 db"));
+    });
+
+    it("stays quiet at or under the threshold", async () => {
+        vi.stubEnv("DB_QUERY_WARN", "2");
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        await apiRoute(async () => { recordDb(1); recordDb(1); return null; }, { auth: "none" })(req());
+        expect(warn).not.toHaveBeenCalled();
     });
 });
 

@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { userQueries } from "@/queries/user.query";
 import { userKeys } from "@/keys/user.keys";
 import { BOARD_LABELS, rankUps } from "@/lib/ranking";
+import { readRankBaseline, writeRankBaseline } from "@/lib/rankBaseline";
 import { notify } from "@/components/ui/alert";
 import { useRewardsStore } from "@/stores/rewardsStore";
 import { Button } from "@/components/shadcn/button";
@@ -213,30 +214,34 @@ export function announceRewards(rewards, { title, id } = {}) {
 }
 
 /**
- * Mounted once in the root providers: after a reward, refetches the learner's ranks and toasts each
+ * Mounted once in the root providers: after a reward, fetches the learner's ranks and toasts each
  * board whose tier went up (no dialog: the level-up dialog stays the main moment, ranking-plan §8).
+ * The comparison baseline lives in localStorage (lib/rankBaseline), so page loads fetch nothing.
  */
 export function RankUpWatcher() {
     const { data: session, status } = useSession();
     const queryClient = useQueryClient();
-    const { data } = useQuery(userQueries.ranks(status));
+    const rewardsSeq = useRewardsStore((s) => s.rewardsSeq);
+    // The disabled observer still receives ranks that other components (home overview, rank summary) load.
+    const { data } = useQuery({ ...userQueries.ranks(status), enabled: status === 'authenticated' && rewardsSeq > 0 });
     const last = useRef(null);
     const userId = session?.user?.id;
 
     useEffect(() => {
         if (!data || !userId) return;
+        // shortcut: no baseline on a fresh browser means the first reward cannot toast a rank-up; fetch ranks on mount again if that matters
         // Compare only snapshots of the same account (sign-out / switch resets the baseline).
-        if (last.current?.userId === userId) {
-            for (const up of rankUps(last.current.ranks, data)) {
-                notify(200, `New rank: ${up.title} on the ${BOARD_LABELS[up.board]} board`, { id: `rank-up-${up.board}-${up.title}` });
-            }
+        const before = last.current?.userId === userId ? last.current.ranks : readRankBaseline(userId);
+        for (const up of rankUps(before, data)) {
+            notify(200, `New rank: ${up.title} on the ${BOARD_LABELS[up.board]} board`, { id: `rank-up-${up.board}-${up.title}` });
         }
         last.current = { userId, ranks: data };
+        writeRankBaseline(userId, data);
     }, [data, userId]);
 
-    const rewardsSeq = useRewardsStore((s) => s.rewardsSeq);
     useEffect(() => {
-        if (rewardsSeq > 0) queryClient.invalidateQueries({ queryKey: userKeys.ranks() });
+        // cancelRefetch: false reuses a fetch already in flight (the `enabled` flip just started one); the default would cancel it and the server would run both.
+        if (rewardsSeq > 0) queryClient.invalidateQueries({ queryKey: userKeys.ranks() }, { cancelRefetch: false });
     }, [rewardsSeq, queryClient]);
 
     return null;

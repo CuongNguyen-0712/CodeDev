@@ -50,7 +50,7 @@ export const userQueries = {
         };
     },
 
-    /** Inbox pages (useInfiniteQuery); page 1 also carries `unreadCount` for the bell. */
+    /** Inbox pages (useInfiniteQuery); the count is `notificationCount`. */
     notifications(status, { unread = false } = {}) {
         return {
             queryKey: userKeys.notificationList(unread),
@@ -61,6 +61,16 @@ export const userQueries = {
                 }),
             initialPageParam: null,
             getNextPageParam: (lastPage) => (lastPage?.hasMore ? lastPage.nextCursor : undefined),
+            enabled: status === 'authenticated',
+            ...QUERY_TIMES.personal,
+        };
+    },
+
+    /** Unread notification count (number), for the bell. Under the `notifications` prefix, so its invalidations cover it. */
+    notificationCount(status) {
+        return {
+            queryKey: userKeys.notificationCount(),
+            queryFn: () => userClient.getUnreadNotificationCount(),
             enabled: status === 'authenticated',
             ...QUERY_TIMES.personal,
             refetchOnWindowFocus: true,

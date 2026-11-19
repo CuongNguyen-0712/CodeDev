@@ -1,4 +1,5 @@
 import { apiClient } from '@/clients/api.client';
+import { getBadge } from '@/clients/badges.client';
 
 export const userClient = {
     signUp: async (data) => {
@@ -21,11 +22,14 @@ export const userClient = {
         return res.data;
     },
 
-    // One inbox page: { items, hasMore, nextCursor, unreadCount }.
+    // One inbox page: { items, hasMore, nextCursor }.
     getNotifications: async (params) => {
         const res = await apiClient.get('/user/notifications', { params });
         return res.data;
     },
+
+    // Unread notifications, number; shares one request with the chat badge.
+    getUnreadNotificationCount: () => getBadge('notifications'),
 
     getLearningProgress: async (params) => {
         const res = await apiClient.get('/user/learning-progress', { params });

@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { userQueries } from "@/queries/user.query";
 import { useDismissNotifications, useMarkNotificationsRead } from "@/mutations/user.mutation";
@@ -88,11 +88,16 @@ export default function NotificationsPage({ viewerId }) {
     const defaultTab = TABS.includes(requested) ? requested : 'all';
     const markRead = useMarkNotificationsRead();
     const first = useInfiniteQuery(userQueries.notifications(authStatus)).data?.pages?.[0];
-    const unreadCount = first?.unreadCount ?? 0;
+    const countQuery = useQuery(userQueries.notificationCount(authStatus));
+    const count = countQuery.data;
+    const unreadCount = count ?? 0;
     // The line under the title states what the data says, not what the page is for.
+    // null = still loading (skeleton); undefined = the count failed and the list cannot say, so no line.
+    const hasItems = Boolean(first?.items?.length);
     const finding = !first ? null
-        : unreadCount > 0 ? `${unreadCount} unread`
-        : first.items?.length ? "You're all caught up" : "No notifications yet";
+        : count !== undefined ? (unreadCount > 0 ? `${unreadCount} unread` : hasItems ? "You're all caught up" : "No notifications yet")
+        : !countQuery.isError ? null
+        : hasItems ? undefined : "No notifications yet";
 
     return (
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10">
@@ -103,7 +108,7 @@ export default function NotificationsPage({ viewerId }) {
                     </h1>
                     {finding ? (
                         <p className="text-sm text-muted-foreground tabular" aria-live="polite">{finding}</p>
-                    ) : (
+                    ) : finding === null && (
                         <Skeleton className="h-4 w-28" />
                     )}
                 </div>

@@ -5,7 +5,7 @@ import { ApiError } from "@/lib/error/apiError";
 
 const svc = vi.hoisted(() => ({
     listConversations: vi.fn(), getConversation: vi.fn(), listMessages: vi.fn(), getMessage: vi.fn(),
-    unreadCounts: vi.fn(), listBlocks: vi.fn(), attachmentReadUrl: vi.fn(),
+    listBlocks: vi.fn(), attachmentReadUrl: vi.fn(),
 }));
 vi.mock("@/services/chat.service", () => ({ chatService: svc }));
 vi.mock("@/lib/session", () => ({ requireAuthSession: async () => ({ user: { id: "usr_1" } }), getAuthSession: async () => null }));
@@ -15,7 +15,6 @@ import { GET as listConversations } from "@/app/api/chat/conversations/route";
 import { GET as getConversation } from "@/app/api/chat/conversations/[id]/route";
 import { GET as listMessages } from "@/app/api/chat/conversations/[id]/messages/route";
 import { GET as getMessage } from "@/app/api/chat/messages/[id]/route";
-import { GET as unread } from "@/app/api/chat/unread/route";
 import { GET as blocks } from "@/app/api/chat/blocks/route";
 import { GET as attachment } from "@/app/api/chat/attachments/[id]/route";
 
@@ -77,7 +76,7 @@ describe("chat GET routes", () => {
         expect((await listMessages(req("?before=9223372036854775807"), ctx(CNV))).status).toBe(200);
     });
 
-    it.each([["unread", unread, "unreadCounts"], ["blocks", blocks, "listBlocks"]])("%s: envelope and 404", async (_n, GET, fn) => {
+    it.each([["blocks", blocks, "listBlocks"]])("%s: envelope and 404", async (_n, GET, fn) => {
         svc[fn].mockResolvedValue({ n: 1 });
         const res = await GET(req());
         expect(await res.json()).toEqual({ success: true, data: { n: 1 } });
