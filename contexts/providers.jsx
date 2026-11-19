@@ -28,7 +28,8 @@ function ClientStateBridge() {
 export function Provider({ children }) {
     return (
         <SessionProvider
-            refetchInterval={60}
+            // Poll is only the fallback for the Pusher `session-revoked` event; the refresh token runs on its own timer.
+            refetchInterval={300}
             refetchOnWindowFocus={true}
         >
             <QueryProvider>
