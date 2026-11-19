@@ -67,6 +67,17 @@ export const userQueries = {
         };
     },
 
+    /** Unread notification count (number), for the bell. Under the `notifications` prefix, so its invalidations cover it. */
+    notificationCount(status) {
+        return {
+            queryKey: userKeys.notificationCount(),
+            queryFn: () => userClient.getUnreadNotificationCount(),
+            enabled: status === 'authenticated',
+            ...QUERY_TIMES.personal,
+            refetchOnWindowFocus: true,
+        };
+    },
+
     /** Level table + EXP history pages (useInfiniteQuery). */
     experience(status) {
         return {

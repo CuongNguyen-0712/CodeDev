@@ -96,6 +96,7 @@ Dùng cho mọi list mới, và list cũ khi được sửa tới:
 | `GET /api/get/getUsersSocial?offset=` | `GET /api/users?search=&cursor=` |
 | `GET /api/get/getMyFriends`, `GET /api/get/getSocial`, `POST /api/post/postCreateTeam` | xoá (không có caller) |
 | `PATCH /api/user/logout` | `POST /api/auth/logout` |
+| `GET /api/chat/unread` | `GET /api/user/badges?include=chat` |
 | `GET /api/health` (đầy đủ, công khai) | `GET /api/health`: liveness công khai; báo cáo đầy đủ cần `Authorization: Bearer $HEALTH_TOKEN` (hoặc `CRON_SECRET`) |
 
 ### 15 handler + Like ghi phía người học: route sang action

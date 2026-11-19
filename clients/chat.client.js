@@ -1,4 +1,5 @@
 import { apiClient } from '@/clients/api.client';
+import { getBadge } from '@/clients/badges.client';
 
 export const chatClient = {
     // { items, nextCursor }; tab is "all" or "requests".
@@ -8,7 +9,7 @@ export const chatClient = {
     getMessages: async ({ id, before }) => (await apiClient.get(`/chat/conversations/${id}/messages`, { params: before ? { before } : {} })).data,
     getMessage: async (id) => (await apiClient.get(`/chat/messages/${id}`)).data,
     // { unread, requests }
-    getUnread: async () => (await apiClient.get('/chat/unread')).data,
+    getUnread: () => getBadge('chat'),
     // { items }
     getBlocks: async () => (await apiClient.get('/chat/blocks')).data,
 };

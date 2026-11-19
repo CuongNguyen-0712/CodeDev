@@ -14,5 +14,6 @@ export const userKeys = {
     ranking: (board, period) => [...userKeys.all, 'ranking', board, period],
     users: (search) => [...userKeys.all, 'users', search],
     notifications: () => [...userKeys.all, 'notifications'],
+    notificationCount: () => [...userKeys.notifications(), 'count'],
     notificationList: (unread) => [...userKeys.notifications(), { unread }],
 }

@@ -131,6 +131,8 @@ export const notificationService = {
         };
     },
 
+    unreadCount: async ({ userId }) => (await notificationDb.unreadCount({ userId })).rows[0]?.n ?? 0,
+
     markRead: async ({ userId, ids }) => {
         const res = await notificationDb.markRead({ userId, ids });
         return { updated: res.rowCount };
