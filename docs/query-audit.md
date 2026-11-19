@@ -910,15 +910,20 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 
 ## 4. Request mỗi trang
 
+Cách đo: dev server `localhost:3000` (commit `cd765056`), tài khoản thử mới tạo (đã bỏ qua onboarding, chưa ghi danh khoá nào, chưa có tin nhắn), tải cứng từng trang, chờ 8 giây, đọc `performance.getEntriesByType('resource')` loại `fetch`. Số trong ngoặc là số câu SQL của request, đọc từ `Server-Timing`. Số lệnh Redis chưa đo được ở lượt "Trước": dev server giữ Redis client tạo trước khi có bộ đếm (client nằm trên `globalThis` qua HMR), cần restart. `/api/auth/session` và `/api/pusher/auth` không đi qua `apiRoute` nên không có `Server-Timing`.
+
+**Khung chung** (có ở mọi trang đã đăng nhập): `/api/auth/session`, `/api/pusher/auth`, `/api/ranking/me` (6). Trang trong shell thêm: `/api/user/me` (1), `/api/user/notifications` (2), `/api/chat/unread` (1). Tổng: 6 request, 10 câu SQL.
+
 | Trang | Request (Trước) | Số request (Trước) | Request (Sau) | Số request (Sau) |
 |---|---|---|---|---|
-| `/home` | | | | |
-| `/course` | | | | |
-| `/course/<id>` | | | | |
-| `/learning/<id>` | | | | |
-| `/messages` | | | | |
-| `/profile` | | | | |
-| `/admin` | | | | |
+| `/home` | khung chung (6) + `/api/user/overview` (0), `/api/recommendations?limit=6` (1), `/api/onboarding/status` (1) | 9 | | |
+| `/course` | khung chung (6) + `/api/course/filters` (1), `/api/commerce/entitlements` (1), `/api/onboarding/status` (1) | 9 | | |
+| `/course/<id>` | `/api/auth/session`, `/api/pusher/auth`, `/api/ranking/me` (6), `/api/course/viewer-state` (1). Không thấy tải lại `/api/course/course-details` trong lượt đo này (trang vừa được dựng cache) | 4 | | |
+| `/learning/<id>` | `/api/auth/session`, `/api/pusher/auth`, `/api/ranking/me` (7), `/api/user/me` (1), `/api/user/notifications` (2), `/api/user/learning-progress` (lỗi: tài khoản thử chưa ghi danh). Chưa đại diện; đo lại ở L1 với tài khoản đã ghi danh | 6 | | |
+| `/messages` | khung chung (6) + `/api/chat/conversations?tab=all` (1) | 7 | | |
+| `/profile` | khung chung (6) + `/api/user/overview` (0), `/api/user/privacy` (1), `/api/user/experience` (4) | 9 | | |
+| `/ranking` | khung chung (6) + `/api/ranking?board=overall&period=all` (3) | 7 | | |
+| `/admin` | chưa đo: tài khoản thử không có quyền admin; đo ở L7 | | | |
 
 ## 5. Tab để yên
 
