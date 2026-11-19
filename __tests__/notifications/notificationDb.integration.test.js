@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { countCold } from "../helpers/coldCount";
 
 /**
  * profile.notification (migration 20261104_017) against a real PostgreSQL: dedupe per fact,
@@ -87,7 +88,8 @@ describe.skipIf(!hasDb)("notification inbox (PostgreSQL)", () => {
         const page1 = await notificationService.list({ userId: b.publicId });
         expect(page1.items).toHaveLength(20);
         expect(page1.hasMore).toBe(true);
-        expect(page1.unreadCount).toBe(26);
+        expect(page1).not.toHaveProperty("unreadCount");
+        expect(await unread(b)).toBe(26);
         expect(page1.items[0].title).toBe("Achievement 24");
         expect(page1.items[0].createdAt).toBeInstanceOf(Date);
 
@@ -98,5 +100,10 @@ describe.skipIf(!hasDb)("notification inbox (PostgreSQL)", () => {
         expect(page2.nextCursor).toBeNull();
         const ids = [...page1.items, ...page2.items].map((n) => n.id);
         expect(new Set(ids).size).toBe(26);
+    });
+
+    it("a list page is one round trip, the unread count is one", async () => {
+        expect((await countCold(() => notificationService.list({ userId: b.publicId }))).db).toBe(1);
+        expect((await countCold(() => notificationService.unreadCount({ userId: b.publicId }))).db).toBe(1);
     });
 });

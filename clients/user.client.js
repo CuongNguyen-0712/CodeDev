@@ -22,7 +22,7 @@ export const userClient = {
         return res.data;
     },
 
-    // One inbox page: { items, hasMore, nextCursor, unreadCount }.
+    // One inbox page: { items, hasMore, nextCursor }.
     getNotifications: async (params) => {
         const res = await apiClient.get('/user/notifications', { params });
         return res.data;

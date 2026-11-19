@@ -50,7 +50,7 @@ export const userQueries = {
         };
     },
 
-    /** Inbox pages (useInfiniteQuery); page 1 also carries `unreadCount` for the bell. */
+    /** Inbox pages (useInfiniteQuery); the count is `notificationCount`. */
     notifications(status, { unread = false } = {}) {
         return {
             queryKey: userKeys.notificationList(unread),
@@ -63,7 +63,6 @@ export const userQueries = {
             getNextPageParam: (lastPage) => (lastPage?.hasMore ? lastPage.nextCursor : undefined),
             enabled: status === 'authenticated',
             ...QUERY_TIMES.personal,
-            refetchOnWindowFocus: true,
         };
     },
 

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
  * /api/user/notifications GET: signed out is 401; the list takes the unread filter and cursor.
  */
 let session = null;
-const list = vi.fn(async () => ({ items: [], hasMore: false, nextCursor: null, unreadCount: 0 }));
+const list = vi.fn(async () => ({ items: [], hasMore: false, nextCursor: null }));
 
 vi.mock("@/lib/session", () => ({
     requireAuthSession: async () => {
@@ -44,7 +44,7 @@ describe("/api/user/notifications", () => {
         session = { user: { id: "u1" } };
         const res = await get("?unread=1");
         expect(res.status).toBe(200);
-        expect((await res.json()).data).toEqual({ items: [], hasMore: false, nextCursor: null, unreadCount: 0 });
+        expect((await res.json()).data).toEqual({ items: [], hasMore: false, nextCursor: null });
         expect(list).toHaveBeenLastCalledWith({ userId: "u1", unreadOnly: true, cursor: null });
         expect((await get("?nextCursor=garbage")).status).toBe(400);
     });

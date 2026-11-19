@@ -22,6 +22,18 @@ vi.mock("@/lib/db", () => ({ parseUtcTimestamp: (v) => v }));
 
 const { notificationService, decodeNotificationCursor } = await import("@/services/notification.service");
 
+describe("notificationService.list", () => {
+    it("returns one page without a count and never counts unread", async () => {
+        const { notificationDb } = await import("@/db/notification.db");
+        notificationDb.list.mockResolvedValue({ rows: [{ id: "n1", kind: "level_up", title: "t", message: "m", link: null, has_seen: false, created_at: "2026-01-01 00:00:00" }] });
+        notificationDb.unreadCount.mockClear();
+        const page = await notificationService.list({ userId: "u1" });
+        expect(Object.keys(page).sort()).toEqual(["hasMore", "items", "nextCursor"]);
+        expect(page.items).toHaveLength(1);
+        expect(notificationDb.unreadCount).not.toHaveBeenCalled();
+    });
+});
+
 describe("notificationService.notify", () => {
     beforeEach(() => {
         insert.mockReset(); publishToUser.mockClear(); courseTitle.mockClear();

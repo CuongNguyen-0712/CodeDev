@@ -117,17 +117,13 @@ export const notificationService = {
     },
 
     list: async ({ userId, unreadOnly = false, cursor = null }) => {
-        const [{ rows }, count] = await Promise.all([
-            notificationDb.list({ userId, unreadOnly, cursor, limit: PAGE }),
-            notificationDb.unreadCount({ userId }),
-        ]);
+        const { rows } = await notificationDb.list({ userId, unreadOnly, cursor, limit: PAGE });
         const hasMore = rows.length > PAGE;
         const page = rows.slice(0, PAGE);
         return {
             items: page.map(mapRow),
             hasMore,
             nextCursor: hasMore ? encodeCursor(page[page.length - 1]) : null,
-            unreadCount: count.rows[0]?.n ?? 0,
         };
     },
 

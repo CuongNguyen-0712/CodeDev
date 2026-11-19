@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { userQueries } from "@/queries/user.query";
 import { useDismissNotifications, useMarkNotificationsRead } from "@/mutations/user.mutation";
@@ -88,9 +88,10 @@ export default function NotificationsPage({ viewerId }) {
     const defaultTab = TABS.includes(requested) ? requested : 'all';
     const markRead = useMarkNotificationsRead();
     const first = useInfiniteQuery(userQueries.notifications(authStatus)).data?.pages?.[0];
-    const unreadCount = first?.unreadCount ?? 0;
+    const count = useQuery(userQueries.notificationCount(authStatus)).data;
+    const unreadCount = count ?? 0;
     // The line under the title states what the data says, not what the page is for.
-    const finding = !first ? null
+    const finding = !first || count === undefined ? null
         : unreadCount > 0 ? `${unreadCount} unread`
         : first.items?.length ? "You're all caught up" : "No notifications yet";
 

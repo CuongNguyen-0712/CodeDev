@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 /**
@@ -14,9 +14,14 @@ vi.mock("next/navigation", () => ({
 }));
 
 const getNotifications = vi.fn();
-vi.mock("@/actions/user.actions", () => ({ markNotificationsAction: vi.fn(async () => ({ success: true, data: { updated: 0 } })) }));
+const getUnreadNotificationCount = vi.fn();
+const markNotificationsAction = vi.fn(async () => ({ success: true, data: { updated: 0 } }));
+vi.mock("@/actions/user.actions", () => ({ markNotificationsAction: (...a) => markNotificationsAction(...a) }));
 vi.mock("@/clients/user.client", () => ({
-    userClient: { getNotifications: (params) => getNotifications(params) },
+    userClient: {
+        getNotifications: (params) => getNotifications(params),
+        getUnreadNotificationCount: () => getUnreadNotificationCount(),
+    },
 }));
 
 const { default: NotificationCenter, NotificationItem } = await import("@/components/ui/notificationCenter");
@@ -26,10 +31,11 @@ beforeAll(() => {
     window.matchMedia ??= () => ({ matches: false, addEventListener() { }, removeEventListener() { } });
     window.ResizeObserver ??= class { observe() { } unobserve() { } disconnect() { } };
 });
-afterEach(() => { cleanup(); getNotifications.mockReset(); });
+afterEach(() => { cleanup(); getNotifications.mockReset(); getUnreadNotificationCount.mockReset(); markNotificationsAction.mockClear(); });
 
 function renderBell(unreadCount) {
-    getNotifications.mockResolvedValue({ items: [], hasMore: false, nextCursor: null, unreadCount });
+    getNotifications.mockResolvedValue({ items: [], hasMore: false, nextCursor: null });
+    getUnreadNotificationCount.mockResolvedValue(unreadCount);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     return render(
         <QueryClientProvider client={client}><TooltipProvider><NotificationCenter /></TooltipProvider></QueryClientProvider>
@@ -65,6 +71,38 @@ describe("NotificationCenter badge", () => {
         renderBell(4);
         await screen.findByLabelText("Notifications (4 unread)");
         expect(screen.getByText("4").className).toContain("text-[11px]");
+    });
+});
+
+describe("NotificationCenter list loading", () => {
+    it("does not load the list until the bell is opened", async () => {
+        renderBell(3);
+        await screen.findByLabelText("Notifications (3 unread)");
+        expect(getNotifications).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByLabelText("Notifications (3 unread)"));
+        await waitFor(() => expect(getNotifications).toHaveBeenCalledTimes(1));
+    });
+
+    it("starts loading the list when the bell is hovered or focused", async () => {
+        renderBell(3);
+        const bell = await screen.findByLabelText("Notifications (3 unread)");
+        fireEvent.pointerEnter(bell);
+        await waitFor(() => expect(getNotifications).toHaveBeenCalledTimes(1));
+        expect(bell.getAttribute("aria-expanded")).toBe("false");
+        fireEvent.focus(bell);
+        await Promise.resolve();
+        expect(getNotifications).toHaveBeenCalledTimes(1);
+    });
+
+    it("mark all read with the list never loaded brings the count to 0", async () => {
+        renderBell(2);
+        const bell = await screen.findByLabelText("Notifications (2 unread)");
+        getUnreadNotificationCount.mockResolvedValue(0);
+        getNotifications.mockReturnValue(new Promise(() => { }));
+        fireEvent.click(bell);
+        fireEvent.click(await screen.findByText("Mark all read"));
+        await waitFor(() => expect(markNotificationsAction).toHaveBeenCalledWith({ all: true }));
+        expect(await screen.findByLabelText("Notifications (0 unread)")).toBeTruthy();
     });
 });
 
