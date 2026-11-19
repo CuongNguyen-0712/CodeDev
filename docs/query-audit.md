@@ -927,5 +927,9 @@ Cách đo: dev server `localhost:3000` (commit `cd765056`), tài khoản thử m
 
 ## 5. Tab để yên
 
+Cách đo: tab `/home` đã đăng nhập, không thao tác 10,3 phút, đếm request `fetch` phát sinh sau khi trang đã tải xong.
+
 | Endpoint | Số lượt trong 10 phút (Trước) | Số lượt trong 10 phút (Sau) |
 |---|---|---|
+| `/api/auth/session` | 10 | |
+| `/api/chat/unread` (poll dự phòng 5 phút khi Pusher đang nối) | 0 | |
