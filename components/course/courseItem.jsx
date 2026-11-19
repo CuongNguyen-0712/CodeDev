@@ -20,7 +20,8 @@ import { Button } from "@/components/shadcn/button";
 
 import { PriceTag } from "@/components/commerce/priceTag";
 import { OwnershipBadge } from "@/components/commerce/ownershipBadge";
-import { commerceErrorMessage, isPremium } from "@/components/commerce/format";
+import { isPremium } from "@/components/commerce/format";
+import { useCommerceFormat } from "@/components/commerce/useCommerceFormat";
 
 import {
     LuArrowRight,
@@ -34,6 +35,7 @@ import {
 export const CourseItem = ({ item, priority = false }) => {
     const t = useTranslations("course.card");
     const tCatalog = useTranslations("catalog");
+    const { errorMessage } = useCommerceFormat();
     const tRatings = useTranslations("course.ratings");
     // A first-row cover is the catalog's largest paint: fetched from the <head>, not when the parser
     // reaches it deep in a 200 KB page.
@@ -99,7 +101,7 @@ export const CourseItem = ({ item, priority = false }) => {
             alert(201, t('registered'), () => navigate({ path: `/learning/${id}` }));
         }
         catch (error) {
-            alert(error.status || 500, commerceErrorMessage(error, t('registerError')));
+            alert(error.status || 500, errorMessage(error, t('registerError')));
         }
     };
 

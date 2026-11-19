@@ -4,10 +4,10 @@ import { cleanup, render, screen } from "@testing-library/react";
 
 import { setTestLocale } from "@/__tests__/helpers/intl";
 
-const state = { orders: [], wallet: { balance: 1500, transactions: [] }, order: null };
+const state = { orders: [], wallet: { balance: 1500, transactions: [] }, order: null, tab: null };
 
 vi.mock("next/navigation", () => ({
-    useSearchParams: () => new URLSearchParams(),
+    useSearchParams: () => new URLSearchParams(state.tab ? { tab: state.tab } : {}),
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
     usePathname: () => "/course/c1",
 }));
@@ -88,5 +88,36 @@ describe("commerce strings in vi", () => {
         };
         render(<Probe />);
         expect(message).toBe("Bạn không đủ điểm cho khóa học này.");
+    });
+
+    it("points tab translates the source of an earned row", async () => {
+        state.tab = "points";
+        state.wallet = {
+            balance: 10,
+            transactions: [
+                { id: "t1", type: "earned", direction: "credit", source: "lesson", amount: 10, balanceAfter: 10, createdAt: "2026-01-02T03:04:05Z" },
+                { id: "t2", type: "earned", direction: "credit", source: "blog_likes_5", amount: 5, balanceAfter: 15, createdAt: "2026-01-02T03:04:05Z" },
+            ],
+        };
+        const { default: OrdersPage } = await import("@/components/commerce/ordersPage");
+        render(<OrdersPage viewerId="u1" />);
+        expect(screen.getByText("Nhận từ bài học")).toBeTruthy();
+        expect(screen.getByText("Nhận từ lượt thích bài blog")).toBeTruthy();
+        state.tab = null;
+    });
+
+    it("course price line uses the vi money and points formats", async () => {
+        const { coursePrice } = await import("@/components/course/params/courseContent");
+        const { useCommerceFormat } = await import("@/components/commerce/useCommerceFormat");
+        const { useTranslations } = await import("next-intl");
+        let price;
+        const Probe = () => {
+            price = coursePrice(withOffers, useTranslations("course.detail"), useCommerceFormat());
+            return null;
+        };
+        render(<Probe />);
+        expect(price.label.replaceAll(" ", " ")).toContain("249.000 ₫");
+        expect(price.label).toContain("600 điểm");
+        expect(price.label).not.toContain("pts");
     });
 });

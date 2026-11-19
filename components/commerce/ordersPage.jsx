@@ -24,6 +24,8 @@ import { ORDER_METHODS, ORDER_STATUS, humanize } from "./format";
 import { useCommerceFormat } from "./useCommerceFormat";
 
 const TABS = ['orders', 'points'];
+// Point sources the server writes (profile.point_transaction.source_type); others show the humanized code.
+const SOURCES = ['lesson', 'challenge', 'order', 'hint', 'admin_adjustment', 'blog_likes'];
 
 function SkeletonRows({ columns, rows = 5 }) {
     return Array.from({ length: rows }, (_, index) => (
@@ -163,6 +165,10 @@ function OrdersTab({ status }) {
     );
 }
 
+function sourceLabel(code, t) {
+    return SOURCES.includes(code) ? t(`source.${code}`) : humanize(code).toLowerCase();
+}
+
 function describeTransaction(tx, t) {
     const title = tx.course?.title;
     let text;
@@ -181,10 +187,9 @@ function describeTransaction(tx, t) {
             break;
         case 'earned':
         default:
-            // The source is a server code ("lesson_completed"), so its wording stays as the server names it.
-            text = t('earned', {
+                        text = t('earned', {
                 hasSource: String(Boolean(tx.source)),
-                source: tx.source ? humanize(tx.source.replace(/_\d+$/, '')).toLowerCase() : '',
+                source: tx.source ? sourceLabel(tx.source.replace(/_\d+$/, ''), t) : '',
                 hasTitle: String(Boolean(title)),
                 title: title ?? '',
             });

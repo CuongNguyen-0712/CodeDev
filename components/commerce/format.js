@@ -1,6 +1,5 @@
 import { errorCode } from "@/clients/premium.client";
 import { userMessage } from "@/lib/userMessage";
-import en from "@/messages/en/commerce.json";
 
 // Display helpers shared by the commerce components. Callers pass the active locale (see
 // useCommerceFormat); the default stays fixed so server and browser render the same text.
@@ -23,11 +22,6 @@ export function formatMoney(amountMinor, currency = "VND", locale = LOCALE) {
     } catch {
         return `${(amount / 10 ** exp).toLocaleString(locale)} ${code}`;
     }
-}
-
-export function formatPoints(points) {
-    const value = Number(points);
-    return `${(Number.isFinite(value) ? value : 0).toLocaleString(LOCALE)} pts`;
 }
 
 export function formatDate(value, { time = false, locale = LOCALE } = {}) {
@@ -86,15 +80,12 @@ const ERROR_CODES = [
     "IDEMPOTENCY_CONFLICT", "PAYMENTS_DISABLED", "PROVIDER_UNAVAILABLE", "COURSE_ACCESS_REQUIRED",
 ];
 
-// Callers outside this folder pass no translator and keep getting the English text.
-const english = (key) => en.errors[key];
-
 /**
  * User-facing message for a failed commerce call, chosen by the server's error code.
  * `t` is the commerce translator (useCommerceFormat().errorMessage binds it).
  */
 export function commerceErrorMessage(error, fallback, t) {
-    const text = t ? (key) => t(`errors.${key}`) : english;
+    const text = (key) => t(`errors.${key}`);
     const code = errorCode(error);
     if (code && ERROR_CODES.includes(code)) return text(code);
     if (error?.status === 429) return text("tooManyRequests");

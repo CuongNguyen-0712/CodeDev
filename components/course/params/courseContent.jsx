@@ -12,7 +12,8 @@ import RatingSection from "./ratingSection";
 import { BackToCourses, CopyCourseLink, CourseActions, CourseCover, EnrollmentBadge, LanguageLogo, MobilePurchaseActions } from "./courseIslands";
 import { LEVEL_ICON, formatDuration, levelLabel } from "../courseMeta";
 
-import { formatMoney, formatPoints, isPremium, offersOf } from "@/components/commerce/format";
+import { isPremium, offersOf } from "@/components/commerce/format";
+import { useCommerceFormat } from "@/components/commerce/useCommerceFormat";
 
 import { Avatar, AvatarFallback } from "@/components/shadcn/avatar";
 import { Badge } from "@/components/shadcn/badge";
@@ -56,7 +57,7 @@ const getInitials = (name) => String(name || '')
 
 // Prices live in commerce offers (catalog.course.cost is deprecated). `label` is null when the
 // course shows no amount (just "Premium"); `t` is the course.detail translator.
-export function coursePrice(course, t) {
+export function coursePrice(course, t, { money: formatMoney, points: formatPoints }) {
     const premium = isPremium(course);
     const { money, points } = offersOf(course);
     const amounts = [money && formatMoney(money.amountMinor, money.currency), points && formatPoints(points)].filter(Boolean);
@@ -205,7 +206,7 @@ export function CourseContent({ course, courseId }) {
     const modules = Array.isArray(course.modules) ? course.modules : [];
     const prerequisites = Array.isArray(course.prerequisites) ? course.prerequisites : [];
     const LevelIcon = LEVEL_ICON[course.level] || LuSignalLow;
-    const { premium, label: priceLabel } = coursePrice(course, t);
+    const { premium, label: priceLabel } = coursePrice(course, t, useCommerceFormat());
     const rating = Number(course.rating || 0);
     const reviews = Number(course.reviews || 0);
 
@@ -374,7 +375,7 @@ export function CourseContent({ course, courseId }) {
 export function CourseMobileBar({ course, courseId }) {
     const t = useTranslations("course.detail");
     const tCatalog = useTranslations("catalog");
-    const { premium, label: priceLabel } = coursePrice(course, t);
+    const { premium, label: priceLabel } = coursePrice(course, t, useCommerceFormat());
     return (
         <div className="sticky bottom-0 z-30 mt-auto flex w-full shrink-0 flex-col gap-2 border-t bg-background px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden">
             <div className="flex min-w-0 items-baseline justify-between gap-3">

@@ -14,7 +14,7 @@
     "failed": "Thất bại",
     "cancelled": "Đã hủy",
     "expired": "Hết hạn",
-    "refunded": "Đã hoàn tiền",
+    "refunded": "Đã hoàn",
     "unknown": "Không rõ"
   },
   "method": {
@@ -25,7 +25,7 @@
     "INSUFFICIENT_POINTS": "Bạn không đủ điểm cho khóa học này.",
     "ALREADY_OWNED": "Bạn đã sở hữu khóa học này.",
     "COURSE_UNAVAILABLE": "Khóa học này hiện không khả dụng.",
-    "OFFER_UNAVAILABLE": "Ưu đãi này đã thay đổi hoặc không còn nữa. Hãy tải lại trang để xem giá hiện tại.",
+    "OFFER_UNAVAILABLE": "Giá bán này đã thay đổi hoặc không còn nữa. Hãy tải lại trang để xem giá hiện tại.",
     "IDEMPOTENCY_CONFLICT": "Yêu cầu này xung đột với một lần thử trước đó. Vui lòng thử lại.",
     "PAYMENTS_DISABLED": "Thanh toán trực tuyến chưa khả dụng.",
     "PROVIDER_UNAVAILABLE": "Cổng thanh toán không phản hồi. Vui lòng thử lại sau ít phút.",
@@ -83,7 +83,7 @@
     "titleDone": "Đã mở khóa học",
     "title": "Đổi bằng điểm",
     "descriptionDone": "Bạn có thể bắt đầu học {course} ngay bây giờ.",
-    "description": "Dùng điểm để nhận {course}. Điểm chỉ bị trừ khi bạn xác nhận đổi.",
+    "description": "Dùng điểm để nhận {course}. Điểm chỉ bị trừ khi lần đổi được xác nhận.",
     "replayed": "Lần đổi này đã hoàn tất trước đó.",
     "complete": "Đổi điểm thành công.",
     "pointsSpent": "Điểm đã dùng",
@@ -145,7 +145,7 @@
     "browse": "Xem các khóa học Premium",
     "colCourse": "Khóa học",
     "colMethod": "Phương thức",
-    "colAmount": "Số tiền",
+    "colAmount": "Giá trị",
     "colStatus": "Trạng thái",
     "colDate": "Ngày",
     "colActions": "Thao tác",
@@ -167,6 +167,14 @@
     "caption": "Các giao dịch điểm, mới nhất trước",
     "colDescription": "Mô tả",
     "colBalanceAfter": "Số dư sau",
+    "source": {
+      "lesson": "bài học",
+      "challenge": "thử thách",
+      "order": "đơn hàng",
+      "hint": "gợi ý",
+      "admin_adjustment": "điều chỉnh của quản trị viên",
+      "blog_likes": "lượt thích bài blog"
+    },
     "credit": "Cộng",
     "debit": "Trừ"
   },
@@ -179,8 +187,12 @@
     "notFoundMessage": "Đơn hàng này không tồn tại hoặc thuộc về tài khoản khác.",
     "fallbackTitle": "Đơn hàng {status}",
     "accessPending": "Đơn hàng của bạn đã hoàn tất. Quyền truy cập khóa học đang được thiết lập và sẽ sớm xuất hiện.",
-    "checking": "Tự kiểm tra sau vài giây",
+    "checking": "Tự kiểm tra vài giây một lần",
     "reason": "Lý do: {reason}",
+    "failure": {
+      "checkout_failed": "Không mở được thanh toán",
+      "already_owned_refund_required": "Bạn đã sở hữu khóa học, cần hoàn tiền"
+    },
     "course": "Khóa học",
     "courseFallback": "Khóa học",
     "continueToPayment": "Tiếp tục thanh toán",
@@ -215,7 +227,7 @@
     "detail": {
       "status": "Trạng thái",
       "method": "Phương thức",
-      "amount": "Số tiền",
+      "amount": "Giá trị",
       "ordered": "Ngày đặt",
       "paid": "Ngày thanh toán",
       "failed": "Ngày thất bại",

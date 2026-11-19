@@ -167,6 +167,14 @@
     "caption": "Point transactions, newest first",
     "colDescription": "Description",
     "colBalanceAfter": "Balance after",
+    "source": {
+      "lesson": "lesson",
+      "challenge": "challenge",
+      "order": "order",
+      "hint": "hint",
+      "admin_adjustment": "admin adjustment",
+      "blog_likes": "blog likes"
+    },
     "credit": "Credit",
     "debit": "Debit"
   },
@@ -181,6 +189,10 @@
     "accessPending": "Your order is complete. Course access is being set up and will appear shortly.",
     "checking": "Checking every few seconds",
     "reason": "Reason: {reason}",
+    "failure": {
+      "checkout_failed": "Checkout failed",
+      "already_owned_refund_required": "Already owned refund required"
+    },
     "course": "Course",
     "courseFallback": "Course",
     "continueToPayment": "Continue to payment",

@@ -41,6 +41,9 @@ const STATE = {
     refunded: { Icon: LuUndo2, tone: 'info' },
 };
 
+// Failure reasons the server writes (commerce.orders.failure_reason); others show the humanized code.
+const FAILURE_REASONS = ['checkout_failed', 'already_owned_refund_required'];
+
 const TONE = {
     warning: 'bg-warning-soft text-warning',
     success: 'bg-success-soft text-success',
@@ -148,7 +151,7 @@ export default function OrderStatusPage({ orderId }) {
                                 </p>
                             )}
                             {order.failureReason && order.status !== 'completed' && (
-                                <p className="text-sm text-muted-foreground">{t("reason", { reason: humanize(order.failureReason) })}</p>
+                                <p className="text-sm text-muted-foreground">{t("reason", { reason: FAILURE_REASONS.includes(order.failureReason) ? t(`failure.${order.failureReason}`) : humanize(order.failureReason) })}</p>
                             )}
                         </div>
                     </div>
