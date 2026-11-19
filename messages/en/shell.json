@@ -1,0 +1,185 @@
+{
+  "skipToContent": "Skip to content",
+  "a11y": {
+    "breadcrumb": "breadcrumb",
+    "more": "More",
+    "searchEmoji": "Search emoji",
+    "noEmoji": "No emoji found.",
+    "sidebar": "Sidebar",
+    "sidebarDescription": "Displays the mobile sidebar.",
+    "toggleSidebar": "Toggle Sidebar",
+    "loading": "Loading"
+  },
+  "loading": {
+    "page": "Loading page content",
+    "app": "Loading CodeDev",
+    "inline": "Loading",
+    "stillLoading": "Still loading...",
+    "slow": "This is taking longer than usual."
+  },
+  "footer": {
+    "label": "Footer",
+    "github": "CodeDev on GitHub",
+    "facebook": "CodeDev on Facebook"
+  },
+  "navbar": {
+    "sections": {
+      "learning": "Learning",
+      "contact": "Contacts",
+      "orders": "Orders and points",
+      "onboarding": "Get started",
+      "checkout": "Checkout"
+    },
+    "subpages": {
+      "myPosts": "My posts",
+      "writePost": "Write a post",
+      "editPost": "Edit post",
+      "post": "Post",
+      "order": "Order",
+      "details": "Details"
+    },
+    "menu": {
+      "account": "Account",
+      "yourAccount": "Your account",
+      "support": "Support",
+      "helpCenter": "Help center",
+      "accountMenu": "Account menu",
+      "accountMenuDescription": "Profile, orders, settings and help",
+      "sendFeedback": "Send feedback",
+      "logOut": "Log out",
+      "signingOut": "Signing out..."
+    },
+    "errors": {
+      "loadFailed": "Failed to load data, try again.",
+      "signOutFailed": "Could not sign out, please try again.",
+      "signedOutOffline": "Signed out on this device, but the server could not be reached. Use Settings > Active sessions on another device to end this session remotely."
+    },
+    "stats": {
+      "unavailable": "Stats unavailable",
+      "loadFailed": "Couldn't load your level and points. Try again later.",
+      "progress": "Level {level}: {percent}% progress",
+      "toNext": "{exp} to Lv {level}"
+    },
+    "theme": {
+      "light": "Switch to light mode",
+      "dark": "Switch to dark mode"
+    },
+    "toggleSidebar": "Toggle sidebar",
+    "signIn": "Sign in"
+  },
+  "level": {
+    "badge": "Lv {level}",
+    "points": "{points} pts",
+    "pointsUnit": "pts",
+    "exp": "{exp} EXP",
+    "expToNext": "{exp} EXP to Lv {level}",
+    "maxLevel": "Max level",
+    "ariaMax": "Level {level}, maximum level reached",
+    "ariaNext": "Level {level}: {exp} EXP to level {next}",
+    "unranked": "Unranked",
+    "tierToNext": "{amount} {unit} to {title}",
+    "topTier": "Top tier reached",
+    "tierProgress": "Progress to the next tier: {label}",
+    "chip": "Level {level}, {exp} EXP, {points} points. Open profile",
+    "rankUp": "New rank: {title} on the {board} board",
+    "boards": {
+      "overall": "Overall",
+      "exp": "EXP",
+      "points": "Points"
+    },
+    "levelUp": {
+      "title": "Level {level}",
+      "several": "You climbed {gained} levels at once. Keep learning to reach level {next}.",
+      "one": "You reached level {level}. Keep learning to reach the next one."
+    }
+  },
+  "error": {
+    "notFound": "Not found",
+    "accessDenied": "Access denied",
+    "loadFailed": "Could not load this data",
+    "tryAgain": "Try again",
+    "dismiss": "Dismiss",
+    "pageMoved": "The page you're looking for was moved, removed, or is temporarily unavailable.",
+    "backHome": "Back to home"
+  },
+  "feedback": {
+    "title": "Send feedback",
+    "description": "Tell us what is working, what is broken, or what you would like to see next.",
+    "summary": "Summary",
+    "summaryPlaceholder": "One line about your feedback",
+    "details": "Details",
+    "detailsPlaceholder": "What happened, where, and what you expected instead",
+    "sending": "Sending...",
+    "sent": "Thanks, your feedback was sent.",
+    "failed": "Failed to submit feedback",
+    "failedUnknown": "An error occurred while submitting feedback"
+  },
+  "lightbox": {
+    "viewLarger": "View larger image",
+    "previous": "Previous image",
+    "next": "Next image",
+    "openOriginal": "Open original",
+    "loadFailed": "This image could not be loaded.",
+    "fit": "Fit image to screen",
+    "fullSize": "Show image at full size",
+    "dragHint": "Drag to look around. Tap the image to fit it.",
+    "tapHint": "Tap the image to see it at full size."
+  },
+  "portableText": {
+    "note": "Note",
+    "warning": "Important Warning",
+    "success": "Best Practice / Key Takeaway",
+    "error": "Common Pitfall",
+    "danger": "Danger",
+    "tip": "Pro Tip",
+    "figure": "Lesson illustrative figure",
+    "viewLargerAlt": "View larger: {alt}",
+    "video": "Lesson Video",
+    "noVideo": "Your browser does not support the video tag."
+  },
+  "codeBlock": {
+    "copy": "Copy code",
+    "copied": "Copied to clipboard",
+    "label": "{file} code"
+  },
+  "expandable": {
+    "showMore": "Show more",
+    "showLess": "Show less"
+  },
+  "input": {
+    "clear": "Clear {label}",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
+  },
+  "search": {
+    "filters": "Filters",
+    "filterResults": "Filter search results",
+    "selected": "{count} selected",
+    "clearAll": "Clear all",
+    "any": "Any",
+    "stars": "{value}+ stars",
+    "apply": "Apply filters",
+    "loadingResults": "Loading results",
+    "clearSearch": "Clear search",
+    "filtersApplied": "Filters, {count} applied",
+    "activeFilters": "Active filters",
+    "removeFilter": "Remove filter {field}: {value}",
+    "resetFilters": "Reset filters",
+    "fields": {
+      "price": "Price",
+      "rating": "Rating",
+      "level": "Level",
+      "status": "Status",
+      "type": "Type",
+      "language": "Language",
+      "category": "Category",
+      "role": "Career role",
+      "industry": "Industry",
+      "skill": "Skill"
+    }
+  },
+  "realtime": {
+    "challengePassed": "Challenge passed",
+    "open": "Open"
+  }
+}

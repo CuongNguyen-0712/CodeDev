@@ -1,5 +1,6 @@
 'use client';
 import { Fragment, useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { usePathname } from "@/i18n/navigation";
 
@@ -62,38 +63,41 @@ import {
   LuUser,
 } from "react-icons/lu";
 
+// Message keys (root translator) of the first path segment.
 const SECTION_LABELS = {
-  home: 'Home',
-  learning: 'Learning',
-  course: 'Courses',
-  roadmap: 'Roadmap',
-  blog: 'Blog',
-  contact: 'Contacts',
-  ranking: 'Leaderboard',
-  about: 'About',
-  help: 'Help',
-  profile: 'Profile',
-  settings: 'Settings',
-  orders: 'Orders and points',
-  admin: 'Admin',
-  onboarding: 'Get started',
-  checkout: 'Checkout',
+  home: 'navigation.home',
+  learning: 'shell.navbar.sections.learning',
+  course: 'navigation.courses',
+  roadmap: 'navigation.roadmap',
+  blog: 'navigation.blog',
+  contact: 'shell.navbar.sections.contact',
+  ranking: 'navigation.ranking',
+  about: 'navigation.about',
+  help: 'navigation.help',
+  profile: 'navigation.profile',
+  settings: 'navigation.settings',
+  orders: 'shell.navbar.sections.orders',
+  admin: 'navigation.admin',
+  onboarding: 'shell.navbar.sections.onboarding',
+  checkout: 'shell.navbar.sections.checkout',
 };
 
 // Account menu entries, shared by the desktop dropdown and the phone sheet.
 // The theme switch is not here: the navbar shows its own toggle at every width.
 const MENU_GROUPS = [
   {
-    label: 'Your account',
+    id: 'account',
+    msg: 'shell.navbar.menu.yourAccount',
     links: [
-      { href: '/profile', label: 'Profile', icon: LuUser },
-      { href: '/orders', label: 'Orders and points', icon: LuReceipt },
-      { href: '/settings', label: 'Settings', icon: LuSettings },
+      { href: '/profile', msg: 'navigation.profile', icon: LuUser },
+      { href: '/orders', msg: 'shell.navbar.sections.orders', icon: LuReceipt },
+      { href: '/settings', msg: 'navigation.settings', icon: LuSettings },
     ],
   },
   {
-    label: 'Support',
-    links: [{ href: '/help', label: 'Help center', icon: LuCircleHelp }],
+    id: 'support',
+    msg: 'shell.navbar.menu.support',
+    links: [{ href: '/help', msg: 'shell.navbar.menu.helpCenter', icon: LuCircleHelp }],
     feedback: true,
   },
 ];
@@ -108,20 +112,21 @@ function initials(name = '') {
   return (parts[0]?.[0] || 'U').concat(parts[1]?.[0] || '').toUpperCase();
 }
 
-// Second crumb for sections whose subpages have names of their own ("Details" otherwise).
+// Second crumb (a shell.navbar.subpages key) for sections whose subpages have names of their own ("details" otherwise).
 const SUBPAGE_LABELS = {
-  blog: (segment) => ({ me: 'My posts', new: 'Write a post', edit: 'Edit post' })[segment] || 'Post',
-  orders: () => 'Order',
+  blog: (segment) => ({ me: 'myPosts', new: 'writePost', edit: 'editPost' })[segment] || 'post',
+  orders: () => 'order',
 };
 
 function PageBreadcrumb() {
+  const t = useTranslations();
   const pathname = usePathname() || '/';
   const segments = pathname.split('/').filter(Boolean);
   const section = segments[0] || 'home';
-  const label = SECTION_LABELS[section] || section.charAt(0).toUpperCase() + section.slice(1);
+  const label = SECTION_LABELS[section] ? t(SECTION_LABELS[section]) : section.charAt(0).toUpperCase() + section.slice(1);
 
   const crumbs = segments.length > 1
-    ? [{ label, href: `/${section}` }, { label: SUBPAGE_LABELS[section]?.(segments[1]) || 'Details' }]
+    ? [{ label, href: `/${section}` }, { label: t(`shell.navbar.subpages.${SUBPAGE_LABELS[section]?.(segments[1]) || 'details'}`) }]
     : [{ label }];
 
   return (
@@ -147,6 +152,8 @@ function PageBreadcrumb() {
 }
 
 function AccountMenu() {
+  const t = useTranslations();
+  const locale = useLocale();
   const { showAlert: alert } = useApp();
   const { status } = useSession();
   const updateQuery = useQueryParams();
@@ -157,8 +164,8 @@ function AccountMenu() {
 
   useEffect(() => {
     if (!isError) return;
-    alert(error?.status || 500, error?.message || 'Failed to load data, try again.');
-  }, [isError, alert, error]);
+    alert(error?.status || 500, error?.message || t('shell.navbar.errors.loadFailed'));
+  }, [isError, alert, error, t]);
 
   const handleLogout = (event) => {
     event.preventDefault();
@@ -172,17 +179,17 @@ function AccountMenu() {
           target: LANDING_PATH,
           notice: revoked ? null : {
             status: 503,
-            message: 'Signed out on this device, but the server could not be reached. Use Settings > Active sessions on another device to end this session remotely.',
+            message: t('shell.navbar.errors.signedOutOffline'),
           },
         });
       },
       onError: (error) => {
-        alert(error.status || 500, error.message || 'Could not sign out, please try again.');
+        alert(error.status || 500, error.message || t('shell.navbar.errors.signOutFailed'));
       }
     });
   };
 
-  const name = data?.username || data?.email || 'Account';
+  const name = data?.username || data?.email || t('shell.navbar.menu.account');
   const points = formatPoints(data?.points);
   const progress = levelProgress(data);
   const isMobile = useIsMobile();
@@ -217,19 +224,19 @@ function AccountMenu() {
             <span className="max-w-full truncate text-[13px] font-medium">{name}</span>
             {data ? (
               <span className="flex items-center gap-1 text-xs text-muted-foreground tabular">
-                <span className="font-semibold text-xp">Lv {Number(data.level) || 1}</span>
+                <span className="font-semibold text-xp">{t('shell.level.badge', { level: Number(data.level) || 1 })}</span>
                 <span aria-hidden="true">·</span>
                 <LuCoins className="size-3 text-warning" aria-hidden="true" />
-                {points} pts
+                {t('shell.level.points', { points })}
               </span>
             ) : (
-              <span className="text-xs text-muted-foreground">Stats unavailable</span>
+              <span className="text-xs text-muted-foreground">{t('shell.navbar.stats.unavailable')}</span>
             )}
           </>
         )}
       </span>
       <LuChevronsUpDown className="hidden size-3.5 text-muted-foreground sm:block" aria-hidden="true" />
-      <span className="sr-only">Account menu</span>
+      <span className="sr-only">{t('shell.navbar.menu.accountMenu')}</span>
     </Button>
   );
 
@@ -253,7 +260,7 @@ function AccountMenu() {
       {!data ? (
         isLoading ? <Skeleton className="h-20 w-full rounded-xl" /> : (
           <p className="rounded-xl border border-border/50 bg-muted/40 p-2.5 text-xs text-muted-foreground">
-            Couldn&apos;t load your level and points. Try again later.
+            {t('shell.navbar.stats.loadFailed')}
           </p>
         )
       ) : (
@@ -261,7 +268,7 @@ function AccountMenu() {
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 tabular text-xs font-semibold text-xp">
             <LuTrophy className="size-3.5 shrink-0" aria-hidden="true" />
-            Lv {progress.level}
+            {t('shell.level.badge', { level: progress.level })}
             {progress.title && (
               <span className="max-w-[90px] truncate font-sans text-xs font-normal text-muted-foreground">
                 · {progress.title}
@@ -273,13 +280,13 @@ function AccountMenu() {
             className="inline-flex items-center gap-1 tabular text-xs font-semibold text-warning hover:underline"
           >
             <LuCoins className="size-3.5 shrink-0" aria-hidden="true" />
-            {points} pts
+            {t('shell.level.points', { points })}
           </Link>
         </div>
 
         <div
           role="progressbar"
-          aria-label={`Level ${progress.level}: ${progress.percent}% progress`}
+          aria-label={t('shell.navbar.stats.progress', { level: progress.level, percent: progress.percent })}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={progress.percent}
@@ -292,9 +299,9 @@ function AccountMenu() {
         </div>
 
         <div className="flex items-center justify-between tabular text-xs text-muted-foreground">
-          <span>{progress.exp.toLocaleString()} EXP</span>
+          <span>{t('shell.level.exp', { exp: progress.exp.toLocaleString(locale) })}</span>
           <span>
-            {progress.isMax ? "Max level" : `${progress.toNext.toLocaleString()} to Lv ${progress.nextLevel}`}
+            {progress.isMax ? t('shell.level.maxLevel') : t('shell.navbar.stats.toNext', { exp: progress.toNext.toLocaleString(locale), level: progress.nextLevel })}
           </span>
         </div>
       </div>
@@ -303,7 +310,7 @@ function AccountMenu() {
   );
 
   const openFeedback = () => updateQuery({ modal: 'feedback' });
-  const logoutLabel = signingOut ? 'Signing out...' : 'Log out';
+  const logoutLabel = signingOut ? t('shell.navbar.menu.signingOut') : t('shell.navbar.menu.logOut');
   const LogoutIcon = signingOut ? LuLoaderCircle : LuLogOut;
 
   if (isMobile) {
@@ -319,22 +326,22 @@ function AccountMenu() {
         <SheetContent side="bottom" showCloseButton={false} className="flex max-h-[85dvh] flex-col gap-0 rounded-t-2xl border-t bg-background p-0">
           <div className="mx-auto my-2.5 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/30" aria-hidden="true" />
           <SheetHeader className="sr-only">
-            <SheetTitle>Account menu</SheetTitle>
-            <SheetDescription>Profile, orders, settings and help</SheetDescription>
+            <SheetTitle>{t('shell.navbar.menu.accountMenu')}</SheetTitle>
+            <SheetDescription>{t('shell.navbar.menu.accountMenuDescription')}</SheetDescription>
           </SheetHeader>
 
           <div className="border-b px-4 pb-4">{summary}</div>
 
-          <nav aria-label="Account" className="min-h-0 flex-1 overflow-y-auto p-2">
+          <nav aria-label={t('shell.navbar.menu.account')} className="min-h-0 flex-1 overflow-y-auto p-2">
             {MENU_GROUPS.map((group, index) => (
-              <Fragment key={group.label}>
+              <Fragment key={group.id}>
                 {index > 0 && <Separator className="my-1.5" />}
-                <ul className="list-none" aria-label={group.label}>
-                  {group.links.map(({ href, label, icon: Icon }) => (
+                <ul className="list-none" aria-label={t(group.msg)}>
+                  {group.links.map(({ href, msg, icon: Icon }) => (
                     <li key={href}>
                       <Link href={href} onClick={close} className={row} aria-current={isCurrent(href) ? 'page' : undefined}>
                         <Icon aria-hidden="true" />
-                        {label}
+                        {t(msg)}
                       </Link>
                     </li>
                   ))}
@@ -342,7 +349,7 @@ function AccountMenu() {
                     <li>
                       <button type="button" className={row} onClick={() => { close(); openFeedback(); }}>
                         <LuMessageSquareText aria-hidden="true" />
-                        Send feedback
+                        {t('shell.navbar.menu.sendFeedback')}
                       </button>
                     </li>
                   )}
@@ -380,10 +387,10 @@ function AccountMenu() {
       <DropdownMenuContent align="end" className="w-72 sm:w-80 p-1.5 border-border/80">
         <DropdownMenuLabel className="p-2 font-normal">{summary}</DropdownMenuLabel>
         {MENU_GROUPS.map((group) => (
-          <Fragment key={group.label}>
+          <Fragment key={group.id}>
             <DropdownMenuSeparator className="my-1" />
-            <DropdownMenuGroup aria-label={group.label}>
-              {group.links.map(({ href, label, icon: Icon }) => (
+            <DropdownMenuGroup aria-label={t(group.msg)}>
+              {group.links.map(({ href, msg, icon: Icon }) => (
                 <DropdownMenuItem key={href} asChild className="rounded-lg px-2.5 py-2 text-sm cursor-pointer">
                   <Link
                     href={href}
@@ -391,14 +398,14 @@ function AccountMenu() {
                     className="aria-[current=page]:bg-accent aria-[current=page]:font-medium"
                   >
                     <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
-                    <span>{label}</span>
+                    <span>{t(msg)}</span>
                   </Link>
                 </DropdownMenuItem>
               ))}
               {group.feedback && (
                 <DropdownMenuItem onSelect={openFeedback} className="rounded-lg px-2.5 py-2 text-sm cursor-pointer">
                   <LuMessageSquareText className="size-4 text-muted-foreground" aria-hidden="true" />
-                  <span>Send feedback</span>
+                  <span>{t('shell.navbar.menu.sendFeedback')}</span>
                 </DropdownMenuItem>
               )}
             </DropdownMenuGroup>
@@ -420,6 +427,7 @@ function AccountMenu() {
 }
 
 function ThemeToggle() {
+  const t = useTranslations('shell.navbar.theme');
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
 
@@ -431,20 +439,21 @@ function ThemeToggle() {
           variant="ghost"
           size="icon"
           onClick={toggleTheme}
-          aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+          aria-label={isDark ? t('light') : t('dark')}
           className="size-8 text-muted-foreground hover:text-foreground"
         >
           {isDark ? <LuSun className="size-4 text-warning" /> : <LuMoon className="size-4" />}
         </Button>
       </TooltipTrigger>
       <TooltipContent side="bottom">
-        {isDark ? "Switch to light mode" : "Switch to dark mode"}
+        {isDark ? t('light') : t('dark')}
       </TooltipContent>
     </Tooltip>
   );
 }
 
 export default function Navbar() {
+  const t = useTranslations('shell.navbar');
   const { status } = useSession();
 
   return (
@@ -454,8 +463,8 @@ export default function Navbar() {
           <SidebarTrigger className="-ml-1 size-8 text-muted-foreground hover:text-foreground" />
         </TooltipTrigger>
         <TooltipContent side="bottom" className="flex items-center gap-2">
-          Toggle sidebar
-          <KbdGroup><Kbd>Ctrl</Kbd><Kbd>B</Kbd></KbdGroup>
+          {t('toggleSidebar')}
+          <KbdGroup><Kbd>Ctrl</Kbd><Kbd>B</Kbd></KbdGroup>{/* i18n-ignore: key names */}
         </TooltipContent>
       </Tooltip>
       <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
@@ -476,7 +485,7 @@ export default function Navbar() {
         {status === 'authenticated' && <AccountMenu />}
         {status === 'unauthenticated' && (
           <Button asChild size="sm">
-            <Link href="/auth"><LuLogIn />Sign in</Link>
+            <Link href="/auth"><LuLogIn />{t('signIn')}</Link>
           </Button>
         )}
       </div>

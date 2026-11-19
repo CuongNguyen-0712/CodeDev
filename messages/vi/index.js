@@ -13,7 +13,8 @@ import settings from "./settings.json";
 import catalog from "./catalog.json";
 import validation from "./validation.json";
 import errors from "./errors.json";
+import shell from "./shell.json";
 
-const messages = { common, navigation, auth, dashboard, course, lesson, challenge, workspace, documentation, notification, settings, catalog, validation, errors };
+const messages = { common, navigation, auth, dashboard, course, lesson, challenge, workspace, documentation, notification, settings, catalog, validation, errors, shell };
 
 export default messages;

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
 import { PortableText } from "@portabletext/react";
 import createImageUrlBuilder from "@sanity/image-url";
 import CodeBlock from "@/components/ui/codeBlock";
@@ -29,38 +30,39 @@ function urlForImage(source) {
 
 
 function Callout({ value }) {
+    const t = useTranslations("shell.portableText");
     const { type, content, title } = value || {};
     const normalizedType = String(type || "info").toLowerCase();
 
     const config = {
         info: {
             icon: <LuInfo />,
-            title: title || "Note",
+            title: title || t("note"),
             className: "callout_info",
         },
         warning: {
             icon: <LuTriangleAlert />,
-            title: title || "Important Warning",
+            title: title || t("warning"),
             className: "callout_warning",
         },
         success: {
             icon: <LuCircleCheck />,
-            title: title || "Best Practice / Key Takeaway",
+            title: title || t("success"),
             className: "callout_success",
         },
         error: {
             icon: <LuCircleAlert />,
-            title: title || "Common Pitfall",
+            title: title || t("error"),
             className: "callout_error",
         },
         danger: {
             icon: <LuCircleAlert />,
-            title: title || "Danger",
+            title: title || t("danger"),
             className: "callout_error",
         },
         tip: {
             icon: <LuZap />,
-            title: title || "Pro Tip",
+            title: title || t("tip"),
             className: "callout_tip",
         },
     };
@@ -87,6 +89,8 @@ function Callout({ value }) {
 }
 
 function ImageBlock({ value }) {
+    const t = useTranslations("shell.portableText");
+    const tl = useTranslations("shell.lightbox");
     const { alt, caption } = value || {};
     const imageUrl = urlForImage(value) || value?.asset?.url || value?.url;
 
@@ -94,10 +98,10 @@ function ImageBlock({ value }) {
 
     return (
         <figure className="lesson_image_wrapper">
-            <ImageLightbox src={imageUrl} alt={alt || "Lesson illustrative figure"} caption={caption} label="View larger image" className="lesson_image_button">
+            <ImageLightbox src={imageUrl} alt={alt || t("figure")} caption={caption} label={tl("viewLarger")} className="lesson_image_button">
                 <img
                     src={imageUrl}
-                    alt={alt || "Lesson illustrative figure"}
+                    alt={alt || t("figure")}
                     loading="lazy"
                     className="lesson_image"
                 />
@@ -109,12 +113,14 @@ function ImageBlock({ value }) {
 
 // Lesson diagram from an allowed media origin (Cloudinary, or local Payload outside production); width/height reserve space to avoid layout shift.
 function MediaImage({ value }) {
+    const t = useTranslations("shell.portableText");
+    const tl = useTranslations("shell.lightbox");
     const { url, alt, caption, width, height } = value || {};
     if (!isAllowedMediaUrl(url, MEDIA_ORIGINS)) return null;
 
     return (
         <figure className="lesson_image_wrapper">
-            <ImageLightbox src={url} alt={alt || ""} caption={caption} label={alt ? `View larger: ${alt}` : "View larger image"} className="lesson_image_button">
+            <ImageLightbox src={url} alt={alt || ""} caption={caption} label={alt ? t("viewLargerAlt", { alt }) : tl("viewLarger")} className="lesson_image_button">
                 <img
                     src={url}
                     alt={alt || ""}
@@ -142,6 +148,7 @@ const isIframeUrl = (value) => {
 };
 
 function VideoEmbed({ value }) {
+    const t = useTranslations("shell.portableText");
     const { url, title } = value || {};
     if (!url) return null;
 
@@ -160,14 +167,14 @@ function VideoEmbed({ value }) {
             {isIframe ? (
                 <iframe
                     src={embedUrl}
-                    title={title || "Lesson Video"}
+                    title={title || t("video")}
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
                     className="lesson_video_iframe"
                 />
             ) : (
                 <video controls className="lesson_video_player" src={url}>
-                    Your browser does not support the video tag.
+                    {t("noVideo")}
                 </video>
             )}
         </div>

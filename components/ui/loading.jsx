@@ -1,13 +1,15 @@
 'use client';
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { LogoMark } from "@/components/ui/logo";
 import { Spinner } from "@/components/shadcn/spinner";
 
 // Content skeleton that preserves the shell (navbar + sidebar) while a page suspends (UX-106)
 export function PageSkeleton() {
+    const t = useTranslations("shell.loading");
     return (
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10 [&>*]:![animation:none]" role="status" aria-busy="true" aria-label="Loading page content">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10 [&>*]:![animation:none]" role="status" aria-busy="true" aria-label={t("page")}>
             <div className="space-y-3">
                 <div className="h-8 w-56 rounded-md bg-muted-foreground/20 animate-pulse" />
                 <div className="h-4 w-96 max-w-full rounded-md bg-muted-foreground/20 animate-pulse" />
@@ -28,22 +30,23 @@ export function PageSkeleton() {
 
 // Full-page fallback shown while a route segment loads.
 export function LoadingRedirect() {
+    const t = useTranslations("shell.loading");
     const [message, setMessage] = useState(null);
 
     useEffect(() => {
         const timers = [
-            setTimeout(() => setMessage("Still loading..."), 5000),
-            setTimeout(() => setMessage("This is taking longer than usual."), 12000),
+            setTimeout(() => setMessage(t("stillLoading")), 5000),
+            setTimeout(() => setMessage(t("slow")), 12000),
         ];
         return () => timers.forEach(clearTimeout);
-    }, []);
+    }, [t]);
 
     return (
         <div className="flex h-dvh w-full flex-col items-center justify-center gap-4 bg-background" role="status" aria-live="polite">
             <LogoMark size={28} />
             <Spinner className="size-5 text-primary-ink" aria-hidden="true" />
             <p className="min-h-5 text-sm text-muted-foreground">
-                {message ?? <span className="sr-only">Loading CodeDev</span>}
+                {message ?? <span className="sr-only">{t("app")}</span>}
             </p>
         </div>
     );
@@ -52,6 +55,7 @@ export function LoadingRedirect() {
 // Inline loading state. `scale` and `color` are kept for existing callers
 // (buttons pass a light colour on dark fills).
 export function LoadingContent({ scale = 1, color, message = null }) {
+    const t = useTranslations("shell.loading");
     const size = Math.max(12, Math.round(24 * scale));
 
     return (
@@ -64,7 +68,7 @@ export function LoadingContent({ scale = 1, color, message = null }) {
             {message ? (
                 <p className="text-sm text-muted-foreground">{message}</p>
             ) : (
-                <span className="sr-only">Loading</span>
+                <span className="sr-only">{t("inline")}</span>
             )}
         </div>
     );

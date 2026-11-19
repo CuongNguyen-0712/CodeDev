@@ -2,11 +2,13 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 import { LuChevronRight, LuEllipsis } from "react-icons/lu"
 import { Slot } from "radix-ui"
+import { useTranslations } from "next-intl"
 
 function Breadcrumb({
   ...props
 }) {
-  return <nav aria-label="breadcrumb" data-slot="breadcrumb" {...props} />
+  const t = useTranslations("shell.a11y")
+  return <nav aria-label={t("breadcrumb")} data-slot="breadcrumb" {...props} />
 }
 
 function BreadcrumbList({
@@ -92,6 +94,7 @@ function BreadcrumbEllipsis({
   className,
   ...props
 }) {
+  const t = useTranslations("shell.a11y")
   return (
     <span
       data-slot="breadcrumb-ellipsis"
@@ -101,7 +104,7 @@ function BreadcrumbEllipsis({
       {...props}
     >
       <LuEllipsis className="size-4" />
-      <span className="sr-only">More</span>
+      <span className="sr-only">{t("more")}</span>
     </span>
   )
 }

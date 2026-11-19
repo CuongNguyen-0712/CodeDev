@@ -1,5 +1,6 @@
 'use client';
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 
 import { LuCircleAlert, LuEye, LuEyeOff, LuX } from "react-icons/lu";
 
@@ -33,6 +34,7 @@ export function InputGroup({
     autoComplete = "off",
     description,
 }) {
+    const t = useTranslations("shell.input");
     const [shown, setShown] = useState(false);
     const errorId = `${name}-error`;
     const canClear = !disabled && !isPassword && typeof reset === "function" && Boolean(value);
@@ -71,7 +73,7 @@ export function InputGroup({
                             <InputGroupButton
                                 size="icon-xs"
                                 onClick={() => reset(name)}
-                                aria-label={`Clear ${label}`}
+                                aria-label={t("clear", { label })}
                             >
                                 <LuX />
                             </InputGroupButton>
@@ -80,7 +82,7 @@ export function InputGroup({
                             <InputGroupButton
                                 size="icon-xs"
                                 onClick={() => setShown((prev) => !prev)}
-                                aria-label={shown ? "Hide password" : "Show password"}
+                                aria-label={shown ? t("hidePassword") : t("showPassword")}
                                 aria-pressed={shown}
                             >
                                 {shown ? <LuEyeOff /> : <LuEye />}

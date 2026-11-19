@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useRouterActions } from "@/router/useRouterActions";
 import { cn } from "@/lib/utils";
@@ -9,7 +10,7 @@ import { Button } from "@/components/shadcn/button";
 
 import { LuArrowLeft, LuHouse, LuRotateCw, LuTriangleAlert, LuUnlink, LuX } from "react-icons/lu";
 
-function describe(data, title) {
+function describe(t, data, title) {
     const status = typeof data === 'object'
         ? (data?.status || data?.statusCode || data?.response?.status || 500)
         : 500;
@@ -19,10 +20,10 @@ function describe(data, title) {
 
     const heading = title || (
         status === 404
-            ? "Not found"
+            ? t("notFound")
             : status === 401 || status === 403
-                ? "Access denied"
-                : "Could not load this data"
+                ? t("accessDenied")
+                : t("loadFailed")
     );
 
     return { status, message, heading };
@@ -35,9 +36,10 @@ export function ErrorReload({
     compact = false,
     title = null
 }) {
+    const t = useTranslations("shell.error");
     if (data === null || data === undefined) return null;
 
-    const { message, heading } = describe(data, title);
+    const { message, heading } = describe(t, data, title);
 
     return (
         <div
@@ -61,13 +63,13 @@ export function ErrorReload({
                     {refetch && (
                         <Button variant="outline" size="sm" onClick={() => refetch()}>
                             <LuRotateCw />
-                            Try again
+                            {t("tryAgain")}
                         </Button>
                     )}
                     {callback && (
                         <Button variant="ghost" size="sm" onClick={callback}>
                             <LuX />
-                            Dismiss
+                            {t("dismiss")}
                         </Button>
                     )}
                 </div>
@@ -78,10 +80,12 @@ export function ErrorReload({
 
 // `onRetry`: shown as "Try again" (route error boundaries pass Next's `reset`).
 export function PageError({
-    title = "Something went wrong",
+    title = null,
     message = null,
     onRetry = null,
 }) {
+    const t = useTranslations("shell.error");
+    const te = useTranslations("errors");
     const { navigateBack } = useRouterActions();
 
     return (
@@ -91,24 +95,24 @@ export function PageError({
                     <LuUnlink className="size-6" aria-hidden="true" />
                 </span>
                 <div className="space-y-2">
-                    <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
+                    <h2 className="text-2xl font-semibold tracking-tight">{title ?? te("routeError.title")}</h2>
                     <p className="text-sm text-muted-foreground">
-                        {message || "The page you're looking for was moved, removed, or is temporarily unavailable."}
+                        {message || t("pageMoved")}
                     </p>
                 </div>
                 <div className="flex flex-wrap justify-center gap-2">
                     {onRetry ? (
                         <Button onClick={() => onRetry()}>
                             <LuRotateCw />
-                            Try again
+                            {t("tryAgain")}
                         </Button>
                     ) : null}
                     <Button variant="outline" onClick={() => navigateBack()}>
                         <LuArrowLeft />
-                        Go back
+                        {te("goBack")}
                     </Button>
                     <Button asChild variant={onRetry ? "outline" : "default"}>
-                        <Link href="/"><LuHouse />Back to home</Link>
+                        <Link href="/"><LuHouse />{t("backHome")}</Link>
                     </Button>
                 </div>
             </div>

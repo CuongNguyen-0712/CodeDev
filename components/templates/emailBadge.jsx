@@ -75,7 +75,7 @@ export function EmailAction({ label, url }) {
                 </Button>
             </Section>
             <Text data-skip-in-text="true" style={{ ...smallText, margin: "0 0 16px" }}>
-                Button not working? Paste this link into your browser:{" "}
+                Button not working? Paste this link into your browser:{" "}{/* i18n-ignore: emails are sent in English until email localization (needs the recipient's locale) */}
                 <Link href={url} style={{ color: COLOR.brand, wordBreak: "break-all", overflowWrap: "anywhere" }}>
                     {url}
                 </Link>
@@ -167,7 +167,7 @@ export function EmailFooter() {
     return (
         <Section style={{ marginTop: "32px", borderTop: `1px solid ${COLOR.border}`, paddingTop: "20px" }}>
             <Text style={{ ...smallText, fontSize: 12, lineHeight: "18px", margin: 0 }}>
-                © {new Date().getFullYear()} CodeDev, interactive developer courses.
+                © {new Date().getFullYear()} CodeDev, interactive developer courses.{/* i18n-ignore: emails are English-only for now */}
             </Text>
         </Section>
     );

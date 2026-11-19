@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -32,6 +33,7 @@ import { createTeamHandler } from "@/lib/team/realtimeHandler";
  * Renders nothing.
  */
 export function UserRealtimeBridge() {
+    const t = useTranslations("shell.realtime");
     const { data: session, status } = useSession();
     const queryClient = useQueryClient();
     const pathname = usePathname();
@@ -110,7 +112,7 @@ export function UserRealtimeBridge() {
                     // per challenge, so the challenge id identifies the event: a redelivery
                     // updates the same toast instead of stacking another one.
                     announceRewards(rewards, {
-                        title: "Challenge passed",
+                        title: t("challengePassed"),
                         id: challengeId ? `challenge-passed:${challengeId}` : undefined,
                     });
                 }
@@ -132,7 +134,7 @@ export function UserRealtimeBridge() {
                 const toast = messageToast({ pathname, visible: document.visibilityState === "visible", meId: userId, payload });
                 if (toast) {
                     const text = toast.description ? `${toast.title}: ${toast.description}` : toast.title;
-                    notify(0, text, { id: toast.id, callback: () => router.push(toast.href), actionLabel: "Open" });
+                    notify(0, text, { id: toast.id, callback: () => router.push(toast.href), actionLabel: t("open") });
                 }
                 return chatHandlers["chat-message"](payload);
             },

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 
 import { sendFeedbackAction } from "@/actions/feedback.actions";
@@ -9,6 +10,7 @@ import { useQueryParams } from "@/router/useQueryParams";
 import { FeedbackSchema } from "@/lib/definition";
 import { useApp } from "@/contexts/appContext";
 import { validate } from "@/lib/validate";
+import { translateIssue } from "@/lib/localization/translateIssue";
 
 import { Button } from "@/components/shadcn/button";
 import {
@@ -29,6 +31,9 @@ const EMPTY_FORM = { title: "", feedback: "" };
 
 // Opened from the sidebar and account menu through `?modal=feedback`.
 export default function Feedback() {
+    const t = useTranslations("shell.feedback");
+    const tc = useTranslations("common");
+    const tRoot = useTranslations();
     const { showAlert: alert } = useApp();
     const updateQuery = useQueryParams();
     const params = useSearchParams();
@@ -59,16 +64,16 @@ export default function Feedback() {
         try {
             const response = await callWithAuthRetry(() => sendFeedbackAction(dataForm));
             if (response.success) {
-                alert(200, "Thanks, your feedback was sent.");
+                alert(200, t("sent"));
                 setDataForm(EMPTY_FORM);
                 setState({ error: null, handling: false });
                 updateQuery({ modal: null });
             } else {
-                alert(response.status || 500, response.message || "Failed to submit feedback");
+                alert(response.status || 500, response.message || t("failed"));
                 setState((prev) => ({ ...prev, handling: false }));
             }
         } catch (err) {
-            alert(err.response?.status || 500, err.response?.data?.message || "An error occurred while submitting feedback");
+            alert(err.response?.status || 500, err.response?.data?.message || t("failedUnknown"));
             setState((prev) => ({ ...prev, handling: false }));
         }
     };
@@ -87,47 +92,49 @@ export default function Feedback() {
         });
     };
 
+    const issues = (list) => list?.map((message) => translateIssue(tRoot, message));
+
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
             <DialogContent className="sm:max-w-lg">
                 <form onSubmit={handleSubmit} noValidate className="grid gap-5">
                     <DialogHeader>
-                        <DialogTitle>Send feedback</DialogTitle>
+                        <DialogTitle>{t("title")}</DialogTitle>
                         <DialogDescription>
-                            Tell us what is working, what is broken, or what you would like to see next.
+                            {t("description")}
                         </DialogDescription>
                     </DialogHeader>
 
                     <FieldGroup className="gap-2.5">
                         <InputGroup
                             name="title"
-                            label="Summary"
-                            placeholder="One line about your feedback"
+                            label={t("summary")}
+                            placeholder={t("summaryPlaceholder")}
                             value={dataForm.title}
                             onChange={handleChange}
-                            error={state.error?.title}
+                            error={issues(state.error?.title)}
                             reset={() => setDataForm((prev) => ({ ...prev, title: "" }))}
                             disabled={state.handling}
                         />
                         <TextAreaGroup
                             name="feedback"
-                            label="Details"
-                            placeholder="What happened, where, and what you expected instead"
+                            label={t("details")}
+                            placeholder={t("detailsPlaceholder")}
                             rows={5}
                             value={dataForm.feedback}
                             onChange={handleChange}
-                            error={state.error?.feedback}
+                            error={issues(state.error?.feedback)}
                             disabled={state.handling}
                         />
                     </FieldGroup>
 
                     <DialogFooter>
                         <Button type="button" variant="ghost" onClick={handleClose} disabled={state.handling}>
-                            Cancel
+                            {tc("cancel")}
                         </Button>
                         <Button type="submit" disabled={state.handling}>
                             {state.handling ? <LuLoaderCircle className="animate-spin" /> : <LuSend />}
-                            {state.handling ? 'Sending...' : 'Send feedback'}
+                            {state.handling ? t("sending") : t("title")}
                         </Button>
                     </DialogFooter>
                 </form>

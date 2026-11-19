@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { SyntaxHighlighter } from "@/lib/syntaxHighlighter";
 import { syntaxTheme } from "@/lib/syntaxTheme";
 import { LuCheck, LuCopy, LuFileText } from "react-icons/lu";
@@ -92,6 +93,7 @@ function getFallbackFilename(language) {
 export default function CodeBlock({ value }) {
     const { language, filename, code } = value || {};
 
+    const t = useTranslations("shell.codeBlock");
     const [copied, setCopied] = useState(false);
     const normalizedLang = normalizeLanguage(language);
     const languageLabel = String(language || "text").toUpperCase();
@@ -130,8 +132,8 @@ export default function CodeBlock({ value }) {
                     className={`copy_code_button ${copied ? "copied" : ""}`}
                     onClick={handleCopy}
                     disabled={!code}
-                    aria-label={copied ? "Copied to clipboard" : "Copy code"}
-                    title={copied ? "Copied to clipboard" : "Copy code"}
+                    aria-label={copied ? t("copied") : t("copy")}
+                    title={copied ? t("copied") : t("copy")}
                 >
                     {
                         copied ?
@@ -148,7 +150,7 @@ export default function CodeBlock({ value }) {
                 tabIndex={0}
                 // group, not region: a lesson has many code blocks and same-named landmarks clutter the landmark list.
                 role="group"
-                aria-label={`${fileLabel} code`}
+                aria-label={t("label", { file: fileLabel })}
             >
                 <SyntaxHighlighter
                     language={normalizedLang}

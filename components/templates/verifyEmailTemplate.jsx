@@ -7,6 +7,7 @@ import { COLOR, EmailAction, EmailLayout, EmailNotice, bodyText, smallText } fro
  * never-verified account (11.2). With a deadline and no lockDeadline the account is locked already.
  */
 export default function VerifyEmailTemplate({ name, email, url, hours = 24, lockDeadline = null, deadline = null, baseUrl = null }) {
+    // i18n-ignore (whole file): emails are English-only until email localization (needs the recipient's locale).
     const notices = [];
     if (lockDeadline) notices.push(`Verify by ${lockDeadline} to keep using CodeDev. After that date, your account is locked until you verify.`);
     if (lockDeadline && deadline) notices.push(`If you never verify, we delete your account and all its data on ${deadline}.`);
@@ -26,7 +27,7 @@ export default function VerifyEmailTemplate({ name, email, url, hours = 24, lock
     return (
         <EmailLayout preview={preview} baseUrl={baseUrl} linkUrl={url} heading={heading}>
             <Text style={{ ...bodyText, margin: "0 0 16px" }}>
-                {`Hi ${name?.trim() || "there"}, confirm that ${email} is your email address for CodeDev.`}
+                {`Hi ${name?.trim() || "there"}, confirm that ${email} is your email address for CodeDev.`}{/* i18n-ignore: English-only email */}
             </Text>
 
             {notices.length > 0 && (
@@ -39,10 +40,10 @@ export default function VerifyEmailTemplate({ name, email, url, hours = 24, lock
                 </EmailNotice>
             )}
 
-            <EmailAction label="Verify email" url={url} />
+            <EmailAction label="Verify email" url={url} />{/* i18n-ignore: English-only email */}
 
             <Text style={{ ...smallText, margin: "16px 0 0" }}>
-                {`This link expires in ${hours} ${hours === 1 ? "hour" : "hours"}. If it has expired, sign in and send a new one from the banner. If you did not create a CodeDev account, ignore this email.`}
+                {`This link expires in ${hours} ${hours === 1 ? "hour" : "hours"}. If it has expired, sign in and send a new one from the banner. If you did not create a CodeDev account, ignore this email.`}{/* i18n-ignore: English-only email */}
             </Text>
         </EmailLayout>
     );

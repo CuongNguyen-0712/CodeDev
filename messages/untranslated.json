@@ -4,5 +4,7 @@
   "catalog.contentType.video",
   "common.exp",
   "common.premium",
-  "navigation.blog"
+  "navigation.blog",
+  "shell.level.exp",
+  "shell.level.boards.exp"
 ]

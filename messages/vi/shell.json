@@ -1,0 +1,185 @@
+{
+  "skipToContent": "Chuyển đến nội dung",
+  "a11y": {
+    "breadcrumb": "đường dẫn trang",
+    "more": "Xem thêm",
+    "searchEmoji": "Tìm biểu tượng cảm xúc",
+    "noEmoji": "Không tìm thấy biểu tượng cảm xúc.",
+    "sidebar": "Thanh bên",
+    "sidebarDescription": "Hiển thị thanh bên trên điện thoại.",
+    "toggleSidebar": "Bật/tắt thanh bên",
+    "loading": "Đang tải"
+  },
+  "loading": {
+    "page": "Đang tải nội dung trang",
+    "app": "Đang tải CodeDev",
+    "inline": "Đang tải",
+    "stillLoading": "Vẫn đang tải...",
+    "slow": "Việc này đang lâu hơn bình thường."
+  },
+  "footer": {
+    "label": "Chân trang",
+    "github": "CodeDev trên GitHub",
+    "facebook": "CodeDev trên Facebook"
+  },
+  "navbar": {
+    "sections": {
+      "learning": "Học tập",
+      "contact": "Danh bạ",
+      "orders": "Đơn hàng và điểm",
+      "onboarding": "Bắt đầu",
+      "checkout": "Thanh toán"
+    },
+    "subpages": {
+      "myPosts": "Bài viết của tôi",
+      "writePost": "Viết bài",
+      "editPost": "Sửa bài viết",
+      "post": "Bài viết",
+      "order": "Đơn hàng",
+      "details": "Chi tiết"
+    },
+    "menu": {
+      "account": "Tài khoản",
+      "yourAccount": "Tài khoản của bạn",
+      "support": "Hỗ trợ",
+      "helpCenter": "Trung tâm trợ giúp",
+      "accountMenu": "Tài khoản",
+      "accountMenuDescription": "Hồ sơ, đơn hàng, cài đặt và trợ giúp",
+      "sendFeedback": "Gửi góp ý",
+      "logOut": "Đăng xuất",
+      "signingOut": "Đang đăng xuất..."
+    },
+    "errors": {
+      "loadFailed": "Không tải được dữ liệu, hãy thử lại.",
+      "signOutFailed": "Không thể đăng xuất, hãy thử lại.",
+      "signedOutOffline": "Bạn đã đăng xuất trên thiết bị này, nhưng không kết nối được máy chủ. Hãy vào Cài đặt > Phiên đang hoạt động trên thiết bị khác để kết thúc phiên từ xa."
+    },
+    "stats": {
+      "unavailable": "Chưa có thống kê",
+      "loadFailed": "Không tải được cấp và điểm của bạn. Hãy thử lại sau.",
+      "progress": "Cấp {level}: đạt {percent}%",
+      "toNext": "Còn {exp} để lên cấp {level}"
+    },
+    "theme": {
+      "light": "Chuyển sang giao diện sáng",
+      "dark": "Chuyển sang giao diện tối"
+    },
+    "toggleSidebar": "Bật/tắt thanh bên",
+    "signIn": "Đăng nhập"
+  },
+  "level": {
+    "badge": "Cấp {level}",
+    "points": "{points} điểm",
+    "pointsUnit": "điểm",
+    "exp": "{exp} EXP",
+    "expToNext": "Còn {exp} EXP để lên cấp {level}",
+    "maxLevel": "Cấp tối đa",
+    "ariaMax": "Cấp {level}, đã đạt cấp tối đa",
+    "ariaNext": "Cấp {level}: còn {exp} EXP để lên cấp {next}",
+    "unranked": "Chưa xếp hạng",
+    "tierToNext": "Còn {amount} {unit} để lên {title}",
+    "topTier": "Đã đạt hạng cao nhất",
+    "tierProgress": "Tiến độ lên hạng tiếp theo: {label}",
+    "chip": "Cấp {level}, {exp} EXP, {points} điểm. Mở hồ sơ",
+    "rankUp": "Hạng mới: {title} trên bảng {board}",
+    "boards": {
+      "overall": "Tổng hợp",
+      "exp": "EXP",
+      "points": "Điểm"
+    },
+    "levelUp": {
+      "title": "Cấp {level}",
+      "several": "Bạn vừa lên {gained} cấp cùng lúc. Hãy học tiếp để đạt cấp {next}.",
+      "one": "Bạn đã đạt cấp {level}. Hãy học tiếp để lên cấp tiếp theo."
+    }
+  },
+  "error": {
+    "notFound": "Không tìm thấy",
+    "accessDenied": "Không có quyền truy cập",
+    "loadFailed": "Không tải được dữ liệu này",
+    "tryAgain": "Thử lại",
+    "dismiss": "Bỏ qua",
+    "pageMoved": "Trang bạn tìm đã bị chuyển, bị xóa hoặc tạm thời không khả dụng.",
+    "backHome": "Về trang chủ"
+  },
+  "feedback": {
+    "title": "Gửi góp ý",
+    "description": "Hãy cho chúng tôi biết điều gì đang tốt, điều gì đang lỗi, hoặc bạn muốn thấy gì tiếp theo.",
+    "summary": "Tóm tắt",
+    "summaryPlaceholder": "Một dòng về góp ý của bạn",
+    "details": "Chi tiết",
+    "detailsPlaceholder": "Điều gì đã xảy ra, ở đâu, và bạn mong đợi điều gì",
+    "sending": "Đang gửi...",
+    "sent": "Cảm ơn bạn, góp ý đã được gửi.",
+    "failed": "Không gửi được góp ý",
+    "failedUnknown": "Đã xảy ra lỗi khi gửi góp ý"
+  },
+  "lightbox": {
+    "viewLarger": "Xem ảnh lớn hơn",
+    "previous": "Ảnh trước",
+    "next": "Ảnh sau",
+    "openOriginal": "Mở ảnh gốc",
+    "loadFailed": "Không tải được ảnh này.",
+    "fit": "Vừa khít màn hình",
+    "fullSize": "Hiện ảnh kích thước đầy đủ",
+    "dragHint": "Kéo để xem xung quanh. Chạm vào ảnh để thu vừa màn hình.",
+    "tapHint": "Chạm vào ảnh để xem kích thước đầy đủ."
+  },
+  "portableText": {
+    "note": "Ghi chú",
+    "warning": "Cảnh báo quan trọng",
+    "success": "Thực hành tốt / Điểm cần nhớ",
+    "error": "Lỗi thường gặp",
+    "danger": "Nguy hiểm",
+    "tip": "Mẹo hay",
+    "figure": "Hình minh họa bài học",
+    "viewLargerAlt": "Xem lớn hơn: {alt}",
+    "video": "Video bài học",
+    "noVideo": "Trình duyệt của bạn không hỗ trợ thẻ video."
+  },
+  "codeBlock": {
+    "copy": "Sao chép mã",
+    "copied": "Đã sao chép",
+    "label": "Mã {file}"
+  },
+  "expandable": {
+    "showMore": "Xem thêm",
+    "showLess": "Thu gọn"
+  },
+  "input": {
+    "clear": "Xóa {label}",
+    "showPassword": "Hiện mật khẩu",
+    "hidePassword": "Ẩn mật khẩu"
+  },
+  "search": {
+    "filters": "Bộ lọc",
+    "filterResults": "Lọc kết quả tìm kiếm",
+    "selected": "Đã chọn {count}",
+    "clearAll": "Xóa tất cả",
+    "any": "Bất kỳ",
+    "stars": "Từ {value} sao",
+    "apply": "Áp dụng bộ lọc",
+    "loadingResults": "Đang tải kết quả",
+    "clearSearch": "Xóa tìm kiếm",
+    "filtersApplied": "Bộ lọc, đang áp dụng {count}",
+    "activeFilters": "Bộ lọc đang dùng",
+    "removeFilter": "Bỏ bộ lọc {field}: {value}",
+    "resetFilters": "Đặt lại bộ lọc",
+    "fields": {
+      "price": "Giá",
+      "rating": "Đánh giá",
+      "level": "Cấp độ",
+      "status": "Trạng thái",
+      "type": "Loại",
+      "language": "Ngôn ngữ",
+      "category": "Danh mục",
+      "role": "Vị trí nghề nghiệp",
+      "industry": "Ngành",
+      "skill": "Kỹ năng"
+    }
+  },
+  "realtime": {
+    "challengePassed": "Đã vượt qua thử thách",
+    "open": "Mở"
+  }
+}

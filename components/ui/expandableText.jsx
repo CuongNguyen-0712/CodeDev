@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useId, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
 
@@ -10,6 +11,7 @@ import { Button } from "@/components/shadcn/button";
  * toggle. The toggle only appears when the text is actually cut off at the current width.
  */
 export default function ExpandableText({ children, clampClass = "line-clamp-4", className }) {
+    const t = useTranslations("shell.expandable");
     const id = useId();
     const ref = useRef(null);
     const [expanded, setExpanded] = useState(false);
@@ -39,7 +41,7 @@ export default function ExpandableText({ children, clampClass = "line-clamp-4", 
                     aria-controls={id}
                     onClick={() => setExpanded((value) => !value)}
                 >
-                    {expanded ? "Show less" : "Show more"}
+                    {expanded ? t("showLess") : t("showMore")}
                 </Button>
             )}
         </div>

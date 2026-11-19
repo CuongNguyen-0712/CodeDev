@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useTranslations } from 'next-intl';
 import debounce from 'lodash/debounce';
 
 import { normalizeSearch, SEARCH_MAX_LENGTH } from '@/lib/listFilters';
@@ -23,20 +24,8 @@ import { cn } from '@/lib/utils';
 
 import { LuSearch, LuSlidersHorizontal, LuX } from 'react-icons/lu';
 
-const FIELD_LABELS = {
-    price: 'Price',
-    rating: 'Rating',
-    level: 'Level',
-    status: 'Status',
-    type: 'Type',
-    language: 'Language',
-    category: 'Category',
-    role: 'Career role',
-    industry: 'Industry',
-    skill: 'Skill',
-};
-
-const labelFor = (name) => FIELD_LABELS[name] || (name ? name.charAt(0).toUpperCase() + name.slice(1) : '');
+// `t`: the shell.search translator; fields it has no label for fall back to the capitalised name.
+const labelFor = (t, name) => (t.has(`fields.${name}`) ? t(`fields.${name}`) : (name ? name.charAt(0).toUpperCase() + name.slice(1) : ''));
 
 const toArray = (raw) => (Array.isArray(raw)
     ? raw
@@ -69,19 +58,21 @@ function FilterFormBody({
     handleApplyFilter,
     isMobile = false,
 }) {
+    const t = useTranslations('shell.search');
+    const tc = useTranslations('common');
     return (
         <div className="flex h-full min-h-0 flex-col">
             <div className="flex shrink-0 items-center justify-between gap-2 px-4 py-3">
                 <p className="flex items-center gap-2 text-sm font-semibold">
-                    Filters
+                    {t('filters')}
                     {totalDraftFilters > 0 && (
                         <span className="text-xs font-normal text-muted-foreground tabular">
-                            {totalDraftFilters} selected
+                            {t('selected', { count: totalDraftFilters })}
                         </span>
                     )}
                 </p>
                 <Button variant="ghost" size="xs" onClick={handleResetDraftFilter} disabled={totalDraftFilters === 0}>
-                    Clear all
+                    {t('clearAll')}
                 </Button>
             </div>
             <Separator />
@@ -96,7 +87,7 @@ function FilterFormBody({
                     return (
                         <div key={field.name} className="space-y-2">
                             <p id={labelId} className="text-xs font-medium text-muted-foreground">
-                                {labelFor(field.name)}
+                                {labelFor(t, field.name)}
                             </p>
                             {segmented ? (
                                 <ToggleGroup
@@ -109,10 +100,10 @@ function FilterFormBody({
                                     onValueChange={(v) => setDraftValues(field, v && v !== 'any' ? [v] : [])}
                                     className="w-full flex-wrap justify-start"
                                 >
-                                    <ToggleGroupItem value="any" className={selectedToggle}>Any</ToggleGroupItem>
+                                    <ToggleGroupItem value="any" className={selectedToggle}>{t('any')}</ToggleGroupItem>
                                     {items.map((item) => (
                                         <ToggleGroupItem key={String(item.value)} value={String(item.value)} className={selectedToggle}>
-                                            {field.name === 'rating' ? `${item.value}+ stars` : item.name}
+                                            {field.name === 'rating' ? t('stars', { value: item.value }) : item.name}
                                         </ToggleGroupItem>
                                     ))}
                                 </ToggleGroup>
@@ -141,8 +132,8 @@ function FilterFormBody({
 
             <Separator />
             <div className={cn("bg-background shrink-0", isMobile ? "grid grid-cols-2 gap-2 p-3" : "flex justify-end gap-2 px-4 py-3")}>
-                <Button variant={isMobile ? "outline" : "ghost"} size="sm" onClick={handleCancelFilter}>Cancel</Button>
-                <Button size="sm" onClick={handleApplyFilter}>Apply filters</Button>
+                <Button variant={isMobile ? "outline" : "ghost"} size="sm" onClick={handleCancelFilter}>{tc('cancel')}</Button>
+                <Button size="sm" onClick={handleApplyFilter}>{t('apply')}</Button>
             </div>
         </div>
     );
@@ -157,13 +148,15 @@ export default function SearchBar({
     setFilter,
     pending = false,
     defaultFilter = {},
-    placeholderText = 'Search...',
+    placeholderText,
     placeholder,
     isFilter = true,
     onSubmit,
     submit,
     className = '',
 }) {
+    const t = useTranslations('shell.search');
+    const tc = useTranslations('common');
     const isMobile = useIsMobile();
     const filterFields = useMemo(() => (Array.isArray(data) ? data : []), [data]);
 
@@ -321,7 +314,7 @@ export default function SearchBar({
     const totalAppliedFilters = useMemo(() => countValues(appliedFilter), [appliedFilter]);
     const totalDraftFilters = useMemo(() => countValues(draftFilter), [draftFilter]);
 
-    const effectivePlaceholder = placeholder || placeholderText || 'Search...';
+    const effectivePlaceholder = placeholder || placeholderText || tc('search');
     const hasFilters = isFilter && filterFields.length > 0;
 
     return (
@@ -344,9 +337,9 @@ export default function SearchBar({
                     />
                     <InputGroupAddon align="inline-end">
                         {pending ? (
-                            <Spinner className="text-muted-foreground" aria-label="Loading results" />
+                            <Spinner className="text-muted-foreground" aria-label={t('loadingResults')} />
                         ) : inputValue.length > 0 ? (
-                            <InputGroupButton size="icon-xs" onClick={handleClearSearch} aria-label="Clear search">
+                            <InputGroupButton size="icon-xs" onClick={handleClearSearch} aria-label={t('clearSearch')}>
                                 <LuX />
                             </InputGroupButton>
                         ) : null}
@@ -359,10 +352,10 @@ export default function SearchBar({
                                             size="sm"
                                             variant="ghost"
                                             className="data-[state=open]:bg-accent"
-                                            aria-label={totalAppliedFilters > 0 ? `Filters, ${totalAppliedFilters} applied` : 'Filters'}
+                                            aria-label={totalAppliedFilters > 0 ? t('filtersApplied', { count: totalAppliedFilters }) : t('filters')}
                                         >
                                             <LuSlidersHorizontal />
-                                            <span className="max-sm:sr-only">Filters</span>
+                                            <span className="max-sm:sr-only">{t('filters')}</span>
                                             {totalAppliedFilters > 0 && (
                                                 <Badge variant="primary" className="h-4 min-w-4 px-1 tabular">
                                                     {totalAppliedFilters}
@@ -377,8 +370,8 @@ export default function SearchBar({
                                     >
                                         <div className="mx-auto my-2.5 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/30" aria-hidden="true" />
                                         <SheetHeader className="sr-only">
-                                            <SheetTitle>Filters</SheetTitle>
-                                            <SheetDescription>Filter search results</SheetDescription>
+                                            <SheetTitle>{t('filters')}</SheetTitle>
+                                            <SheetDescription>{t('filterResults')}</SheetDescription>
                                         </SheetHeader>
                                         <FilterFormBody
                                             totalDraftFilters={totalDraftFilters}
@@ -399,10 +392,10 @@ export default function SearchBar({
                                             size="sm"
                                             variant="ghost"
                                             className="data-[state=open]:bg-accent"
-                                            aria-label={totalAppliedFilters > 0 ? `Filters, ${totalAppliedFilters} applied` : 'Filters'}
+                                            aria-label={totalAppliedFilters > 0 ? t('filtersApplied', { count: totalAppliedFilters }) : t('filters')}
                                         >
                                             <LuSlidersHorizontal />
-                                            <span className="max-sm:sr-only">Filters</span>
+                                            <span className="max-sm:sr-only">{t('filters')}</span>
                                             {totalAppliedFilters > 0 && (
                                                 <Badge variant="primary" className="h-4 min-w-4 px-1 tabular">
                                                     {totalAppliedFilters}
@@ -430,7 +423,7 @@ export default function SearchBar({
             </form>
 
             {hasFilters && totalAppliedFilters > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5" aria-label="Active filters">
+                <div className="flex flex-wrap items-center gap-1.5" aria-label={t('activeFilters')}>
                     {filterFields.map((field) => {
                         const items = Array.isArray(field.items) ? field.items : [];
                         return toArray(appliedFilter[field.name]).map((val) => {
@@ -441,10 +434,10 @@ export default function SearchBar({
                                     variant="outline"
                                     size="xs"
                                     onClick={() => handleRemoveAppliedFilter(field.name, val)}
-                                    aria-label={`Remove filter ${labelFor(field.name)}: ${label}`}
+                                    aria-label={t('removeFilter', { field: labelFor(t, field.name), value: label })}
                                     className="h-7 gap-1.5 font-normal"
                                 >
-                                    <span className="text-muted-foreground">{labelFor(field.name)}:</span>
+                                    <span className="text-muted-foreground">{labelFor(t, field.name)}:</span>
                                     <span className="font-medium">{label}</span>
                                     <LuX className="text-muted-foreground" />
                                 </Button>
@@ -452,7 +445,7 @@ export default function SearchBar({
                         });
                     })}
                     <Button variant="ghost" size="xs" className="h-7 text-muted-foreground" onClick={handleClearAllAppliedFilters}>
-                        Reset filters
+                        {t('resetFilters')}
                     </Button>
                 </div>
             )}

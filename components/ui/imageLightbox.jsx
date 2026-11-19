@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/shadcn/button";
@@ -28,11 +29,11 @@ export function largeImageUrl(src) {
     return src;
 }
 
-const closeButton = (className) => (
+const closeButton = (label, className) => (
     <DialogClose asChild>
         <Button type="button" variant="secondary" size="icon" className={cn("rounded-full shadow-md", className)}>
             <LuX aria-hidden="true" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{label}</span>
         </Button>
     </DialogClose>
 );
@@ -52,7 +53,10 @@ const navButton = (name, Icon, onClick, position) => (
  * buttons and the arrow keys when there is more than one; `original` adds an "Open original" link.
  * Without `images`, `src` / `alt` is a single image, as before.
  */
-export function ImageLightbox({ src, alt = "", images, index = 0, label = "View larger image", caption, variant = "image", className, children }) {
+export function ImageLightbox({ src, alt = "", images, index = 0, label: labelProp, caption, variant = "image", className, children }) {
+    const t = useTranslations("shell.lightbox");
+    const tc = useTranslations("common");
+    const label = labelProp ?? t("viewLarger");
     const [open, setOpen] = useState(false);
     const [zoomed, setZoomed] = useState(false);
     const [current, setCurrent] = useState(index);
@@ -94,7 +98,7 @@ export function ImageLightbox({ src, alt = "", images, index = 0, label = "View 
                             alt={alt}
                             className="size-[min(80vw,22rem)] rounded-full border-4 border-background bg-background object-cover shadow-xl"
                         />
-                        {closeButton("absolute top-0 right-0")}
+                        {closeButton(tc("close"), "absolute top-0 right-0")}
                     </div>
                     {caption && (
                         <p className="max-w-full rounded-full bg-background px-3 py-1 text-center text-sm font-medium text-foreground shadow-md">
@@ -116,26 +120,26 @@ export function ImageLightbox({ src, alt = "", images, index = 0, label = "View 
                         <DialogTitle className="sr-only">{label}</DialogTitle>
                         {shown.original && (
                             <Button asChild variant="secondary" size="sm" className="mr-auto shadow-md">
-                                <a href={shown.original} target="_blank" rel="noopener noreferrer"><LuExternalLink aria-hidden="true" />Open original</a>
+                                <a href={shown.original} target="_blank" rel="noopener noreferrer"><LuExternalLink aria-hidden="true" />{t("openOriginal")}</a>
                             </Button>
                         )}
-                        {closeButton()}
+                        {closeButton(tc("close"))}
                     </div>
                     {/* Clicking the dark space around the image closes it, like the overlay would. */}
                     <div
                         className={cn("relative min-h-0 flex-1 px-2 sm:px-6", zoomed ? "overflow-auto" : "flex items-center justify-center")}
                         onClick={(event) => event.target === event.currentTarget && setOpen(false)}
                     >
-                        {many && navButton("Previous image", LuChevronLeft, () => go(-1), "left-2 sm:left-6")}
-                        {many && navButton("Next image", LuChevronRight, () => go(1), "right-2 sm:right-6")}
+                        {many && navButton(t("previous"), LuChevronLeft, () => go(-1), "left-2 sm:left-6")}
+                        {many && navButton(t("next"), LuChevronRight, () => go(1), "right-2 sm:right-6")}
                         {failedSrc === shown.src ? (
-                            <p role="alert" className="text-sm text-white/80">This image could not be loaded.</p>
+                            <p role="alert" className="text-sm text-white/80">{t("loadFailed")}</p>
                         ) : (
                         // Fitted to the screen; a tap shows it at full size to pan around (wide diagrams on phones).
                         <button
                             type="button"
                             onClick={() => setZoomed((value) => !value)}
-                            aria-label={zoomed ? "Fit image to screen" : "Show image at full size"}
+                            aria-label={zoomed ? t("fit") : t("fullSize")}
                             className={cn(
                                 "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
                                 zoomed ? "block cursor-zoom-out" : "size-full cursor-zoom-in"
@@ -157,7 +161,7 @@ export function ImageLightbox({ src, alt = "", images, index = 0, label = "View 
                             ? <DialogDescription className="text-sm text-white/80">{caption}</DialogDescription>
                             : <DialogDescription className="sr-only">{label}</DialogDescription>}
                         {many && <p aria-live="polite" className="text-xs text-white/60">{at + 1} / {list.length}</p>}
-                        <p className="text-xs text-white/60">{zoomed ? "Drag to look around. Tap the image to fit it." : "Tap the image to see it at full size."}</p>
+                        <p className="text-xs text-white/60">{zoomed ? t("dragHint") : t("tapHint")}</p>
                     </div>
                 </DialogContent>
             )}

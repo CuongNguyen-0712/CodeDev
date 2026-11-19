@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -49,6 +50,7 @@ export function levelProgress(user) {
 }
 
 export function LevelBadge({ level, title, className }) {
+    const t = useTranslations("shell.level");
     return (
         <span
             className={cn(
@@ -57,7 +59,7 @@ export function LevelBadge({ level, title, className }) {
             )}
         >
             <LuTrophy className="size-3" aria-hidden="true" />
-            Lv {Number(level) || 1}
+            {t("badge", { level: Number(level) || 1 })}
             {title ? <span className="font-medium opacity-80">· {title}</span> : null}
         </span>
     );
@@ -65,10 +67,12 @@ export function LevelBadge({ level, title, className }) {
 
 /** Progress towards the next level. `compact` renders a thin bar without labels. */
 export function ExpProgress({ user, compact = false, className }) {
+    const t = useTranslations("shell.level");
+    const locale = useLocale();
     const p = levelProgress(user);
     const label = p.isMax
-        ? `Level ${p.level}, maximum level reached`
-        : `Level ${p.level}: ${p.toNext.toLocaleString()} EXP to level ${p.nextLevel}`;
+        ? t("ariaMax", { level: p.level })
+        : t("ariaNext", { level: p.level, exp: p.toNext.toLocaleString(locale), next: p.nextLevel });
 
     const bar = (
         <div
@@ -90,7 +94,7 @@ export function ExpProgress({ user, compact = false, className }) {
             <div className="flex items-center justify-between gap-2 text-xs">
                 <LevelBadge level={p.level} title={p.title} />
                 <span className="tabular text-muted-foreground">
-                    {p.isMax ? `${p.exp.toLocaleString()} EXP` : `${p.toNext.toLocaleString()} EXP to Lv ${p.nextLevel}`}
+                    {p.isMax ? t("exp", { exp: p.exp.toLocaleString(locale) }) : t("expToNext", { exp: p.toNext.toLocaleString(locale), level: p.nextLevel })}
                 </span>
             </div>
             {bar}
@@ -113,6 +117,7 @@ export const tierStyle = (tier) => TIER_STYLES[tier] || TIER_STYLES[1];
 
 /** Tier name of a leaderboard (docs/ranking-plan.md §3). */
 export function RankBadge({ tier, title, className }) {
+    const t = useTranslations("shell.level");
     const Icon = Number(tier) >= 6 ? LuCrown : LuAward;
     return (
         <span
@@ -123,24 +128,26 @@ export function RankBadge({ tier, title, className }) {
             )}
         >
             <Icon className="size-3" aria-hidden="true" />
-            {title || "Unranked"}
+            {title || t("unranked")}
         </span>
     );
 }
 
 /** Progress of a standing (lib/ranking toStanding) towards the next tier. */
-export function RankProgress({ standing, unit = "pts", className }) {
+export function RankProgress({ standing, unit, className }) {
+    const t = useTranslations("shell.level");
+    const locale = useLocale();
     if (!standing) return null;
     const label = standing.next
-        ? `${standing.toNext.toLocaleString()} ${unit} to ${standing.next.title}`
-        : `Top tier reached`;
+        ? t("tierToNext", { amount: standing.toNext.toLocaleString(locale), unit: unit ?? t("pointsUnit"), title: standing.next.title })
+        : t("topTier");
 
     return (
         <div className={cn("grid gap-1", className)}>
             <Progress
                 value={standing.percent}
                 getValueLabel={() => label}
-                aria-label={`Progress to the next tier: ${label}`}
+                aria-label={t("tierProgress", { label })}
                 className="h-1.5 bg-muted"
             />
             <span className="text-xs text-muted-foreground tabular">{label}</span>
@@ -153,6 +160,8 @@ export function RankProgress({ standing, unit = "pts", className }) {
  * workspace, course detail). Links to the profile, where the EXP history lives.
  */
 export function LevelPointsChip({ className }) {
+    const t = useTranslations("shell.level");
+    const locale = useLocale();
     const { status } = useSession();
     const { data } = useQuery(userQueries.me(status));
     if (status !== "authenticated" || !data) return null;
@@ -165,13 +174,13 @@ export function LevelPointsChip({ className }) {
                 "flex shrink-0 items-center gap-2 rounded-md px-2 py-1 text-xs hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring",
                 className
             )}
-            aria-label={`Level ${p.level}, ${p.exp.toLocaleString()} EXP, ${(Number(data.points) || 0).toLocaleString()} points. Open profile`}
+            aria-label={t("chip", { level: p.level, exp: p.exp.toLocaleString(locale), points: (Number(data.points) || 0).toLocaleString(locale) })}
         >
-            <span className="font-semibold text-xp tabular">Lv {p.level}</span>
+            <span className="font-semibold text-xp tabular">{t("badge", { level: p.level })}</span>
             <ExpProgress user={data} compact className="w-16 max-sm:hidden" />
             <span className="flex items-center gap-1 text-muted-foreground tabular">
                 <LuCoins className="size-3.5 text-warning" aria-hidden="true" />
-                {(Number(data.points) || 0).toLocaleString()}
+                {(Number(data.points) || 0).toLocaleString(locale)}
             </span>
         </Link>
     );
@@ -219,6 +228,7 @@ export function announceRewards(rewards, { title, id } = {}) {
  * The comparison baseline lives in localStorage (lib/rankBaseline), so page loads fetch nothing.
  */
 export function RankUpWatcher() {
+    const t = useTranslations("shell.level");
     const { data: session, status } = useSession();
     const queryClient = useQueryClient();
     const rewardsSeq = useRewardsStore((s) => s.rewardsSeq);
@@ -233,11 +243,12 @@ export function RankUpWatcher() {
         // Compare only snapshots of the same account (sign-out / switch resets the baseline).
         const before = last.current?.userId === userId ? last.current.ranks : readRankBaseline(userId);
         for (const up of rankUps(before, data)) {
-            notify(200, `New rank: ${up.title} on the ${BOARD_LABELS[up.board]} board`, { id: `rank-up-${up.board}-${up.title}` });
+            const board = t.has(`boards.${up.board}`) ? t(`boards.${up.board}`) : BOARD_LABELS[up.board];
+            notify(200, t("rankUp", { title: up.title, board }), { id: `rank-up-${up.board}-${up.title}` });
         }
         last.current = { userId, ranks: data };
         writeRankBaseline(userId, data);
-    }, [data, userId]);
+    }, [data, userId, t]);
 
     useEffect(() => {
         // cancelRefetch: false reuses a fetch already in flight (the `enabled` flip just started one); the default would cancel it and the server would run both.
@@ -249,6 +260,8 @@ export function RankUpWatcher() {
 
 /** Mounted once in the root providers; opens when announceRewards reports a level-up. */
 export function LevelUpDialog() {
+    const t = useTranslations("shell.level.levelUp");
+    const tc = useTranslations("common");
     const levelUp = useRewardsStore((s) => s.levelUp);
     const close = useRewardsStore((s) => s.closeLevelUp);
 
@@ -261,15 +274,15 @@ export function LevelUpDialog() {
                     <span className="mb-2 flex size-14 items-center justify-center rounded-full bg-xp-soft text-xp">
                         <LuSparkles className="size-7" aria-hidden="true" />
                     </span>
-                    <DialogTitle className="text-xl">Level {levelUp?.level}</DialogTitle>
+                    <DialogTitle className="text-xl">{t("title", { level: levelUp?.level ?? 0 })}</DialogTitle>
                     <DialogDescription>
                         {gained > 1
-                            ? `You climbed ${gained} levels at once. Keep learning to reach level ${(levelUp?.level || 0) + 1}.`
-                            : `You reached level ${levelUp?.level}. Keep learning to reach the next one.`}
+                            ? t("several", { gained, next: (levelUp?.level || 0) + 1 })
+                            : t("one", { level: levelUp?.level ?? 0 })}
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter className="sm:justify-center">
-                    <Button onClick={close}>Continue</Button>
+                    <Button onClick={close}>{tc("continue")}</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

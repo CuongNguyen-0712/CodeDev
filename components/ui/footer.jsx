@@ -24,13 +24,14 @@ export default async function Footer({ locale }) {
     cacheLife("days");
     const currentYear = new Date().getFullYear();
     const t = await getTranslations({ locale, namespace: 'navigation' });
+    const ts = await getTranslations({ locale, namespace: 'shell.footer' });
 
     return (
         <footer className="mt-auto w-full border-t">
             <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
                 <p>&copy; {currentYear} CodeDev</p>
 
-                <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-1">
+                <nav aria-label={ts('label')} className="flex flex-wrap gap-x-4 gap-y-1">
                     {LINKS.map((link) => (
                         <Link
                             key={link.href}
@@ -44,12 +45,12 @@ export default async function Footer({ locale }) {
 
                 <div className="flex items-center gap-1">
                     <Button asChild variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-foreground">
-                        <a href="https://github.com/CuongNguyen-0712" target="_blank" rel="noopener noreferrer" aria-label="CodeDev on GitHub">
+                        <a href="https://github.com/CuongNguyen-0712" target="_blank" rel="noopener noreferrer" aria-label={ts('github')}>
                             <FaGithub />
                         </a>
                     </Button>
                     <Button asChild variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-foreground">
-                        <a href="https://www.facebook.com/cuongnguyen0712?locale=vi_VN" target="_blank" rel="noopener noreferrer" aria-label="CodeDev on Facebook">
+                        <a href="https://www.facebook.com/cuongnguyen0712?locale=vi_VN" target="_blank" rel="noopener noreferrer" aria-label={ts('facebook')}>
                             <FaFacebookF />
                         </a>
                     </Button>

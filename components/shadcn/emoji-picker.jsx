@@ -3,6 +3,7 @@
 import * as React from "react"
 import { EmojiPicker as EmojiPickerPrimitive } from "frimousse"
 import { LuLoader } from "react-icons/lu"
+import { useTranslations } from "next-intl"
 
 import { cn } from "@/lib/utils"
 
@@ -12,6 +13,7 @@ function EmojiPicker({
   className,
   ...props
 }) {
+  const t = useTranslations("shell.a11y")
   return (
     <EmojiPickerPrimitive.Root
       data-slot="emoji-picker"
@@ -20,8 +22,8 @@ function EmojiPicker({
     >
       <EmojiPickerPrimitive.Search
         data-slot="emoji-picker-search"
-        placeholder="Search emoji"
-        aria-label="Search emoji"
+        placeholder={t("searchEmoji")}
+        aria-label={t("searchEmoji")}
         className="z-10 mx-2 mt-2 appearance-none rounded-md bg-muted px-2.5 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
       />
       <EmojiPickerPrimitive.Viewport data-slot="emoji-picker-viewport" className="relative flex-1 outline-hidden">
@@ -29,7 +31,7 @@ function EmojiPicker({
           <LuLoader aria-hidden="true" className="size-4 animate-spin" />
         </EmojiPickerPrimitive.Loading>
         <EmojiPickerPrimitive.Empty className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
-          No emoji found.
+          {t("noEmoji")}
         </EmojiPickerPrimitive.Empty>
         <EmojiPickerPrimitive.List
           className="pb-1 select-none"

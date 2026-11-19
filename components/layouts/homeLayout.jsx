@@ -2,6 +2,7 @@
 import Navbar from '@/components/ui/navbar';
 import Dashboard from '@/components/ui/dashboard';
 import dynamic from 'next/dynamic';
+import { useTranslations } from 'next-intl';
 import { usePathname } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import VerifyEmailBanner from '@/components/auth/verifyEmailBanner';
@@ -32,6 +33,7 @@ function FeedbackGate() {
 }
 
 function LayoutContent({ children, footer }) {
+    const t = useTranslations('shell');
     const isSidebarOpen = useUiStore((s) => s.isSidebarOpen);
     const setSidebarOpen = useUiStore((s) => s.setSidebarOpen);
     // The chat is a full-height app screen: no site footer under it.
@@ -47,7 +49,7 @@ function LayoutContent({ children, footer }) {
                 href="#container"
                 className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:shadow-md"
             >
-                Skip to content
+                {t('skipToContent')}
             </a>
             <Dashboard />
 
