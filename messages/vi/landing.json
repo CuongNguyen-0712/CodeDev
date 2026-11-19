@@ -1,0 +1,72 @@
+{
+  "meta": {
+    "title": "Học lập trình bằng cách viết code",
+    "description": "Bài học viết ngắn gọn, mỗi bài kết thúc bằng một bài tập lập trình bạn chạy với các ca kiểm thử, kèm lộ trình cho các vai trò frontend, backend, DevOps và dữ liệu."
+  },
+  "hero": {
+    "title": "Học lập trình bằng cách viết code",
+    "lead": "Bài học viết ngắn gọn, mỗi bài kết thúc bằng một thử thách bạn tự viết và chạy với các ca kiểm thử. Thử ngay bài ở đây: các ca kiểm thử mẫu chạy ngay trên trang này.",
+    "cta": "Tạo tài khoản miễn phí",
+    "browse": "Xem các khóa học trước"
+  },
+  "catalog": "{courses} khóa học{hasLanguages, select, true { bằng {languages} ngôn ngữ} other {}}{hasFree, select, true {, trong đó {free} khóa miễn phí} other {}}{detail, select, lessons {: {lessons} bài học.} challenges {: {challenges} bài tập lập trình.} both {: {lessons} bài học và {challenges} bài tập lập trình.} other {.}}",
+  "sample": {
+    "label": "Bài tập lập trình mẫu",
+    "codeLabel": "Mã lời giải mẫu",
+    "runTests": "Chạy kiểm thử",
+    "runAgain": "Chạy lại",
+    "title": "Ca kiểm thử mẫu",
+    "passedCount": "{passed}/{total} ca kiểm thử mẫu đã đạt",
+    "passed": "Đạt",
+    "failed": "Không đạt",
+    "hidden": "Các ca kiểm thử ẩn sẽ chạy khi bạn nộp bài."
+  },
+  "shelf": {
+    "title": "Bắt đầu với một khóa học thật",
+    "lead": "Mỗi bài học mở đầu bằng một lỗi có người đã thực sự gặp, rồi dẫn bạn đến cách sửa.",
+    "all": "Xem toàn bộ danh mục",
+    "lessons": "{count} bài học"
+  },
+  "loop": {
+    "title": "Mỗi bài học kết thúc bằng code bạn chạy",
+    "lead": "Cùng một vòng lặp ở mọi khóa học, để bạn tập trung vào nội dung chứ không phải công cụ.",
+    "read": {
+      "term": "Đọc một ý",
+      "detail": "Mỗi bài học giải thích một ý duy nhất bằng văn bản, bắt đầu từ một lỗi thật, kèm code bạn có thể sao chép ngay bên cạnh."
+    },
+    "run": {
+      "term": "Chạy các ca kiểm thử mẫu",
+      "detail": "Viết code trong trình soạn thảo và chạy các ca kiểm thử hiển thị bao nhiêu lần tùy bạn. Code chạy trong môi trường cô lập, nên bạn không cần cài gì cả."
+    },
+    "hint": {
+      "term": "Xin gợi ý, không xin đáp án",
+      "detail": "Hầu hết thử thách có ba gợi ý, càng về sau càng cụ thể. Gợi ý cuối là một ví dụ có lời giải và tốn điểm nếu bạn chưa vượt qua, nên hãy tự thử trước."
+    },
+    "submit": {
+      "term": "Nộp bài để chấm",
+      "detail": "Khi nộp, các ca kiểm thử ẩn cũng chạy, nên đạt nghĩa là code xử lý được nhiều hơn các ví dụ. Bạn nhận điểm và EXP, và khóa học tiến thêm một bước."
+    }
+  },
+  "extras": {
+    "title": "Quanh các khóa học",
+    "roadmaps": {
+      "title": "Lộ trình cho từng vai trò",
+      "detail": "Các lộ trình sắp xếp khóa học theo thứ tự cho frontend, backend, DevOps, dữ liệu và nhiều hơn nữa, và chỉ ra khóa học tiếp theo nên học.",
+      "detailCount": "{count} lộ trình sắp xếp khóa học theo thứ tự cho frontend, backend, DevOps, dữ liệu và nhiều hơn nữa, và chỉ ra khóa học tiếp theo nên học.",
+      "link": "Xem các lộ trình"
+    },
+    "quizzes": {
+      "title": "Bài trắc nghiệm xen giữa phần code",
+      "detail": "Các bài trắc nghiệm ngắn giúp kiểm tra bạn đã nắm ý chưa trước khi sang bài học tiếp theo.",
+      "detailCount": "{count} bài trắc nghiệm ngắn giúp kiểm tra bạn đã nắm ý chưa trước khi sang bài học tiếp theo."
+    },
+    "levels": {
+      "title": "Cấp, điểm và bảng xếp hạng",
+      "detail": "Vượt qua thử thách giúp bạn nhận EXP để lên cấp và điểm để đổi lấy khóa học Premium. Thành tích ghi nhận thói quen tốt, như sửa lỗi và giải bài mà không cần gợi ý cuối.",
+      "link": "Xem bảng xếp hạng"
+    }
+  },
+  "cta": {
+    "title": "Viết bài kiểm thử đầu tiên của bạn và vượt qua"
+  }
+}

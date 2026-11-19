@@ -1,5 +1,6 @@
 import { memo, useMemo } from "react";
 import { useSession } from 'next-auth/react';
+import { useFormatter, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
 import { useCourseVotingComment } from "@/mutations/course.mutation";
@@ -11,38 +12,39 @@ import { AuthorStars } from "../ratingStars";
 
 import { LuThumbsDown, LuThumbsUp } from "react-icons/lu";
 
-const formatDate = (str) => {
-    if (!str) return 'Recently';
+// `t` is the course.comments translator, `format` the active locale's formatter.
+const formatDate = (t, format, str) => {
+    if (!str) return t('time.recently');
     const now = new Date();
     const date = new Date(str);
     const diffInSeconds = Math.floor((now - date) / 1000);
 
     if (diffInSeconds < 10) {
-        return 'Just now';
+        return t('time.justNow');
     } else if (diffInSeconds < 60) {
-        return `${diffInSeconds}s ago`;
+        return t('time.seconds', { count: diffInSeconds });
     } else if (diffInSeconds < 3600) {
-        const minutes = Math.floor(diffInSeconds / 60);
-        return `${minutes}m ago`;
+        return t('time.minutes', { count: Math.floor(diffInSeconds / 60) });
     } else if (diffInSeconds < 86400) {
-        const hours = Math.floor(diffInSeconds / 3600);
-        return `${hours}h ago`;
+        return t('time.hours', { count: Math.floor(diffInSeconds / 3600) });
     } else {
         const days = Math.floor(diffInSeconds / 86400);
         if (days > 30) {
-            return date.toLocaleDateString();
+            return format.dateTime(date);
         }
-        return `${days}d ago`;
+        return t('time.days', { count: days });
     }
 };
 
 
 const CommentItem = ({ data, courseId }) => {
+    const t = useTranslations("course.comments");
+    const format = useFormatter();
     const { data: session } = useSession();
     const useVoting = useCourseVotingComment();
     const { showAlert } = useApp();
 
-    const formattedDate = useMemo(() => formatDate(data.created_at), [data.created_at]);
+    const formattedDate = useMemo(() => formatDate(t, format, data.created_at), [t, format, data.created_at]);
 
     const isUp = data.vote === 'upvote';
     const isDown = data.vote === 'downvote';
@@ -53,13 +55,13 @@ const CommentItem = ({ data, courseId }) => {
         if (!session || useVoting.isPending) return;
         useVoting.mutate(
             { commentId: data.id, courseId, vote: data.vote === kind ? null : kind },
-            { onError: () => showAlert(500, "Could not save your vote. Please try again.") }
+            { onError: () => showAlert(500, t("voteError")) }
         );
     };
-    const signInHint = !session ? "Sign in to vote on comments" : undefined;
+    const signInHint = !session ? t("signInToVote") : undefined;
     const voteButton = "inline-flex h-8 items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:relative focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none [&>svg]:size-4 [&>svg]:transition-transform active:[&>svg]:scale-90";
 
-    const username = data.username || 'Anonymous';
+    const username = data.username || t('anonymous');
 
     const identity = (
         <>
@@ -81,7 +83,7 @@ const CommentItem = ({ data, courseId }) => {
                 {data.showProfile && data.username ? (
                     <Link
                         href={`/profile/${encodeURIComponent(data.username)}`}
-                        aria-label={`View profile of ${username}`}
+                        aria-label={t("viewProfile", { name: username })}
                         className="group/user flex min-w-0 items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                         {identity}
@@ -94,7 +96,7 @@ const CommentItem = ({ data, courseId }) => {
                 <time
                     dateTime={data.created_at || undefined}
                     className="shrink-0 text-xs text-muted-foreground"
-                    title={data.created_at ? new Date(data.created_at).toLocaleString() : undefined}
+                    title={data.created_at ? format.dateTime(new Date(data.created_at), { dateStyle: 'medium', timeStyle: 'short' }) : undefined}
                 >
                     {formattedDate}
                 </time>
@@ -108,13 +110,13 @@ const CommentItem = ({ data, courseId }) => {
                 count, so a comment is never shamed by a number. Both move at once (optimistic) and go back
                 if the server refuses. */}
             <div className="pl-[42px]">
-                <div role="group" aria-label="Rate this comment" title={signInHint} className="inline-flex items-center overflow-hidden rounded-full border border-border bg-background">
+                <div role="group" aria-label={t("rateComment")} title={signInHint} className="inline-flex items-center overflow-hidden rounded-full border border-border bg-background">
                     <button
                         type="button"
                         onClick={() => vote('upvote')}
                         disabled={!session}
                         aria-pressed={isUp}
-                        aria-label={`Helpful, ${upvotes} ${upvotes === 1 ? 'person' : 'people'} found this helpful`}
+                        aria-label={t("helpful", { count: upvotes })}
                         className={cn(voteButton, "pr-2.5 pl-3", isUp && "bg-primary-soft text-primary-ink hover:bg-primary-soft hover:text-primary-ink")}
                     >
                         <LuThumbsUp className={cn(isUp && "fill-current")} aria-hidden="true" />
@@ -126,7 +128,7 @@ const CommentItem = ({ data, courseId }) => {
                         onClick={() => vote('downvote')}
                         disabled={!session}
                         aria-pressed={isDown}
-                        aria-label="Not helpful"
+                        aria-label={t("notHelpful")}
                         className={cn(voteButton, "w-9", isDown && "bg-destructive-soft text-destructive hover:bg-destructive-soft hover:text-destructive")}
                     >
                         <LuThumbsDown className={cn(isDown && "fill-current")} aria-hidden="true" />

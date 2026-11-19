@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { Link } from "@/i18n/navigation";
 import Form from 'next/form';
+import { useTranslations } from "next-intl";
 
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
@@ -45,6 +46,7 @@ function CommentSkeleton() {
 }
 
 export default function CommentPage({ courseId }) {
+    const t = useTranslations("course.comments");
     const inputRef = useRef(null);
     const scrollRef = useRef(null);
     const queryClient = useQueryClient();
@@ -130,7 +132,7 @@ export default function CommentPage({ courseId }) {
         e.preventDefault();
 
         if (!session) {
-            alert(401, "You must be logged in to submit a comment.");
+            alert(401, t("mustLogin"));
             return;
         }
 
@@ -138,13 +140,13 @@ export default function CommentPage({ courseId }) {
 
         const trimmed = comment.content.trim();
         if (trimmed.length === 0) {
-            setFieldError("Write a comment before posting.");
+            setFieldError(t("writeFirstError"));
             inputRef.current?.focus();
             return;
         }
 
         if (comment.content.length > MAX_COMMENT_LENGTH) {
-            setFieldError(`Comments can be up to ${MAX_COMMENT_LENGTH} characters.`);
+            setFieldError(t("tooLong", { max: MAX_COMMENT_LENGTH }));
             inputRef.current?.focus();
             return;
         }
@@ -162,7 +164,7 @@ export default function CommentPage({ courseId }) {
             inputRef.current?.focus();
             scrollToTop();
         } catch (err) {
-            alert(500, err?.message || "Failed to submit comment. Please try again later.");
+            alert(500, err?.message || t("submitFailed"));
         }
     };
 
@@ -178,10 +180,10 @@ export default function CommentPage({ courseId }) {
     return (
         <section id="comments" aria-labelledby="course-comments-heading" className="scroll-mt-16 space-y-3">
             <div className="flex items-baseline justify-between gap-2">
-                <h2 id="course-comments-heading" className="text-base font-semibold">Discussion</h2>
+                <h2 id="course-comments-heading" className="text-base font-semibold">{t("heading")}</h2>
                 {!isLoading && !isError && (
                     <span className="text-xs text-muted-foreground tabular">
-                        {comments.length}{hasNextPage ? '+' : ''} {comments.length === 1 ? 'comment' : 'comments'}
+                        {t('count', { count: comments.length, shown: `${comments.length}${hasNextPage ? '+' : ''}` })}
                     </span>
                 )}
             </div>
@@ -190,18 +192,18 @@ export default function CommentPage({ courseId }) {
                 session is known, hold the form's height instead of guessing (a guess that turns out wrong
                 is a hydration mismatch, and React rebuilds the whole section). */}
             {!hydrated || status === 'loading' ? (
-                <Skeleton className="h-[245px] rounded-lg" role="status" aria-label="Loading comment form" />
+                <Skeleton className="h-[245px] rounded-lg" role="status" aria-label={t("formLoading")} />
             ) : !session ? (
                 <div className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-sm text-muted-foreground">Sign in to ask a question or share feedback on this course.</p>
+                    <p className="text-sm text-muted-foreground">{t("signInPrompt")}</p>
                     <Button asChild variant="outline" size="sm" className="self-start sm:self-auto">
-                        <Link href="/auth"><LuLogIn />Sign in to comment</Link>
+                        <Link href="/auth"><LuLogIn />{t("signIn")}</Link>
                     </Button>
                 </div>
             ) : (
                 <Form onSubmit={handleSubmit} className="flex flex-col gap-2 rounded-lg border bg-card p-4" noValidate>
                     <TextAreaGroup
-                        label="Add a comment"
+                        label={t("add")}
                         name="content"
                         rows={3}
                         value={comment.content}
@@ -209,7 +211,7 @@ export default function CommentPage({ courseId }) {
                         ref={inputRef}
                         maxLength={MAX_COMMENT_LENGTH}
                         error={fieldError}
-                        placeholder="Ask a question or share what you think about this course"
+                        placeholder={t("placeholder")}
                     />
 
                     <div className="flex flex-wrap items-center justify-end gap-2">
@@ -219,7 +221,7 @@ export default function CommentPage({ courseId }) {
                             ) : (
                                 <LuSendHorizontal aria-hidden="true" />
                             )}
-                            {useComment.isPending ? 'Posting...' : 'Post comment'}
+                            {useComment.isPending ? t("posting") : t("post")}
                         </Button>
                     </div>
                 </Form>
@@ -258,7 +260,7 @@ export default function CommentPage({ courseId }) {
                             disabled={isFetchingNextPage}
                         >
                             {isFetchingNextPage && <LuLoaderCircle className="animate-spin" aria-hidden="true" />}
-                            {isFetchingNextPage ? 'Loading comments...' : 'Load more comments'}
+                            {isFetchingNextPage ? t("loadingMore") : t("loadMore")}
                         </Button>
                     )}
                 </div>
@@ -269,17 +271,17 @@ export default function CommentPage({ courseId }) {
                             <LuMessagesSquare aria-hidden="true" />
                         </EmptyMedia>
                         <EmptyTitle>
-                            <h3 className="text-sm font-semibold">No comments yet</h3>
+                            <h3 className="text-sm font-semibold">{t("emptyTitle")}</h3>
                         </EmptyTitle>
                         <EmptyDescription className="max-w-[48ch]">
-                            Questions and feedback from learners on this course will show up here.
+                            {t("emptyText")}
                         </EmptyDescription>
                     </EmptyHeader>
                     {/* Guests already get the sign-in prompt above the feed. */}
                     {session && (
                         <EmptyContent>
                             <Button variant="outline" size="sm" onClick={() => inputRef.current?.focus()}>
-                                Write the first comment
+                                {t("writeFirst")}
                             </Button>
                         </EmptyContent>
                     )}

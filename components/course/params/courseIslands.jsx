@@ -4,6 +4,7 @@
 // Everything else on the page is rendered on the server from the cached public course.
 
 import { useSession } from "next-auth/react";
+import { useTranslations } from "next-intl";
 
 import FooterPreview from "./footerPreview";
 
@@ -22,59 +23,63 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/shadcn/too
 
 import { LuArrowLeft, LuHeart, LuLink } from "react-icons/lu";
 
-// Enrollment status is shown as a tinted badge with a text label, never colour alone.
+// Enrollment status is shown as a tinted badge with a text label (a `catalog.status` key), never colour alone.
 const ENROLLMENT_STATUS = {
-    enrolled: { label: 'Enrolled', variant: 'muted' },
-    in_progress: { label: 'In progress', variant: 'primary' },
-    completed: { label: 'Completed', variant: 'success' },
-    paused: { label: 'Paused', variant: 'warning' },
-    cancelled: { label: 'Cancelled', variant: 'destructive' },
+    enrolled: { key: 'enrolled', variant: 'muted' },
+    in_progress: { key: 'inProgress', variant: 'primary' },
+    completed: { key: 'completed', variant: 'success' },
+    paused: { key: 'paused', variant: 'warning' },
+    cancelled: { key: 'cancelled', variant: 'destructive' },
 };
 
 export function BackToCourses() {
+    const t = useTranslations("course.detail");
     const { navigateBack } = useRouterActions();
     return (
         <Tooltip>
             <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon-sm" onClick={() => navigateBack('/course')} aria-label="Back to courses">
+                <Button variant="ghost" size="icon-sm" onClick={() => navigateBack('/course')} aria-label={t("back")}>
                     <LuArrowLeft />
                 </Button>
             </TooltipTrigger>
-            <TooltipContent side="bottom">Back to courses</TooltipContent>
+            <TooltipContent side="bottom">{t("back")}</TooltipContent>
         </Tooltip>
     );
 }
 
 // Top-bar action: copies the page URL. Kept out of the header's action row, which is for enrolment.
 export function CopyCourseLink() {
+    const t = useTranslations("course.detail");
     const { showAlert: alert } = useApp();
     const handleShare = async () => {
         try {
             await navigator.clipboard.writeText(window.location.href);
-            alert(200, "Course link copied");
+            alert(200, t("linkCopied"));
         } catch {
-            alert(0, "Copy this link: " + window.location.href);
+            alert(0, t("copyManually", { url: window.location.href }));
         }
     };
     return (
         <Tooltip>
             <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon-sm" onClick={handleShare} aria-label="Copy course link">
+                <Button variant="ghost" size="icon-sm" onClick={handleShare} aria-label={t("copyLink")}>
                     <LuLink />
                 </Button>
             </TooltipTrigger>
-            <TooltipContent side="bottom">Copy course link</TooltipContent>
+            <TooltipContent side="bottom">{t("copyLink")}</TooltipContent>
         </Tooltip>
     );
 }
 
 export function EnrollmentBadge({ courseId }) {
+    const t = useTranslations("catalog.status");
     const { data } = useCourseDetails(courseId);
     const enrollment = ENROLLMENT_STATUS[data?.status];
-    return enrollment ? <Badge variant={enrollment.variant}>{enrollment.label}</Badge> : null;
+    return enrollment ? <Badge variant={enrollment.variant}>{t(enrollment.key)}</Badge> : null;
 }
 
 export function CourseActions({ courseId }) {
+    const t = useTranslations("course.detail");
     const { data, isLoading, viewerPending } = useCourseDetails(courseId);
     const useFavorite = useCourseFavorite();
     const useUnfavorite = useCourseUnfavorite();
@@ -88,7 +93,7 @@ export function CourseActions({ courseId }) {
         if (useFavorite.isPending || useUnfavorite.isPending) return;
         const mutation = data?.is_favorite ? useUnfavorite : useFavorite;
         mutation.mutate({ courseId }, {
-            onError: () => alert(500, "Could not update your favorites. Please try again."),
+            onError: () => alert(500, t("favoriteError")),
         });
     };
 
@@ -113,7 +118,7 @@ export function CourseActions({ courseId }) {
                         className={cn('transition-transform duration-150 active:scale-90', isFavorite && 'fill-destructive text-destructive')}
                         aria-hidden="true"
                     />
-                    {isFavorite ? 'Favorited' : 'Add to favorites'}
+                    {isFavorite ? t("favorited") : t("addFavorite")}
                 </Button>
             )}
         </>

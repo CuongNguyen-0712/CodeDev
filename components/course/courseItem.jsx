@@ -1,19 +1,19 @@
 import { useState, useTransition } from "react";
 import { preload } from "react-dom";
+import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
 import { useQuery } from "@tanstack/react-query";
 
-import { levelMapping } from "@/constants/constants";
 import { useRouterActions } from "@/router/useRouterActions";
 import { useApp } from "@/contexts/appContext";
 import { useSession } from "next-auth/react";
 import { useCourseRegister } from "@/mutations/course.mutation";
 import { commerceQueries } from "@/queries/premium.query";
 import { userQueries } from "@/queries/user.query";
-import { FIT_LABELS, courseFit, levelOverride, recommendedLevel } from "@/lib/levels";
+import { courseFit, levelOverride, recommendedLevel } from "@/lib/levels";
 import { coverSrcSet, fitCover } from "@/lib/coverFit";
-import { CARD_COVER_SIZES, LEVEL_ICON, formatDuration } from "./courseMeta";
+import { CARD_COVER_SIZES, LEVEL_ICON, formatDuration, levelLabel } from "./courseMeta";
 
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
@@ -32,13 +32,16 @@ import {
 } from "react-icons/lu";
 
 export const CourseItem = ({ item, priority = false }) => {
+    const t = useTranslations("course.card");
+    const tCatalog = useTranslations("catalog");
+    const tRoot = useTranslations("course");
     // A first-row cover is the catalog's largest paint: fetched from the <head>, not when the parser
     // reaches it deep in a 200 KB page.
     if (priority && item.image) {
         preload(item.image, { as: "image", fetchPriority: "high", imageSrcSet: coverSrcSet(item.image), imageSizes: CARD_COVER_SIZES });
     }
 
-    const level = levelMapping[item.level] || levelMapping['beginner'];
+    const levelText = levelLabel(tCatalog, LEVEL_ICON[item.level] ? item.level : 'beginner');
     const LevelIcon = LEVEL_ICON[item.level] || LuSignalLow;
     const premium = isPremium(item);
     const rating = Number(item.rating || 0);
@@ -93,17 +96,17 @@ export const CourseItem = ({ item, priority = false }) => {
             await registerMutation.mutateAsync(id);
 
             setDataRegistered((prev) => [...prev, id]);
-            alert(201, 'Successfully registered for the course.', () => navigate({ path: `/learning/${id}` }));
+            alert(201, t('registered'), () => navigate({ path: `/learning/${id}` }));
         }
         catch (error) {
-            alert(error.status || 500, commerceErrorMessage(error, 'An error occurred while registering for the course.'));
+            alert(error.status || 500, commerceErrorMessage(error, t('registerError')));
         }
     };
 
     const stats = [
-        { label: 'Modules', value: item.modules || 0 },
-        { label: 'Lessons', value: item.lessons || 0 },
-        { label: 'Duration', value: formatDuration(item.duration) },
+        { key: 'modules', label: t('modules'), value: item.modules || 0 },
+        { key: 'lessons', label: t('lessons'), value: item.lessons || 0 },
+        { key: 'duration', label: t('duration'), value: formatDuration(item.duration) },
     ];
 
     return (
@@ -159,7 +162,7 @@ export const CourseItem = ({ item, priority = false }) => {
                             </Link>
                         </h3>
                         <p className="mt-0.5 truncate tabular text-xs text-muted-foreground">
-                            {[item.language_name, item.category_name].filter(Boolean).join(' / ') || 'General'}
+                            {[item.language_name, item.category_name].filter(Boolean).join(' / ') || t('general')}
                         </p>
                     </div>
                 </div>
@@ -167,19 +170,19 @@ export const CourseItem = ({ item, priority = false }) => {
                 <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="outline" className="text-muted-foreground">
                         <LevelIcon aria-hidden="true" />
-                        {level.label}
+                        {levelText}
                     </Badge>
                     <PriceTag course={item} />
                     {isOwned && <OwnershipBadge />}
-                    {isEnrolled && <Badge variant="primary">Enrolled</Badge>}
+                    {isEnrolled && <Badge variant="primary">{tCatalog("status.enrolled")}</Badge>}
                     {/* The learners' average, sent only from 3 ratings on (migration 20261103_013). */}
                     {rating > 0 ? (
                         <span
                             className="ml-auto flex items-center gap-1 text-xs font-medium text-foreground tabular"
-                            title={`Rated ${rating.toFixed(1)} out of 5`}
+                            title={t('rated', { rating: rating.toFixed(1) })}
                         >
                             <LuStar className="size-3.5 text-xp fill-xp/20" aria-hidden="true" />
-                            <span className="sr-only">Rating</span>
+                            <span className="sr-only">{tRoot("rating")}</span>
                             {rating.toFixed(1)}
                         </span>
                     ) : null}
@@ -187,12 +190,12 @@ export const CourseItem = ({ item, priority = false }) => {
 
                 {(recommended || estimatedExp > 0 || fit) && (
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                        {recommended && <span>Recommended <span className="tabular text-foreground">Lv {recommended.min}–{recommended.max}</span></span>}
+                        {recommended && <span>{t.rich('recommended', { min: recommended.min, max: recommended.max, lv: (chunks) => <span className="tabular text-foreground">{chunks}</span> })}</span>}
                         {/* Muted like the rest of the line: the card's colour stays on level, price and fit. */}
-                        {estimatedExp > 0 && <span className="tabular">≈ {estimatedExp.toLocaleString()} EXP</span>}
+                        {estimatedExp > 0 && <span className="tabular">{t('exp', { exp: estimatedExp })}</span>}
                         {fit && (
                             <Badge variant={fit === 'suitable' ? 'success' : fit === 'too_early' ? 'warning' : 'muted'} className="ml-auto">
-                                {FIT_LABELS[fit]}
+                                {t(`fit.${fit}`)}
                             </Badge>
                         )}
                     </p>
@@ -200,7 +203,7 @@ export const CourseItem = ({ item, priority = false }) => {
 
                 <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-md border bg-border">
                     {stats.map((stat) => (
-                        <div key={stat.label} className="bg-card px-2.5 py-1.5">
+                        <div key={stat.key} className="bg-card px-2.5 py-1.5">
                             <dt className="text-xs text-muted-foreground">{stat.label}</dt>
                             <dd className="text-sm font-medium tabular">{stat.value}</dd>
                         </div>
@@ -227,14 +230,14 @@ export const CourseItem = ({ item, priority = false }) => {
                                 <LuCrown aria-hidden="true" />
                             )}
                             {registerMutation.isPending
-                                ? 'Enrolling...'
+                                ? t('enrolling')
                                 : isEnrolled && canEnrollHere
-                                    ? 'Continue learning'
+                                    ? t('continue')
                                     : !canEnrollHere
-                                        ? 'View pricing'
+                                        ? t('viewPricing')
                                         : premium
-                                            ? 'Start learning'
-                                            : 'Enroll for free'}
+                                            ? t('start')
+                                            : t('enrollFree')}
                         </Button>
                     )}
 
@@ -244,8 +247,8 @@ export const CourseItem = ({ item, priority = false }) => {
                         variant="outline"
                         className={status === 'authenticated' ? undefined : 'flex-1'}
                     >
-                        <Link href={`/course/${item.id}`} aria-label={`View details for ${item.title}`}>
-                            Details
+                        <Link href={`/course/${item.id}`} aria-label={t('viewDetails', { title: item.title })}>
+                            {t('details')}
                         </Link>
                     </Button>
                 </div>

@@ -1,0 +1,72 @@
+{
+  "meta": {
+    "title": "Learn to code by writing code",
+    "description": "Short written lessons, each ending in a coding challenge you run against tests, with roadmaps for frontend, backend, DevOps and data roles."
+  },
+  "hero": {
+    "title": "Learn to code by writing code",
+    "lead": "Short written lessons, each ending in a challenge you write and run against tests. Try the one here: its sample tests run right in this page.",
+    "cta": "Create a free account",
+    "browse": "Browse courses first"
+  },
+  "catalog": "{courses} courses{hasLanguages, select, true { in {languages} languages} other {}}{hasFree, select, true {, {free} of them free} other {}}{detail, select, lessons {: {lessons} lessons.} challenges {: {challenges} coding challenges.} both {: {lessons} lessons and {challenges} coding challenges.} other {.}}",
+  "sample": {
+    "label": "Example coding challenge",
+    "codeLabel": "Example solution code",
+    "runTests": "Run tests",
+    "runAgain": "Run again",
+    "title": "Sample tests",
+    "passedCount": "{passed} of {total} sample tests passed",
+    "passed": "Passed",
+    "failed": "Failed",
+    "hidden": "Hidden tests run when you submit."
+  },
+  "shelf": {
+    "title": "Start with a real course",
+    "lead": "Every lesson opens with a bug someone actually shipped, then walks you to the fix.",
+    "all": "See the whole catalog",
+    "lessons": "{count, plural, one {# lesson} other {# lessons}}"
+  },
+  "loop": {
+    "title": "Every lesson ends in code you run",
+    "lead": "The same loop in every course, so your attention goes to the material and not to the tool.",
+    "read": {
+      "term": "Read one idea",
+      "detail": "Each lesson explains a single idea in writing, starting from a real bug, with code you can copy next to it."
+    },
+    "run": {
+      "term": "Run the sample tests",
+      "detail": "Write in the editor and run the visible tests as often as you like. Your code runs in an isolated sandbox, so there is nothing to install."
+    },
+    "hint": {
+      "term": "Ask for a hint, not the answer",
+      "detail": "Most challenges have three hints that get more specific one at a time. The last one is a worked example that costs points before you pass, so try first."
+    },
+    "submit": {
+      "term": "Submit for grading",
+      "detail": "Submitting also runs hidden tests, so a pass means the code handles more than the examples. It earns points and EXP and moves the course on."
+    }
+  },
+  "extras": {
+    "title": "Around the courses",
+    "roadmaps": {
+      "title": "Roadmaps for roles",
+      "detail": "Roadmaps put the courses in order for frontend, backend, DevOps, data and more, and show the next course to take.",
+      "detailCount": "{count} roadmaps put the courses in order for frontend, backend, DevOps, data and more, and show the next course to take.",
+      "link": "View roadmaps"
+    },
+    "quizzes": {
+      "title": "Quizzes between the code",
+      "detail": "Short quizzes check that an idea stuck before you move to the next lesson.",
+      "detailCount": "{count} short quizzes check that an idea stuck before you move to the next lesson."
+    },
+    "levels": {
+      "title": "Levels, points and the leaderboard",
+      "detail": "Passing challenges earns EXP for your level and points you can spend on premium courses. Achievements mark good habits, like fixing bugs and solving without the last hint.",
+      "link": "See the leaderboard"
+    }
+  },
+  "cta": {
+    "title": "Write your first passing test"
+  }
+}

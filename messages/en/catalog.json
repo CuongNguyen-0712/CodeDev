@@ -2,7 +2,9 @@
   "level": {
     "beginner": "Beginner",
     "intermediate": "Intermediate",
-    "advanced": "Advanced"
+    "advanced": "Advanced",
+    "expert": "Expert",
+    "master": "Master"
   },
   "access": {
     "free": "Free",
@@ -12,7 +14,9 @@
     "inProgress": "In progress",
     "completed": "Completed",
     "notStarted": "Not started",
-    "enrolled": "Enrolled"
+    "enrolled": "Enrolled",
+    "paused": "Paused",
+    "cancelled": "Cancelled"
   },
   "contentType": {
     "article": "Article",

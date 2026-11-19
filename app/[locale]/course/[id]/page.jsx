@@ -1,5 +1,6 @@
 import { Suspense } from "react"
 import { notFound } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 
 import PreviewPage, { CoursePreviewSkeleton } from "@/components/course/params/previewPage"
 import { CourseContent, CourseMobileBar, CoursePageFrame } from "@/components/course/params/courseContent"
@@ -31,18 +32,19 @@ export async function generateStaticParams() {
 const loadCourse = (id) => getPublicCourse(id);
 
 export async function generateMetadata({ params }) {
-    const { id } = await params;
+    const { id, locale } = await params;
+    const t = await getTranslations({ locale, namespace: "course.detail" });
 
     const course = await loadCourse(id).catch(() => null);
 
     if (!course) {
         return {
-            title: "Course not found",
+            title: t("notFoundTitle"),
         };
     }
 
     return {
-        title: `${course.title} | Course`,
+        title: t("pageTitle", { title: course.title }),
         description: course.description,
     };
 }

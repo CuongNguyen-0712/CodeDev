@@ -1,4 +1,5 @@
 'use client'
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
 import { ErrorReload } from "../../ui/error";
@@ -61,6 +62,7 @@ export function CoursePreviewSkeleton() {
  * session) or a failed lookup. Published courses are rendered on the server (app/course/[id]).
  */
 export default function PreviewPage({ params } = {}) {
+    const t = useTranslations("course.detail");
     const { data, isLoading, error, refetch } = useCourseDetails(params.id);
 
     return (
@@ -73,7 +75,7 @@ export default function PreviewPage({ params } = {}) {
                 <HeaderSkeleton />
             ) : error ? (
                 <ErrorReload
-                    data={error || { status: 500, message: "An unexpected error occurred, try again later" }}
+                    data={error || { status: 500, message: t("unexpected") }}
                     refetch={() => refetch()}
                 />
             ) : !data ? (
@@ -83,15 +85,15 @@ export default function PreviewPage({ params } = {}) {
                             <LuSearchX aria-hidden="true" />
                         </EmptyMedia>
                         <EmptyTitle>
-                            <h1 className="text-lg font-semibold tracking-tight">Course not found</h1>
+                            <h1 className="text-lg font-semibold tracking-tight">{t("notFound")}</h1>
                         </EmptyTitle>
                         <EmptyDescription className="max-w-[48ch]">
-                            This course may have been removed or hidden. Pick another one from the catalog.
+                            {t("notFoundText")}
                         </EmptyDescription>
                     </EmptyHeader>
                     <EmptyContent>
                         <Button asChild size="sm">
-                            <Link href="/course"><LuLibrary />Browse courses</Link>
+                            <Link href="/course"><LuLibrary />{t("browse")}</Link>
                         </Button>
                     </EmptyContent>
                 </Empty>

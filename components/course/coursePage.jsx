@@ -1,5 +1,6 @@
 'use client'
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
 
@@ -20,35 +21,32 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 
 import { CourseItem } from "./courseItem";
+import { levelLabel } from "./courseMeta";
 
 import { LuLibrary, LuLoaderCircle, LuSearchX } from "react-icons/lu";
 
 // Static fields mirror the database (level_enum, access_model / commerce offers, rating 1..5 as a
 // minimum); language, category, role, industry and skill options come from /api/course/filters
 // (only ones that have courses; roles / industries / skills use their code as the value).
-const STATIC_FILTERS = [
+const staticFilters = (t, tCatalog) => [
     {
         name: 'level',
-        items: LEVELS.map((value) => ({ name: levelLabel(value), value })),
+        items: LEVELS.map((value) => ({ name: levelLabel(tCatalog, value), value })),
     },
     {
         name: 'price',
         items: [
-            { name: 'Free', value: 'free' },
-            { name: 'Premium', value: 'paid' },
-            { name: 'Redeemable with points', value: 'points' },
-            { name: 'Buy with money', value: 'money' },
+            { name: tCatalog('access.free'), value: 'free' },
+            { name: tCatalog('access.premium'), value: 'paid' },
+            { name: t('price.points'), value: 'points' },
+            { name: t('price.money'), value: 'money' },
         ]
     },
     {
         name: 'rating',
-        items: [1, 2, 3, 4, 5].map((value) => ({ name: `${value}+ stars`, value: String(value) }))
+        items: [1, 2, 3, 4, 5].map((value) => ({ name: t('stars', { value }), value: String(value) }))
     }
 ];
-
-function levelLabel(value) {
-    return value.charAt(0).toUpperCase() + value.slice(1);
-}
 
 function CourseItemSkeleton() {
     return (
@@ -75,6 +73,8 @@ function CourseItemSkeleton() {
 }
 
 export default function CoursePage({ stats = null }) {
+    const t = useTranslations("course.catalog");
+    const tCatalog = useTranslations("catalog");
     const { status: sessionStatus } = useSession();
     const isSignedIn = sessionStatus === 'authenticated';
 
@@ -98,8 +98,8 @@ export default function CoursePage({ stats = null }) {
             { name: 'industry', items: toItems(filterOptions?.industries) },
             { name: 'skill', items: toItems(filterOptions?.skills) },
         ].filter((field) => field.items.length > 0);
-        return [...STATIC_FILTERS, ...dynamic];
-    }, [filterOptions]);
+        return [...staticFilters(t, tCatalog), ...dynamic];
+    }, [filterOptions, t, tCatalog]);
 
     const { data, isLoading, isError, isFetching, isPlaceholderData, fetchNextPage, hasNextPage, isFetchingNextPage, error, refetch } = useInfiniteQuery(
         courseQueries.list(params)
@@ -122,26 +122,32 @@ export default function CoursePage({ stats = null }) {
     const showError = !isLoading && isError && courses.length === 0;
     // "0 courses" next to a load error reads as an empty catalog, so the count waits for real data.
     const countLabel = isLoading
-        ? 'Loading courses...'
+        ? t('loading')
         : showError
-            ? 'Courses unavailable'
-            : `${courses.length}${hasNextPage ? '+' : ''} course${courses.length === 1 ? '' : 's'}`;
+            ? t('unavailable')
+            : t('count', { count: courses.length, shown: `${courses.length}${hasNextPage ? '+' : ''}` });
     const showEmpty = !isLoading && !isError && courses.length === 0;
 
     return (
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10">
             <header className="space-y-2">
                 <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                    Course catalog
+                    {t("title")}
                 </h1>
                 <p className="max-w-[60ch] text-sm text-muted-foreground">
                     {stats?.courses
-                        ? `${stats.courses} courses${stats.languages ? ` in ${stats.languages} languages` : ""}${stats.free_courses ? `, ${stats.free_courses} of them free` : ""}. Filter by level, price, language or role.`
-                        : "Filter courses by level, price, language or role, then open one to see its syllabus."}
+                        ? t("summary", {
+                            courses: stats.courses,
+                            hasLanguages: String(Boolean(stats.languages)),
+                            languages: stats.languages ?? 0,
+                            hasFree: String(Boolean(stats.free_courses)),
+                            free: stats.free_courses ?? 0,
+                        })
+                        : t("description")}
                 </p>
             </header>
 
-            <section className="w-full" aria-label="Search and filter courses">
+            <section className="w-full" aria-label={t("searchLabel")}>
                 <SearchBar
                     data={filterFields}
                     filter={filter}
@@ -150,7 +156,7 @@ export default function CoursePage({ stats = null }) {
                     setSearch={setSearch}
                     setFilter={setFilter}
                     pending={isLoading || (isFetching && isPlaceholderData)}
-                    placeholderText="Search courses by title or instructor..."
+                    placeholderText={t("searchPlaceholder")}
                 />
             </section>
 
@@ -163,16 +169,16 @@ export default function CoursePage({ stats = null }) {
                     </h2>
                     {(courses.length > 1 || sort) && (
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <span id="course-sort-label">Sort by:</span>
+                            <span id="course-sort-label">{t("sortBy")}</span>
                             <Select value={sort || 'default'} onValueChange={(value) => setSort(value === 'default' ? '' : value)}>
                                 <SelectTrigger size="sm" className="h-8 w-36 text-xs" aria-labelledby="course-sort-label">
-                                    <SelectValue placeholder="Sort by" />
+                                    <SelectValue placeholder={t("sortPlaceholder")} />
                                 </SelectTrigger>
                                 <SelectContent align="end">
-                                    <SelectItem value="default">Newest</SelectItem>
-                                    <SelectItem value="rating">Highest rated</SelectItem>
-                                    <SelectItem value="lessons">Most lessons</SelectItem>
-                                    <SelectItem value="title">Alphabetical</SelectItem>
+                                    <SelectItem value="default">{t("sort.default")}</SelectItem>
+                                    <SelectItem value="rating">{t("sort.rating")}</SelectItem>
+                                    <SelectItem value="lessons">{t("sort.lessons")}</SelectItem>
+                                    <SelectItem value="title">{t("sort.title")}</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -190,26 +196,26 @@ export default function CoursePage({ stats = null }) {
                             <EmptyTitle>
                                 <h3 className="text-base font-semibold">
                                     {hasActiveFilters
-                                        ? 'No courses match these filters'
-                                        : isSignedIn ? 'No new courses to show' : 'No courses available yet'}
+                                        ? t('emptyFilteredTitle')
+                                        : isSignedIn ? t('emptySignedInTitle') : t('emptyGuestTitle')}
                                 </h3>
                             </EmptyTitle>
                             <EmptyDescription className="max-w-[48ch]">
                                 {hasActiveFilters
-                                    ? 'Clear the search or widen the filters to see more courses.'
+                                    ? t('emptyFilteredText')
                                     : isSignedIn
-                                        ? 'The catalog hides courses you are already enrolled in. Continue those from My learning.'
-                                        : 'New courses are published regularly. Check back soon to start learning.'}
+                                        ? t('emptySignedInText')
+                                        : t('emptyGuestText')}
                             </EmptyDescription>
                         </EmptyHeader>
                         <EmptyContent>
                             {hasActiveFilters ? (
                                 <Button variant="outline" size="sm" onClick={reset}>
-                                    Reset filters
+                                    {t("reset")}
                                 </Button>
                             ) : isSignedIn && (
                                 <Button asChild size="sm">
-                                    <Link href="/learning">Go to My learning</Link>
+                                    <Link href="/learning">{t("goLearning")}</Link>
                                 </Button>
                             )}
                         </EmptyContent>
@@ -233,17 +239,17 @@ export default function CoursePage({ stats = null }) {
                     {isFetchingNextPage ? (
                         <span className="flex items-center gap-2">
                             <LuLoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-                            Loading more courses...
+                            {t("loadingMore")}
                         </span>
                     ) : isError && courses.length > 0 ? (
                         <span className="flex items-center gap-2">
-                            {error?.message || 'Could not load more courses.'}
+                            {error?.message || t('loadMoreFailed')}
                             <Button variant="link" size="xs" onClick={() => fetchNextPage()}>
-                                Try again
+                                {t("tryAgain")}
                             </Button>
                         </span>
                     ) : !hasNextPage && courses.length > 0 ? (
-                        <span>End of the catalog</span>
+                        <span>{t("end")}</span>
                     ) : null}
                 </div>
             </section>

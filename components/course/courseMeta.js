@@ -22,3 +22,6 @@ export const formatDuration = (minutes) => {
     const rest = value % 60;
     return rest ? `${hours}h ${rest}m` : `${hours}h`;
 };
+
+// `t` is the catalog translator; a level the dictionary does not know (a new enum value) shows as stored.
+export const levelLabel = (t, level) => (level && LEVEL_ICON[level] ? t(`level.${level}`) : level);

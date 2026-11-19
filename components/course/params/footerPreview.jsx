@@ -1,5 +1,7 @@
 'use client'
 
+import { useTranslations } from "next-intl";
+
 import { useCourseDetails } from "@/hooks/useCourseDetails";
 
 import { cn } from "@/lib/utils";
@@ -13,14 +15,14 @@ import { PurchaseActions } from "@/components/commerce/purchaseActions";
 import { LuBriefcase, LuChevronDown, LuSparkles } from "react-icons/lu";
 
 // One compact button ("4 skills") that opens the full list, instead of a row of chips.
-function TopicPopover({ icon: Icon, count, noun, title, items }) {
+function TopicPopover({ icon: Icon, count, label, title, items }) {
     if (!items.length) return null;
     return (
         <Popover>
             <PopoverTrigger asChild>
                 <Button type="button" variant="outline" size="sm" className="text-muted-foreground">
                     <Icon aria-hidden="true" />
-                    <span className="tabular">{count}</span> {count === 1 ? noun : `${noun}s`}
+                    <span className="tabular">{label}</span>
                     <LuChevronDown className="size-3.5" aria-hidden="true" />
                 </Button>
             </PopoverTrigger>
@@ -43,14 +45,15 @@ function TopicPopover({ icon: Icon, count, noun, title, items }) {
 // Skills and roles under the action row, each behind a button so the header stays calm.
 // Price is in the header badge and prerequisites in the course information card.
 function CourseTopics({ course }) {
+    const t = useTranslations("course.detail");
     const skills = Array.isArray(course?.skills) ? course.skills : [];
     const roles = Array.isArray(course?.career_roles) ? course.career_roles : [];
     if (!skills.length && !roles.length) return null;
 
     return (
         <div className="order-last flex basis-full flex-wrap items-center gap-2 pt-1">
-            <TopicPopover icon={LuSparkles} count={skills.length} noun="skill" title="Skills you practise" items={skills} />
-            <TopicPopover icon={LuBriefcase} count={roles.length} noun="role" title="Built for these roles" items={roles} />
+            <TopicPopover icon={LuSparkles} label={t("skills", { count: skills.length })} title={t("skillsTitle")} items={skills} />
+            <TopicPopover icon={LuBriefcase} label={t("roles", { count: roles.length })} title={t("rolesTitle")} items={roles} />
         </div>
     );
 }

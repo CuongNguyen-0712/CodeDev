@@ -2,7 +2,9 @@
   "level": {
     "beginner": "Cơ bản",
     "intermediate": "Trung cấp",
-    "advanced": "Nâng cao"
+    "advanced": "Nâng cao",
+    "expert": "Chuyên gia",
+    "master": "Bậc thầy"
   },
   "access": {
     "free": "Miễn phí",
@@ -12,7 +14,9 @@
     "inProgress": "Đang học",
     "completed": "Đã hoàn thành",
     "notStarted": "Chưa bắt đầu",
-    "enrolled": "Đã đăng ký học"
+    "enrolled": "Đã đăng ký học",
+    "paused": "Tạm dừng",
+    "cancelled": "Đã hủy"
   },
   "contentType": {
     "article": "Bài viết",

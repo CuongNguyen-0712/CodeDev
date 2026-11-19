@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { HydrationBoundary, QueryClient, dehydrate } from "@tanstack/react-query";
 
 import CoursePage from "@/components/course/coursePage";
@@ -8,10 +9,13 @@ import { getAuthSession } from "@/lib/session";
 import { getCatalogStats } from "@/lib/cachedData";
 import { parseListQuery, toQueryParams } from "@/lib/listFilters";
 
-export async function generateMetadata() {
+export async function generateMetadata({ params }) {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "course.catalog" });
+
     return {
-        title: "Course | CodeDev",
-        description: "Filter courses by level, price, language or role, then open one to see its syllabus.",
+        title: `${t("metaTitle")} | CodeDev`,
+        description: t("description"),
     }
 }
 

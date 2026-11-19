@@ -1,11 +1,18 @@
+import { getTranslations } from "next-intl/server";
+
 import IndexPage from "@/components/index"
 
 import { getCatalogStats, getShelfCourses } from "@/lib/cachedData"
 
-export const metadata = {
-    title: "CodeDev | Learn to code by writing code",
-    description: "Short written lessons, each ending in a coding challenge you run against tests, with roadmaps for frontend, backend, DevOps and data roles.",
-};
+export async function generateMetadata({ params }) {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "landing.meta" });
+
+    return {
+        title: `CodeDev | ${t("title")}`,
+        description: t("description"),
+    };
+}
 
 export default async function Page() {
     // Catalog figures and the course shelf, cached 10 minutes (lib/cachedData), so the page is part
