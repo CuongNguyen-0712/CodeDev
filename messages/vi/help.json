@@ -7,11 +7,11 @@
   "lead": "Giải đáp các câu hỏi thường gặp về khóa học, thử thách, điểm và tài khoản của bạn.",
   "searchSection": "Tìm trong trợ giúp",
   "searchLabel": "Tìm câu hỏi",
-  "searchPlaceholder": "Tìm theo từ khóa, ví dụ: bài tập",
+  "searchPlaceholder": "Tìm theo từ khóa, ví dụ: thử thách",
   "popularTopics": "Chủ đề phổ biến",
   "topics": {
     "course": { "label": "Khóa học", "query": "khóa học" },
-    "challenge": { "label": "Thử thách", "query": "bài tập" },
+    "challenge": { "label": "Thử thách", "query": "thử thách" },
     "points": { "label": "Điểm", "query": "điểm" },
     "profile": { "label": "Hồ sơ", "query": "hồ sơ" }
   },
@@ -28,11 +28,11 @@
     },
     "challenge-grading": {
       "q": "Bài tập lập trình được chấm điểm thế nào?",
-      "a": "Lời giải của bạn được chạy với các ca kiểm thử của bài tập. Tùy bài, bạn nhận đủ điểm khi mọi ca kiểm thử đạt, hoặc nhận một phần điểm cho mỗi ca kiểm thử đạt."
+      "a": "Lời giải của bạn được chạy với các ca kiểm thử của thử thách. Tùy thử thách, bạn nhận đủ điểm khi mọi ca kiểm thử đạt, hoặc nhận một phần điểm cho mỗi ca kiểm thử đạt."
     },
     "challenge-limit": {
       "q": "Vì sao khi nộp bài tôi phải chờ rồi mới thử lại được?",
-      "a": "Bài trắc nghiệm mở lượt làm tiếp theo sau lượt trước một phút, và việc nộp bài trắc nghiệm và bài tập lập trình bị giới hạn tần suất để trình chấm điểm luôn phản hồi nhanh. Hãy chờ đồng hồ đếm ngược hiển thị trên bài, rồi nộp lại."
+      "a": "Bài trắc nghiệm mở lượt làm tiếp theo sau lượt trước một phút, và việc nộp bài trắc nghiệm và bài tập lập trình bị giới hạn tần suất để trình chấm điểm luôn phản hồi nhanh. Hãy chờ đồng hồ đếm ngược hiển thị trên thử thách, rồi nộp lại."
     },
     "points": {
       "q": "Điểm của tôi từ đâu mà có?",

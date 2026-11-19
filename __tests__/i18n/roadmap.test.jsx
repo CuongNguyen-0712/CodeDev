@@ -48,6 +48,16 @@ describe("roadmap, help strings in vi", () => {
         expect(screen.getByText("8 / 8")).toBeTruthy();
     });
 
+    it("finds FAQs when searching the vi challenge topic", async () => {
+        const { default: HelpPage } = await import("@/components/help/helpPage");
+        const { fireEvent } = await import("@testing-library/react");
+        render(<HelpPage />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Thử thách" }));
+        expect(screen.queryByText("Không có câu hỏi nào khớp")).toBeNull();
+        expect(screen.getByText(/^[1-9]\d* \/ 8$/)).toBeTruthy();
+    });
+
     it("renders the about catalog sentence with grouped numbers and the list", async () => {
         vi.doMock("@/components/index", () => ({ CourseShelf: ({ title }) => <h2>{title}</h2> }));
         const { default: AboutPage } = await import("@/components/about/aboutPage");

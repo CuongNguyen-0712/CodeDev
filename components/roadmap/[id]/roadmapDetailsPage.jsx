@@ -459,9 +459,7 @@ function RoadmapView({ params, initialData, query }) {
                                             {t('learningPath')}
                                         </h2>
                                         <p className="hidden items-center gap-1.5 text-xs text-muted-foreground lg:flex">
-                                            <Kbd>{t('keyUp')}</Kbd>
-                                            <Kbd>{t('keyDown')}</Kbd>
-                                            {t('moveBetween')}
+                                            {t.rich('moveBetween', { key: (chunks) => <Kbd>{chunks}</Kbd> })}
                                         </p>
                                     </div>
 
@@ -488,10 +486,12 @@ function RoadmapView({ params, initialData, query }) {
 
                                                     <div className={isLast ? 'min-w-0 flex-1' : 'min-w-0 flex-1 pb-6'}>
                                                         <p className="flex h-7 items-center gap-2 text-xs text-muted-foreground tabular">
-                                                            {t('stepNumber', { step: stepNumber })}
-                                                            {stage.nodes.length > 1 && (
-                                                                <span className="font-sans">&middot; {t('topics', { count: stage.nodes.length })}</span>
-                                                            )}
+                                                            {t.rich('stageLabel', {
+                                                                step: stepNumber,
+                                                                hasTopics: String(stage.nodes.length > 1),
+                                                                count: stage.nodes.length,
+                                                                more: (chunks) => <span className="font-sans">{chunks}</span>,
+                                                            })}
                                                         </p>
                                                         <ul className="list-none space-y-2">
                                                             {stage.nodes.map((node) => (

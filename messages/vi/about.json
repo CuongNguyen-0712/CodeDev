@@ -7,10 +7,10 @@
   "lead": "CodeDev dạy lập trình bằng cách để bạn tự viết code. Mỗi khóa học gồm nhiều bài học viết ngắn gọn, và hầu hết bài học kết thúc bằng một thử thách hoặc bài trắc nghiệm để kiểm tra bài làm của bạn.",
   "why": {
     "title": "Vì sao chúng tôi làm CodeDev",
-    "p1": "Hầu hết người học lập trình đều gặp cùng một vấn đề: họ làm theo được một ví dụ, nhưng đứng hình trước trình soạn thảo trống. Cách khắc phục là luyện tập và nhận phản hồi nhanh. CodeDev được xây dựng quanh điều đó.",
+    "p1": "Hầu hết người học lập trình đều gặp cùng một vấn đề: họ làm theo được một ví dụ, nhưng lúng túng trước trình soạn thảo trống. Cách khắc phục là luyện tập và nhận phản hồi nhanh. CodeDev được xây dựng quanh điều đó.",
     "p2": "Bạn viết code ngay trên trình duyệt và code chạy trong môi trường cô lập ở phía chúng tôi, nên không cần cài đặt gì. Bạn có thể chạy các ca kiểm thử mẫu bao nhiêu lần tùy ý. Khi nộp bài, các ca kiểm thử ẩn sẽ kiểm tra code của bạn có xử lý được nhiều trường hợp hơn những trường hợp hiển nhiên hay không."
   },
-  "catalog": "Hiện danh mục có {courses} khóa học{hasFree, select, true { ({free} khóa miễn phí)} other {}} với {work}{hasLanguages, select, true { bằng {languages} ngôn ngữ} other {}}{hasRoadmaps, select, true {, sắp xếp thành {roadmaps} lộ trình theo vai trò} other {}}.",
+  "catalog": "Hiện danh mục có {courses} khóa học{hasFree, select, true { ({free} khóa miễn phí)} other {}} với {work}{hasLanguages, select, true { trên {languages} ngôn ngữ lập trình} other {}}{hasRoadmaps, select, true {, sắp xếp thành {roadmaps} lộ trình theo vai trò} other {}}.",
   "work": {
     "lessons": "{count} bài học",
     "challenges": "{count} bài tập lập trình",
@@ -42,7 +42,7 @@
   "principles": {
     "title": "Điều định hướng sản phẩm",
     "practice": {
-      "title": "Thực hành hơn xem",
+      "title": "Thực hành thay vì chỉ xem",
       "description": "Đọc về vòng lặp không giống với viết một vòng lặp. Hầu hết bài học kết thúc bằng một thử thách hoặc bài trắc nghiệm, và các ca kiểm thử cho bạn biết ngay code có chạy đúng không."
     },
     "nextStep": {
