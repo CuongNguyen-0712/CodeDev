@@ -23,9 +23,13 @@ const memo = (key, create) => {
 const intl = async () => {
     const { createFormatter, createTranslator } = await vi.importActual("next-intl");
     const { getTestLocale, messagesFor } = await import("../helpers/intl.js");
+    // The default onError only logs and renders the key path, so a missing key or ICU argument would pass silently.
+    const onError = (error) => {
+        throw error;
+    };
     const translator = (locale = getTestLocale(), namespace) =>
-        memo(`t|${locale}|${namespace ?? ""}`, () => createTranslator({ locale, messages: messagesFor(locale), namespace, timeZone }));
-    const formatter = (locale = getTestLocale()) => memo(`f|${locale}`, () => createFormatter({ locale, timeZone }));
+        memo(`t|${locale}|${namespace ?? ""}`, () => createTranslator({ locale, messages: messagesFor(locale), namespace, timeZone, onError }));
+    const formatter = (locale = getTestLocale()) => memo(`f|${locale}`, () => createFormatter({ locale, timeZone, onError }));
     return { getTestLocale, messagesFor, translator, formatter };
 };
 

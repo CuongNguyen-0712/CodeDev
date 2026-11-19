@@ -14,7 +14,7 @@ afterEach(cleanup);
 
 const loading = { isLoading: true, data: undefined };
 const list = (extra) => (
-    <PersonList query={loading} noun="x" errorTitle="x" empty={null} renderRow={() => null} {...extra} />
+    <PersonList query={loading} noun="people" errorTitle="x" empty={null} renderRow={() => null} {...extra} />
 );
 
 it("PersonList renders the given skeleton while loading, and the default otherwise", () => {
