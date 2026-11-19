@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import RankingPage, { RankingSkeleton } from "@/components/ranking/rankingPage";
 import { getAuthSession } from "@/lib/session";
+import PageMessages from "@/components/layouts/pageMessages";
 
 export async function generateMetadata({ params }) {
     const { locale } = await params;
@@ -20,8 +21,10 @@ export default async function Page() {
     const viewerId = session?.user?.id;
 
     return (
-        <Suspense fallback={<RankingSkeleton />}>
-            <RankingPage viewerId={viewerId} />
-        </Suspense>
+        <PageMessages namespaces={["ranking"]}>
+            <Suspense fallback={<RankingSkeleton />}>
+                <RankingPage viewerId={viewerId} />
+            </Suspense>
+        </PageMessages>
     );
 }

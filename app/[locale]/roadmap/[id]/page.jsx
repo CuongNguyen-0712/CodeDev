@@ -5,6 +5,7 @@ import DefaultLayout from "@/components/layouts/defaultLayout";
 import RoadmapDetailsPage, { RoadmapDetailsSkeleton } from "@/components/roadmap/[id]/roadmapDetailsPage";
 import { roadmapService } from "@/services/roadmap.service";
 import { getPublicRoadmap } from "@/lib/cachedData";
+import PageMessages from "@/components/layouts/pageMessages";
 
 // ISR: the page renders the guest view (same for everyone, 'use cache' in lib/cachedData, 10
 // minutes like the Redis copy); a signed-in learner's course progress loads in the browser
@@ -64,15 +65,17 @@ export default async function Page({ params }) {
     if (missing) notFound();
 
     return (
-        <DefaultLayout>
-            {roadmapData ? (
-                <RoadmapDetailsPage params={{ id }} initialData={roadmapData} />
-            ) : (
-                // No server copy (the lookup failed): the client fetches it, which reads React Query.
-                <Suspense fallback={<RoadmapDetailsSkeleton />}>
-                    <RoadmapDetailsPage params={{ id }} initialData={null} />
-                </Suspense>
-            )}
-        </DefaultLayout>
+        <PageMessages namespaces={["roadmap"]}>
+            <DefaultLayout>
+                {roadmapData ? (
+                    <RoadmapDetailsPage params={{ id }} initialData={roadmapData} />
+                ) : (
+                    // No server copy (the lookup failed): the client fetches it, which reads React Query.
+                    <Suspense fallback={<RoadmapDetailsSkeleton />}>
+                        <RoadmapDetailsPage params={{ id }} initialData={null} />
+                    </Suspense>
+                )}
+            </DefaultLayout>
+        </PageMessages>
     );
 }

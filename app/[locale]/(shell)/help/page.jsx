@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { localeAlternates } from "@/lib/localization/alternates";
 import HelpPage from "@/components/help/helpPage";
+import PageMessages from "@/components/layouts/pageMessages";
 
 export async function generateMetadata({ params }) {
     const { locale } = await params;
@@ -17,6 +18,8 @@ export async function generateMetadata({ params }) {
 
 export default function Page() {
     return (
-        <HelpPage />
+        <PageMessages namespaces={["help"]}>
+            <HelpPage />
+        </PageMessages>
     );
 }

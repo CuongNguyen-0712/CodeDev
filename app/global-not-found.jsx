@@ -1,12 +1,14 @@
 import './globals.css';
 
 import { NextIntlClientProvider } from 'next-intl';
+import { getMessages } from 'next-intl/server';
 
 import { fontVariables } from './fonts';
 
 import ThemeScript from '@/components/layouts/themeScript';
 
 import NotFound from '@/components/ui/pageNotFound';
+import { pickMessages } from '@/i18n/clientMessages';
 
 export const metadata = {
     title: "Page not found | CodeDev",
@@ -23,7 +25,7 @@ export default async function GlobalNotFound() {
             </head>
             <body>
                 {/* NotFound's Link is locale-aware and needs the intl context; this tree has no [locale]. */}
-                <NextIntlClientProvider locale="en">
+                <NextIntlClientProvider locale="en" messages={pickMessages(await getMessages({ locale: 'en' }), ['errors'])}>
                     <NotFound />
                 </NextIntlClientProvider>
             </body>

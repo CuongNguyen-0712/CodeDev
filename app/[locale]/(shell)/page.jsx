@@ -4,6 +4,7 @@ import { localeAlternates } from "@/lib/localization/alternates";
 import IndexPage from "@/components/index"
 
 import { getCatalogStats, getShelfCourses } from "@/lib/cachedData"
+import PageMessages from "@/components/layouts/pageMessages";
 
 export async function generateMetadata({ params }) {
     const { locale } = await params;
@@ -27,6 +28,8 @@ export default async function Page() {
     ]);
 
     return (
-        <IndexPage stats={stats} courses={courses} />
+        <PageMessages namespaces={["landing"]}>
+            <IndexPage stats={stats} courses={courses} />
+        </PageMessages>
     )
 }

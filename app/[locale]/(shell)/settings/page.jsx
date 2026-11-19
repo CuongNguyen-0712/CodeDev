@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import SettingsPage, { SettingsPageSkeleton } from "@/components/settings/settingsPage";
 import { getAuthSession } from "@/lib/session";
+import PageMessages from "@/components/layouts/pageMessages";
 
 export async function generateMetadata({ params }) {
     const { locale } = await params;
@@ -16,8 +17,10 @@ export default async function Page() {
     const viewerId = session?.user?.id;
 
     return (
-        <Suspense fallback={<SettingsPageSkeleton />}>
-            <SettingsPage viewerId={viewerId} />
-        </Suspense>
+        <PageMessages namespaces={["settings", "onboarding"]}>
+            <Suspense fallback={<SettingsPageSkeleton />}>
+                <SettingsPage viewerId={viewerId} />
+            </Suspense>
+        </PageMessages>
     )
 }

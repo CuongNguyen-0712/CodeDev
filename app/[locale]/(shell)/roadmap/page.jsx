@@ -6,6 +6,7 @@ import RoadmapPage from "@/components/roadmap/roadmapPage";
 
 import { roadmapService } from "@/services/roadmap.service";
 import { roadmapQueries } from "@/queries/roadmap.query";
+import PageMessages from "@/components/layouts/pageMessages";
 
 export async function generateMetadata({ params }) {
 	const { locale } = await params;
@@ -45,5 +46,9 @@ async function RoadmapList({ searchParams }) {
 export const instant = false;
 
 export default function Page({ searchParams }) {
-	return <RoadmapList searchParams={searchParams} />
+	return (
+		<PageMessages namespaces={["roadmap", "onboarding"]}>
+			<RoadmapList searchParams={searchParams} />
+		</PageMessages>
+	)
 }

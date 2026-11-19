@@ -6,6 +6,7 @@ import DefaultLayout from '@/components/layouts/defaultLayout';
 import { LoadingRedirect } from '@/components/ui/loading';
 
 import MockCheckoutPage from '@/components/commerce/mockCheckoutPage';
+import PageMessages from "@/components/layouts/pageMessages";
 
 // Checkout is per request and never cached.
 export const instant = false;
@@ -26,12 +27,14 @@ export default async function Page({ params }) {
     const { orderId } = await params;
 
     return (
-        <Suspense fallback={<LoadingRedirect />}>
-            <DefaultLayout>
-                <main className="w-full">
-                    <MockCheckoutPage orderId={orderId} />
-                </main>
-            </DefaultLayout>
-        </Suspense>
+        <PageMessages namespaces={["commerce"]}>
+            <Suspense fallback={<LoadingRedirect />}>
+                <DefaultLayout>
+                    <main className="w-full">
+                        <MockCheckoutPage orderId={orderId} />
+                    </main>
+                </DefaultLayout>
+            </Suspense>
+        </PageMessages>
     );
 }

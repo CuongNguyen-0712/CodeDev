@@ -7,6 +7,7 @@ import { socialService } from "@/services/social.service";
 import { friendQueries } from "@/queries/friend.query";
 import { userQueries } from "@/queries/user.query";
 import { getAuthSession } from "@/lib/session";
+import PageMessages from "@/components/layouts/pageMessages";
 
 export async function generateMetadata({ params }) {
     const { locale } = await params;
@@ -56,8 +57,10 @@ export const instant = false;
 
 export default function Page({ searchParams }) {
     return (
-        <Suspense fallback={<ContactSkeleton />}>
-            <ContactPrefetch searchParams={searchParams} />
-        </Suspense>
+        <PageMessages namespaces={["contact", "chat"]}>
+            <Suspense fallback={<ContactSkeleton />}>
+                <ContactPrefetch searchParams={searchParams} />
+            </Suspense>
+        </PageMessages>
     )
 }

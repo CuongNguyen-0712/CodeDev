@@ -6,6 +6,7 @@ import DefaultLayout from "@/components/layouts/defaultLayout";
 import StydyingPage, { WorkspaceSkeleton } from "@/components/learning/[id]/studyingPage";
 
 import { courseService } from "@/services/course.service";
+import PageMessages from "@/components/layouts/pageMessages";
 
 // The lesson workspace is per learner and per request.
 export const instant = false;
@@ -32,12 +33,14 @@ export default async function Page({ params }) {
     const { id } = await params;
 
     return (
-        <DefaultLayout enter={false}>
-            <Suspense fallback={<WorkspaceSkeleton />}>
-                <StydyingPage
-                    params={{ id }}
-                />
-            </Suspense>
-        </DefaultLayout>
+        <PageMessages namespaces={["learning", "challenge", "workspace"]}>
+            <DefaultLayout enter={false}>
+                <Suspense fallback={<WorkspaceSkeleton />}>
+                    <StydyingPage
+                        params={{ id }}
+                    />
+                </Suspense>
+            </DefaultLayout>
+        </PageMessages>
     );
 }

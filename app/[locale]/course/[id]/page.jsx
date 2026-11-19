@@ -11,6 +11,7 @@ import { dehydrateCached } from "@/lib/hydrate"
 import { cacheTags } from "@/lib/pageCache"
 
 import DefaultLayout from "@/components/layouts/defaultLayout";
+import PageMessages from "@/components/layouts/pageMessages";
 
 import { HydrationBoundary } from "@tanstack/react-query";
 
@@ -71,18 +72,20 @@ export default async function Page({ params }) {
     // Published: the page is rendered here, on the server; only the islands are client code.
     // Otherwise the client fallback fetches it with the viewer's session.
     return (
-        <DefaultLayout>
-            <HydrationBoundary state={state}>
-                {data ? (
-                    <CoursePageFrame title={data.title} mobileBar={<CourseMobileBar course={data} courseId={id} />}>
-                        <CourseContent course={data} courseId={id} />
-                    </CoursePageFrame>
-                ) : (
-                    <Suspense fallback={<CoursePreviewSkeleton />}>
-                        <PreviewPage params={{ id }} />
-                    </Suspense>
-                )}
-            </HydrationBoundary>
-        </DefaultLayout>
+        <PageMessages namespaces={["course", "commerce"]}>
+            <DefaultLayout>
+                <HydrationBoundary state={state}>
+                    {data ? (
+                        <CoursePageFrame title={data.title} mobileBar={<CourseMobileBar course={data} courseId={id} />}>
+                            <CourseContent course={data} courseId={id} />
+                        </CoursePageFrame>
+                    ) : (
+                        <Suspense fallback={<CoursePreviewSkeleton />}>
+                            <PreviewPage params={{ id }} />
+                        </Suspense>
+                    )}
+                </HydrationBoundary>
+            </DefaultLayout>
+        </PageMessages>
     )
 }

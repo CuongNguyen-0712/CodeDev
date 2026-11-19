@@ -9,7 +9,7 @@ vi.mock("@/components/chat/inbox", () => ({
     InboxSkeleton: () => <div data-testid="inbox-skeleton" />,
 }));
 
-const { default: MessagesLayout } = await import("@/app/[locale]/(shell)/messages/layout");
+const { default: MessagesLayout } = await import("@/components/chat/messagesFrame");
 
 afterEach(cleanup);
 

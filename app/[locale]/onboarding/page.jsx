@@ -6,6 +6,7 @@ import { LoadingRedirect } from "@/components/ui/loading";
 import OnboardingPage from "@/components/onboarding/onboardingPage";
 
 import DefaultLayout from "@/components/layouts/defaultLayout";
+import PageMessages from "@/components/layouts/pageMessages";
 
 export async function generateMetadata({ params }) {
     const { locale } = await params;
@@ -19,12 +20,14 @@ export async function generateMetadata({ params }) {
 
 export default function Page() {
     return (
-        <Suspense fallback={<LoadingRedirect />}>
-            <DefaultLayout>
-                <main className="w-full">
-                    <OnboardingPage />
-                </main>
-            </DefaultLayout>
-        </Suspense>
+        <PageMessages namespaces={["auth", "onboarding"]}>
+            <Suspense fallback={<LoadingRedirect />}>
+                <DefaultLayout>
+                    <main className="w-full">
+                        <OnboardingPage />
+                    </main>
+                </DefaultLayout>
+            </Suspense>
+        </PageMessages>
     );
 }

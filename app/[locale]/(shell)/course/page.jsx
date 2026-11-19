@@ -9,6 +9,7 @@ import { courseQueries } from "@/queries/course.query";
 import { getAuthSession } from "@/lib/session";
 import { getCatalogStats } from "@/lib/cachedData";
 import { parseListQuery, toQueryParams } from "@/lib/listFilters";
+import PageMessages from "@/components/layouts/pageMessages";
 
 export async function generateMetadata({ params }) {
     const { locale } = await params;
@@ -61,5 +62,9 @@ async function CourseList({ searchParams }) {
 export const instant = false;
 
 export default function Page({ searchParams }) {
-    return <CourseList searchParams={searchParams} />
+    return (
+        <PageMessages namespaces={["course", "commerce"]}>
+            <CourseList searchParams={searchParams} />
+        </PageMessages>
+    )
 }

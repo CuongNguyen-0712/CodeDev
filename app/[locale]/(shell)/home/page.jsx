@@ -6,6 +6,7 @@ import { getAuthSession } from "@/lib/session";
 import { onboardingService } from "@/services/onboarding.service";
 
 import HomePage, { HomePageSkeleton } from "@/components/home/homePage";
+import PageMessages from "@/components/layouts/pageMessages";
 
 // The onboarding check redirects before anything is sent, so this page waits for the server
 // (docs/rendering-strategy-plan.md, decision on /home).
@@ -30,8 +31,10 @@ export default async function Page({ params }) {
     }
 
     return (
-        <Suspense fallback={<HomePageSkeleton />}>
-            <HomePage viewerId={session?.user?.id} />
-        </Suspense>
+        <PageMessages namespaces={["home", "learning", "onboarding"]}>
+            <Suspense fallback={<HomePageSkeleton />}>
+                <HomePage viewerId={session?.user?.id} />
+            </Suspense>
+        </PageMessages>
     );
 }

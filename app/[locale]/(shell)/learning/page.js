@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 
 import LearningPage, { LearningPageSkeleton } from '@/components/learning/learningPage';
 import { getAuthSession } from '@/lib/session';
+import PageMessages from "@/components/layouts/pageMessages";
 
 export async function generateMetadata({ params }) {
     const { locale } = await params;
@@ -21,8 +22,10 @@ export default async function Page() {
     const viewerId = session?.user?.id;
 
     return (
-        <Suspense fallback={<LearningPageSkeleton />}>
-            <LearningPage viewerId={viewerId} />
-        </Suspense>
+        <PageMessages namespaces={["learning"]}>
+            <Suspense fallback={<LearningPageSkeleton />}>
+                <LearningPage viewerId={viewerId} />
+            </Suspense>
+        </PageMessages>
     );
 }

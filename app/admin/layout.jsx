@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import Forbidden from "@/components/ui/forbidden";
 import AdminShell from "@/components/admin/shell/adminShell";
 import AppDocument from "@/components/layouts/appDocument";
+import { ADMIN_NAMESPACES } from "@/i18n/clientMessages";
 import MfaGate from "@/components/admin/mfa/mfaGate";
 
 import { adminEnabled, adminIpAllowed } from "@/lib/adminMode";
@@ -57,7 +58,7 @@ async function AdminGate({ children }) {
 // Root layout of /admin: English only, outside app/[locale]. The gate renders inside the document.
 export default function AdminLayout({ children }) {
     return (
-        <AppDocument locale="en">
+        <AppDocument locale="en" namespaces={ADMIN_NAMESPACES}>
             <AdminGate>{children}</AdminGate>
         </AppDocument>
     );
