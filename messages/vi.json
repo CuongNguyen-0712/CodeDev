@@ -36,7 +36,8 @@
     "signIn": "Đăng nhập",
     "blog": "Blog",
     "about": "Giới thiệu",
-    "help": "Trợ giúp"
+    "help": "Trợ giúp",
+    "roadmap": "Lộ trình"
   },
   "auth": {
     "signInTitle": "Chào mừng bạn quay lại",

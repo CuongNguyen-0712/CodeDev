@@ -9,7 +9,7 @@ import { getPathname } from '@/i18n/navigation';
 
 const LINKS = [
     { href: '/course', key: 'courses' },
-    { href: '/roadmap', key: 'roadmaps' },
+    { href: '/roadmap', key: 'roadmap' },
     { href: '/blog', key: 'blog' },
     { href: '/about', key: 'about' },
     { href: '/help', key: 'help' },

@@ -36,7 +36,8 @@
     "signIn": "Sign In",
     "blog": "Blog",
     "about": "About",
-    "help": "Help"
+    "help": "Help",
+    "roadmap": "Roadmap"
   },
   "auth": {
     "signInTitle": "Welcome back",
