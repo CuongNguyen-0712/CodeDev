@@ -5,6 +5,7 @@ import { signIn, signOut, useSession } from "next-auth/react";
 
 import { userClient } from "@/clients/user.client";
 import { useLogOut } from "@/mutations/auth.mutation";
+import { HOME_PATH, localizeTarget } from "@/lib/authNavigation";
 
 import {
     AlertDialog,
@@ -41,7 +42,7 @@ export default function LinkConflictDialog({ conflict, onClose }) {
     const username = session?.user?.username || "";
     const owner = conflict.ownerUsername;
     // An ordinary sign-in with that provider account lands in its owner's account.
-    const continueWithProvider = () => signIn(conflict.provider, { callbackUrl: "/home" });
+    const continueWithProvider = () => signIn(conflict.provider, { callbackUrl: localizeTarget(HOME_PATH) });
 
     const handleSwitch = async () => {
         setBusy("switch");

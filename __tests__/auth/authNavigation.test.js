@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/authSignal", () => ({ markSigningOut: vi.fn() }));
 vi.mock("@/lib/authRefresh", () => ({ resetAuthRefreshState: vi.fn() }));
 
-const { enterSignedIn, leaveSignedOut, setWebPushStop } = await import("@/lib/authNavigation");
+const { enterSignedIn, leaveSignedOut, localizeTarget, setWebPushStop } = await import("@/lib/authNavigation");
 
 const at = (pathname) => {
     const replace = vi.fn();
@@ -39,6 +39,16 @@ describe("locale-aware sign-in and sign-out navigation", () => {
         replace = at("/vi/auth");
         enterSignedIn(null, "/administer");
         expect(replace).toHaveBeenCalledWith("/vi/administer");
+    });
+
+    it("localizeTarget prefixes OAuth callback targets with the current locale", () => {
+        at("/vi/auth");
+        expect(localizeTarget("/home")).toBe("/vi/home");
+        expect(localizeTarget("/vi/course/x")).toBe("/vi/course/x");
+        expect(localizeTarget("/admin")).toBe("/admin");
+
+        at("/auth");
+        expect(localizeTarget("/home")).toBe("/home");
     });
 
     it("leaveSignedOut lands on the landing page of the current locale", async () => {

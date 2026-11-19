@@ -1,6 +1,7 @@
 import { signIn } from 'next-auth/react';
 
 import { apiClient } from '@/clients/api.client';
+import { localizeTarget } from '@/lib/authNavigation';
 
 export const authClient = {
     login: async (data) => {
@@ -17,7 +18,7 @@ export const authClient = {
     // OAuth always leaves the page (to the provider, then back to callbackUrl), so next-auth
     // resolves with nothing: report that as "redirecting" rather than as a failure.
     loginWithProvider: async (provider, callbackUrl = '/home') => {
-        const response = await signIn(provider, { callbackUrl });
+        const response = await signIn(provider, { callbackUrl: localizeTarget(callbackUrl) });
 
         return response ?? { ok: true, redirecting: true };
     },
@@ -44,7 +45,7 @@ export const authClient = {
     // Settings > Sign-in methods > Connect: remember who is connecting, then leave for the provider.
     connectProvider: async (provider) => {
         await apiClient.post('/auth/link/start', { provider });
-        const response = await signIn(provider, { callbackUrl: '/settings' });
+        const response = await signIn(provider, { callbackUrl: localizeTarget('/settings') });
         return response ?? { ok: true, redirecting: true };
     },
 
