@@ -1,9 +1,15 @@
+import { getTranslations } from "next-intl/server";
 import HelpPage from "@/components/help/helpPage";
 
-export const metadata = {
-    title: "Help | CodeDev",
-    description: "Answers to common questions about courses, challenges, points and your account.",
-};
+export async function generateMetadata({ params }) {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "help.meta" });
+
+    return {
+        title: `${t("title")} | CodeDev`,
+        description: t("description"),
+    };
+}
 
 export default function Page() {
     return (

@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
 import { cn } from '@/lib/utils';
@@ -12,11 +13,14 @@ const FALLBACK_LOGO = '/image/static/no_image.png';
 
 // Status is always shown as a tinted badge with a text label, never colour alone.
 export const NODE_STATUS = {
-    not_started: { label: 'Not started', variant: 'muted' },
-    in_progress: { label: 'In progress', variant: 'primary' },
-    completed: { label: 'Completed', variant: 'success' },
-    empty: { label: 'No courses yet', variant: 'outline' },
+    not_started: { variant: 'muted', key: 'status.notStarted' },
+    in_progress: { variant: 'primary', key: 'status.inProgress' },
+    completed: { variant: 'success', key: 'status.completed' },
+    empty: { variant: 'outline' },
 };
+
+// Labels live in the catalog namespace, except "No courses yet", which only roadmaps use.
+export const nodeStatusLabel = (t, tCatalog, status) => (status === 'empty' ? t('status.empty') : tCatalog(NODE_STATUS[status].key));
 
 const toNumber = (value) => {
     const parsed = Number(value);
@@ -83,6 +87,8 @@ export function StageMarker({ status, number }) {
 }
 
 export default function Node({ data, handleNodeClick, isSelected = false, ...props }) {
+    const t = useTranslations('roadmap');
+    const tCatalog = useTranslations('catalog');
     const { title, description } = data;
     const progress = getNodeProgress(data);
     const status = NODE_STATUS[progress.status];
@@ -106,7 +112,7 @@ export default function Node({ data, handleNodeClick, isSelected = false, ...pro
                 <span className="min-w-0 text-sm font-semibold text-foreground">{title}</span>
                 {/* "Not started" is the default and would repeat on every step; only progress gets a badge. */}
                 {progress.status !== 'not_started' && (
-                    <Badge variant={status.variant} className="mt-px">{status.label}</Badge>
+                    <Badge variant={status.variant} className="mt-px">{nodeStatusLabel(t, tCatalog, progress.status)}</Badge>
                 )}
             </span>
 
@@ -119,7 +125,7 @@ export default function Node({ data, handleNodeClick, isSelected = false, ...pro
             <span className="flex w-full items-center gap-3 text-xs text-muted-foreground tabular">
                 <span className="flex shrink-0 items-center gap-1.5">
                     <LuBookOpen className="size-3.5" aria-hidden="true" />
-                    {courseCount} {courseCount === 1 ? 'course' : 'courses'}
+                    {t('node.coursesCount', { count: courseCount })}
                 </span>
                 {progress.totalLessons > 0 && (
                     <>
@@ -129,7 +135,7 @@ export default function Node({ data, handleNodeClick, isSelected = false, ...pro
                             aria-hidden="true"
                         />
                         <span className="shrink-0">
-                            {progress.completedLessons}/{progress.totalLessons} lessons
+                            {t('node.lessonsProgress', { completed: progress.completedLessons, total: progress.totalLessons })}
                         </span>
                     </>
                 )}
@@ -139,6 +145,8 @@ export default function Node({ data, handleNodeClick, isSelected = false, ...pro
 }
 
 function CourseRow({ course }) {
+    const t = useTranslations('roadmap');
+    const tCatalog = useTranslations('catalog');
     const { lessons, completed, percent, isComplete } = getCourseProgress(course);
     const meta = [course.language, course.category].filter(Boolean).join(' / ');
 
@@ -180,11 +188,11 @@ function CourseRow({ course }) {
                         <span className="flex items-center gap-2">
                             <Progress value={percent} className="h-1.5 flex-1 bg-primary/15" aria-hidden="true" />
                             <span className="shrink-0 text-xs text-muted-foreground tabular">
-                                {isComplete ? 'Completed' : `${completed}/${lessons}`}
+                                {isComplete ? tCatalog('status.completed') : `${completed}/${lessons}`}
                             </span>
                         </span>
                     ) : (
-                        <span className="block text-xs text-muted-foreground">No lessons published yet</span>
+                        <span className="block text-xs text-muted-foreground">{t('node.noLessons')}</span>
                     )}
                 </span>
             </Link>
@@ -193,20 +201,21 @@ function CourseRow({ course }) {
 }
 
 export function NodeCourseList({ courses = [] }) {
+    const t = useTranslations('roadmap.node');
     const core = courses.filter((course) => course?.priority === 0);
     const recommended = courses.filter((course) => course?.priority !== 0);
 
     if (courses.length === 0) {
         return (
             <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-                No courses are linked to this step yet.
+                {t('noCourses')}
             </p>
         );
     }
 
     const groups = [
-        { key: 'core', title: 'Core courses', hint: 'Complete these to finish the step.', items: core },
-        { key: 'recommended', title: 'Recommended', hint: 'Optional courses that go deeper.', items: recommended },
+        { key: 'core', title: t('coreCourses'), hint: t('coreHint'), items: core },
+        { key: 'recommended', title: t('recommended'), hint: t('recommendedHint'), items: recommended },
     ].filter((group) => group.items.length > 0);
 
     return (

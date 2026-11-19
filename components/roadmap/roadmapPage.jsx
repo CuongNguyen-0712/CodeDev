@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useMemo } from 'react';
+import { useTranslations } from 'next-intl';
 import { Link } from "@/i18n/navigation";
 import { useSession } from 'next-auth/react';
 import { useQuery } from '@tanstack/react-query';
@@ -9,6 +10,7 @@ import { onboardingQueries } from '@/queries/premium.query';
 import { levelMapping } from '@/constants/constants';
 import { useListQueryState } from '@/hooks/useListQueryState';
 import { LEVELS, onboardingFilter } from '@/lib/listFilters';
+import { levelLabel as catalogLevelLabel } from '@/components/course/courseMeta';
 
 import { ErrorReload } from '@/components/ui/error';
 import SearchBar from '@/components/ui/searchBar';
@@ -22,10 +24,10 @@ import { Skeleton } from '@/components/shadcn/skeleton';
 import { LuArrowRight, LuChevronRight, LuMap, LuRoute, LuSearchX, LuSparkles } from 'react-icons/lu';
 
 // roadmap.roadmaps.level is a level_enum.
-const FILTER_MAPPING = [
+const filterMapping = (tCatalog) => [
     {
         name: 'level',
-        items: LEVELS.map((value) => ({ name: value.charAt(0).toUpperCase() + value.slice(1), value })),
+        items: LEVELS.map((value) => ({ name: catalogLevelLabel(tCatalog, value), value })),
     },
 ];
 
@@ -118,6 +120,7 @@ function PathStrip({ steps }) {
 
 // Signed-in learners get three personalised courses next to the roadmaps; guests see nothing.
 function RecommendedStrip() {
+    const t = useTranslations('roadmap.list');
     const { status } = useSession();
     const { data, isLoading, isError, error, refetch } = useQuery(onboardingQueries.recommendations(status, 3));
 
@@ -132,32 +135,32 @@ function RecommendedStrip() {
                 <div className="min-w-0 space-y-0.5">
                     <h2 id="roadmap-recommended-heading" className="flex items-center gap-2 text-sm font-medium text-foreground">
                         <LuSparkles className="size-4 text-primary-ink" aria-hidden="true" />
-                        Recommended for you
+                        {t('recommended')}
                     </h2>
                     {data?.fallback && (
                         <p className="text-xs text-muted-foreground">
-                            Popular courses for now.{' '}
+                            {t('popularFallback')}{' '}
                             <Link href="/onboarding" className="text-primary-ink underline-offset-4 hover:underline">
-                                Personalise your recommendations
+                                {t('personalise')}
                             </Link>
                         </p>
                     )}
                 </div>
                 <Button asChild variant="ghost" size="sm">
                     <Link href="/home">
-                        See more
+                        {t('seeMore')}
                         <LuArrowRight />
                     </Link>
                 </Button>
             </div>
 
             {isError ? (
-                <ErrorReload compact data={error} refetch={refetch} title="Could not load your recommendations" />
+                <ErrorReload compact data={error} refetch={refetch} title={t('recommendationsError')} />
             ) : (
                 <ul
                     className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3"
                     aria-busy={isLoading || undefined}
-                    aria-label="Recommended courses"
+                    aria-label={t('recommendedCourses')}
                 >
                     {isLoading
                         ? Array.from({ length: 3 }, (_, index) => (
@@ -175,6 +178,8 @@ function RecommendedStrip() {
 }
 
 export default function RoadmapPage() {
+    const t = useTranslations('roadmap.list');
+    const tCatalog = useTranslations('catalog');
     const { data, isLoading, isError, error, refetch } = useQuery(roadmapQueries.list());
 
     // The list is small and cached for every visitor, so it is filtered here; the URL keeps
@@ -215,35 +220,36 @@ export default function RoadmapPage() {
     const showError = !isLoading && isError;
     const showEmpty = !isLoading && !isError && filteredRoadmaps.length === 0;
     const countLabel = isLoading
-        ? 'Loading roadmaps...'
+        ? t('loading')
         : showError
-            ? 'Roadmaps unavailable'
-            : `${filteredRoadmaps.length} roadmap${filteredRoadmaps.length === 1 ? '' : 's'}`;
-    const emptyTitle = hasActiveFilters ? 'No roadmaps match these filters' : 'No roadmaps published yet';
+            ? t('unavailable')
+            : t('count', { count: filteredRoadmaps.length });
+    const emptyTitle = hasActiveFilters ? t('emptyFilteredTitle') : t('emptyTitle');
+    const filterData = useMemo(() => filterMapping(tCatalog), [tCatalog]);
 
     return (
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10">
             <header className="space-y-2">
                 <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                    Roadmaps
+                    {t('title')}
                 </h1>
                 <p className="max-w-[60ch] text-sm text-muted-foreground">
-                    {roadmaps?.length ? `${roadmaps.length} paths for developer roles. ` : ""}Each step links to the courses that cover it.
+                    {t('intro', { count: roadmaps?.length || 0 })}
                 </p>
             </header>
 
             <RecommendedStrip />
 
-            <section className="w-full" aria-label="Search and filter roadmaps">
+            <section className="w-full" aria-label={t('searchLabel')}>
                 <SearchBar
-                    data={FILTER_MAPPING}
+                    data={filterData}
                     filter={filter}
                     search={search}
                     resultsCount={filteredRoadmaps.length}
                     setSearch={setSearch}
                     setFilter={setFilter}
                     pending={isLoading}
-                    placeholderText="Search roadmaps by role, title or skill..."
+                    placeholderText={t('searchPlaceholder')}
                 />
             </section>
 
@@ -268,16 +274,16 @@ export default function RoadmapPage() {
                             </EmptyTitle>
                             <EmptyDescription className="max-w-[48ch]">
                                 {hasActiveFilters
-                                    ? 'Clear the search or remove the level filter to see every roadmap.'
-                                    : 'Roadmaps will appear here once they are published. Browse the course catalog in the meantime.'}
+                                    ? t('emptyFilteredDescription')
+                                    : t('emptyDescription')}
                             </EmptyDescription>
                         </EmptyHeader>
                         <EmptyContent>
                             {hasActiveFilters ? (
-                                <Button variant="outline" size="sm" onClick={reset}>Reset filters</Button>
+                                <Button variant="outline" size="sm" onClick={reset}>{t('resetFilters')}</Button>
                             ) : (
                                 <Button asChild size="sm">
-                                    <Link href="/course">Browse courses</Link>
+                                    <Link href="/course">{t('browseCourses')}</Link>
                                 </Button>
                             )}
                         </EmptyContent>
@@ -288,7 +294,7 @@ export default function RoadmapPage() {
                             ? Array.from({ length: 4 }, (_, index) => <RoadmapRowSkeleton key={index} />)
                             : filteredRoadmaps.map((roadmap, index) => {
                                 const levelKey = roadmap.level?.toLowerCase();
-                                const levelLabel = levelMapping[levelKey]?.label || roadmap.level || 'All levels';
+                                const levelLabel = levelMapping[levelKey] ? tCatalog(`level.${levelKey}`) : roadmap.level || t('allLevels');
                                 const nodeCount = parseInt(roadmap.nodes, 10) || 0;
                                 const courseCount = parseInt(roadmap.courses, 10) || 0;
                                 const languages = Array.isArray(roadmap.languages) ? roadmap.languages : [];
@@ -319,7 +325,7 @@ export default function RoadmapPage() {
                                                 )}
                                                 {roadmap.first_step && (
                                                     <p className="pt-0.5 text-sm text-muted-foreground">
-                                                        Starts with <span className="font-medium text-foreground">{roadmap.first_step}</span>
+                                                        {t.rich('startsWith', { name: roadmap.first_step, step: (chunks) => <span className="font-medium text-foreground">{chunks}</span> })}
                                                     </p>
                                                 )}
                                             </div>
@@ -327,8 +333,7 @@ export default function RoadmapPage() {
                                             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 max-lg:col-start-1 max-lg:row-start-3 lg:col-start-2 lg:row-start-2 xl:col-start-3 xl:row-start-1 xl:flex-col xl:items-start xl:self-center">
                                                 <PathStrip steps={nodeCount} />
                                                 <p className="text-xs text-muted-foreground tabular">
-                                                    {nodeCount} {nodeCount === 1 ? 'step' : 'steps'}
-                                                    {courseCount > 0 && <> &middot; {courseCount} {courseCount === 1 ? 'course' : 'courses'}</>}
+                                                    {t('stepsAndCourses', { steps: nodeCount, courses: courseCount })}
                                                 </p>
                                             </div>
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useRouterActions } from '@/router/useRouterActions';
 import { useQuery } from '@tanstack/react-query';
@@ -31,7 +32,7 @@ import { Skeleton } from '@/components/shadcn/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/shadcn/tooltip';
 import { cn } from '@/lib/utils';
 
-import Node, { NODE_STATUS, NodeCourseList, StageMarker, getCourseProgress, getNodeProgress } from './items';
+import Node, { NODE_STATUS, NodeCourseList, nodeStatusLabel, StageMarker, getCourseProgress, getNodeProgress } from './items';
 
 import {
     LuArrowLeft,
@@ -109,10 +110,13 @@ export function RoadmapDetailsSkeleton() {
 }
 
 function NodeDetailsPanel({ node, stepNumber, onClose = null }) {
+    const t = useTranslations('roadmap.detail');
+    const tRoadmap = useTranslations('roadmap');
+    const tCatalog = useTranslations('catalog');
     if (!node) {
         return (
             <div className="flex h-full items-center justify-center p-6 text-center text-sm text-muted-foreground">
-                Select a step to see its courses.
+                {t('selectStep')}
             </div>
         );
     }
@@ -125,14 +129,14 @@ function NodeDetailsPanel({ node, stepNumber, onClose = null }) {
     return (
         <div className="flex h-full min-h-0 flex-col">
             <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b pr-2 pl-4">
-                <h2 className="text-sm font-semibold">Step details</h2>
+                <h2 className="text-sm font-semibold">{t('stepDetails')}</h2>
                 {onClose && (
                     <Button
                         variant="ghost"
                         size="icon-sm"
                         className="text-muted-foreground"
                         onClick={onClose}
-                        aria-label="Close step details"
+                        aria-label={t('closeStepDetails')}
                     >
                         <LuX />
                     </Button>
@@ -142,12 +146,12 @@ function NodeDetailsPanel({ node, stepNumber, onClose = null }) {
             <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4">
                 <div className="space-y-2">
                     <div className="flex items-center gap-2">
-                        <span className="text-xs text-muted-foreground tabular">Step {stepNumber}</span>
-                        <Badge variant={status.variant}>{status.label}</Badge>
+                        <span className="text-xs text-muted-foreground tabular">{t('stepNumber', { step: stepNumber })}</span>
+                        <Badge variant={status.variant}>{nodeStatusLabel(tRoadmap, tCatalog, progress.status)}</Badge>
                     </div>
                     <h3 className="text-lg leading-snug font-semibold tracking-tight text-foreground">{node.title}</h3>
                     <p className="text-sm leading-relaxed text-muted-foreground">
-                        {node.description || 'No description has been written for this step yet.'}
+                        {node.description || t('noDescription')}
                     </p>
                 </div>
 
@@ -156,13 +160,13 @@ function NodeDetailsPanel({ node, stepNumber, onClose = null }) {
                     // bg-muted, which matched the panel and hid the bar.
                     <div className="space-y-2.5 rounded-lg border border-primary/20 bg-primary-soft/60 px-3.5 py-3">
                         <div className="flex items-baseline justify-between gap-2">
-                            <span className="text-xs font-medium text-primary-soft-foreground">Core lessons completed</span>
+                            <span className="text-xs font-medium text-primary-soft-foreground">{t('coreLessonsCompleted')}</span>
                             <span className="text-xs text-foreground tabular">
                                 {progress.completedLessons}/{progress.totalLessons}
                                 <span className="ml-1.5 font-semibold text-primary-ink">{progress.percent}%</span>
                             </span>
                         </div>
-                        <Progress value={progress.percent} className="h-2 bg-primary/15" aria-label={`${node.title} progress`} />
+                        <Progress value={progress.percent} className="h-2 bg-primary/15" aria-label={t('progressOf', { title: node.title })} />
                     </div>
                 )}
 
@@ -173,9 +177,9 @@ function NodeDetailsPanel({ node, stepNumber, onClose = null }) {
                 <div className="shrink-0 border-t p-4">
                     {/* A short label: the course title is in the list above, and a long one was cut off mid-word. */}
                     <Button asChild className="w-full">
-                        <Link href={`/course/${nextCourse.id}`} aria-label={`${nextIsReview ? 'Review' : 'Open'} ${nextCourse.title}`}>
+                        <Link href={`/course/${nextCourse.id}`} aria-label={t(nextIsReview ? 'review' : 'open', { title: nextCourse.title })}>
                             {nextIsReview ? <LuRotateCcw /> : <LuArrowRight />}
-                            {nextIsReview ? 'Review the course' : 'Open the next course'}
+                            {nextIsReview ? t('reviewCourse') : t('openNextCourse')}
                         </Link>
                     </Button>
                 </div>
@@ -206,6 +210,9 @@ function RoadmapWithQuery({ params, initialData, scope }) {
 
 function RoadmapView({ params, initialData, query }) {
     const { id } = params;
+    const t = useTranslations('roadmap.detail');
+    const tList = useTranslations('roadmap.list');
+    const tCatalog = useTranslations('catalog');
     const { navigate } = useRouterActions();
     const { showAlert } = useApp();
     const viewport = useViewport();
@@ -254,7 +261,7 @@ function RoadmapView({ params, initialData, query }) {
         : 0;
 
     const levelLabel = roadmapData?.level
-        ? levelMapping[roadmapData.level.toLowerCase()]?.label || roadmapData.level
+        ? (levelMapping[roadmapData.level.toLowerCase()] ? tCatalog(`level.${roadmapData.level.toLowerCase()}`) : roadmapData.level)
         : null;
 
     const handleSelectNode = (nodeId) => {
@@ -283,16 +290,16 @@ function RoadmapView({ params, initialData, query }) {
         if (typeof window === 'undefined') return;
         try {
             await navigator.clipboard.writeText(window.location.href);
-            showAlert(200, 'Roadmap link copied to clipboard.');
+            showAlert(200, t('linkCopied'));
         } catch {
-            showAlert(500, 'Could not copy the link. Copy it from the address bar instead.');
+            showAlert(500, t('linkFailed'));
         }
     };
 
     const showLoading = isLoading && !initialData;
     const showError = isError && !initialData;
     const hasNodes = !showLoading && !showError && nodes.length > 0;
-    const title = roadmapData?.title || 'Roadmap';
+    const title = roadmapData?.title || t('title');
 
     return (
         <div className="flex h-dvh w-full min-w-0 flex-col bg-background">
@@ -300,11 +307,11 @@ function RoadmapView({ params, initialData, query }) {
             <header className="flex h-12 shrink-0 items-center gap-2 border-b px-2 sm:px-3">
                 <Tooltip>
                     <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon-sm" onClick={() => navigate({ path: '/roadmap' })} aria-label="Back to roadmaps">
+                        <Button variant="ghost" size="icon-sm" onClick={() => navigate({ path: '/roadmap' })} aria-label={t('back')}>
                             <LuArrowLeft />
                         </Button>
                     </TooltipTrigger>
-                    <TooltipContent side="bottom">Back to roadmaps</TooltipContent>
+                    <TooltipContent side="bottom">{t('back')}</TooltipContent>
                 </Tooltip>
 
                 <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4" />
@@ -319,7 +326,7 @@ function RoadmapView({ params, initialData, query }) {
                                     variant="ghost"
                                     size="sm"
                                     className="min-w-0 max-w-full justify-start px-2 data-[state=open]:bg-accent"
-                                    aria-label={`${title}. Switch roadmap`}
+                                    aria-label={t('switchTitle', { title })}
                                 >
                                     <span className="truncate font-semibold">{title}</span>
                                     <LuChevronsUpDown className="text-muted-foreground" />
@@ -327,7 +334,7 @@ function RoadmapView({ params, initialData, query }) {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="start" className="w-72 max-w-[calc(100vw-2rem)]">
                                 <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
-                                    Switch roadmap
+                                    {t('switch')}
                                 </DropdownMenuLabel>
                                 <DropdownMenuSeparator />
                                 {allRoadmaps.map((roadmap) => {
@@ -343,7 +350,7 @@ function RoadmapView({ params, initialData, query }) {
                                                 <LuCheck className={isCurrent ? 'text-primary-ink' : 'invisible'} aria-hidden="true" />
                                                 <span className="min-w-0 flex-1 truncate">{roadmap.title}</span>
                                                 <span className="shrink-0 text-xs text-muted-foreground tabular">
-                                                    {steps} {steps === 1 ? 'step' : 'steps'}
+                                                    {tList('steps', { count: steps })}
                                                 </span>
                                             </Link>
                                         </DropdownMenuItem>
@@ -357,9 +364,9 @@ function RoadmapView({ params, initialData, query }) {
 
                     {hasNodes && (
                         <div className="ml-2 hidden shrink-0 items-center gap-2 md:flex">
-                            <Progress value={pathPercent} className="h-1.5 w-28 bg-muted" aria-label="Roadmap progress" />
+                            <Progress value={pathPercent} className="h-1.5 w-28 bg-muted" aria-label={t('progress')} />
                             <span className="text-xs text-muted-foreground tabular">
-                                {completedSteps}/{totalSteps} steps
+                                {t('stepsDone', { completed: completedSteps, total: totalSteps })}
                             </span>
                         </div>
                     )}
@@ -373,7 +380,7 @@ function RoadmapView({ params, initialData, query }) {
                     className="text-muted-foreground hover:text-foreground"
                 >
                     <LuLink />
-                    <span className="max-sm:sr-only">Copy link</span>
+                    <span className="max-sm:sr-only">{t('copyLink')}</span>
                 </Button>
             </header>
 
@@ -401,13 +408,13 @@ function RoadmapView({ params, initialData, query }) {
 
                                 <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-4">
                                     {[
-                                        { label: 'Level', value: levelLabel || 'All levels', mono: false },
-                                        { label: 'Steps', value: totalSteps, mono: true },
-                                        { label: 'Courses', value: courseCount, mono: true },
-                                        { label: 'Completed', value: `${pathPercent}%`, mono: true },
+                                        { key: 'level', value: levelLabel || tList('allLevels'), mono: false },
+                                        { key: 'steps', value: totalSteps, mono: true },
+                                        { key: 'courses', value: courseCount, mono: true },
+                                        { key: 'completed', value: `${pathPercent}%`, mono: true },
                                     ].map((stat) => (
-                                        <div key={stat.label} className="bg-card px-3 py-2.5">
-                                            <dt className="text-xs text-muted-foreground">{stat.label}</dt>
+                                        <div key={stat.key} className="bg-card px-3 py-2.5">
+                                            <dt className="text-xs text-muted-foreground">{t(`stats.${stat.key}`)}</dt>
                                             <dd className={stat.mono ? 'text-lg font-medium tabular' : 'text-base leading-7 font-medium'}>
                                                 {stat.value}
                                             </dd>
@@ -422,21 +429,21 @@ function RoadmapView({ params, initialData, query }) {
                                         <div className="min-w-0 flex-1">
                                             {nextStageIndex >= 0 ? (
                                                 <>
-                                                    <p className="text-xs text-muted-foreground tabular">Next up &middot; Step {nextStageIndex + 1}</p>
+                                                    <p className="text-xs text-muted-foreground tabular">{t('nextUp', { step: nextStageIndex + 1 })}</p>
                                                     <p className="truncate text-sm font-semibold text-foreground">{nodes[nextUpIndex].title}</p>
                                                 </>
                                             ) : (
                                                 <>
-                                                    <p className="text-xs text-muted-foreground">Path complete</p>
-                                                    <p className="text-sm font-semibold text-foreground">You finished all {totalSteps} steps of this roadmap</p>
+                                                    <p className="text-xs text-muted-foreground">{t('pathComplete')}</p>
+                                                    <p className="text-sm font-semibold text-foreground">{t('finishedAll', { total: totalSteps })}</p>
                                                 </>
                                             )}
                                         </div>
                                         {nextCourse?.id && (
                                             <Button asChild className="max-sm:w-full lg:hidden">
-                                                <Link href={`/course/${nextCourse.id}`} aria-label={`Continue with ${nextCourse.title}`}>
+                                                <Link href={`/course/${nextCourse.id}`} aria-label={t('continueWith', { title: nextCourse.title })}>
                                                     <LuArrowRight />
-                                                    Continue
+                                                    {t('continue')}
                                                 </Link>
                                             </Button>
                                         )}
@@ -449,12 +456,12 @@ function RoadmapView({ params, initialData, query }) {
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <h2 id="roadmap-path-heading" className="flex items-center gap-2 text-sm font-semibold text-foreground">
                                             <LuRoute className="size-4 text-muted-foreground" aria-hidden="true" />
-                                            Learning path
+                                            {t('learningPath')}
                                         </h2>
                                         <p className="hidden items-center gap-1.5 text-xs text-muted-foreground lg:flex">
-                                            <Kbd>Up</Kbd>
-                                            <Kbd>Down</Kbd>
-                                            to move between steps
+                                            <Kbd>{t('keyUp')}</Kbd>
+                                            <Kbd>{t('keyDown')}</Kbd>
+                                            {t('moveBetween')}
                                         </p>
                                     </div>
 
@@ -481,9 +488,9 @@ function RoadmapView({ params, initialData, query }) {
 
                                                     <div className={isLast ? 'min-w-0 flex-1' : 'min-w-0 flex-1 pb-6'}>
                                                         <p className="flex h-7 items-center gap-2 text-xs text-muted-foreground tabular">
-                                                            Step {stepNumber}
+                                                            {t('stepNumber', { step: stepNumber })}
                                                             {stage.nodes.length > 1 && (
-                                                                <span className="font-sans">&middot; {stage.nodes.length} topics</span>
+                                                                <span className="font-sans">&middot; {t('topics', { count: stage.nodes.length })}</span>
                                                             )}
                                                         </p>
                                                         <ul className="list-none space-y-2">
@@ -510,15 +517,15 @@ function RoadmapView({ params, initialData, query }) {
                                             <LuRoute aria-hidden="true" />
                                         </EmptyMedia>
                                         <EmptyTitle>
-                                            <h2 className="text-sm font-semibold">This roadmap has no steps yet</h2>
+                                            <h2 className="text-sm font-semibold">{t('emptyTitle')}</h2>
                                         </EmptyTitle>
                                         <EmptyDescription className="max-w-[48ch]">
-                                            Steps and their courses will appear here once they are added. Browse the other roadmaps in the meantime.
+                                            {t('emptyDescription')}
                                         </EmptyDescription>
                                     </EmptyHeader>
                                     <EmptyContent>
                                         <Button asChild size="sm" variant="outline">
-                                            <Link href="/roadmap"><LuMap />All roadmaps</Link>
+                                            <Link href="/roadmap"><LuMap />{t('allRoadmaps')}</Link>
                                         </Button>
                                     </EmptyContent>
                                 </Empty>
@@ -528,7 +535,7 @@ function RoadmapView({ params, initialData, query }) {
                 </main>
 
                 {hasNodes && (
-                    <aside className="hidden w-96 shrink-0 border-l bg-card lg:block xl:w-[26rem]" aria-label="Step details panel">
+                    <aside className="hidden w-96 shrink-0 border-l bg-card lg:block xl:w-[26rem]" aria-label={t('panelLabel')}>
                         <NodeDetailsPanel node={selectedNode} stepNumber={selectedStepNumber} />
                     </aside>
                 )}
@@ -559,8 +566,8 @@ function RoadmapView({ params, initialData, query }) {
                         <div className="mx-auto my-2.5 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/30 sm:hidden" aria-hidden="true" />
                     )}
                     <SheetHeader className="sr-only">
-                        <SheetTitle>Step details</SheetTitle>
-                        <SheetDescription>Description, progress and courses for the selected step.</SheetDescription>
+                        <SheetTitle>{t('stepDetails')}</SheetTitle>
+                        <SheetDescription>{t('stepDetailsDescription')}</SheetDescription>
                     </SheetHeader>
                     <NodeDetailsPanel
                         node={selectedNode}

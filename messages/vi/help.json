@@ -1,0 +1,63 @@
+{
+  "meta": {
+    "title": "Trợ giúp",
+    "description": "Giải đáp các câu hỏi thường gặp về khóa học, thử thách, điểm và tài khoản của bạn."
+  },
+  "title": "Trung tâm trợ giúp",
+  "lead": "Giải đáp các câu hỏi thường gặp về khóa học, thử thách, điểm và tài khoản của bạn.",
+  "searchSection": "Tìm trong trợ giúp",
+  "searchLabel": "Tìm câu hỏi",
+  "searchPlaceholder": "Tìm theo từ khóa, ví dụ: bài tập",
+  "popularTopics": "Chủ đề phổ biến",
+  "topics": {
+    "course": { "label": "Khóa học", "query": "khóa học" },
+    "challenge": { "label": "Thử thách", "query": "bài tập" },
+    "points": { "label": "Điểm", "query": "điểm" },
+    "profile": { "label": "Hồ sơ", "query": "hồ sơ" }
+  },
+  "faqTitle": "Câu hỏi thường gặp",
+  "faqCount": "{count} / {total}",
+  "faq": {
+    "enroll": {
+      "q": "Làm sao để bắt đầu một khóa học?",
+      "a": "Mở mục Khóa học ở thanh bên, chọn một khóa học và đăng ký học. Khóa học sẽ xuất hiện trong Góc học tập, nơi bạn có thể bắt đầu bài học đầu tiên và theo dõi số bài học đã hoàn thành."
+    },
+    "withdraw": {
+      "q": "Tôi có thể rút khỏi khóa học đã đăng ký không?",
+      "a": "Có, miễn là bạn chưa bắt đầu học. Trong Góc học tập, mở menu thao tác ở dòng của khóa học và chọn Rút khỏi khóa học. Khi đã bắt đầu, khóa học sẽ ở lại trong danh sách của bạn cùng tiến độ đã lưu."
+    },
+    "challenge-grading": {
+      "q": "Bài tập lập trình được chấm điểm thế nào?",
+      "a": "Lời giải của bạn được chạy với các ca kiểm thử của bài tập. Tùy bài, bạn nhận đủ điểm khi mọi ca kiểm thử đạt, hoặc nhận một phần điểm cho mỗi ca kiểm thử đạt."
+    },
+    "challenge-limit": {
+      "q": "Vì sao khi nộp bài tôi phải chờ rồi mới thử lại được?",
+      "a": "Bài trắc nghiệm mở lượt làm tiếp theo sau lượt trước một phút, và việc nộp bài trắc nghiệm và bài tập lập trình bị giới hạn tần suất để trình chấm điểm luôn phản hồi nhanh. Hãy chờ đồng hồ đếm ngược hiển thị trên bài, rồi nộp lại."
+    },
+    "points": {
+      "q": "Điểm của tôi từ đâu mà có?",
+      "a": "Điểm được cộng vào tài khoản khi bạn trả lời đúng câu hỏi trắc nghiệm và vượt qua các ca kiểm thử của bài tập lập trình. Tổng điểm hiển thị trong menu tài khoản và trên hồ sơ của bạn."
+    },
+    "profile-edit": {
+      "q": "Làm sao để đổi tên, ảnh hoặc email?",
+      "a": "Vào Cài đặt từ menu tài khoản. Mỗi phần, như Ảnh hồ sơ, Thông tin cá nhân và Tài khoản, có nút lưu riêng. Tên người dùng không thể thay đổi."
+    },
+    "roadmaps": {
+      "q": "Lộ trình dùng để làm gì?",
+      "a": "Lộ trình trình bày con đường học một chủ đề thành chuỗi các bước, để bạn biết nên học gì tiếp theo."
+    },
+    "feedback": {
+      "q": "Làm sao để báo lỗi hoặc đề xuất cải thiện?",
+      "a": "Dùng Gửi góp ý trong menu tài khoản hoặc nút ở cuối trang này. Hãy mô tả điều đã xảy ra và điều bạn mong đợi, nhóm sẽ xem xét."
+    }
+  },
+  "emptyTitle": "Không có câu hỏi nào khớp",
+  "emptyDescription": "Không có gì khớp với \"{query}\". Hãy thử từ khóa ngắn hơn hoặc gửi câu hỏi cho chúng tôi.",
+  "clearSearch": "Xóa tìm kiếm",
+  "stuck": {
+    "title": "Vẫn chưa giải quyết được?",
+    "description": "Gửi cho nhóm một ghi chú ngắn về vấn đề của bạn, hoặc quay lại các khóa học.",
+    "learning": "Góc học tập",
+    "feedback": "Gửi góp ý"
+  }
+}

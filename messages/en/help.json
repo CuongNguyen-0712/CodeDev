@@ -1,0 +1,63 @@
+{
+  "meta": {
+    "title": "Help",
+    "description": "Answers to common questions about courses, challenges, points and your account."
+  },
+  "title": "Help center",
+  "lead": "Answers to common questions about courses, challenges, points and your account.",
+  "searchSection": "Search help",
+  "searchLabel": "Search questions",
+  "searchPlaceholder": "Search by keyword, for example challenge",
+  "popularTopics": "Popular topics",
+  "topics": {
+    "course": { "label": "Courses", "query": "course" },
+    "challenge": { "label": "Challenges", "query": "challenge" },
+    "points": { "label": "Points", "query": "points" },
+    "profile": { "label": "Profile", "query": "profile" }
+  },
+  "faqTitle": "Frequently asked questions",
+  "faqCount": "{count} of {total}",
+  "faq": {
+    "enroll": {
+      "q": "How do I start a course?",
+      "a": "Open Courses from the sidebar, pick a course and enroll. It then appears in My learning, where you can start the first lesson and track how many lessons you have completed."
+    },
+    "withdraw": {
+      "q": "Can I leave a course I enrolled in?",
+      "a": "Yes, as long as you have not started it. In My learning, open the actions menu on the course row and choose Withdraw. Once you start a course, it stays in your list with your progress saved."
+    },
+    "challenge-grading": {
+      "q": "How are coding challenges graded?",
+      "a": "Your solution is run against the test cases defined for the challenge. Depending on the challenge, you either earn the full points when every test passes or a share of the points for each passing test."
+    },
+    "challenge-limit": {
+      "q": "Why does a submission say I have to wait before retrying?",
+      "a": "A quiz opens its next attempt one minute after the previous one, and quiz and coding submissions are rate limited to keep the grader responsive. Wait for the countdown shown on the challenge, then submit again."
+    },
+    "points": {
+      "q": "Where do my points come from?",
+      "a": "Points are added to your account when you answer quiz questions correctly and pass coding challenge tests. Your total is shown in the account menu and on your profile."
+    },
+    "profile-edit": {
+      "q": "How do I change my name, photo or email?",
+      "a": "Go to Settings from the account menu. Each section, such as Profile photo, Personal information and Account, has its own save button. Your username cannot be changed."
+    },
+    "roadmaps": {
+      "q": "What are roadmaps for?",
+      "a": "Roadmaps lay out a learning path for a topic as a sequence of steps, so you can see what to study next."
+    },
+    "feedback": {
+      "q": "How do I report a problem or suggest an improvement?",
+      "a": "Use Send feedback in the account menu or the button at the bottom of this page. Describe what happened and what you expected, and the team will review it."
+    }
+  },
+  "emptyTitle": "No matching questions",
+  "emptyDescription": "Nothing matches \"{query}\". Try a shorter keyword or send us your question.",
+  "clearSearch": "Clear search",
+  "stuck": {
+    "title": "Still stuck?",
+    "description": "Send the team a short note about the problem, or go back to your courses.",
+    "learning": "My learning",
+    "feedback": "Send feedback"
+  }
+}

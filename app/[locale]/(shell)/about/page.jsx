@@ -1,10 +1,14 @@
+import { getTranslations } from "next-intl/server";
 import AboutPage from "@/components/about/aboutPage";
 import { getCatalogStats, getShelfCourses } from "@/lib/cachedData";
 
-export async function generateMetadata() {
+export async function generateMetadata({ params }) {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "about.meta" });
+
     return {
-        title: "About | CodeDev",
-        description: "How CodeDev teaches programming: short written lessons, coding challenges run against tests in a sandbox, hints, quizzes and roadmaps for developer roles.",
+        title: `${t("title")} | CodeDev`,
+        description: t("description"),
     };
 }
 

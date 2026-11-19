@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import DefaultLayout from "@/components/layouts/defaultLayout";
 import RoadmapDetailsPage, { RoadmapDetailsSkeleton } from "@/components/roadmap/[id]/roadmapDetailsPage";
 import { roadmapService } from "@/services/roadmap.service";
@@ -22,24 +23,26 @@ export async function generateStaticParams() {
 const loadRoadmap = (id) => getPublicRoadmap(id);
 
 export async function generateMetadata({ params }) {
+    const { id, locale } = await params;
+    const t = await getTranslations({ locale, namespace: "roadmap.meta" });
+
     try {
-        const { id } = await params;
         const data = await loadRoadmap(id);
 
         if (!data) {
             return {
-                title: "Roadmap Not Found | CodeDev",
+                title: `${t("notFoundTitle")} | CodeDev`,
             };
         }
 
         return {
-            title: `${data.title} | Roadmap | CodeDev`,
-            description: data.description || "Step-by-step developer roadmap and learning milestones.",
+            title: `${data.title} | ${t("title")} | CodeDev`,
+            description: data.description || t("detailDescription"),
         };
     } catch {
         return {
-            title: "Roadmap | CodeDev",
-            description: "Interactive visual developer learning roadmap.",
+            title: `${t("title")} | CodeDev`,
+            description: t("detailFallback"),
         };
     }
 }

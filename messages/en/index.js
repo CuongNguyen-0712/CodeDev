@@ -15,7 +15,10 @@ import validation from "./validation.json";
 import errors from "./errors.json";
 import shell from "./shell.json";
 import landing from "./landing.json";
+import roadmap from "./roadmap.json";
+import about from "./about.json";
+import help from "./help.json";
 
-const messages = { common, navigation, auth, dashboard, course, lesson, challenge, workspace, documentation, notification, settings, catalog, validation, errors, shell, landing };
+const messages = { common, navigation, auth, dashboard, course, lesson, challenge, workspace, documentation, notification, settings, catalog, validation, errors, shell, landing, roadmap, about, help };
 
 export default messages;

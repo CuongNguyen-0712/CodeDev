@@ -1,0 +1,63 @@
+{
+  "meta": {
+    "title": "Giới thiệu",
+    "description": "CodeDev dạy lập trình thế nào: bài học viết ngắn gọn, bài tập lập trình chạy với các ca kiểm thử trong môi trường cô lập, gợi ý, bài trắc nghiệm và lộ trình cho các vai trò lập trình viên."
+  },
+  "title": "Giới thiệu CodeDev",
+  "lead": "CodeDev dạy lập trình bằng cách để bạn tự viết code. Mỗi khóa học gồm nhiều bài học viết ngắn gọn, và hầu hết bài học kết thúc bằng một thử thách hoặc bài trắc nghiệm để kiểm tra bài làm của bạn.",
+  "why": {
+    "title": "Vì sao chúng tôi làm CodeDev",
+    "p1": "Hầu hết người học lập trình đều gặp cùng một vấn đề: họ làm theo được một ví dụ, nhưng đứng hình trước trình soạn thảo trống. Cách khắc phục là luyện tập và nhận phản hồi nhanh. CodeDev được xây dựng quanh điều đó.",
+    "p2": "Bạn viết code ngay trên trình duyệt và code chạy trong môi trường cô lập ở phía chúng tôi, nên không cần cài đặt gì. Bạn có thể chạy các ca kiểm thử mẫu bao nhiêu lần tùy ý. Khi nộp bài, các ca kiểm thử ẩn sẽ kiểm tra code của bạn có xử lý được nhiều trường hợp hơn những trường hợp hiển nhiên hay không."
+  },
+  "catalog": "Hiện danh mục có {courses} khóa học{hasFree, select, true { ({free} khóa miễn phí)} other {}} với {work}{hasLanguages, select, true { bằng {languages} ngôn ngữ} other {}}{hasRoadmaps, select, true {, sắp xếp thành {roadmaps} lộ trình theo vai trò} other {}}.",
+  "work": {
+    "lessons": "{count} bài học",
+    "challenges": "{count} bài tập lập trình",
+    "quizzes": "{count} bài trắc nghiệm"
+  },
+  "areas": {
+    "title": "Tìm gì ở đâu",
+    "courses": {
+      "title": "Khóa học",
+      "description": "Toàn bộ danh mục, lọc theo trình độ, ngôn ngữ, vai trò và giá."
+    },
+    "roadmaps": {
+      "title": "Lộ trình",
+      "description": "Các khóa học theo thứ tự cho frontend, backend, DevOps, dữ liệu và hơn thế nữa."
+    },
+    "learning": {
+      "title": "Góc học tập",
+      "description": "Các khóa học bạn đã đăng ký và chỗ bạn đã dừng lại. Cần có tài khoản."
+    },
+    "ranking": {
+      "title": "Bảng xếp hạng",
+      "description": "Vị trí của bạn so với những người học khác, tính theo EXP. Cần có tài khoản."
+    }
+  },
+  "shelf": {
+    "title": "Một khóa học trông thế nào",
+    "lead": "Bốn khóa học trong danh mục, kèm ngôn ngữ, trình độ và thời lượng."
+  },
+  "principles": {
+    "title": "Điều định hướng sản phẩm",
+    "practice": {
+      "title": "Thực hành hơn xem",
+      "description": "Đọc về vòng lặp không giống với viết một vòng lặp. Hầu hết bài học kết thúc bằng một thử thách hoặc bài trắc nghiệm, và các ca kiểm thử cho bạn biết ngay code có chạy đúng không."
+    },
+    "nextStep": {
+      "title": "Luôn có bước tiếp theo rõ ràng",
+      "description": "Vài câu hỏi khi bạn tham gia sẽ chọn khóa học đầu tiên hợp với vai trò và trình độ của bạn. Khóa học đi từng bài, còn lộ trình sắp xếp cả các khóa học theo thứ tự, nên bạn dành thời gian để học thay vì phải chọn."
+    },
+    "help": {
+      "title": "Trợ giúp mà không đưa sẵn đáp án",
+      "description": "Gợi ý cụ thể dần từng bước, để bạn gỡ được chỗ vướng mà không bị cho xem cả lời giải. EXP, cấp và thành tích phản ánh việc bạn thực sự làm."
+    }
+  },
+  "cta": {
+    "title": "Học thử một khóa",
+    "description": "Xem danh mục mà không cần tài khoản, hoặc tạo tài khoản để đăng ký học, lưu tiến độ và nhận EXP.",
+    "browse": "Xem khóa học",
+    "create": "Tạo tài khoản"
+  }
+}

@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { HydrationBoundary, QueryClient, dehydrate } from "@tanstack/react-query";
 
 import RoadmapPage from "@/components/roadmap/roadmapPage";
@@ -5,10 +6,15 @@ import RoadmapPage from "@/components/roadmap/roadmapPage";
 import { roadmapService } from "@/services/roadmap.service";
 import { roadmapQueries } from "@/queries/roadmap.query";
 
-export const metadata = {
-	title: "Roadmap | CodeDev",
-	description: "Paths for developer roles. Each step links to the courses that cover it.",
-};
+export async function generateMetadata({ params }) {
+	const { locale } = await params;
+	const t = await getTranslations({ locale, namespace: "roadmap.meta" });
+
+	return {
+		title: `${t("title")} | CodeDev`,
+		description: t("description"),
+	};
+}
 
 // The list is the same for everyone (cached in Redis) and is rendered into the HTML. The search and
 // level filter live in the URL, so the list is rendered per request, filtered view included.

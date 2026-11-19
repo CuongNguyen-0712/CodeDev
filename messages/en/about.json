@@ -1,0 +1,63 @@
+{
+  "meta": {
+    "title": "About",
+    "description": "How CodeDev teaches programming: short written lessons, coding challenges run against tests in a sandbox, hints, quizzes and roadmaps for developer roles."
+  },
+  "title": "About CodeDev",
+  "lead": "CodeDev teaches programming by having you write it. Each course is a run of short written lessons, and almost every lesson ends in a challenge or a quiz that checks your work.",
+  "why": {
+    "title": "Why we built it",
+    "p1": "Most people who learn to program get stuck in the same place: they can follow along with an example, but freeze in front of an empty editor. The fix is practice with fast feedback, and CodeDev is organised around it.",
+    "p2": "You write code in the browser and it runs in an isolated sandbox on our side, so there is nothing to install. Run the sample tests as often as you like; when you submit, hidden tests check that your code handles more than the obvious cases."
+  },
+  "catalog": "Today the catalog holds {courses} courses{hasFree, select, true { ({free} of them free)} other {}} with {work}{hasLanguages, select, true { across {languages} languages} other {}}{hasRoadmaps, select, true {, ordered into {roadmaps} role roadmaps} other {}}.",
+  "work": {
+    "lessons": "{count} lessons",
+    "challenges": "{count} coding challenges",
+    "quizzes": "{count} quizzes"
+  },
+  "areas": {
+    "title": "Where to find things",
+    "courses": {
+      "title": "Courses",
+      "description": "The full catalog, filterable by level, language, role and price."
+    },
+    "roadmaps": {
+      "title": "Roadmaps",
+      "description": "Courses in order for frontend, backend, DevOps, data and more."
+    },
+    "learning": {
+      "title": "My learning",
+      "description": "Your enrolled courses and where you stopped. Requires an account."
+    },
+    "ranking": {
+      "title": "Leaderboard",
+      "description": "Where your EXP puts you among other learners. Requires an account."
+    }
+  },
+  "shelf": {
+    "title": "What a course looks like",
+    "lead": "Four courses from the catalog, each with its language, level and length."
+  },
+  "principles": {
+    "title": "What guides the product",
+    "practice": {
+      "title": "Practice over watching",
+      "description": "Reading about a loop is not the same as writing one. Almost every lesson ends in a challenge or a quiz, and its tests tell you right away whether your code works."
+    },
+    "nextStep": {
+      "title": "Always a clear next step",
+      "description": "A few questions when you join pick a first course for your role and level. Courses run lesson by lesson, and roadmaps put whole courses in order, so you spend your time studying rather than choosing."
+    },
+    "help": {
+      "title": "Help that does not hand you the answer",
+      "description": "Hints get more specific one at a time, so you can get unstuck without being shown the whole solution. EXP, levels and achievements follow the work you actually do."
+    }
+  },
+  "cta": {
+    "title": "Try a course",
+    "description": "Browse the catalog without an account, or create one to enroll, save your progress and earn EXP.",
+    "browse": "Browse courses",
+    "create": "Create an account"
+  }
+}
