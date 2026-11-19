@@ -10,9 +10,8 @@ import { updateUserProfileAction } from "@/actions/user.actions"
 import { callWithAuthRetry, unwrapActionResult } from "@/lib/actionResult"
 import { leaveSignedOut, LANDING_PATH } from "@/lib/authNavigation"
 import { EMAIL_PATTERN } from "@/lib/definition"
-import { splitLocale } from "@/lib/localization/locale.config"
 import { maskEmail } from "@/lib/utils"
-import { isVerifyLocked, safeNextPath } from "@/lib/verifyLock"
+import { isVerifyLocked, safeNextPath, stripLocale } from "@/lib/verifyLock"
 import { useLogOut } from "@/mutations/auth.mutation"
 import { userKeys } from "@/keys/user.keys"
 import { userQueries } from "@/queries/user.query"
@@ -56,8 +55,8 @@ export default function VerifyRequired() {
         if (status !== "authenticated" || leaving.current) return
         if (locked && !verified) return
         leaving.current = true
-        // `next` keeps the locale of the page the 403 came from; the router adds it back, so strip it here.
-        const done = () => { const [pathname] = next.split(/[?#]/, 1); router.replace(splitLocale(pathname).path + next.slice(pathname.length)) }
+        // `next` keeps the locale of the page the 403 came from; the router adds it back.
+        const done = () => router.replace(stripLocale(next))
         if (locked) update().then(done, done)
         else done()
     }, [status, locked, verified, update, router, next])

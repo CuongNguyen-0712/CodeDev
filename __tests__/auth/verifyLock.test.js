@@ -16,7 +16,7 @@ vi.mock("@/services/auth.service", () => ({
     authService: { getSessionStatus: vi.fn(async () => ({ userId: "u1" })) },
 }));
 
-const { isVerifyLocked, safeNextPath, goToVerifyRequired } = await import("@/lib/verifyLock");
+const { isVerifyLocked, safeNextPath, stripLocale, goToVerifyRequired } = await import("@/lib/verifyLock");
 const { getAuthSession, requireAuthSession } = await import("@/lib/session");
 const { default: proxy } = await import("@/proxy");
 
@@ -40,6 +40,15 @@ describe("verify lock claim", () => {
         expect(safeNextPath("/vi/auth/verify-email")).toBe("/home");
         expect(safeNextPath("/vi/auth?x=1")).toBe("/home");
         expect(safeNextPath("/vi/course/x?tab=1")).toBe("/vi/course/x?tab=1");
+    });
+});
+
+describe("stripLocale", () => {
+    it("drops the locale prefix and keeps query and hash", () => {
+        expect(stripLocale("/vi/course/x?a=1")).toBe("/course/x?a=1");
+        expect(stripLocale("/vi")).toBe("/");
+        expect(stripLocale("/course/x#h")).toBe("/course/x#h");
+        expect(stripLocale("/vi//evil.example")).toBe("/evil.example");
     });
 });
 

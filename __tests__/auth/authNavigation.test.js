@@ -31,6 +31,16 @@ describe("locale-aware sign-in and sign-out navigation", () => {
         expect(replace).toHaveBeenCalledWith("/home");
     });
 
+    it("leaves /admin, /studio and /api targets unprefixed (segment boundary)", () => {
+        let replace = at("/vi/auth");
+        enterSignedIn(null, "/admin/users");
+        expect(replace).toHaveBeenCalledWith("/admin/users");
+
+        replace = at("/vi/auth");
+        enterSignedIn(null, "/administer");
+        expect(replace).toHaveBeenCalledWith("/vi/administer");
+    });
+
     it("leaveSignedOut lands on the landing page of the current locale", async () => {
         const replace = at("/vi/settings");
         setWebPushStop(() => Promise.resolve());
