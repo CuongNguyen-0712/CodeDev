@@ -42,10 +42,17 @@ describe("PostPage", () => {
         expect(screen.queryByRole("navigation", { name: blog.page.toc })).toBeNull();
         expect(container.querySelector("details")).toBeNull();
     });
-    it("renders related cards as h3 in a grid of 2 columns from sm", () => {
+    it("renders related cards as h3 in a grid of 2 columns once the section is 36rem wide", () => {
+        wrap(<PostPage post={post} related={[{ ...post, id: "pst_b", slug: "other", title: "Other" }, { ...post, id: "pst_c", slug: "third", title: "Third" }]} />);
+        const card = screen.getByRole("heading", { level: 3, name: "Other" });
+        expect(card.closest(".grid").className).toContain("@xl:grid-cols-2");
+        expect(card.closest("section").className).toContain("@container");
+    });
+    it("renders a single related post as one compact row, not half a grid", () => {
         wrap(<PostPage post={post} related={[{ ...post, id: "pst_b", slug: "other", title: "Other" }]} />);
         const card = screen.getByRole("heading", { level: 3, name: "Other" });
-        expect(card.closest(".grid").className).toContain("sm:grid-cols-2");
+        expect(card.closest(".grid").className).not.toContain("grid-cols-2");
+        expect(card.closest("article").className).not.toContain("sm:p-0");
     });
     it("takes the shell frame and puts a calendar icon on the date", () => {
         const { container } = wrap(<PostPage post={post} />);

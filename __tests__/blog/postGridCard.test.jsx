@@ -55,15 +55,31 @@ describe("PostGridCard", () => {
     // jsdom has no layout, so the phone layout is checked through its classes.
     it("below sm is a compact row with the cover on the right", () => {
         const { container } = show({ cover: "https://x.test/a.png" });
-        const card = screen.getByRole("article");
-        expect(card.classList.contains("flex-row-reverse")).toBe(true);
-        expect(card.classList.contains("sm:flex-col")).toBe(true);
+        const row = container.querySelector("img").parentElement.parentElement;
+        expect(row.classList.contains("flex-row-reverse")).toBe(true);
+        expect(row.classList.contains("sm:flex-col")).toBe(true);
         const cover = container.querySelector("img").parentElement;
         expect(cover.classList.contains("w-24")).toBe(true);
         expect(cover.classList.contains("max-sm:aspect-[4/3]")).toBe(true);
         expect(cover.classList.contains("sm:w-full")).toBe(true);
         expect(cover.classList.contains("max-sm:hidden")).toBe(false);
         expect(screen.getByRole("heading", { name: "Hello" }).classList.contains("line-clamp-3")).toBe(true);
+    });
+    it("below sm puts the author row under the text and cover, at the card's full width", () => {
+        const { container } = show({ cover: "https://x.test/a.png" });
+        const author = screen.getByRole("link", { name: "ann" });
+        const row = container.querySelector("img").parentElement.parentElement;
+        expect(row.contains(author)).toBe(false);
+        expect(author.closest("article")).toBe(screen.getByRole("article"));
+    });
+    it("compact keeps the row at every width and drops an imageless cover", () => {
+        const { container } = render(
+            <QueryClientProvider client={new QueryClient()}>
+                <NextIntlClientProvider locale="en" messages={messages}><PostGridCard post={post} compact /></NextIntlClientProvider>
+            </QueryClientProvider>,
+        );
+        expect(container.querySelector("[data-cover-tile]")).toBeNull();
+        expect(container.innerHTML).not.toMatch(/sm:flex-col|sm:p-0/);
     });
     it("below sm shows no cover box for a post without an image", () => {
         const { container } = show();

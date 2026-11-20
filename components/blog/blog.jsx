@@ -24,22 +24,25 @@ import { LuLibrary, LuNewspaper, LuPenLine, LuSearchX } from "react-icons/lu";
 // The page frame, shared by the feed and its loading state so the skeleton lines up with it.
 const FRAME = "mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10";
 const COLUMNS = "grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-10";
-const GRID = "grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 sm:gap-6";
+// Two columns only when the feed column itself is 36rem wide, so an open app sidebar keeps narrow cards out.
+const GRID = "grid list-none grid-cols-1 gap-3 p-0 sm:gap-6 @xl:grid-cols-2";
 
 // The card's two shapes: a compact row below `sm`, the 16:9 card from it.
 function GridCardSkeleton() {
     return (
-        <div className="flex flex-row-reverse items-start gap-3 overflow-hidden rounded-xl border bg-card p-4 sm:flex-col sm:items-stretch sm:gap-0 sm:p-0">
-            <Skeleton className="aspect-[4/3] w-24 shrink-0 rounded-lg sm:aspect-video sm:w-full sm:rounded-none" />
-            <div className="flex min-w-0 flex-1 flex-col gap-2 sm:p-5">
-                <Skeleton className="h-4 w-28" />
-                <Skeleton className="h-7 w-3/4" />
-                <div className="space-y-2 py-1 max-sm:hidden">
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-2/3" />
+        <div className="flex flex-col gap-3 overflow-hidden rounded-xl border bg-card p-4 sm:gap-0 sm:p-0">
+            <div className="flex flex-row-reverse items-start gap-3 sm:flex-col sm:items-stretch sm:gap-0">
+                <Skeleton className="aspect-[4/3] w-24 shrink-0 rounded-lg sm:aspect-video sm:w-full sm:rounded-none" />
+                <div className="flex min-w-0 flex-1 flex-col gap-2 sm:px-5 sm:pt-5 sm:pb-2">
+                    <Skeleton className="h-4 w-28" />
+                    <Skeleton className="h-7 w-3/4" />
+                    <div className="space-y-2 py-1 max-sm:hidden">
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-2/3" />
+                    </div>
                 </div>
-                <div className="sm:border-t sm:pt-3"><Skeleton className="h-6 w-32 sm:w-40" /></div>
             </div>
+            <div className="sm:mx-5 sm:mb-5 sm:border-t sm:pt-3"><Skeleton className="h-6 w-40" /></div>
         </div>
     );
 }
@@ -66,7 +69,7 @@ export function BlogSkeleton() {
                         {["w-20", "w-24", "w-16", "w-20"].map((width, index) => <Skeleton key={index} className={`h-8 shrink-0 rounded-full lg:rounded-sm ${width}`} />)}
                     </div>
                 </div>
-                <div className="flex min-w-0 flex-col gap-6 sm:gap-10">
+                <div className="@container flex min-w-0 flex-col gap-6 sm:gap-10">
                     <ul className={GRID}>
                         {[0, 1, 2, 3].map((key) => <li key={key}><GridCardSkeleton /></li>)}
                     </ul>
@@ -165,7 +168,7 @@ export default function Blog({ initial, filters, topics = [], featured: featured
             <div className={COLUMNS}>
                 <BlogFilters filters={filters} topics={tags} />
 
-                <div className="flex min-w-0 flex-col gap-6 sm:gap-10">
+                <div className="@container flex min-w-0 flex-col gap-6 sm:gap-10">
                     {q && items.length > 0 && <p aria-live="polite" className="text-sm text-muted-foreground">{t("results", { q })}</p>}
                     {featured && <FeaturedPost post={featured} pageIds={pageIds} />}
                     {items.length === 0 && !featured ? (

@@ -117,12 +117,13 @@ export default function PostPage({ post, headings = [], related = [] }) {
             </article>
 
             {related.length > 0 && (
-                <section aria-labelledby="related-heading" className="flex min-w-0 flex-col gap-4 pt-4">
+                <section aria-labelledby="related-heading" className="@container flex min-w-0 flex-col gap-4 pt-4">
                     <h2 id="related-heading" className="text-xl font-semibold tracking-tight text-foreground">
                         {topic ? t("moreAbout", { topic }) : t("morePosts")}
                     </h2>
-                    <div className="grid gap-3 sm:grid-cols-2 sm:gap-6">
-                        {related.map((item) => <PostGridCard key={item.id} post={item} pageIds={relatedIds} as="h3" />)}
+                    {/* One post is a compact row on the page's measure, not half of an empty two-column row. */}
+                    <div className={related.length > 1 ? "grid gap-3 sm:gap-6 @xl:grid-cols-2" : "grid max-w-3xl"}>
+                        {related.map((item) => <PostGridCard key={item.id} post={item} pageIds={relatedIds} as="h3" compact={related.length === 1} />)}
                     </div>
                 </section>
             )}

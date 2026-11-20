@@ -71,28 +71,36 @@ export function AuthorRow({ post, pageIds, arrow = false, className }) {
 }
 
 /**
- * A grid post. Below `sm` a compact row: text on the left, a small 4:3 cover on the right, and no cover at all
- * for a post without an image. From `sm` a card with the 16:9 cover edge to edge on top.
+ * A grid post. Below `sm` (and at every width when `compact`) a row: text on the left, a small 4:3 cover on the right
+ * (none for a post without an image), and the author row under both at the card's full width.
+ * From `sm` a card with the 16:9 cover edge to edge on top.
  * The title link stretches over the card; topic and author links sit above it. `as` is the title's heading tag.
  */
-export default function PostGridCard({ post, pageIds, as: Heading = "h2" }) {
+export default function PostGridCard({ post, pageIds, as: Heading = "h2", compact = false }) {
+    // From sm the full card; a compact card keeps the phone row at every width.
+    const wide = (classes) => (compact ? null : classes);
+    const showCover = post.cover || !compact;
     return (
-        <article className={cn(CARD_SURFACE, "flex h-full flex-row-reverse items-start gap-3 p-4 sm:flex-col sm:items-stretch sm:gap-0 sm:p-0", CARD_FOCUS)}>
-            <PostCover
-                post={post}
-                className={cn("w-24 shrink-0 rounded-lg max-sm:aspect-[4/3] sm:w-full sm:rounded-none", !post.cover && "max-sm:hidden")}
-                sizes="(min-width: 768px) 50vw, (min-width: 640px) 100vw, 96px"
-            />
-            <div className="flex min-w-0 flex-1 flex-col gap-2 self-stretch sm:p-5">
-                <CardMeta post={post} />
-                <Heading className="line-clamp-3 text-base leading-snug font-semibold tracking-tight text-balance text-foreground transition-colors group-hover/card:text-primary-ink sm:line-clamp-2 sm:text-lg">
-                    <Link href={`/blog/${post.slug}`} data-card-link="" className={CARD_TITLE_LINK}>
-                        {post.title}
-                    </Link>
-                </Heading>
-                {post.excerpt && <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground max-sm:hidden">{post.excerpt}</p>}
-                <AuthorRow post={post} pageIds={pageIds} arrow className="max-sm:border-t-0 max-sm:pt-1" />
+        <article className={cn(CARD_SURFACE, "flex h-full flex-col gap-3 p-4", wide("sm:gap-0 sm:p-0"), CARD_FOCUS)}>
+            <div className={cn("flex flex-row-reverse items-start gap-3", wide("sm:flex-1 sm:flex-col sm:items-stretch sm:gap-0"))}>
+                {showCover && (
+                    <PostCover
+                        post={post}
+                        className={cn("w-24 shrink-0 rounded-lg", compact ? "aspect-[4/3]" : "max-sm:aspect-[4/3] sm:w-full sm:rounded-none", !post.cover && "max-sm:hidden")}
+                        sizes={compact ? "96px" : "(min-width: 768px) 50vw, (min-width: 640px) 100vw, 96px"}
+                    />
+                )}
+                <div className={cn("flex min-w-0 flex-1 flex-col gap-2", wide("sm:px-5 sm:pt-5 sm:pb-2"))}>
+                    <CardMeta post={post} />
+                    <Heading className={cn("line-clamp-3 text-base leading-snug font-semibold tracking-tight text-balance text-foreground transition-colors group-hover/card:text-primary-ink", wide("sm:line-clamp-2 sm:text-lg"))}>
+                        <Link href={`/blog/${post.slug}`} data-card-link="" className={CARD_TITLE_LINK}>
+                            {post.title}
+                        </Link>
+                    </Heading>
+                    {post.excerpt && !compact && <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground max-sm:hidden">{post.excerpt}</p>}
+                </div>
             </div>
+            <AuthorRow post={post} pageIds={pageIds} arrow={!compact} className={compact ? "border-t-0 pt-0" : "max-sm:border-t-0 max-sm:pt-0 sm:mx-5 sm:mb-5"} />
         </article>
     );
 }
