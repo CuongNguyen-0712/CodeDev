@@ -33,6 +33,21 @@ describe("learning route", () => {
         await learning("", { headers: { cookie: "NEXT_LOCALE=vi", "accept-language": "vi" } });
         expect(courseService.getLearning).toHaveBeenCalledWith(expect.objectContaining({ locale: "en" }));
     });
+
+    it("serves the English body when the translated document is missing or unpublished", async () => {
+        getLessonContent.mockResolvedValueOnce(null);
+        const res = await learning("&locale=vi");
+        expect(courseService.getLearning).toHaveBeenLastCalledWith(expect.objectContaining({ lessonId: "l1", locale: "en" }));
+        expect(getLessonContent).toHaveBeenLastCalledWith("doc-en");
+        expect((await res.json()).data).toMatchObject({ title: "doc-en" });
+    });
+
+    it("a missing English body is still a 404, without a second read", async () => {
+        getLessonContent.mockResolvedValueOnce(null);
+        const res = await learning("&locale=en");
+        expect(res.status).toBe(404);
+        expect(courseService.getLearning).toHaveBeenCalledTimes(1);
+    });
 });
 
 describe("lesson-starter route", () => {
@@ -41,6 +56,12 @@ describe("lesson-starter route", () => {
         expect(courseService.getLearning).toHaveBeenCalledWith(expect.objectContaining({ lessonId: "l1", locale: "vi" }));
         expect(getDownloadUrl.mock.calls[0][0]).toBe("lessons/doc-vi/starter.zip");
         expect(res.headers.get("location")).toBe("https://s3.test/lessons/doc-vi/starter.zip");
+    });
+
+    it("uses the English document's starter when the translated document is missing", async () => {
+        getLessonContent.mockResolvedValueOnce(null);
+        const res = await starter("&locale=vi");
+        expect(res.headers.get("location")).toBe("https://s3.test/lessons/doc-en/starter.zip");
     });
 
     it("an unknown locale reads en", async () => {

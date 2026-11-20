@@ -16,8 +16,8 @@
  *   sanity (default) -> <lesson>/lesson.sanity.json (reads assets.json)
  *   payload          -> <lesson>/lesson.payload.json (reads only assets.local.json)
  *   --locale vi      -> reads lesson.vi.mjs (same signature, no _id) and writes lesson.<target>.vi.json with
- *                       _id = localizedLessonId(<source _id>, "vi"); estimatedTime, environmentSetup and slug
- *                       come from the English source when the translation omits them.
+ *                       _id = localizedLessonId(<source _id>, "vi"); estimatedTime and environmentSetup come
+ *                       from the English source when the translation omits them, slug becomes <English slug>-vi.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -102,7 +102,9 @@ if (locale) {
     if (doc._id) throw new Error(`lesson.${locale}.mjs must not declare _id (it is derived from lesson.source.mjs)`);
     // environmentSetup merges per field so translated setup step labels keep the English starterAssetKey / dockerImage.
     const environmentSetup = en.environmentSetup || doc.environmentSetup ? { ...en.environmentSetup, ...doc.environmentSetup } : undefined;
-    doc = { estimatedTime: en.estimatedTime, slug: en.slug, ...doc, ...(environmentSetup && { environmentSetup }), _id: localizedLessonId(en._id, locale) };
+    // Slugs are unique per document, so a translation without its own gets the English one plus the locale.
+    const slug = en.slug?.current ? { ...en.slug, current: `${en.slug.current}-${locale}` } : en.slug;
+    doc = { estimatedTime: en.estimatedTime, ...(slug && { slug }), ...doc, ...(environmentSetup && { environmentSetup }), _id: localizedLessonId(en._id, locale) };
 }
 
 const embedded = new Set(doc.content.filter((b) => b._type === "challengeEmbed").map((b) => b.challengePublicId));

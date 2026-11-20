@@ -12,7 +12,7 @@ const env = { starterAssetKey: "starter-1", setupSteps: [{ label: "Install", com
 function lesson({ vi = true, viSource } = {}) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lesson-"));
     dirs.push(dir);
-    fs.writeFileSync(path.join(dir, "lesson.source.mjs"), `export default ({ p, challenge }) => ({ _id: "lesson-x-1-1", title: "Title", slug: "s", estimatedTime: 7, environmentSetup: ${JSON.stringify(env)}, content: [p("Hi"), challenge("chal_a")] });\n`);
+    fs.writeFileSync(path.join(dir, "lesson.source.mjs"), `export default ({ p, challenge }) => ({ _id: "lesson-x-1-1", title: "Title", slug: { _type: "slug", current: "s" }, estimatedTime: 7, environmentSetup: ${JSON.stringify(env)}, content: [p("Hi"), challenge("chal_a")] });\n`);
     fs.writeFileSync(path.join(dir, "challenges.json"), JSON.stringify({ challenges: [{ publicId: "chal_a" }] }));
     if (vi) fs.writeFileSync(path.join(dir, "lesson.vi.mjs"), viSource ?? `export default ({ p, challenge }) => ({ title: "Tiêu đề", content: [p("Chào"), challenge("chal_a")] });\n`);
     return dir;
@@ -32,11 +32,11 @@ describe("localizedLessonId", () => {
 });
 
 describe("build-lesson --locale", () => {
-    it("writes lesson.sanity.vi.json with translated id, own title, English fallbacks", () => {
+    it("writes lesson.sanity.vi.json with translated id, own title, English fallbacks, locale-suffixed slug", () => {
         const dir = lesson();
         build(dir, "--locale", "vi");
         const doc = read(dir, "lesson.sanity.vi.json");
-        expect(doc).toMatchObject({ _type: "lesson", published: true, _id: "lesson-x-1-1-vi", title: "Tiêu đề", slug: "s", estimatedTime: 7 });
+        expect(doc).toMatchObject({ _type: "lesson", published: true, _id: "lesson-x-1-1-vi", title: "Tiêu đề", slug: { _type: "slug", current: "s-vi" }, estimatedTime: 7 });
         expect(doc.environmentSetup.starterAssetKey).toBe("starter-1");
         expect(doc.content[1].challengePublicId).toBe("chal_a");
     });
@@ -69,10 +69,10 @@ describe("build-lesson --locale", () => {
     });
 
     it("keeps the translation's own estimatedTime and slug", () => {
-        const dir = lesson({ viSource: `export default ({ p }) => ({ title: "x", slug: "chu", estimatedTime: 9, content: [p("a")] });
+        const dir = lesson({ viSource: `export default ({ p }) => ({ title: "x", slug: { _type: "slug", current: "chu" }, estimatedTime: 9, content: [p("a")] });
 ` });
         build(dir, "--locale", "vi");
-        expect(read(dir, "lesson.sanity.vi.json")).toMatchObject({ slug: "chu", estimatedTime: 9 });
+        expect(read(dir, "lesson.sanity.vi.json")).toMatchObject({ slug: { _type: "slug", current: "chu" }, estimatedTime: 9 });
     });
 
     it("rejects an _id in the translated file", () => {
