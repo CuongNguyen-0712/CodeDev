@@ -36,7 +36,7 @@ function decodeTopCursor(raw) {
 }
 
 const notFound = () => new ApiError("Post not found", 404);
-const author = (row) => ({ id: row.author_id, username: row.author_username, image: row.author_image });
+const author = (row) => ({ id: row.author_id, username: row.author_username, image: row.author_image, ...(row.author_posts !== undefined && { posts: row.author_posts }) });
 const publicPost = (row) => ({
     id: row.id, slug: row.slug, title: row.title, excerpt: row.excerpt, tags: row.tags, publishedAt: row.published_at,
     likeCount: row.like_count, commentCount: row.comment_count, readingMinutes: readingMinutes(row.body), cover: row.cover_url ?? coverImage(row.body, mediaOrigins()), author: author(row),
@@ -147,6 +147,13 @@ export const blogService = {
 
     /** Topics for the feed's filter, most used first: { name, posts }. */
     listTopTags: async ({ limit = 12 } = {}) => (await blogDb.topTags(limit)).map((row) => ({ name: row.tag, posts: row.posts })),
+
+    /** The week's most liked post that has an image; else the newest one with an image; else null. */
+    getFeatured: async () => {
+        const withCover = (post) => post.cover;
+        const ranked = (await blogDb.featuredCandidates(5)).map(publicPost).find(withCover);
+        return ranked ?? (await blogService.listPublished({})).items.find(withCover) ?? null;
+    },
 
     getPublishedBySlug: async (slug) => {
         const row = await blogDb.getPublishedBySlug(slug);

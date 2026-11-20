@@ -111,8 +111,18 @@ export const blogDb = {
         [limit]
     )).rows,
 
+    /** Published posts ranked by likes of the last 7 days, then newest. */
+    featuredCandidates: async (limit = 5) => (await sql(
+        `SELECT ${PUBLIC_COLS}, p.body_md AS body
+         FROM community.post p ${AUTHOR} ${COVER}
+         LEFT JOIN (SELECT post_id, count(*)::int AS likes FROM community.post_like WHERE created_at >= now() - interval '7 days' GROUP BY post_id) w ON w.post_id = p.id
+         WHERE p.status = 'published' AND p.deleted_at IS NULL
+         ORDER BY COALESCE(w.likes, 0) DESC, p.published_at DESC, p.public_id DESC LIMIT $1`, [limit]
+    )).rows,
+
     getPublishedBySlug: async (slug) => (await sql(
-        `SELECT ${PUBLIC_COLS}, p.body_md AS body, p.updated_at
+        `SELECT ${PUBLIC_COLS}, p.body_md AS body, p.updated_at,
+                (SELECT count(*)::int FROM community.post o WHERE o.author_id = p.author_id AND o.status = 'published' AND o.deleted_at IS NULL) AS author_posts
          FROM community.post p ${AUTHOR} ${COVER}
          WHERE p.slug = $1 AND p.status = 'published' AND p.deleted_at IS NULL`, [slug]
     )).rows[0] || null,

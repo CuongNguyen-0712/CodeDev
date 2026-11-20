@@ -261,6 +261,53 @@ describe.skipIf(!hasDb)("blog service (PostgreSQL)", () => {
         expect((await blogService.listPublished({ tag: searchTag, q: "snake_case" })).items.map((p) => p.id)).toEqual([snake.id]);
     });
 
+    describe("featured post and author count", () => {
+        const publishWith = async (userId, title, { image, at = "now()" } = {}) => {
+            const post = await blogService.create({ userId, input: input({ title }) });
+            await sql(`UPDATE community.post SET status = 'published', published_at = ${at}, body_md = $2 WHERE public_id = $1`, [post.id, image ? `![x](${img(image)})` : "plain"]);
+            return post;
+        };
+        const likeAll = (postId, voters, ago = "0 days") => sql(
+            `INSERT INTO community.post_like (post_id, user_id, created_at) SELECT p.id, v, now() - $3::interval FROM community.post p, unnest($2::bigint[]) v WHERE p.public_id = $1`,
+            [postId, voters, ago]);
+
+        it("features the most liked post of the week that has an image", async () => {
+            const w = await newUser("feat");
+            // Many voters, so shared fixtures cannot outrank these posts.
+            const voters = [];
+            for (let n = 0; n < 25; n++) { await newUser(`v${n}`); voters.push(ids[`v${n}`]); }
+            const plain = await publishWith(w, "Liked but imageless");
+            const pic = await publishWith(w, "Liked with an image", { image: 40 });
+            const old = await publishWith(w, "Liked long ago", { image: 41 });
+            await likeAll(plain.id, voters.slice(0, 24));
+            await likeAll(pic.id, voters.slice(0, 12));
+            await likeAll(old.id, voters, "8 days");
+            expect((await blogService.getFeatured()).id).toBe(pic.id);
+        });
+
+        it("falls back to the newest post with an image and returns null without one", async () => {
+            // The previous test's likes would outrank the fallback; clear them (they are this file's own rows).
+            await sql(`DELETE FROM community.post_like WHERE user_id IN (SELECT id FROM identity.users WHERE public_id LIKE $1)`, [`${TAG}%`]);
+            const w = await newUser("fall");
+            await publishWith(w, "Newest imageless", { at: "'2100-01-02T00:00:00Z'" });
+            const pic = await publishWith(w, "Newest with image", { image: 42, at: "'2100-01-01T00:00:00Z'" });
+            expect((await blogService.getFeatured()).id).toBe(pic.id);
+
+            const { blogDb } = await import("@/db/blog.db");
+            const spies = [vi.spyOn(blogDb, "featuredCandidates").mockResolvedValue([]), vi.spyOn(blogDb, "listPublished").mockResolvedValue([])];
+            try { expect(await blogService.getFeatured()).toBeNull(); } finally { spies.forEach((s) => s.mockRestore()); }
+        });
+
+        it("counts only the author's published posts", async () => {
+            const w = await newUser("cnt");
+            const live = await publishWith(w, "Published one");
+            await blogService.create({ userId: w, input: input({ title: "Still a draft" }) });
+            const hidden = await publishWith(w, "Hidden one");
+            await setStatus(hidden.id, "hidden");
+            expect((await blogService.getPublishedBySlug(live.slug)).author.posts).toBe(1);
+        });
+    });
+
     it("remove hides it from public reads", async () => {
         const e = await newUser("e");
         const first = await blogService.create({ userId: e, input: input({ submit: true }) });
