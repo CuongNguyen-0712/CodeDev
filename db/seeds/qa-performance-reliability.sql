@@ -1582,6 +1582,129 @@ FROM q, (VALUES
         ('False', false)
     ) AS o(option_text, is_correct);
 
+-- translations
+INSERT INTO catalog.course_translations (course_id, locale, title, concept, description, status, source_hash)
+SELECT c.id, 'vi', 'Kiểm thử tải & phân tích nút thắt cổ chai: percentile, load profile, điểm bão hòa & benchmark hợp lệ', 'Tìm nút thắt cổ chai đầu tiên bằng những con số bạn bảo vệ được: độ trễ, thông lượng và concurrency, percentile thay cho trung bình, load profile, coordinated omission, warm-up, điểm uốn bão hòa, Little''s Law, phép so sánh vượt qua được nhiễu, và biến kiểm thử tải thành SLO và kế hoạch dung lượng.', 'Khóa học trình độ chuyên gia cho kỹ sư bị hỏi "hệ thống có chịu nổi vào ngày thi không?". Mỗi bài học bắt đầu từ một sự cố trên nền tảng học CodeDev - một báo cáo ghi trung bình 120 ms trong khi người học phải chờ 6 giây, một trình tạo tải che giấu chính những lần bị khựng của nó, một benchmark so sánh một lần chạy nguội với một lần chạy đã làm nóng, một endpoint nộp bài sập ở 340 request mỗi giây trong khi CPU chỉ ở mức 40% - và trả lời bằng phân tích bạn kiểm tra được: độ trễ so với thông lượng, percentile từ mẫu, load profile, thông lượng và tỷ lệ lỗi, coordinated omission, warm-up, tình huống Tìm nút thắt cổ chai đầu tiên, điểm uốn bão hòa, khác biệt đáng kể, Little''s Law, tính hợp lệ của benchmark, SLO, thí nghiệm chaos và kế hoạch dung lượng. 15 bài học với bài trắc nghiệm Đúng/Sai trên output kiểm thử tải và dashboard thật, cùng bài tập lập trình Python chấm bằng ca kiểm thử ẩn trên kết quả đã ghi sẵn.', 'draft', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(c.title, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.concept, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.description, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM catalog.course c WHERE c.public_id = 'qa-performance-reliability'
+ON CONFLICT (course_id, locale) DO UPDATE SET
+    title = EXCLUDED.title, concept = EXCLUDED.concept, description = EXCLUDED.description,
+    source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.module_translations (module_id, locale, title, source_hash)
+SELECT m.id, 'vi', 'Đo độ trễ', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'qa-performance-reliability') AND m.order_index = 1 AND m.is_deleted = false
+ORDER BY m.id LIMIT 1
+ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Độ trễ, thông lượng & concurrency: ba con số khác nhau', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-qpr-1-1' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'qa-performance-reliability'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Tính percentile đúng cách: p50, p95 & p99 từ mẫu', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-qpr-1-2' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'qa-performance-reliability'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Vì sao phần đuôi quan trọng: một lời gọi chậm mỗi trang', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-qpr-1-3' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'qa-performance-reliability'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.module_translations (module_id, locale, title, source_hash)
+SELECT m.id, 'vi', 'Kiểm thử tải', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'qa-performance-reliability') AND m.order_index = 2 AND m.is_deleted = false
+ORDER BY m.id LIMIT 1
+ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Load profile: ramp-up, steady state & ramp-down', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-qpr-2-1' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'qa-performance-reliability'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Thông lượng & tỷ lệ lỗi từ log kiểm thử tải', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-qpr-2-2' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'qa-performance-reliability'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Tìm lỗi của AI: trình tạo tải bị coordinated omission', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-qpr-2-3' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'qa-performance-reliability'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.module_translations (module_id, locale, title, source_hash)
+SELECT m.id, 'vi', 'Phân tích', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'qa-performance-reliability') AND m.order_index = 3 AND m.is_deleted = false
+ORDER BY m.id LIMIT 1
+ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Loại bỏ warm-up trước khi so sánh', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-qpr-3-1' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'qa-performance-reliability'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Tìm nút thắt cổ chai đầu tiên: báo cáo ghi 120 ms', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-qpr-3-2' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'qa-performance-reliability'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Tìm điểm uốn bão hòa', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-qpr-3-3' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'qa-performance-reliability'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.module_translations (module_id, locale, title, source_hash)
+SELECT m.id, 'vi', 'Tính hợp lệ', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'qa-performance-reliability') AND m.order_index = 4 AND m.is_deleted = false
+ORDER BY m.id LIMIT 1
+ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Có thật sự nhanh hơn? So sánh các lần chạy khi có nhiễu', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-qpr-4-1' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'qa-performance-reliability'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Little''s Law: concurrency từ thông lượng & độ trễ', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-qpr-4-2' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'qa-performance-reliability'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Benchmark hợp lệ: môi trường, dữ liệu & think time', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-qpr-4-3' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'qa-performance-reliability'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.module_translations (module_id, locale, title, source_hash)
+SELECT m.id, 'vi', 'Độ tin cậy', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'qa-performance-reliability') AND m.order_index = 5 AND m.is_deleted = false
+ORDER BY m.id LIMIT 1
+ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Từ kết quả kiểm thử tải đến SLO', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-qpr-5-1' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'qa-performance-reliability'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Thí nghiệm chaos với một giả thuyết', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-qpr-5-2' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'qa-performance-reliability'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Kế hoạch dung lượng bạn bảo vệ được', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-qpr-5-3' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'qa-performance-reliability'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+
 -- learners enrolled before these lessons existed
 INSERT INTO learning.history (user_id, course_id, module_id, lesson_id)
 SELECT r.user_id, r.course_id, m.id, l.id

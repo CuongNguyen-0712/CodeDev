@@ -1177,6 +1177,77 @@ INSERT INTO challenge.coding_files (challenge_id, language, file_path, file_role
 VALUES ((SELECT id FROM challenge.challenges WHERE public_id = 'chal_coding_dkn_182'), 'javascript', 'harness.js', 'harness', (SELECT id FROM storage.assets WHERE public_id = 'ast_chal_coding_dkn_182_harness'))
 ON CONFLICT ON CONSTRAINT uq_coding_files_path DO UPDATE SET file_role = EXCLUDED.file_role, asset_id = EXCLUDED.asset_id, updated_at = now();
 
+-- translations
+INSERT INTO catalog.course_translations (course_id, locale, title, concept, description, status, source_hash)
+SELECT c.id, 'vi', 'Docker & Nginx: đưa một service thật lên một server', 'Đóng gói một Node API thành image nhỏ, tận dụng tốt cache, cấu hình qua biến môi trường, chạy cùng Postgres bằng Compose, đặt Nginx phía trước để định tuyến, phục vụ file tĩnh, cache và rate limit, và chuyển phiên bản mà không rớt request nào. Mỗi bài học chỉ dạy phần cốt lõi bạn cần, rồi bạn áp dụng vào các file thật của dự án.', 'Đóng gói một Node API thành image nhỏ, tận dụng tốt cache, cấu hình qua biến môi trường, chạy cùng Postgres bằng Compose, đặt Nginx phía trước để định tuyến, phục vụ file tĩnh, cache và rate limit, và chuyển phiên bản mà không rớt request nào. 8 bài học trên một dự án, mỗi bài có một bài trắc nghiệm và một thử thách thực hành: Dockerfile, file compose và nginx.conf được chấm bằng một trình mô phỏng build và định tuyến, cùng các module Node nhỏ bạn ghép từ các đoạn code.', 'draft', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(c.title, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.concept, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.description, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM catalog.course c WHERE c.public_id = 'docker-nginx-ship-a-service'
+ON CONFLICT (course_id, locale) DO UPDATE SET
+    title = EXCLUDED.title, concept = EXCLUDED.concept, description = EXCLUDED.description,
+    source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.module_translations (module_id, locale, title, source_hash)
+SELECT m.id, 'vi', 'Đóng gói API', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'docker-nginx-ship-a-service') AND m.order_index = 1 AND m.is_deleted = false
+ORDER BY m.id LIMIT 1
+ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Đóng gói API: Dockerfile multi-stage', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-dkn-1-1' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'docker-nginx-ship-a-service'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Build trong vài giây: layer cache và .dockerignore', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-dkn-1-2' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'docker-nginx-ship-a-service'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Một image, mọi môi trường: cấu hình từ env', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-dkn-1-3' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'docker-nginx-ship-a-service'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.module_translations (module_id, locale, title, source_hash)
+SELECT m.id, 'vi', 'Chạy cùng database', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'docker-nginx-ship-a-service') AND m.order_index = 2 AND m.is_deleted = false
+ORDER BY m.id LIMIT 1
+ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Compose: API, Postgres và migration', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-dkn-2-1' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'docker-nginx-ship-a-service'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Healthcheck và restart policy báo đúng trạng thái', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-dkn-2-2' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'docker-nginx-ship-a-service'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.module_translations (module_id, locale, title, source_hash)
+SELECT m.id, 'vi', 'Nginx phía trước', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'docker-nginx-ship-a-service') AND m.order_index = 3 AND m.is_deleted = false
+ORDER BY m.id LIMIT 1
+ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Nginx làm reverse proxy: upstream, header, timeout', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-dkn-3-1' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'docker-nginx-ship-a-service'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'File tĩnh, cache và rate limit trong Nginx', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-dkn-3-2' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'docker-nginx-ship-a-service'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Deploy không downtime: blue-green phía sau Nginx', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-dkn-3-3' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'docker-nginx-ship-a-service'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+
 -- learners enrolled before these lessons existed
 INSERT INTO learning.history (user_id, course_id, module_id, lesson_id)
 SELECT r.user_id, r.course_id, m.id, l.id

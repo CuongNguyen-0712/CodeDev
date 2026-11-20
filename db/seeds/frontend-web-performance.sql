@@ -755,6 +755,77 @@ INSERT INTO challenge.coding_files (challenge_id, language, file_path, file_role
 VALUES ((SELECT id FROM challenge.challenges WHERE public_id = 'chal_coding_fwp_182'), 'javascript', 'harness.js', 'harness', (SELECT id FROM storage.assets WHERE public_id = 'ast_chal_coding_fwp_182_harness'))
 ON CONFLICT ON CONSTRAINT uq_coding_files_path DO UPDATE SET file_role = EXCLUDED.file_role, asset_id = EXCLUDED.asset_id, updated_at = now();
 
+-- translations
+INSERT INTO catalog.course_translations (course_id, locale, title, concept, description, status, source_hash)
+SELECT c.id, 'vi', 'Hiệu năng frontend: Core Web Vitals, render & tải dữ liệu', 'Làm ứng dụng React / Next.js nhanh ở những chỗ người dùng cảm nhận được: Core Web Vitals từ người dùng thật (web-vitals), long task và scheduler.yield, debounce và throttle, ảo hóa danh sách, memoization trong thời React Compiler, request waterfall, HTTP caching với stale-while-revalidate, và ngân sách Lighthouse CI. Thử thách là các module JavaScript được chấm trên main thread và mạng của một trình duyệt mô phỏng.', 'Làm ứng dụng React / Next.js nhanh ở những chỗ người dùng cảm nhận được: Core Web Vitals từ người dùng thật (web-vitals), long task và scheduler.yield, debounce và throttle, ảo hóa danh sách, memoization trong thời React Compiler, request waterfall, HTTP caching với stale-while-revalidate, và ngân sách Lighthouse CI. 8 bài học trên một dự án, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.', 'draft', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(c.title, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.concept, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.description, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM catalog.course c WHERE c.public_id = 'frontend-web-performance'
+ON CONFLICT (course_id, locale) DO UPDATE SET
+    title = EXCLUDED.title, concept = EXCLUDED.concept, description = EXCLUDED.description,
+    source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.module_translations (module_id, locale, title, source_hash)
+SELECT m.id, 'vi', 'Đo lường', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'frontend-web-performance') AND m.order_index = 1 AND m.is_deleted = false
+ORDER BY m.id LIMIT 1
+ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Core Web Vitals từ người dùng thật: LCP, INP và CLS', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-fwp-1-1' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'frontend-web-performance'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Long task và nhường lại main thread', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-fwp-1-2' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'frontend-web-performance'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.module_translations (module_id, locale, title, source_hash)
+SELECT m.id, 'vi', 'Render', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'frontend-web-performance') AND m.order_index = 2 AND m.is_deleted = false
+ORDER BY m.id LIMIT 1
+ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Debounce, throttle và độ phản hồi khi nhập liệu', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-fwp-2-1' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'frontend-web-performance'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Ảo hóa danh sách dài', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-fwp-2-2' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'frontend-web-performance'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Memoization thực sự có ích', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-fwp-2-3' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'frontend-web-performance'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.module_translations (module_id, locale, title, source_hash)
+SELECT m.id, 'vi', 'Tải dữ liệu', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'frontend-web-performance') AND m.order_index = 3 AND m.is_deleted = false
+ORDER BY m.id LIMIT 1
+ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Request waterfall và tải song song', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-fwp-3-1' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'frontend-web-performance'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'HTTP caching và stale-while-revalidate', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-fwp-3-2' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'frontend-web-performance'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Ngân sách hiệu năng trong CI', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-fwp-3-3' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'frontend-web-performance'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+
 -- learners enrolled before these lessons existed
 INSERT INTO learning.history (user_id, course_id, module_id, lesson_id)
 SELECT r.user_id, r.course_id, m.id, l.id

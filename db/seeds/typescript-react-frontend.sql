@@ -1352,6 +1352,106 @@ INSERT INTO challenge.coding_files (challenge_id, language, file_path, file_role
 VALUES ((SELECT id FROM challenge.challenges WHERE public_id = 'chal_coding_trf_432'), 'typescript', 'main.ts', 'starter', (SELECT id FROM storage.assets WHERE public_id = 'ast_chal_coding_trf_432_starter'))
 ON CONFLICT ON CONSTRAINT uq_coding_files_path DO UPDATE SET file_role = EXCLUDED.file_role, asset_id = EXCLUDED.asset_id, updated_at = now();
 
+-- translations
+INSERT INTO catalog.course_translations (course_id, locale, title, concept, description, status, source_hash)
+SELECT c.id, 'vi', 'Kiến trúc React + TypeScript: ranh giới tính năng, trạng thái & dữ liệu từ server', 'Tổ chức ứng dụng React để nó luôn đúng khi lớn dần: tính năng có ranh giới rõ ràng, props và trạng thái UI có kiểu, một chủ sở hữu duy nhất cho mỗi phần trạng thái, effect khai báo dependency trung thực, và dữ liệu server được xem như một cache, mỗi điều được kiểm tra bằng kiểm thử trên logic phía sau UI.', 'Khóa học trình độ trung cấp cho lập trình viên đã viết được component React và muốn chúng trụ vững qua tính năng tiếp theo. Mỗi bài học bắt đầu từ một sự cố trên danh mục khóa học của CodeDev - một trang fetch mãi không dừng, một bộ lọc nhảy về danh mục cũ, một danh sách hiển thị dữ liệu của hôm qua sau khi chỉnh sửa, một form chấp nhận những gì API từ chối - và sửa bằng một quyết định bạn kiểm chứng được: thư mục theo tính năng và một lớp API, discriminated union cho đang tải, lỗi, trống và thành công, reducer cho tìm kiếm, bộ lọc và trang, derived state thay vì bản sao, controlled form, dependency và cleanup của effect, stale closure, một API client có kiểu, query key và invalidation, và tìm kiếm có debounce hủy các request cũ. 12 bài học với bài trắc nghiệm Đúng/Sai trên code và bằng chứng thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn.', 'draft', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(c.title, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.concept, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.description, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM catalog.course c WHERE c.public_id = 'typescript-react-frontend'
+ON CONFLICT (course_id, locale) DO UPDATE SET
+    title = EXCLUDED.title, concept = EXCLUDED.concept, description = EXCLUDED.description,
+    source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.module_translations (module_id, locale, title, source_hash)
+SELECT m.id, 'vi', 'Ranh giới tính năng & kiểu', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'typescript-react-frontend') AND m.order_index = 1 AND m.is_deleted = false
+ORDER BY m.id LIMIT 1
+ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Cách chia ứng dụng React theo tính năng: component, hook & lớp API', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-trf-1-1' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'typescript-react-frontend'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Cách định kiểu trạng thái UI bằng discriminated union: đang tải, lỗi, trống & thành công', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-trf-1-2' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'typescript-react-frontend'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Lọc, sắp xếp & phân trang danh mục bằng hàm thuần', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-trf-1-3' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'typescript-react-frontend'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.module_translations (module_id, locale, title, source_hash)
+SELECT m.id, 'vi', 'Quyền sở hữu trạng thái', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'typescript-react-frontend') AND m.order_index = 2 AND m.is_deleted = false
+ORDER BY m.id LIMIT 1
+ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Cách quản lý tìm kiếm, bộ lọc & trang bằng reducer', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-trf-2-1' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'typescript-react-frontend'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Derived state: tính ra, đừng sao chép', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-trf-2-2' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'typescript-react-frontend'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Controlled form & validation mà kiểu kiểm tra được', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-trf-2-3' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'typescript-react-frontend'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.module_translations (module_id, locale, title, source_hash)
+SELECT m.id, 'vi', 'Effect', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'typescript-react-frontend') AND m.order_index = 3 AND m.is_deleted = false
+ORDER BY m.id LIMIT 1
+ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Cách dependency của useEffect hoạt động, và khi nào bạn không cần effect', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-trf-3-1' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'typescript-react-frontend'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Tìm vòng lặp render: effect fetch mãi không dừng', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-trf-3-2' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'typescript-react-frontend'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Stale closure: khi effect giữ bộ lọc cũ', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-trf-3-3' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'typescript-react-frontend'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.module_translations (module_id, locale, title, source_hash)
+SELECT m.id, 'vi', 'Trạng thái server', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'typescript-react-frontend') AND m.order_index = 4 AND m.is_deleted = false
+ORDER BY m.id LIMIT 1
+ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Lớp API có kiểu: kiểu response & lỗi dưới dạng union', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-trf-4-1' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'typescript-react-frontend'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Trạng thái server như một cache: query key & invalidation sau mutation', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-trf-4-2' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'typescript-react-frontend'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Tìm kiếm có debounce hủy request cũ, kiểm thử bằng timer giả', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-trf-4-3' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'typescript-react-frontend'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+
 -- learners enrolled before these lessons existed
 INSERT INTO learning.history (user_id, course_id, module_id, lesson_id)
 SELECT r.user_id, r.course_id, m.id, l.id

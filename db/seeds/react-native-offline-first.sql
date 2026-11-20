@@ -751,6 +751,83 @@ INSERT INTO challenge.coding_files (challenge_id, language, file_path, file_role
 VALUES ((SELECT id FROM challenge.challenges WHERE public_id = 'chal_coding_rno_192'), 'typescript', 'src/flags/isEnabled.ts', 'starter', (SELECT id FROM storage.assets WHERE public_id = 'ast_chal_coding_rno_192_starter'))
 ON CONFLICT ON CONSTRAINT uq_coding_files_path DO UPDATE SET file_role = EXCLUDED.file_role, asset_id = EXCLUDED.asset_id, updated_at = now();
 
+-- translations
+INSERT INTO catalog.course_translations (course_id, locale, title, concept, description, status, source_hash)
+SELECT c.id, 'vi', 'Xây dựng ứng dụng mobile: dữ liệu offline-first, đồng bộ & hiệu năng với React Native', 'Xây ứng dụng shipper của Rice Rocket bằng React Native và Expo để nó vẫn hoạt động khi mạng kém: lưu trữ local-first với expo-sqlite và migration, optimistic update, hàng đợi đồng bộ dạng outbox, giải quyết xung đột, delta sync bằng cursor, danh sách mượt trên điện thoại cấu hình thấp, background task và phát hành theo giai đoạn. Các thử thách là module TypeScript được chấm trong trình chạy code.', 'Xây ứng dụng shipper của Rice Rocket bằng React Native và Expo để nó vẫn hoạt động khi mạng kém: lưu trữ local-first với expo-sqlite và migration, optimistic update, hàng đợi đồng bộ dạng outbox, giải quyết xung đột, delta sync bằng cursor, danh sách mượt trên điện thoại cấu hình thấp, background task và phát hành theo giai đoạn. 9 bài học trên một dự án, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.', 'draft', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(c.title, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.concept, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.description, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM catalog.course c WHERE c.public_id = 'react-native-offline-first'
+ON CONFLICT (course_id, locale) DO UPDATE SET
+    title = EXCLUDED.title, concept = EXCLUDED.concept, description = EXCLUDED.description,
+    source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.module_translations (module_id, locale, title, source_hash)
+SELECT m.id, 'vi', 'Dữ liệu local-first', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'react-native-offline-first') AND m.order_index = 1 AND m.is_deleted = false
+ORDER BY m.id LIMIT 1
+ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Vì sao offline-first: mạng là một lần cache miss', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-rno-1-1' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'react-native-offline-first'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Schema lưu trữ cục bộ và migration', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-rno-1-2' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'react-native-offline-first'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Optimistic update và rollback', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-rno-1-3' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'react-native-offline-first'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.module_translations (module_id, locale, title, source_hash)
+SELECT m.id, 'vi', 'Đồng bộ', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'react-native-offline-first') AND m.order_index = 2 AND m.is_deleted = false
+ORDER BY m.id LIMIT 1
+ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Hàng đợi outbox với retry và backoff', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-rno-2-1' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'react-native-offline-first'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Giải quyết xung đột: last-write-wins so với merge theo field', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-rno-2-2' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'react-native-offline-first'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Delta sync bằng cursor', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-rno-2-3' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'react-native-offline-first'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.module_translations (module_id, locale, title, source_hash)
+SELECT m.id, 'vi', 'Thực tế trên thiết bị', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'react-native-offline-first') AND m.order_index = 3 AND m.is_deleted = false
+ORDER BY m.id LIMIT 1
+ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Danh sách trên điện thoại cấu hình thấp', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-rno-3-1' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'react-native-offline-first'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Background task và ngân sách pin', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-rno-3-2' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'react-native-offline-first'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
+SELECT l.id, 'vi', 'Feature flag và rollout theo giai đoạn', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+FROM course.lesson l WHERE l.content_source = 'lesson-rno-3-3' AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'react-native-offline-first'))
+ORDER BY l.id LIMIT 1
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+
 -- learners enrolled before these lessons existed
 INSERT INTO learning.history (user_id, course_id, module_id, lesson_id)
 SELECT r.user_id, r.course_id, m.id, l.id
