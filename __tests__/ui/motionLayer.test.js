@@ -11,9 +11,12 @@ const TOUCHED = [
     "components/shadcn/dialog.jsx",
     "components/shadcn/alert-dialog.jsx",
     "components/shadcn/sheet.jsx",
+    "components/shadcn/skeleton.jsx",
+    "components/ui/loading.jsx",
 ];
 // Files whose motion is fully on tokens: no raw duration-<n>.
 const RAW_FREE = [
+    "components/shadcn/skeleton.jsx",
     "components/shadcn/button.jsx",
     "components/shadcn/dialog.jsx",
     "components/shadcn/alert-dialog.jsx",
@@ -69,6 +72,13 @@ describe("button press", () => {
     });
     it("the link variant cancels the press", () => {
         expect(button).toMatch(/link:.*motion-safe:active:scale-100/);
+    });
+});
+
+describe("loading placeholders", () => {
+    it("no hand-written pulse placeholder is left", () => {
+        expect(read("components/shadcn/skeleton.jsx")).not.toContain("animate-pulse");
+        expect(read("components/ui/loading.jsx")).not.toContain("animate-pulse");
     });
 });
 
