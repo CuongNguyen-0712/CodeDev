@@ -6,9 +6,19 @@ const read = (path) => readFileSync(join(process.cwd(), path), "utf8");
 const css = read("app/globals.css");
 
 // Files this work touched: none may use transition-all (docs/ui-ux/DESIGN_SYSTEM_SPEC.md section 5).
-const TOUCHED = [];
+const TOUCHED = [
+    "components/shadcn/button.jsx",
+    "components/shadcn/dialog.jsx",
+    "components/shadcn/alert-dialog.jsx",
+    "components/shadcn/sheet.jsx",
+];
 // Files whose motion is fully on tokens: no raw duration-<n>.
-const RAW_FREE = [];
+const RAW_FREE = [
+    "components/shadcn/button.jsx",
+    "components/shadcn/dialog.jsx",
+    "components/shadcn/alert-dialog.jsx",
+    "components/shadcn/sheet.jsx",
+];
 
 describe("motion tokens", () => {
     it.each([
@@ -48,6 +58,17 @@ describe("motion tokens", () => {
             const body = css.slice(start).split(/\r?\n}\r?\n/)[0];
             expect(body, name).not.toMatch(/animation-fill-mode|forwards/);
         }
+    });
+});
+
+describe("button press", () => {
+    const button = read("components/shadcn/button.jsx");
+    it("scales under a press, only when motion is allowed", () => {
+        expect(button).toContain("motion-safe:active:scale-[0.98]");
+        expect(button).toContain("active:duration-(--duration-instant)");
+    });
+    it("the link variant cancels the press", () => {
+        expect(button).toMatch(/link:.*motion-safe:active:scale-100/);
     });
 });
 
