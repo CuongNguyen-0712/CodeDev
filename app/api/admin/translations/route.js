@@ -15,7 +15,7 @@ export const GET = apiRoute(
     { context: "api/admin/translations" }
 );
 
-// POST { courseId, locale, status: "draft" | "published", reason? }: publish / unpublish one course translation (audited).
+// POST { courseId, locale, status: "draft" | "published", reason }: publish / unpublish one course translation (audited).
 export const POST = apiRoute(
     async ({ req, userId }) => {
         const actor = await requirePermission(userId, ["admin.read", "catalog.update"]);

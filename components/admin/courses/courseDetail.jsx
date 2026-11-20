@@ -101,7 +101,7 @@ function Translations({ courseId }) {
                             <tr className="text-left text-xs text-muted-foreground">
                                 <th scope="col" className="px-4 py-2 font-normal">Language</th>
                                 <th scope="col" className="px-4 py-2 font-normal">Status</th>
-                                <th scope="col" className="px-4 py-2 text-right font-normal">Lessons</th>
+                                <th scope="col" className="px-4 py-2 text-right font-normal">Translated</th>
                                 <th scope="col" className="px-4 py-2"><span className="sr-only">Actions</span></th>
                             </tr>
                         </thead>
@@ -114,8 +114,9 @@ function Translations({ courseId }) {
                                         {row.outdated && <Badge variant="warning">Outdated</Badge>}
                                     </td>
                                     <td className="px-4 py-2"><StatusDot status={row.status} label={row.status ? undefined : "None"} /></td>
-                                    <td className="px-4 py-2 text-right tabular-nums" title={`${formatNumber(row.modules.translated)} / ${formatNumber(row.modules.total)} modules`}>
-                                        {formatNumber(row.lessons.translated)} / {formatNumber(row.lessons.total)}
+                                    <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">
+                                        <span className="block">{formatNumber(row.lessons.translated)} / {formatNumber(row.lessons.total)} lessons</span>
+                                        <span className="block text-xs text-muted-foreground">{formatNumber(row.modules.translated)} / {formatNumber(row.modules.total)} modules</span>
                                     </td>
                                     <td className="px-4 py-2 text-right whitespace-nowrap">
                                         {row.status && (row.status === "published"

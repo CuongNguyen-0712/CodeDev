@@ -54,20 +54,26 @@ describe("/api/admin/translations: permission and input", () => {
     it("is 403 without catalog.update", async () => {
         allowed = false;
         expect((await get("abc")).status).toBe(403);
-        expect((await post({ courseId: "abc", locale: "vi", status: "published" })).status).toBe(403);
+        expect((await post({ courseId: "abc", locale: "vi", status: "published", reason })).status).toBe(403);
     });
 
     it("refuses the default locale, an unknown locale and an unknown status (400)", async () => {
         for (const locale of ["en", "xx", "", "VI"]) {
-            expect((await post({ courseId: "abc", locale, status: "published" })).status).toBe(400);
+            expect((await post({ courseId: "abc", locale, status: "published", reason })).status).toBe(400);
         }
-        expect((await post({ courseId: "abc", locale: "vi", status: "live" })).status).toBe(400);
+        expect((await post({ courseId: "abc", locale: "vi", status: "live", reason })).status).toBe(400);
+        expect((await post({ courseId: "abc", locale: "vi", status: "published" })).status).toBe(400);
         expect((await get("bad id!")).status).toBe(400);
     });
 
     it("refuses category translations for an unsupported locale (400)", async () => {
         expect((await patch("category", "1", { translations: { en: { name: "x", description: "" } }, reason })).status).toBe(400);
         expect((await patch("category", "1", { translations: { xx: { name: "x", description: "" } }, reason })).status).toBe(400);
+        expect((await patch("category", "1", { translations: {}, reason })).status).toBe(400);
+    });
+
+    it("refuses translations on a list other than categories (422, before any read)", async () => {
+        expect((await patch("language", "1", { translations: { vi: { name: "x", description: "" } }, reason })).status).toBe(422);
     });
 });
 
@@ -150,13 +156,13 @@ describe.skipIf(!hasDb)("translation status (PostgreSQL)", () => {
         );
         expect(audit).toMatchObject({ action: "course.translation_status", reason, before: { locale: "vi", status: "draft" }, after: { locale: "vi", status: "published" } });
 
-        expect((await post({ courseId: course.public_id, locale: "vi", status: "draft" })).status).toBe(200);
+        expect((await post({ courseId: course.public_id, locale: "vi", status: "draft", reason })).status).toBe(200);
         expect((await status()).status).toBe("draft");
     });
 
     it("is 404 for a course without a translation in that locale", async () => {
         await sql(`DELETE FROM catalog.course_translations WHERE course_id = $1`, [course.id]);
-        expect((await post({ courseId: course.public_id, locale: "vi", status: "published" })).status).toBe(404);
+        expect((await post({ courseId: course.public_id, locale: "vi", status: "published", reason })).status).toBe(404);
         expect(await status()).toMatchObject({ locale: "vi", status: null, outdated: false });
     });
 
@@ -176,11 +182,5 @@ describe.skipIf(!hasDb)("translation status (PostgreSQL)", () => {
         expect(await one(`SELECT name, description FROM catalog.category_translations WHERE category_id = $1 AND locale = 'vi'`, [categoryId]))
             .toEqual({ name: null, description: null });
         expect((await one(`SELECT name FROM catalog.category WHERE id = $1`, [categoryId])).name).toBe(`Category ${TAG}`);
-    });
-
-    it("refuses translations on a list other than categories (422)", async () => {
-        const language = await one(`SELECT id::text AS id FROM catalog.language LIMIT 1`);
-        if (!language) return;
-        expect((await patch("language", language.id, { translations: { vi: { name: "x", description: "" } }, reason })).status).toBe(422);
     });
 });

@@ -38,7 +38,7 @@ export const adminTranslationDb = {
     lock: async (client, { courseId, locale }) => (await client.query(
         `SELECT ct.locale, ct.status, ct.updated_at
          FROM catalog.course_translations ct JOIN catalog.course c ON c.id = ct.course_id
-         WHERE c.public_id = $1 AND ct.locale = $2 FOR UPDATE OF ct`,
+         WHERE c.public_id = $1 AND c.is_deleted IS NOT TRUE AND ct.locale = $2 FOR UPDATE OF ct`,
         [courseId, locale]
     )).rows[0] || null,
 

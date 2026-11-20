@@ -22,7 +22,7 @@ export const adminTranslationService = {
         }));
     },
 
-    setStatus: async ({ actor, courseId, locale, status, reason = null, ip = null }) => {
+    setStatus: async ({ actor, courseId, locale, status, reason, ip = null }) => {
         const row = await withTransaction(async (client) => {
             const before = await adminTranslationDb.lock(client, { courseId, locale });
             if (!before) throw new ApiError("This course has no translation in that language", 404);
