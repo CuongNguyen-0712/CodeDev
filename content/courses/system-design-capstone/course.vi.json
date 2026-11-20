@@ -1,7 +1,7 @@
 {
   "title": "Dự án cuối khóa thiết kế hệ thống: thiết kế & xây dựng nền tảng học CodeDev",
   "concept": "Thiết kế nền tảng học CodeDev từ đầu đến cuối và chứng minh nó hoạt động: yêu cầu và ước lượng, kiến trúc và luồng dữ liệu, một service tiến độ không bị mất cập nhật, một projection bảng xếp hạng, rate limit và backpressure, suy giảm có kiểm soát, phục hồi, một vertical slice idempotent từ đầu đến cuối, và một buổi review kiến trúc.",
-  "description": "Dự án cuối khóa trình độ chuyên gia, gắn kết toàn bộ lộ trình quanh một hệ thống: nền tảng học CodeDev. Mỗi bài học bắt đầu từ một câu hỏi thiết kế hoặc một sự cố - hai lần cập nhật tiến độ ghi đè lên nhau, một lần cache ngừng hoạt động làm sập toàn bộ API, một hàng đợi bài nộp phình to đến mức các trình chấm bài sập, một bảng xếp hạng bị mất cùng với cache của nó, một hội đồng review kiến trúc yêu cầu bằng chứng - và trả lời bằng code và con số: yêu cầu, ước lượng dung lượng, kiến trúc và luồng dữ liệu, service tiến độ, một lỗi mất cập nhật do AI viết, projection bảng xếp hạng, rate limit theo từng người dùng, backpressure, suy giảm có kiểm soát, một vertical slice từ API đến bảng xếp hạng, phục hồi, tình huống Hội đồng review kiến trúc, failure mode, đánh đổi chi phí và tài liệu thiết kế. 15 bài học với bài trắc nghiệm Đúng/Sai trên thiết kế và bằng chứng thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn trên các thành phần in-memory.",
+  "description": "Dự án cuối khóa trình độ chuyên gia, gắn kết toàn bộ lộ trình quanh một hệ thống: nền tảng học CodeDev. Mỗi bài học bắt đầu từ một câu hỏi thiết kế hoặc một sự cố - hai lần cập nhật tiến độ ghi đè lên nhau, một lần cache ngừng hoạt động làm sập toàn bộ API, một hàng đợi bài nộp phình to đến mức các trình chấm bài sập, một bảng xếp hạng bị mất cùng với cache của nó, một hội đồng review kiến trúc yêu cầu bằng chứng - và trả lời bằng code và con số: yêu cầu, ước lượng năng lực tải, kiến trúc và luồng dữ liệu, service tiến độ, một lỗi mất cập nhật do AI viết, projection bảng xếp hạng, rate limit theo từng người dùng, backpressure, suy giảm có kiểm soát, một vertical slice từ API đến bảng xếp hạng, phục hồi, tình huống Hội đồng review kiến trúc, failure mode, đánh đổi chi phí và tài liệu thiết kế. 15 bài học với bài trắc nghiệm Đúng/Sai trên thiết kế và bằng chứng thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn trên các thành phần in-memory.",
   "modules": [
     {
       "orderIndex": 1,
@@ -13,7 +13,7 @@
         },
         {
           "sanityId": "lesson-sdc-1-2",
-          "title": "Ước lượng dung lượng sơ bộ"
+          "title": "Ước lượng năng lực tải sơ bộ"
         },
         {
           "sanityId": "lesson-sdc-1-3",

@@ -31,7 +31,7 @@
         },
         {
           "sanityId": "lesson-aam-2-2",
-          "title": "MCP server cho dữ liệu nội bộ, chỉ đọc trước"
+          "title": "MCP server cho dữ liệu nội bộ, trước hết chỉ cho đọc"
         },
         {
           "sanityId": "lesson-aam-2-3",
@@ -77,7 +77,7 @@
     },
     {
       "orderIndex": 5,
-      "title": "Trên production",
+      "title": "Trong production",
       "lessons": [
         {
           "sanityId": "lesson-aam-5-1",
@@ -89,7 +89,7 @@
         },
         {
           "sanityId": "lesson-aam-5-3",
-          "title": "Đánh giá & quan sát agent trên production"
+          "title": "Đánh giá & quan sát agent trong production"
         }
       ]
     }

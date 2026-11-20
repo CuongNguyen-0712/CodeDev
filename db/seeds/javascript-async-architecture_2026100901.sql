@@ -1903,7 +1903,7 @@ FROM q, (VALUES
 
 -- translations
 INSERT INTO catalog.course_translations (course_id, locale, title, concept, description, status, source_hash)
-SELECT c.id, 'vi', 'JavaScript: kiến trúc bất đồng bộ & pattern production', NULL, NULL, 'draft', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(c.title, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.concept, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.description, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+SELECT c.id, 'vi', 'JavaScript: kiến trúc bất đồng bộ & pattern production', 'Làm chủ event loop của JavaScript, Promise, async/await, khôi phục sau lỗi và kiểm soát concurrency trong ứng dụng production.', 'Khóa học thực hành chuyên sâu, toàn diện về JavaScript bất đồng bộ hiện đại. Dành cho kỹ sư phần mềm xây dựng ứng dụng web và ứng dụng phía server chịu lỗi tốt với Node.js và các trình duyệt hiện đại.', 'draft', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(c.title, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.concept, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.description, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM catalog.course c WHERE c.public_id = 'javascript-async-architecture_2026100901'
 ON CONFLICT (course_id, locale) DO UPDATE SET
     title = EXCLUDED.title, concept = EXCLUDED.concept, description = EXCLUDED.description,

@@ -1,7 +1,7 @@
 {
   "title": "Nhất quán dữ liệu & pattern hướng sự kiện: outbox, consumer idempotent, saga & đối soát",
   "concept": "Giữ dữ liệu đúng khi một thao tác nghiệp vụ trải qua database, broker và các service khác: bài toán dual-write, transactional outbox và publisher, khử trùng lặp bằng inbox, thứ tự theo key, replay an toàn, saga với bù trừ, đối soát, và thay đổi schema của event.",
-  "description": "Khóa học trình độ chuyên gia cho kỹ sư có hệ thống không còn gói gọn trong một transaction. Mỗi bài học bắt đầu từ một sự cố trên nền tảng học CodeDev - một lượt đăng ký học đã commit trong PostgreSQL nhưng event \"enrolled\" không bao giờ tới service chứng chỉ, một consumer ví do AI viết cộng điểm hai lần khi message được gửi lại, event tiến độ được áp dụng sai thứ tự, một lần replay nhân đôi mọi điểm số, một thanh toán thành công trong khi bước đăng ký học thất bại - và sửa bằng một pattern bạn kiểm thử được: bài toán dual-write, tình huống DB commit thành công, publish thất bại, outbox trong cùng transaction, outbox publisher sống sót qua crash, khử trùng lặp bằng inbox, thứ tự theo aggregate, replay an toàn, nhất quán cuối cùng, saga và bù trừ, đối soát, CDC so với outbox, thay đổi schema và giám sát. 15 bài học với bài trắc nghiệm Đúng/Sai trên log và timeline thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn trên store in-memory có transaction.",
+  "description": "Khóa học trình độ chuyên gia cho kỹ sư có hệ thống không còn gói gọn trong một transaction. Mỗi bài học bắt đầu từ một sự cố trên nền tảng học CodeDev - một lượt đăng ký học đã commit trong PostgreSQL nhưng event \"enrolled\" không bao giờ tới service chứng chỉ, một consumer ví do AI viết cộng điểm hai lần khi message được gửi lại, event tiến độ được áp dụng sai thứ tự, một lần replay nhân đôi mọi điểm số, một thanh toán thành công trong khi bước đăng ký học thất bại - và sửa bằng một pattern bạn kiểm thử được: bài toán dual-write, tình huống DB commit thành công, publish thất bại, outbox trong cùng transaction, outbox publisher sống sót qua crash, khử trùng lặp bằng inbox, thứ tự theo aggregate, replay an toàn, nhất quán cuối cùng, saga và bù trừ, đối soát, CDC so với outbox, thay đổi schema và giám sát. 15 bài học với bài trắc nghiệm Đúng/Sai trên log và dòng thời gian thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn trên store in-memory có transaction.",
   "modules": [
     {
       "orderIndex": 1,
@@ -85,7 +85,7 @@
         },
         {
           "sanityId": "lesson-dce-5-2",
-          "title": "Giám sát lag, trùng lặp & sai lệch"
+          "title": "Giám sát độ trễ, trùng lặp & sai lệch"
         },
         {
           "sanityId": "lesson-dce-5-3",

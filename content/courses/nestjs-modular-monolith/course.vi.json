@@ -1,7 +1,7 @@
 {
   "title": "NestJS modular monolith: module, dependency injection & ranh giới rõ ràng",
   "concept": "Xây một backend mà một nhóm có thể tiếp tục thay đổi trong nhiều năm: module chia theo domain, provider được nối bằng dependency injection, request DTO được validate, controller mỏng, quy tắc domain nằm trong service và ranh giới module không có phụ thuộc vòng, mỗi phần đều được kiểm tra bằng kiểm thử.",
-  "description": "Khóa học trình độ trung cấp cho lập trình viên đã viết được HTTP API và muốn cấu trúc của nó trụ vững qua mười tính năng tiếp theo. Mỗi bài học bắt đầu từ một sự cố trên API của nền tảng học CodeDev - một người học được đăng ký học hai lần vào cùng một khóa học, tiến độ từ 80% quay về 40%, một request ghi field isAdmin vào database, một lần deploy thất bại với lỗi \"Nest can't resolve dependencies\" vì hai module cần đến nhau - và sửa bằng một ranh giới bạn kiểm thử được: module theo domain, provider và constructor injection, export và import, validate DTO bằng whitelist, controller mỏng, ánh xạ lỗi domain sang HTTP, quy tắc đăng ký học và tiến độ, repository, phá vỡ phụ thuộc vòng và kiểm thử module bằng đối tượng giả. 12 bài học với bài trắc nghiệm Đúng/Sai trên code và bằng chứng thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn.",
+  "description": "Khóa học trình độ trung cấp cho lập trình viên đã viết được HTTP API và muốn cấu trúc của nó trụ vững qua mười tính năng tiếp theo. Mỗi bài học bắt đầu từ một sự cố trên API của nền tảng học CodeDev - một người học đăng ký học cùng một khóa học hai lần, tiến độ từ 80% quay về 40%, một request ghi field isAdmin vào database, một lần deploy thất bại với lỗi \"Nest can't resolve dependencies\" vì hai module cần đến nhau - và sửa bằng một ranh giới bạn kiểm thử được: module theo domain, provider và constructor injection, export và import, validate DTO bằng whitelist, controller mỏng, ánh xạ lỗi domain sang HTTP, quy tắc đăng ký học và tiến độ, repository, phá vỡ phụ thuộc vòng và kiểm thử module bằng đối tượng giả. 12 bài học với bài trắc nghiệm Đúng/Sai trên code và bằng chứng thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn.",
   "modules": [
     {
       "orderIndex": 1,
@@ -67,7 +67,7 @@
         },
         {
           "sanityId": "lesson-nmm-4-2",
-          "title": "Tìm lỗi của AI: một DTO để lọt field không xác định"
+          "title": "Tìm lỗi của AI: một DTO để lọt field lạ"
         },
         {
           "sanityId": "lesson-nmm-4-3",

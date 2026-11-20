@@ -1,5 +1,7 @@
 {
   "title": "JavaScript: kiến trúc bất đồng bộ & pattern production",
+  "concept": "Làm chủ event loop của JavaScript, Promise, async/await, khôi phục sau lỗi và kiểm soát concurrency trong ứng dụng production.",
+  "description": "Khóa học thực hành chuyên sâu, toàn diện về JavaScript bất đồng bộ hiện đại. Dành cho kỹ sư phần mềm xây dựng ứng dụng web và ứng dụng phía server chịu lỗi tốt với Node.js và các trình duyệt hiện đại.",
   "modules": [
     {
       "orderIndex": 1,

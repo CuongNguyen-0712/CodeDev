@@ -9,7 +9,7 @@
       "lessons": [
         {
           "sanityId": "lesson-pas-1-1",
-          "title": "Coroutine và lời gọi blocking trong event loop"
+          "title": "Coroutine so với lời gọi blocking trong event loop"
         },
         {
           "sanityId": "lesson-pas-1-2",
@@ -35,7 +35,7 @@
         },
         {
           "sanityId": "lesson-pas-2-3",
-          "title": "Rate limiting với token bucket"
+          "title": "Rate limit bằng token bucket"
         }
       ]
     },

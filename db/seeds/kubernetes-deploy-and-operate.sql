@@ -1077,7 +1077,7 @@ FROM course.lesson l WHERE l.content_source = 'lesson-k8s-1-2' AND l.is_deleted 
 ORDER BY l.id LIMIT 1
 ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
 INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Readiness, liveness và startup probe báo đúng sự thật', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+SELECT l.id, 'vi', 'Readiness, liveness và startup probe báo đúng trạng thái', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-k8s-1-3' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'kubernetes-deploy-and-operate'))
 ORDER BY l.id LIMIT 1

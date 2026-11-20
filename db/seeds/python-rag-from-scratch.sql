@@ -745,7 +745,7 @@ ON CONFLICT ON CONSTRAINT uq_coding_files_path DO UPDATE SET file_role = EXCLUDE
 
 -- translations
 INSERT INTO catalog.course_translations (course_id, locale, title, concept, description, status, source_hash)
-SELECT c.id, 'vi', 'Python cho AI engineering: xây RAG pipeline từ đầu', 'Xây từng giai đoạn của retrieval-augmented generation bằng Python 3.14 thuần: chunking, khử trùng lặp, BM25 và truy xuất hybrid, đóng gói context kèm trích dẫn, và đánh giá offline.', 'Khóa học thực hành cho lập trình viên phát hành tính năng LLM và cần câu trả lời phải đúng. Mỗi bài học bắt đầu từ một sự cố production trên một trợ lý hỗ trợ - câu trả lời bị cắt giữa câu, ba bản sao của cùng một đoạn văn trong context, mã lỗi mà vector search không tìm được, prompt tràn context window - và sửa chỉ bằng thư viện chuẩn: chunk chồng lấp, khử trùng lặp dựa trên shingle, BM25, Reciprocal Rank Fusion, đóng gói context theo ngân sách token với template t-string, và recall@k / MRR để chứng minh một thay đổi có ích trước khi phát hành.', 'draft', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(c.title, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.concept, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.description, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+SELECT c.id, 'vi', 'Python cho AI engineering: xây RAG pipeline từ đầu', 'Xây từng giai đoạn của retrieval-augmented generation bằng Python 3.14 thuần: chunking, khử trùng lặp, BM25 và truy xuất hybrid, đóng gói ngữ cảnh kèm trích dẫn, và đánh giá offline.', 'Khóa học thực hành cho lập trình viên phát hành tính năng LLM và cần câu trả lời phải đúng. Mỗi bài học bắt đầu từ một sự cố production trên một trợ lý hỗ trợ - câu trả lời bị cắt giữa câu, ba bản sao của cùng một đoạn văn trong ngữ cảnh, mã lỗi mà vector search không tìm được, prompt tràn context window - và sửa chỉ bằng thư viện chuẩn: chunk chồng lấp, khử trùng lặp dựa trên shingle, BM25, Reciprocal Rank Fusion, đóng gói ngữ cảnh theo ngân sách token với template t-string, và recall@k / MRR để chứng minh một thay đổi có ích trước khi phát hành.', 'draft', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(c.title, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.concept, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.description, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM catalog.course c WHERE c.public_id = 'python-rag-from-scratch'
 ON CONFLICT (course_id, locale) DO UPDATE SET
     title = EXCLUDED.title, concept = EXCLUDED.concept, description = EXCLUDED.description,
@@ -762,7 +762,7 @@ FROM course.lesson l WHERE l.content_source = 'lesson-py-rag-1-1' AND l.is_delet
 ORDER BY l.id LIMIT 1
 ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
 INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Phát hiện gần trùng lặp bằng shingle & Jaccard', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+SELECT l.id, 'vi', 'Phát hiện nội dung gần trùng lặp bằng shingle & Jaccard', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-py-rag-1-2' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'python-rag-from-scratch'))
 ORDER BY l.id LIMIT 1
@@ -796,7 +796,7 @@ FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE pu
 ORDER BY m.id LIMIT 1
 ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
 INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Đóng gói context trong ngân sách token, kèm trích dẫn', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+SELECT l.id, 'vi', 'Đóng gói ngữ cảnh trong ngân sách token, kèm trích dẫn', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-py-rag-3-1' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'python-rag-from-scratch'))
 ORDER BY l.id LIMIT 1

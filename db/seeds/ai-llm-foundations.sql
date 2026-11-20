@@ -1035,7 +1035,7 @@ FROM course.lesson l WHERE l.content_source = 'lesson-aif-3-1' AND l.is_deleted 
 ORDER BY l.id LIMIT 1
 ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
 INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Bám câu trả lời vào tài liệu và cho phép nói "Tôi không chắc"', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+SELECT l.id, 'vi', 'Neo câu trả lời vào tài liệu và cho phép nói "Tôi không chắc"', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-aif-3-2' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'ai-llm-foundations'))
 ORDER BY l.id LIMIT 1

@@ -1,7 +1,7 @@
 {
   "title": "Kiểm thử tải & phân tích nút thắt cổ chai: percentile, load profile, điểm bão hòa & benchmark hợp lệ",
-  "concept": "Tìm nút thắt cổ chai đầu tiên bằng những con số bạn bảo vệ được: độ trễ, thông lượng và concurrency, percentile thay cho trung bình, load profile, coordinated omission, warm-up, điểm uốn bão hòa, Little's Law, phép so sánh vượt qua được nhiễu, và biến kiểm thử tải thành SLO và kế hoạch dung lượng.",
-  "description": "Khóa học trình độ chuyên gia cho kỹ sư bị hỏi \"hệ thống có chịu nổi vào ngày thi không?\". Mỗi bài học bắt đầu từ một sự cố trên nền tảng học CodeDev - một báo cáo ghi trung bình 120 ms trong khi người học phải chờ 6 giây, một trình tạo tải che giấu chính những lần bị khựng của nó, một benchmark so sánh một lần chạy nguội với một lần chạy đã làm nóng, một endpoint nộp bài sập ở 340 request mỗi giây trong khi CPU chỉ ở mức 40% - và trả lời bằng phân tích bạn kiểm tra được: độ trễ so với thông lượng, percentile từ mẫu, load profile, thông lượng và tỷ lệ lỗi, coordinated omission, warm-up, tình huống Tìm nút thắt cổ chai đầu tiên, điểm uốn bão hòa, khác biệt đáng kể, Little's Law, tính hợp lệ của benchmark, SLO, thí nghiệm chaos và kế hoạch dung lượng. 15 bài học với bài trắc nghiệm Đúng/Sai trên output kiểm thử tải và dashboard thật, cùng bài tập lập trình Python chấm bằng ca kiểm thử ẩn trên kết quả đã ghi sẵn.",
+  "concept": "Tìm nút thắt cổ chai đầu tiên bằng những con số bạn bảo vệ được: độ trễ, thông lượng và concurrency, percentile thay cho trung bình, load profile, coordinated omission, warm-up, điểm uốn bão hòa, Little's Law, phép so sánh vượt qua được nhiễu, và biến kiểm thử tải thành SLO và kế hoạch năng lực tải.",
+  "description": "Khóa học trình độ chuyên gia cho kỹ sư bị hỏi \"hệ thống có chịu nổi vào ngày thi không?\". Mỗi bài học bắt đầu từ một sự cố trên nền tảng học CodeDev - một báo cáo ghi trung bình 120 ms trong khi người học phải chờ 6 giây, một trình tạo tải che giấu chính những lần bị khựng của nó, một benchmark so sánh một lần chạy nguội với một lần chạy đã làm nóng, một endpoint nộp bài sập ở 340 request mỗi giây trong khi CPU chỉ ở mức 40% - và trả lời bằng phân tích bạn kiểm tra được: độ trễ so với thông lượng, percentile từ mẫu, load profile, thông lượng và tỷ lệ lỗi, coordinated omission, warm-up, tình huống Tìm nút thắt cổ chai đầu tiên, điểm uốn bão hòa, khác biệt đáng kể, Little's Law, tính hợp lệ của benchmark, SLO, thí nghiệm chaos và kế hoạch năng lực tải. 15 bài học với bài trắc nghiệm Đúng/Sai trên output kiểm thử tải và dashboard thật, cùng bài tập lập trình Python chấm bằng ca kiểm thử ẩn trên kết quả đã ghi sẵn.",
   "modules": [
     {
       "orderIndex": 1,
@@ -89,7 +89,7 @@
         },
         {
           "sanityId": "lesson-qpr-5-3",
-          "title": "Kế hoạch dung lượng bạn bảo vệ được"
+          "title": "Kế hoạch năng lực tải bạn bảo vệ được"
         }
       ]
     }

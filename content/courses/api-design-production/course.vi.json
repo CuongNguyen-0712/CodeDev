@@ -1,6 +1,6 @@
 {
   "title": "Thiết kế API cho production: status code, phân trang, idempotency & thay đổi an toàn",
-  "concept": "Thiết kế HTTP API mà client có thể dựa vào trong nhiều năm: resource và status code mà client xử lý được, một error contract duy nhất, phân trang bằng cursor với thứ tự ổn định, lọc và sắp xếp theo allowlist, idempotency key để thử lại an toàn, kiểm soát truy cập đồng thời, header rate limit, và thay đổi contract mà không làm hỏng các ứng dụng đang dùng nó.",
+  "concept": "Thiết kế HTTP API mà client có thể dựa vào trong nhiều năm: resource và status code mà client xử lý được, một error contract duy nhất, phân trang bằng cursor với thứ tự ổn định, lọc và sắp xếp theo allowlist, idempotency key để retry an toàn, kiểm soát cập nhật đồng thời, header rate limit, và thay đổi contract mà không làm hỏng các ứng dụng đang dùng nó.",
   "description": "Khóa học trình độ trung cấp cho lập trình viên backend có API giờ đã phục vụ nhiều hơn một client. Mỗi bài học bắt đầu từ một sự cố trên API của nền tảng học CodeDev - một ứng dụng mobile bị crash sau khi một field bị đổi tên, một người học bị tính tiền hai lần vì ứng dụng thử lại một POST, trang 2 của danh mục lặp lại một khóa học từ trang 1 trong lúc giảng viên đang xuất bản, một tham số sắp xếp cho phép bất kỳ ai sắp xếp theo password hash, ba định dạng lỗi khác nhau trong cùng một API - và sửa bằng một contract bạn kiểm thử được: resource và method, status code, error contract, phân trang bằng cursor, một lỗi phân trang offset do AI viết, lọc và sắp xếp an toàn, idempotency key, ETag và If-Match, header rate limit, tình huống Đưa breaking change lên an toàn, kiểm tra tương thích tự động, và OpenAPI với versioning và deprecation. 12 bài học với bài trắc nghiệm Đúng/Sai trên request, response và diff thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn.",
   "modules": [
     {
@@ -45,7 +45,7 @@
       "lessons": [
         {
           "sanityId": "lesson-adp-3-1",
-          "title": "Idempotency key: thử lại POST an toàn"
+          "title": "Idempotency key: retry POST an toàn"
         },
         {
           "sanityId": "lesson-adp-3-2",

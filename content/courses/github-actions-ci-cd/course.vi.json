@@ -13,7 +13,7 @@
         },
         {
           "sanityId": "lesson-gha-1-2",
-          "title": "Cache dependency mà không bị build cũ"
+          "title": "Cache dependency mà không build từ cache lỗi thời"
         },
         {
           "sanityId": "lesson-gha-1-3",

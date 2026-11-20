@@ -1,7 +1,7 @@
 {
   "title": "Xây dựng tính năng LLM với TypeScript: structured output, tool calling & streaming",
-  "concept": "Đặt một mô hình ngôn ngữ lớn phía sau API của bạn như với mọi dependency không đáng tin cậy: prompt là contract có phiên bản, output được validate theo schema, retry và fallback có giới hạn, tool call được code của bạn kiểm tra trước khi chạy, streaming chịu được kết nối bị đứt, ngân sách token theo từng người dùng, và kiểm thử chạy trên model giả và fixture đã ghi sẵn.",
-  "description": "Khóa học trình độ trung cấp cho lập trình viên backend được giao thêm một tính năng AI vào sản phẩm thật. Mỗi bài học bắt đầu từ một sự cố trên tính năng gợi ý AI của nền tảng học CodeDev - một câu trả lời JSON thiếu một field làm crash trang bài học, một vòng retry gửi cả repository cho model và làm hóa đơn tăng gấp nhiều lần, một tool call có tham số không ai validate, một stream dừng giữa chừng khiến người học nhìn vào nửa câu, một gợi ý dán nguyên lời giải mẫu - và sửa bằng code bạn kiểm thử được mà không cần gọi model thật: prompt template có phiên bản, structured output và validate schema, retry và sửa output có giới hạn, timeout, rate limit và chuyển sang provider dự phòng, tool calling an toàn, streaming qua SSE, ngân sách token, cache response và kiểm thử với LLM giả. 12 bài học với bài trắc nghiệm Đúng/Sai trên prompt, log và diff thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn.",
+  "concept": "Đặt một mô hình ngôn ngữ lớn phía sau API của bạn như với mọi dependency không đáng tin cậy: prompt là contract có phiên bản, output được validate theo schema, retry và fallback có giới hạn, lời gọi tool được code của bạn kiểm tra trước khi chạy, streaming chịu được kết nối bị đứt, ngân sách token theo từng người dùng, và kiểm thử chạy trên model giả và fixture đã ghi sẵn.",
+  "description": "Khóa học trình độ trung cấp cho lập trình viên backend được giao thêm một tính năng AI vào sản phẩm thật. Mỗi bài học bắt đầu từ một sự cố trên tính năng gợi ý AI của nền tảng học CodeDev - một câu trả lời JSON thiếu một field làm crash trang bài học, một vòng retry gửi cả repository cho model và làm hóa đơn tăng gấp nhiều lần, một lời gọi tool có tham số không ai validate, một stream dừng giữa chừng khiến người học nhìn vào nửa câu, một gợi ý dán nguyên lời giải mẫu - và sửa bằng code bạn kiểm thử được mà không cần gọi model thật: prompt template có phiên bản, structured output và validate schema, retry và sửa output có giới hạn, timeout, rate limit và chuyển sang provider dự phòng, tool calling an toàn, streaming qua SSE, ngân sách token, cache response và kiểm thử với LLM giả. 12 bài học với bài trắc nghiệm Đúng/Sai trên prompt, log và diff thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn.",
   "modules": [
     {
       "orderIndex": 1,
@@ -35,7 +35,7 @@
         },
         {
           "sanityId": "lesson-nae-2-3",
-          "title": "Hóa đơn tăng vọt: retry không giới hạn & context không ai đo"
+          "title": "Hóa đơn tăng vọt: retry không giới hạn & ngữ cảnh không ai đo"
         }
       ]
     },

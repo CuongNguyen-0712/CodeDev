@@ -27,7 +27,7 @@
       "lessons": [
         {
           "sanityId": "lesson-nrc-2-1",
-          "title": "Cache key an toàn: dữ liệu công khai và dữ liệu theo từng người dùng"
+          "title": "Cache key an toàn: dữ liệu công khai so với dữ liệu theo từng người dùng"
         },
         {
           "sanityId": "lesson-nrc-2-2",
@@ -35,7 +35,7 @@
         },
         {
           "sanityId": "lesson-nrc-2-3",
-          "title": "TTL và stale-while-revalidate"
+          "title": "TTL & stale-while-revalidate"
         }
       ]
     },

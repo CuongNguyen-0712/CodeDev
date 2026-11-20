@@ -1002,7 +1002,7 @@ ON CONFLICT ON CONSTRAINT uq_coding_files_path DO UPDATE SET file_role = EXCLUDE
 
 -- translations
 INSERT INTO catalog.course_translations (course_id, locale, title, concept, description, status, source_hash)
-SELECT c.id, 'vi', 'PostgreSQL trong production: pool, migration, index và backup', 'Vận hành PostgreSQL phía sau một API thật: connection pooling và PgBouncer, migration không downtime, index được chọn từ các truy vấn bạn đang có, lock và transaction dài, backup bạn đã từng restore, và các metric báo trước cho bạn. Các thử thách chạy SQL trên SQLite và các công cụ Python mà một kỹ sư backend viết.', 'Vận hành PostgreSQL phía sau một API thật: connection pooling và PgBouncer, migration không downtime, index được chọn từ các truy vấn bạn đang có, lock và transaction dài, backup bạn đã từng restore, và các metric báo trước cho bạn. Các thử thách chạy SQL trên SQLite và các công cụ Python mà một kỹ sư backend viết. 8 bài học, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.', 'draft', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(c.title, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.concept, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.description, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+SELECT c.id, 'vi', 'PostgreSQL trong production: pool, migration, index và backup', 'Vận hành PostgreSQL phía sau một API thật: connection pooling và PgBouncer, migration không downtime, index được chọn từ các truy vấn bạn đang có, lock và transaction dài, backup bạn đã từng khôi phục, và các metric cảnh báo bạn sớm nhất. Các thử thách chạy SQL trên SQLite và các công cụ Python mà một kỹ sư backend viết.', 'Vận hành PostgreSQL phía sau một API thật: connection pooling và PgBouncer, migration không downtime, index được chọn từ các truy vấn bạn đang có, lock và transaction dài, backup bạn đã từng khôi phục, và các metric cảnh báo bạn sớm nhất. Các thử thách chạy SQL trên SQLite và các công cụ Python mà một kỹ sư backend viết. 8 bài học, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.', 'draft', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(c.title, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.concept, NFKC), E' \t\r\n'), ''), coalesce(btrim(normalize(c.description, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM catalog.course c WHERE c.public_id = 'postgres-in-production'
 ON CONFLICT (course_id, locale) DO UPDATE SET
     title = EXCLUDED.title, concept = EXCLUDED.concept, description = EXCLUDED.description,
@@ -1064,7 +1064,7 @@ FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE pu
 ORDER BY m.id LIMIT 1
 ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
 INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Backup và một lần restore bạn đã kiểm tra', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+SELECT l.id, 'vi', 'Backup và một lần khôi phục bạn đã thử', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-pgp-4-1' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'postgres-in-production'))
 ORDER BY l.id LIMIT 1

@@ -1,7 +1,7 @@
 {
   "title": "PostgreSQL trong production: pool, migration, index và backup",
-  "concept": "Vận hành PostgreSQL phía sau một API thật: connection pooling và PgBouncer, migration không downtime, index được chọn từ các truy vấn bạn đang có, lock và transaction dài, backup bạn đã từng restore, và các metric báo trước cho bạn. Các thử thách chạy SQL trên SQLite và các công cụ Python mà một kỹ sư backend viết.",
-  "description": "Vận hành PostgreSQL phía sau một API thật: connection pooling và PgBouncer, migration không downtime, index được chọn từ các truy vấn bạn đang có, lock và transaction dài, backup bạn đã từng restore, và các metric báo trước cho bạn. Các thử thách chạy SQL trên SQLite và các công cụ Python mà một kỹ sư backend viết. 8 bài học, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
+  "concept": "Vận hành PostgreSQL phía sau một API thật: connection pooling và PgBouncer, migration không downtime, index được chọn từ các truy vấn bạn đang có, lock và transaction dài, backup bạn đã từng khôi phục, và các metric cảnh báo bạn sớm nhất. Các thử thách chạy SQL trên SQLite và các công cụ Python mà một kỹ sư backend viết.",
+  "description": "Vận hành PostgreSQL phía sau một API thật: connection pooling và PgBouncer, migration không downtime, index được chọn từ các truy vấn bạn đang có, lock và transaction dài, backup bạn đã từng khôi phục, và các metric cảnh báo bạn sớm nhất. Các thử thách chạy SQL trên SQLite và các công cụ Python mà một kỹ sư backend viết. 8 bài học, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
   "modules": [
     {
       "orderIndex": 1,
@@ -51,7 +51,7 @@
       "lessons": [
         {
           "sanityId": "lesson-pgp-4-1",
-          "title": "Backup và một lần restore bạn đã kiểm tra"
+          "title": "Backup và một lần khôi phục bạn đã thử"
         },
         {
           "sanityId": "lesson-pgp-4-2",

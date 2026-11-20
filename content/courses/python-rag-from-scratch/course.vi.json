@@ -1,7 +1,7 @@
 {
   "title": "Python cho AI engineering: xây RAG pipeline từ đầu",
-  "concept": "Xây từng giai đoạn của retrieval-augmented generation bằng Python 3.14 thuần: chunking, khử trùng lặp, BM25 và truy xuất hybrid, đóng gói context kèm trích dẫn, và đánh giá offline.",
-  "description": "Khóa học thực hành cho lập trình viên phát hành tính năng LLM và cần câu trả lời phải đúng. Mỗi bài học bắt đầu từ một sự cố production trên một trợ lý hỗ trợ - câu trả lời bị cắt giữa câu, ba bản sao của cùng một đoạn văn trong context, mã lỗi mà vector search không tìm được, prompt tràn context window - và sửa chỉ bằng thư viện chuẩn: chunk chồng lấp, khử trùng lặp dựa trên shingle, BM25, Reciprocal Rank Fusion, đóng gói context theo ngân sách token với template t-string, và recall@k / MRR để chứng minh một thay đổi có ích trước khi phát hành.",
+  "concept": "Xây từng giai đoạn của retrieval-augmented generation bằng Python 3.14 thuần: chunking, khử trùng lặp, BM25 và truy xuất hybrid, đóng gói ngữ cảnh kèm trích dẫn, và đánh giá offline.",
+  "description": "Khóa học thực hành cho lập trình viên phát hành tính năng LLM và cần câu trả lời phải đúng. Mỗi bài học bắt đầu từ một sự cố production trên một trợ lý hỗ trợ - câu trả lời bị cắt giữa câu, ba bản sao của cùng một đoạn văn trong ngữ cảnh, mã lỗi mà vector search không tìm được, prompt tràn context window - và sửa chỉ bằng thư viện chuẩn: chunk chồng lấp, khử trùng lặp dựa trên shingle, BM25, Reciprocal Rank Fusion, đóng gói ngữ cảnh theo ngân sách token với template t-string, và recall@k / MRR để chứng minh một thay đổi có ích trước khi phát hành.",
   "modules": [
     {
       "orderIndex": 1,
@@ -13,7 +13,7 @@
         },
         {
           "sanityId": "lesson-py-rag-1-2",
-          "title": "Phát hiện gần trùng lặp bằng shingle & Jaccard"
+          "title": "Phát hiện nội dung gần trùng lặp bằng shingle & Jaccard"
         }
       ]
     },
@@ -41,7 +41,7 @@
       "lessons": [
         {
           "sanityId": "lesson-py-rag-3-1",
-          "title": "Đóng gói context trong ngân sách token, kèm trích dẫn"
+          "title": "Đóng gói ngữ cảnh trong ngân sách token, kèm trích dẫn"
         },
         {
           "sanityId": "lesson-py-rag-3-2",

@@ -63,7 +63,7 @@
       "lessons": [
         {
           "sanityId": "lesson-aad-4-1",
-          "title": "Package không tồn tại: kiểm tra dependency do AI gợi ý"
+          "title": "Package không tồn tại: kiểm tra dependency do AI đề xuất"
         },
         {
           "sanityId": "lesson-aad-4-2",

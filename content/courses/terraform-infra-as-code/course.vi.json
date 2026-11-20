@@ -1,7 +1,7 @@
 {
   "title": "Terraform: Infrastructure as Code cho một sản phẩm nhỏ",
-  "concept": "Mô tả hạ tầng của một sản phẩm nhỏ bằng Terraform: provider và resource, biến và output, state và locking, module, plan bạn review được, sai lệch và import. Các thử thách là cấu hình được chấm bởi trình mô phỏng plan.",
-  "description": "Mô tả hạ tầng của một sản phẩm nhỏ bằng Terraform: provider và resource, biến và output, state và locking, module, plan bạn review được, sai lệch và import. Các thử thách là cấu hình được chấm bởi trình mô phỏng plan. 6 bài học, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
+  "concept": "Mô tả hạ tầng của một sản phẩm nhỏ bằng Terraform: provider và resource, biến và output, state và locking, module, plan bạn review được, sai lệch và import. Các thử thách là cấu hình được chấm bằng một trình mô phỏng plan.",
+  "description": "Mô tả hạ tầng của một sản phẩm nhỏ bằng Terraform: provider và resource, biến và output, state và locking, module, plan bạn review được, sai lệch và import. Các thử thách là cấu hình được chấm bằng một trình mô phỏng plan. 6 bài học, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
   "modules": [
     {
       "orderIndex": 1,
