@@ -59,7 +59,8 @@ function Form({ post, trusted }) {
     const [tags, setTags] = useState(post?.tags || []);
     const [tagInput, setTagInput] = useState("");
     const [tagError, setTagError] = useState("");
-    const [body, setBody] = useState(post?.body || "");
+    // A textarea hands back LF, so a stored CRLF body is normalised up front; otherwise the first edit would differ from `saved` for good.
+    const [body, setBody] = useState(() => (post?.body || "").replace(/\r\n?/g, "\n"));
     const [coverUrl, setCoverUrl] = useState(post?.coverUrl ?? null);
     const [coverUploading, setCoverUploading] = useState(false);
     const noticed = (!!post && ["rejected", "hidden"].includes(post.status)) || (post?.status === "pending" && !!post.appealedAt);
@@ -71,7 +72,8 @@ function Form({ post, trusted }) {
     const [tab, setTab] = useState("write");
     // What the server has: the loaded post, then the last save. `dirty` is any difference from it.
     const snapshot = JSON.stringify([title, tags, body, appealReason, coverUrl]);
-    const [saved, setSaved] = useState(() => JSON.stringify([post?.title || "", post?.tags || [], post?.body || "", "", post?.coverUrl ?? null]));
+    // Built from the initial state itself, so the two can never disagree on load.
+    const [saved, setSaved] = useState(snapshot);
     const [savedAt, setSavedAt] = useState(null);
     const dirty = snapshot !== saved;
     const clearError = (key) => setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
@@ -294,7 +296,7 @@ function Form({ post, trusted }) {
                             <Textarea
                                 id="post-title"
                                 rows={1}
-                                className="min-h-0 resize-none rounded-none border-0 bg-transparent px-0 py-0 text-3xl leading-tight font-bold tracking-tight shadow-none focus-visible:ring-0 dark:bg-transparent"
+                                className="min-h-0 resize-none rounded-none border-0 bg-transparent px-0 py-0 text-2xl leading-tight font-bold tracking-tight shadow-none md:text-3xl focus-visible:ring-0 dark:bg-transparent"
                                 value={title}
                                 maxLength={150}
                                 placeholder={t("titlePlaceholder")}

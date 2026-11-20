@@ -22,7 +22,7 @@ export default function CoverPicker({ value, bodyImages, onChange, onUpload, dis
                 <p className="text-xs text-muted-foreground">{bodyImages.length ? t("cover.none") : t("cover.noneNoImages")}</p>
             )}
             {bodyImages.length > 0 && (
-                <ul className="grid grid-cols-3 gap-1.5" aria-label={t("cover.fromPost")}>
+                <ul className="grid list-none grid-cols-3 gap-1.5 p-0" aria-label={t("cover.fromPost")}>
                     {bodyImages.map((url, index) => (
                         <li key={url}>
                             <button
@@ -52,7 +52,7 @@ export default function CoverPicker({ value, bodyImages, onChange, onUpload, dis
                 ref={fileRef}
                 type="file"
                 accept="image/*"
-                className="sr-only"
+                hidden
                 tabIndex={-1}
                 aria-hidden="true"
                 onChange={(event) => {

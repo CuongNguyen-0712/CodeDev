@@ -59,7 +59,7 @@ export default function EditorPanel({ panel, children }) {
     const t = useTranslations("blog.editor");
     if (panel.desktop) {
         return panel.open ? (
-            <aside aria-label={t("panelLabel")} className="flex w-64 shrink-0 flex-col gap-6 self-start border-l bg-card p-4 lg:sticky lg:top-[calc(3rem+2.75rem+1.5rem)] lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto">{children}</aside>
+            <aside aria-label={t("panelLabel")} className="flex w-64 shrink-0 flex-col gap-6 self-start border-l bg-card p-4 lg:sticky lg:top-[calc(3rem+2.75rem+1.5rem)] lg:max-h-[calc(100dvh-8rem)] overflow-x-hidden lg:overflow-y-auto">{children}</aside>
         ) : null;
     }
     return (

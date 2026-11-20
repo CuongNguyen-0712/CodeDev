@@ -20,7 +20,7 @@ export default function ReadinessCard({ result, onFix }) {
                 </svg>
                 <p aria-hidden="true" className="absolute inset-x-0 bottom-0 text-center text-2xl leading-none font-bold tabular-nums">{score}</p>
             </div>
-            <ul className="flex flex-col gap-1 text-sm">
+            <ul className="flex list-none flex-col gap-1 p-0 text-sm">
                 {checks.map((check) => (
                     <li key={check.id}>
                         {check.passed ? (
