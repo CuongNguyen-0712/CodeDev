@@ -124,7 +124,8 @@ Step by step, per lesson (`tools/`):
 6. `push-lesson.mjs <lesson> --env .env.production`: writes the Sanity draft; publish it in the Studio
    (`/studio`). It refuses an env file that is not production or staging. It writes every
    `lesson.sanity.<locale>.json` present as its own document too; `build-course.mjs` and `payload-sync.mjs`
-   build and push those translated documents alongside the English ones.
+   build and push those translated documents alongside the English ones. The project owner runs
+   `push-lesson.mjs <lesson> --env .env.production --publish` (translated documents included); agents never do.
 
 Roadmaps: `content/roadmaps.json` (one roadmap per career role, ordered nodes, linked course public ids) ->
 `node content/tools/build-roadmaps.mjs` -> `db/seeds/roadmaps.sql`. Apply it after the course seeds; draft courses
