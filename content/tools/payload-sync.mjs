@@ -20,8 +20,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { lessonDocFiles } from "./translations.mjs";
-import { SUPPORTED_LOCALES } from "../../lib/localization/locale.config.js";
+import { lessonDocFiles, lessonLocales } from "./translations.mjs";
 
 const tools = path.dirname(fileURLToPath(import.meta.url));
 const coursesRoot = path.resolve(tools, "..", "courses");
@@ -53,13 +52,11 @@ for (const courseDir of courseDirs) {
     for (const dir of folders) {
         // The English body, then one build per translated narrative (lesson.<locale>.mjs -> lesson.payload.<locale>.json).
         const builds = [{ source: "lesson.source.mjs", out: "lesson.payload.json", extra: [] }];
-        for (const l of SUPPORTED_LOCALES.filter((x) => x !== "en")) {
-            if (fs.existsSync(path.join(dir, `lesson.${l}.mjs`))) builds.push({ source: `lesson.${l}.mjs`, out: `lesson.payload.${l}.json`, extra: ["--locale", l] });
-        }
+        for (const l of lessonLocales(dir)) builds.push({ source: `lesson.${l}.mjs`, out: `lesson.payload.${l}.json`, extra: ["--locale", l] });
         try {
             for (const b of builds) {
                 const target = args.includes("--rebuild") ? 0 : mtime(path.join(dir, b.out));
-                const newest = Math.max(...[b.source, "challenges.json", "assets.local.json"].map((f) => mtime(path.join(dir, f))));
+                const newest = Math.max(...["lesson.source.mjs", b.source, "challenges.json", "assets.local.json"].map((f) => mtime(path.join(dir, f))));
                 if (!target || target < newest) {
                     node("build-lesson.mjs", [dir, "--target", "payload", ...b.extra]);
                     built++;

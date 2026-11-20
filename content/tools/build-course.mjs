@@ -24,7 +24,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { SUPPORTED_LOCALES } from "../../lib/localization/locale.config.js";
+import { lessonLocales } from "./translations.mjs";
 
 const tools = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -40,9 +40,6 @@ const run = (tool, ...toolArgs) => {
     console.log(`\n$ ${tool} ${toolArgs.map((a) => path.basename(a)).join(" ")}`);
     execFileSync(process.execPath, [path.join(tools, tool), ...toolArgs], { stdio: "inherit" });
 };
-
-// Locales this lesson has a translated narrative for (lesson.<locale>.mjs).
-const lessonLocales = (dir) => SUPPORTED_LOCALES.filter((l) => l !== "en" && fs.existsSync(path.join(dir, `lesson.${l}.mjs`)));
 
 const lessons = (course.modules || []).flatMap((m) => m.lessons.map((l) => ({ ...l, module: m.orderIndex })))
     .filter((l) => !l.existing && (!only || l.folder === only));

@@ -99,6 +99,11 @@ describe("translationSql", () => {
             expect(q).not.toMatch(/status/);
         });
 
+        it("throws when lesson.vi.mjs exists but the lesson is not in course.vi.json", () => {
+            const noEntry = { ...vi, modules: [{ orderIndex: 1, title: "Chương một", lessons: [] }] };
+            expect(() => translationSql(withFolder, [{ locale: "vi", data: noEntry }], dir)).toThrow(/01-one\/lesson\.vi\.mjs.*les-1.*course\.vi\.json/);
+        });
+
         it("omits content_source for a lesson without the file", () => {
             const bare = make("bare", {});
             fs.mkdirSync(path.join(bare, "01-one"));
@@ -111,9 +116,12 @@ describe("translationSql", () => {
 describe("lessonDocFiles", () => {
     it("lists the base file first, then locale files, only those present", () => {
         const d = fs.mkdtempSync(path.join(root, "docs-"));
+        fs.writeFileSync(path.join(d, "lesson.vi.mjs"), "");
         for (const f of ["lesson.payload.vi.json", "lesson.payload.json", "lesson.sanity.json", "lesson.sanity.vi.json", "lesson.source.mjs"]) fs.writeFileSync(path.join(d, f), "{}");
         expect(lessonDocFiles(d, "payload")).toEqual(["lesson.payload.json", "lesson.payload.vi.json"]);
         expect(lessonDocFiles(d, "sanity")).toEqual(["lesson.sanity.json", "lesson.sanity.vi.json"]);
         expect(lessonDocFiles(fs.mkdtempSync(path.join(root, "empty-")), "sanity")).toEqual([]);
+        fs.rmSync(path.join(d, "lesson.vi.mjs"));
+        expect(lessonDocFiles(d, "sanity")).toEqual(["lesson.sanity.json"]);
     });
 });

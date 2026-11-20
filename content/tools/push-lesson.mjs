@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Writes <lesson>/lesson.sanity.json to Sanity as a DRAFT (drafts.<_id>), replacing any
- * previous draft. Publish it afterwards in the Studio (/studio) or with the Sanity MCP.
+ * Writes every lesson document of <lesson> (lesson.sanity.json and each lesson.sanity.<locale>.json, translated
+ * bodies) to Sanity as a DRAFT (drafts.<_id>), replacing any previous draft. Publish it afterwards in the Studio (/studio) or with the Sanity MCP.
  *
  * Usage: node content/tools/push-lesson.mjs <lesson folder> --env .env.production [--publish] [--force]
  * --publish writes the published document instead and removes any draft.

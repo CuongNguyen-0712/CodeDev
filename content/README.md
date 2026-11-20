@@ -84,6 +84,7 @@ Bản dịch khóa học là file nội dung, đi vào DB qua cùng seed với t
   build bằng `build-lesson.mjs <lesson> [--target payload] --locale <locale>` thành tài liệu CMS riêng có `_id` =
   `<sanityId>-<locale>` (`localizedLessonId`). Seed ghi id đó vào `lesson_translations.content_source` chỉ cho bài có
   file `lesson.<locale>.mjs`; bài không có file thì cột này không bị ghi.
+  Bài có `lesson.<locale>.mjs` bắt buộc có mục tương ứng trong `course.<locale>.json` (đủ `sanityId` + `title`), nếu không `build-seed.mjs` báo lỗi.
 
 ## Pipeline
 
