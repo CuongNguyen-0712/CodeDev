@@ -19,6 +19,7 @@ import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { Field, FieldLabel } from "@/components/shadcn/field";
 import { Skeleton } from "@/components/shadcn/skeleton";
+import { Textarea } from "@/components/shadcn/textarea";
 import RowAction from "@/components/admin/ui/rowAction";
 
 import { LuEye, LuEyeOff, LuPencil, LuTrash2 } from "react-icons/lu";
@@ -40,7 +41,7 @@ export default function CatalogPage() {
     const queryClient = useQueryClient();
     const [{ kind, q }, update] = useUrlFilters({ kind: KINDS.map((item) => item.key), q: 100 }, { kind: "category" });
     const [dialog, setDialog] = useState(null);
-    const [form, setForm] = useState({ name: "", code: "" });
+    const [form, setForm] = useState({ name: "", code: "", nameVi: "", descriptionVi: "" });
     const meta = KINDS.find((item) => item.key === kind);
     const editable = can("catalog.update");
 
@@ -52,7 +53,8 @@ export default function CatalogPage() {
     });
 
     const open = (next) => {
-        setForm({ name: next.item?.name || "", code: "" });
+        const vi = next.item?.translations?.vi;
+        setForm({ name: next.item?.name || "", code: "", nameVi: vi?.name || "", descriptionVi: vi?.description || "" });
         setDialog(next);
     };
     const run = (input, message) => write.mutate(input, {
@@ -137,7 +139,10 @@ export default function CatalogPage() {
                 onConfirm={(reason) => {
                     const { action, item } = dialog;
                     if (action === "create") run({ action, kind, name: form.name.trim(), code: coded ? form.code.trim() : undefined, reason }, "Added");
-                    else if (action === "rename") run({ action, kind, id: item.id, name: form.name.trim(), reason }, "Renamed");
+                    else if (action === "rename") {
+                        const translations = kind === "category" ? { vi: { name: form.nameVi.trim(), description: form.descriptionVi.trim() } } : undefined;
+                        run({ action, kind, id: item.id, name: form.name.trim(), translations, reason }, "Renamed");
+                    }
                     else if (action === "delete") run({ action, kind, id: item.id, reason }, "Deleted");
                     else run({ action, kind, id: item.id, isActive: action === "activate", reason }, action === "activate" ? "Activated" : "Deactivated");
                 }}
@@ -153,6 +158,18 @@ export default function CatalogPage() {
                                 <FieldLabel htmlFor="catalog-code">Code</FieldLabel>
                                 <input id="catalog-code" value={form.code} maxLength={60} onChange={(event) => setForm({ ...form, code: event.target.value })} className={`${inputClass} font-mono`} />
                             </Field>
+                        )}
+                        {dialog?.action === "rename" && kind === "category" && (
+                            <>
+                                <Field>
+                                    <FieldLabel htmlFor="catalog-name-vi">Name (Vietnamese)</FieldLabel>
+                                    <input id="catalog-name-vi" value={form.nameVi} maxLength={120} onChange={(event) => setForm({ ...form, nameVi: event.target.value })} className={inputClass} />
+                                </Field>
+                                <Field className="@xl:col-span-2">
+                                    <FieldLabel htmlFor="catalog-description-vi">Description (Vietnamese)</FieldLabel>
+                                    <Textarea id="catalog-description-vi" value={form.descriptionVi} maxLength={1000} onChange={(event) => setForm({ ...form, descriptionVi: event.target.value })} className="h-24 resize-none field-sizing-fixed" />
+                                </Field>
+                            </>
                         )}
                     </div>
                 )}

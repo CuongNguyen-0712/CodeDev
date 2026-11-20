@@ -17,6 +17,7 @@ export const adminKeys = {
     run: (runId) => [...adminKeys.all, 'run', runId],
     challenges: (courseId) => [...adminKeys.all, 'challenges', courseId],
     ratings: (courseId) => [...adminKeys.all, 'ratings', courseId],
+    translations: (courseId) => [...adminKeys.all, 'translations', courseId],
     comments: (filters) => [...adminKeys.all, 'comments', filters],
     feedback: (filters) => [...adminKeys.all, 'feedback', filters],
     blog: (filters) => [...adminKeys.all, 'blog', filters],

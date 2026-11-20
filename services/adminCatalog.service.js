@@ -4,6 +4,7 @@ import { redis } from "@/lib/cache";
 import { cacheKeys } from "@/lib/cacheKeys";
 import { withTransaction } from "@/lib/dbTransaction";
 import { ApiError } from "@/lib/error/apiError";
+import { dropCatalogCaches } from "@/services/admin.service";
 
 const FOREIGN_KEY_VIOLATION = "23503";
 const UNIQUE_VIOLATION = "23505";
@@ -34,21 +35,27 @@ export const adminCatalogService = {
         }
     },
 
-    update: async ({ actor, kind, id, name, isActive, reason, ip = null }) => {
+    update: async ({ actor, kind, id, name, isActive, translations, reason, ip = null }) => {
         if (isActive !== undefined && !CATALOG_KINDS[kind].coded) throw new ApiError("This list cannot be deactivated", 422);
+        if (translations !== undefined && kind !== "category") throw new ApiError("Only categories have translated names", 422);
         const result = await withTransaction(async (client) => {
             const before = await adminCatalogDb.lock(client, { kind, id });
             if (!before) throw new ApiError("Not found", 404);
-            await adminCatalogDb.update(client, { kind, id, name, isActive });
+            if (name !== undefined || isActive !== undefined) await adminCatalogDb.update(client, { kind, id, name, isActive });
+            for (const [locale, value] of Object.entries(translations || {})) {
+                if (value) await adminCatalogDb.setCategoryTranslation(client, { id, locale, ...value });
+            }
             const after = await adminCatalogDb.lock(client, { kind, id });
             await audit(client, actor, {
                 action: "catalog.update", kind, id, reason, ip,
-                before: { name: before.name, active: before.is_active },
-                after: { name: after.name, active: after.is_active },
+                before: { name: before.name, active: before.is_active, ...(translations && { translations: before.translations }) },
+                after: { name: after.name, active: after.is_active, ...(translations && { translations: after.translations }) },
             });
             return after;
         });
         await dropCaches();
+        // A category name is also on its courses' cached pages, per locale.
+        if (kind === "category") await Promise.all((await adminCatalogDb.categoryCourseIds(id)).map(dropCatalogCaches));
         return result;
     },
 

@@ -16,11 +16,12 @@ import PageHeader from "@/components/admin/shell/pageHeader";
 import Finding from "@/components/admin/ui/finding";
 import StatusDot from "@/components/admin/ui/statusDot";
 import TabBar from "@/components/admin/ui/tabBar";
-import { formatNumber } from "@/components/admin/ui/format";
+import { formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import RowAction from "@/components/admin/ui/rowAction";
+import { LOCALE_LABELS } from "@/lib/localization/locale.config";
 import { cn } from "@/lib/utils";
 
 import { LuArrowDown, LuArrowUp, LuCheck, LuExternalLink, LuEye, LuEyeOff, LuTriangleAlert } from "react-icons/lu";
@@ -61,6 +62,88 @@ function Checklist({ items }) {
                     </li>
                 ))}
             </ul>
+        </section>
+    );
+}
+
+/** Per-locale translation status (spec 6.6). The text comes from the content seed; here it is only published or unpublished. */
+function Translations({ courseId }) {
+    const { showAlert } = useApp();
+    const queryClient = useQueryClient();
+    const [pending, setPending] = useState(null);
+    const query = useQuery({
+        queryKey: adminKeys.translations(courseId),
+        queryFn: () => adminClient.getTranslations(courseId),
+        ...QUERY_TIMES.live,
+        retry: retryTransient,
+    });
+    const change = useMutation({
+        mutationFn: adminClient.setTranslationStatus,
+        onSettled: () => queryClient.invalidateQueries({ queryKey: adminKeys.translations(courseId) }),
+    });
+    const languageName = (locale) => LOCALE_LABELS[locale]?.name || locale;
+    const publish = pending?.status === "published";
+
+    return (
+        <section className="rounded-lg border border-border bg-card" aria-label="Translations" aria-busy={query.isPending}>
+            <header className="border-b border-border px-5 py-3">
+                <h2 className="text-sm font-semibold">Translations</h2>
+                <p className="text-xs text-muted-foreground">Translated text comes from the content files. Learners see a translation once it is published.</p>
+            </header>
+            {query.isPending ? (
+                <div className="space-y-2 p-4"><Skeleton className="h-7 w-full" /></div>
+            ) : query.isError ? (
+                <p className="p-4 text-sm">Couldn&apos;t load the translations. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p>
+            ) : (
+                <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                        <thead className="border-b border-border">
+                            <tr className="text-left text-xs text-muted-foreground">
+                                <th scope="col" className="px-4 py-2 font-normal">Language</th>
+                                <th scope="col" className="px-4 py-2 font-normal">Status</th>
+                                <th scope="col" className="px-4 py-2 text-right font-normal">Lessons</th>
+                                <th scope="col" className="px-4 py-2"><span className="sr-only">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border">
+                            {query.data.map((row) => (
+                                <tr key={row.locale}>
+                                    <td className="px-4 py-2">
+                                        <span className="block">{languageName(row.locale)}</span>
+                                        {row.status && <span className="block text-xs text-muted-foreground">Updated {formatRelative(row.updatedAt)}</span>}
+                                        {row.outdated && <Badge variant="warning">Outdated</Badge>}
+                                    </td>
+                                    <td className="px-4 py-2"><StatusDot status={row.status} label={row.status ? undefined : "None"} /></td>
+                                    <td className="px-4 py-2 text-right tabular-nums" title={`${formatNumber(row.modules.translated)} / ${formatNumber(row.modules.total)} modules`}>
+                                        {formatNumber(row.lessons.translated)} / {formatNumber(row.lessons.total)}
+                                    </td>
+                                    <td className="px-4 py-2 text-right whitespace-nowrap">
+                                        {row.status && (row.status === "published"
+                                            ? <RowAction icon={LuEyeOff} label="Unpublish" tone="warning" target={`the ${languageName(row.locale)} translation`} disabled={change.isPending} onClick={() => setPending({ locale: row.locale, status: "draft" })} />
+                                            : <RowAction icon={LuEye} label="Publish" tone="primary" target={`the ${languageName(row.locale)} translation`} disabled={change.isPending} onClick={() => setPending({ locale: row.locale, status: "published" })} />)}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+
+            <ConfirmDialog
+                open={Boolean(pending)}
+                onOpenChange={(open) => !open && setPending(null)}
+                title={pending ? `${publish ? "Publish" : "Unpublish"} the ${languageName(pending.locale)} translation?` : ""}
+                description={`${publish
+                    ? "Learners who use this language see the translated course, module and lesson titles; anything not translated stays in English. "
+                    : "Learners who use this language see the course in English again. "}Cached course pages update within a couple of minutes.`}
+                confirmLabel={publish ? "Publish" : "Unpublish"}
+                destructive={false}
+                reasonLabel="Reason"
+                onConfirm={(reason) => change.mutate({ courseId, ...pending, reason }, {
+                    onSuccess: () => showAlert(200, "Saved"),
+                    onError: (error) => showAlert(error?.status || 500, error?.message || "The change was not saved"),
+                })}
+            />
         </section>
     );
 }
@@ -155,6 +238,7 @@ export default function CourseDetail({ courseId }) {
                 </div>
                 <aside className="space-y-4">
                     <Checklist items={course.checklist} />
+                    {editable && <Translations courseId={courseId} />}
                     <p className="text-xs text-muted-foreground">Status, price and metadata are edited on Courses (Manage). Lesson text is edited in the studio.</p>
                 </aside>
             </div>
