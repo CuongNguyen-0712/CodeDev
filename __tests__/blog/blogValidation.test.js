@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { adminBlogActionSchema, postInputSchema, postPatchSchema } from "@/lib/validation/blog";
+import { adminBlogActionSchema, commitInputSchema, draftInputSchema, postInputSchema, postPatchSchema } from "@/lib/validation/blog";
 
 const base = { title: "Hello", tags: ["frontend"], body: "text" };
 
@@ -47,4 +47,16 @@ describe("postInputSchema", () => {
         expect(postInputSchema.parse(base).coverUrl).toBeNull();
     });
     it("defaults submit to false", () => expect(postInputSchema.parse(base).submit).toBe(false));
+});
+
+describe("draftInputSchema", () => {
+    it("accepts an empty draft", () => expect(draftInputSchema.parse({ title: "", body: "", tags: [] })).toMatchObject({ title: "", body: "", tags: [], coverUrl: null }));
+    it("rejects 4 tags", () => expect(draftInputSchema.safeParse({ title: "", body: "", tags: ["frontend", "backend", "devops", "mobile"] }).success).toBe(false));
+    it("rejects an unknown tag", () => expect(draftInputSchema.safeParse({ title: "", body: "", tags: ["nope"] }).success).toBe(false));
+});
+
+describe("commitInputSchema", () => {
+    it("accepts submit with scheduleAt", () => expect(commitInputSchema.safeParse({ submit: true, scheduleAt: "2026-12-01T10:00:00Z" }).success).toBe(true));
+    it("rejects a short appealReason", () => expect(commitInputSchema.safeParse({ submit: true, appealReason: "short" }).success).toBe(false));
+    it("rejects a bad scheduleAt", () => expect(commitInputSchema.safeParse({ submit: true, scheduleAt: "tomorrow" }).success).toBe(false));
 });
