@@ -82,9 +82,9 @@ Bản dịch khóa học là file nội dung, đi vào DB qua cùng seed với t
 - Khóa không có file dịch thì seed không đụng bảng dịch của khóa đó.
 - Thân bài học dịch nằm ở `<lesson>/lesson.<locale>.mjs` (cùng chữ ký như `lesson.source.mjs`, không khai báo `_id`),
   build bằng `build-lesson.mjs <lesson> [--target payload] --locale <locale>` thành tài liệu CMS riêng có `_id` =
-  `<sanityId>-<locale>` (`localizedLessonId`). Seed ghi id đó vào `lesson_translations.content_source` chỉ cho bài có
+  `<sanityId>-<locale>` (`localizedLessonId`) và slug `<slug tiếng Anh>-<locale>` nếu file dịch không khai báo slug. Seed ghi id đó vào `lesson_translations.content_source` chỉ cho bài có
   file `lesson.<locale>.mjs`; bài không có file thì cột này không bị ghi.
-  Bài có `lesson.<locale>.mjs` bắt buộc có mục tương ứng trong `course.<locale>.json` (đủ `sanityId` + `title`), nếu không `build-seed.mjs` báo lỗi.
+  Bài có `lesson.<locale>.mjs` bắt buộc có mục tương ứng trong `course.<locale>.json` (có mục `sanityId`; thiếu `title` thì dùng tên tiếng Anh), nếu không `build-seed.mjs` báo lỗi.
 
 ## Pipeline
 
@@ -126,6 +126,8 @@ Step by step, per lesson (`tools/`):
    `lesson.sanity.<locale>.json` present as its own document too; `build-course.mjs` and `payload-sync.mjs`
    build and push those translated documents alongside the English ones. The project owner runs
    `push-lesson.mjs <lesson> --env .env.production --publish` (translated documents included); agents never do.
+   Publish the translated lesson documents before publishing the course translation in admin: until they are
+   published, the lesson page and starter download fall back to the English document.
 
 Roadmaps: `content/roadmaps.json` (one roadmap per career role, ordered nodes, linked course public ids) ->
 `node content/tools/build-roadmaps.mjs` -> `db/seeds/roadmaps.sql`. Apply it after the course seeds; draft courses

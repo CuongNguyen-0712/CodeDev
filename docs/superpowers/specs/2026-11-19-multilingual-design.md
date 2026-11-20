@@ -286,7 +286,7 @@ Mỗi bước kết thúc ở trạng thái ship được; bước sau không b�
 1. **Route.** Dọn code dở theo mục 7 (phần không thuộc nội dung dịch), chuyển trang vào `app/[locale]/`, ba root layout, proxy, điều hướng, switcher, `<html lang>`. Kết quả: `/vi/...` chạy với chữ tiếng Anh; URL cũ không đổi; lỗi 1, 3, 4, 5, 7, 8, 9 hết.
 2. **Chữ giao diện**, theo năm lượt ở 6.2. Xong lượt cuối thì bật `localeDetection` (6.1). *Xong (2026-11-20, nhánh `feat/i18n-ui`).*
 3. **Nội dung dịch trong DB.** Migration, file dịch + seed, đường đọc, cache, API, vùng Translations của admin (trạng thái + nút xuất bản), tên danh mục, SEO có điều kiện. Lỗi 2, 6, 10 hết.
-4. **Thân bài học**: file narrative theo locale, dựng và đẩy tài liệu CMS, seed ghi `content_source`.
+4. **Thân bài học**: file narrative theo locale, dựng và đẩy tài liệu CMS, seed ghi `content_source`. *Xong (2026-11-20, nhánh `feat/i18n-lessons`).*
 
 ## 9. Test
 
