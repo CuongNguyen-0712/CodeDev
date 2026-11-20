@@ -45,4 +45,11 @@ describe("applyMarkdown", () => {
         expect(run("codeblock", "before||")).toBe("before\n```js app.js\n|code|\n```");
         expect(run("codeblock", "|let a = 1|\nafter")).toBe("```js app.js\n|let a = 1|\n```\nafter");
     });
+
+    it("adds italic, numbered list, quote and paragraph", () => {
+        expect(run("italic", "a |w| b")).toBe("a _|w|_ b");
+        expect(run("olist", "|x\ny|")).toBe("1. x\n2. y||");
+        expect(run("quote", "|x|")).toBe("> x||");
+        expect(run("paragraph", "## |T|")).toBe("T||");
+    });
 });
