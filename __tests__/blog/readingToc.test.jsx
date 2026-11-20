@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import ReadingToc from "@/components/blog/readingToc";
 
@@ -61,9 +61,12 @@ describe("ReadingToc live updates", () => {
         expect(container.textContent).toContain("41%");
         const current = container.querySelector("a[aria-current='location']");
         expect(current.getAttribute("href")).toBe("#h0");
-        expect(current.className).toContain("bg-primary-soft");
-        expect(current.className).toContain("border-primary");
         expect(current.className).toContain("text-primary-ink");
+        // The rail highlights with one sliding marker, not a border on each link.
+        const marker = container.querySelector("ol").previousElementSibling;
+        expect(marker.className).toContain("bg-primary-soft");
+        expect(marker.className).toContain("transition-[transform,width,height,opacity]");
+        expect(marker.style.opacity).toBe("1");
         expect(container.querySelector("[role=progressbar]").getAttribute("aria-valuenow")).toBe("41");
     });
     it("follows a scroll event fired on an inner scroller, not the window", () => {
@@ -76,5 +79,57 @@ describe("ReadingToc live updates", () => {
         const { container } = setup(false);
         expect(container.textContent).toContain("0%");
         expect(container.querySelector("[aria-current]")).toBeNull();
+    });
+});
+
+describe("ReadingToc jumps", () => {
+    // The shell: a scrolling section (not the window) holding the post body and its headings.
+    const setup = ({ reduced = false, scrollTop = 0 } = {}) => {
+        document.body.innerHTML = '<section id="container" style="overflow-y: auto"><div data-post-body><h2 id="h0"></h2><h2 id="h1"></h2><h2 id="h2"></h2></div></section>';
+        const scroller = document.getElementById("container");
+        Object.defineProperties(scroller, { clientHeight: { value: 800 }, scrollHeight: { value: 3000 } });
+        scroller.scrollTop = scrollTop;
+        scroller.getBoundingClientRect = () => ({ top: 48, height: 800, bottom: 848 });
+        scroller.scrollTo = vi.fn();
+        const at = (top, height = 10) => () => ({ top, height, bottom: top + height });
+        document.querySelector("[data-post-body]").getBoundingClientRect = at(-1400, 4000);
+        ["h0", "h1", "h2"].forEach((id, i) => { document.getElementById(id).getBoundingClientRect = at(-1000 + i * 1000); });
+        window.matchMedia = (q) => ({ matches: q.includes("reduce") ? reduced : true, addEventListener() {}, removeEventListener() {} });
+        window.scrollTo = vi.fn();
+        const view = render(<ReadingToc headings={h(3)} variant="rail" />, { container: document.body.appendChild(document.createElement("div")) });
+        return { ...view, scroller };
+    };
+    afterEach(() => { delete window.matchMedia; document.body.innerHTML = ""; vi.restoreAllMocks(); });
+
+    it("scrolls the shell scroller, not the window, marks the clicked item at once and replaces the hash", () => {
+        const replace = vi.spyOn(history, "replaceState");
+        const { container, scroller } = setup();
+        fireEvent.click(container.querySelector("a[href='#h2']"));
+        // 1000 (heading) - 48 (scroller top) - 16 (gap), from a scrollTop of 0.
+        expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 936, behavior: "smooth" });
+        expect(window.scrollTo).not.toHaveBeenCalled();
+        expect(container.querySelector("a[href='#h2']").getAttribute("aria-current")).toBe("location");
+        expect(replace).toHaveBeenCalledWith(null, "", "#h2");
+        expect(document.activeElement).toBe(document.getElementById("h2"));
+    });
+    it("holds the clicked item while the scroll passes other headings", () => {
+        const { container } = setup();
+        fireEvent.click(container.querySelector("a[href='#h2']"));
+        act(() => { document.getElementById("container").dispatchEvent(new Event("scroll")); });
+        expect(container.querySelector("a[aria-current]").getAttribute("href")).toBe("#h2");
+    });
+    it("jumps without smooth scrolling under reduced motion", () => {
+        const { container, scroller } = setup({ reduced: true });
+        fireEvent.click(container.querySelector("a[href='#h1']"));
+        expect(scroller.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: "auto" }));
+    });
+    it("makes the last heading current at max scroll, even below the reading line", () => {
+        const { container } = setup({ scrollTop: 2200 });
+        expect(container.querySelector("a[aria-current]").getAttribute("href")).toBe("#h2");
+        expect(container.textContent).toContain("100%");
+    });
+    it("otherwise marks the last heading above the reading line", () => {
+        const { container } = setup();
+        expect(container.querySelector("a[aria-current]").getAttribute("href")).toBe("#h1");
     });
 });

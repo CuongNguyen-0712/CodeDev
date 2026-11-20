@@ -683,3 +683,10 @@
 :root:not(.dark) :is(#admin-main, #overview) :is(.bg-card.border, :not(.bg-card) > [data-slot="table-container"]) {
     box-shadow: var(--shadow-sm);
 }
+
+/* Contents jump (components/blog/readingToc.jsx): the target heading flashes once. */
+@keyframes toc-flash {
+    from {
+        background-color: var(--primary-soft);
+    }
+}
