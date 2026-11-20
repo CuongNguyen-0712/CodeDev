@@ -49,13 +49,13 @@ export function ShareLinks({ slug, title, url }) {
     return (
         <div className="flex flex-wrap items-center gap-1.5">
             {items.map(([key, Icon, label]) => (
-                <Button key={key} asChild variant="outline" size="icon">
+                <Button key={key} asChild variant="outline" size="icon" className="max-lg:size-10">
                     <a href={links[key]} target="_blank" rel="noopener noreferrer" aria-label={label}>
                         <Icon aria-hidden="true" />
                     </a>
                 </Button>
             ))}
-            <SharePostButton slug={slug} title={title} className="text-muted-foreground" />
+            <SharePostButton slug={slug} title={title} className="text-muted-foreground max-lg:h-10" />
         </div>
     );
 }

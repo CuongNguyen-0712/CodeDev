@@ -14,8 +14,8 @@ export const BAR_COUNT_BUTTON = `${BAR_BUTTON} min-w-14 justify-start`;
 // top margin on top of it made 80px of empty space.
 export const READING_PROSE = "text-[1.0625rem] leading-[1.75] [&_h2]:mt-10 [&_h2]:text-2xl [&_h3]:mt-8 [&_h3]:text-xl [&_h4]:text-lg [&>div>*:first-child]:mt-0";
 
-// A post's topic badges, on the card and on the post page: 28px, so they can be tapped.
-export const TAG_BADGE = "h-7 px-2.5";
+// A post's topic badges on the post page: 28px drawn, with a 40px tap area that does not move the text around them.
+export const TAG_BADGE = "relative h-7 overflow-visible px-2.5 after:absolute after:inset-x-0 after:-inset-y-2";
 
 // UTC so the server and the browser print the same day; `locale` is the displayed one.
 export const formatPostDate = (value, locale) =>

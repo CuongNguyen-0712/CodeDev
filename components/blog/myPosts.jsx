@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/shadcn/skeleton";
 
 import { useApp } from "@/contexts/appContext";
 import { retryTransient } from "@/lib/queryTimes";
+import { cn } from "@/lib/utils";
 import { useDeletePost } from "@/mutations/blog.mutation";
 import { blogQueries } from "@/queries/blog.query";
 
@@ -51,7 +52,7 @@ export default function MyPosts() {
                 {Array.from({ length: 3 }, (_, index) => (
                     <li key={index} className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-start">
                         <div className="flex min-w-0 flex-1 gap-3">
-                            <Skeleton className="aspect-video w-24 shrink-0 rounded-lg" />
+                            <Skeleton className="aspect-[4/3] w-16 shrink-0 rounded-lg sm:aspect-video sm:w-24" />
                             <div className="min-w-0 flex-1 space-y-2">
                                 <Skeleton className="h-5 w-2/3" />
                                 <div className="flex items-center gap-2">
@@ -61,8 +62,8 @@ export default function MyPosts() {
                             </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-1 self-end sm:self-start">
-                            <Skeleton className="h-9 w-16 sm:h-8" />
-                            <Skeleton className="size-9 sm:size-8" />
+                            <Skeleton className="h-10 w-16 sm:h-8" />
+                            <Skeleton className="size-10 sm:size-8" />
                         </div>
                     </li>
                 ))}
@@ -104,9 +105,9 @@ export default function MyPosts() {
                     const deleting = remove.isPending && remove.variables === post.id;
                     return (
                         <li key={post.id} className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-start">
-                            {/* The thumbnail sits with the text, so the actions keep their own line on a phone. */}
+                            {/* The thumbnail sits with the text, so the actions keep their own line on a phone; there it is smaller, and a post without an image shows none. */}
                             <div className="flex min-w-0 flex-1 gap-3">
-                                <PostCover post={post} className="w-24 shrink-0 self-start rounded-lg [&>svg]:size-5" sizes="96px" />
+                                <PostCover post={post} className={cn("w-16 shrink-0 self-start rounded-lg max-sm:aspect-[4/3] sm:w-24 [&>svg]:size-5", !post.cover && "max-sm:hidden")} sizes="(min-width: 640px) 96px, 64px" />
                                 <div className="min-w-0 flex-1 space-y-1.5">
                                     <Link href={titleHref} className="block font-semibold break-words text-foreground underline-offset-4 hover:underline">{post.title}</Link>
                                     {/* Tells drafts with similar titles apart. */}
@@ -143,7 +144,7 @@ export default function MyPosts() {
                                 </div>
                             </div>
                             <div className="flex shrink-0 items-center gap-1 self-end sm:self-start">
-                                <Button asChild variant="outline" size="sm" className="max-sm:h-9">
+                                <Button asChild variant="outline" size="sm" className="max-sm:h-10">
                                     <Link href={`/blog/edit/${post.id}`}>
                                         {canAppeal ? <LuShieldQuestion aria-hidden="true" /> : <LuPenLine aria-hidden="true" />}
                                         {canAppeal ? t("appeal") : t("edit")}
@@ -152,7 +153,7 @@ export default function MyPosts() {
                                 <Button
                                     variant="ghost"
                                     size="icon-sm"
-                                    className="text-muted-foreground hover:bg-destructive-soft hover:text-destructive max-sm:size-9"
+                                    className="text-muted-foreground hover:bg-destructive-soft hover:text-destructive max-sm:size-10"
                                     disabled={deleting}
                                     onClick={() => setTarget(post)}
                                     aria-label={t("deleteLabel", { title: post.title })}

@@ -12,8 +12,9 @@ import { cn } from "@/lib/utils";
 
 import { LuSearch, LuX } from "react-icons/lu";
 
-// Below lg a topic is a pill in a sideways-scrolling row; from lg it is a row of a vertical list with a left rule.
-const ITEM = "flex h-8 items-center gap-1.5 rounded-full border bg-background px-3 text-sm whitespace-nowrap text-foreground hover:border-primary/40 hover:bg-primary-soft lg:h-auto lg:rounded-none lg:border-0 lg:border-l-2 lg:border-transparent lg:bg-transparent lg:py-1.5 lg:pr-0 lg:pl-3 lg:hover:border-primary/40 lg:hover:bg-transparent";
+// Below lg a topic is a pill in a sideways-scrolling row (32px drawn, a 40px tap area reaching into the row's padding);
+// from lg it is a row of a vertical list with a left rule.
+const ITEM = "relative flex h-8 items-center gap-1.5 rounded-full border bg-background px-3 text-sm whitespace-nowrap text-foreground hover:border-primary/40 hover:bg-primary-soft lg:h-auto lg:rounded-none lg:border-0 lg:border-l-2 lg:border-transparent lg:bg-transparent lg:py-1.5 lg:pr-0 lg:pl-3 lg:hover:border-primary/40 lg:hover:bg-transparent after:absolute after:inset-x-0 after:-inset-y-1.5 lg:after:hidden";
 const ITEM_ON = "border-primary bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground dark:text-white lg:border-primary lg:bg-transparent lg:font-semibold lg:text-foreground lg:hover:bg-transparent lg:hover:text-foreground dark:lg:text-foreground";
 
 /** Search, sort and topics of /blog. Every control keeps the other filters in the URL (`q`, `tag`, `sort`). */
@@ -45,7 +46,7 @@ export default function BlogFilters({ filters, topics }) {
                     <label htmlFor="blog-search" className="hidden text-xs font-semibold text-muted-foreground lg:block">{t("search")}</label>
                     {tag && <input type="hidden" name="tag" value={tag} />}
                     {sort === "top" && <input type="hidden" name="sort" value="top" />}
-                    <InputGroup className="rounded-full">
+                    <InputGroup className="rounded-full max-lg:h-10">
                         <InputGroupAddon aria-hidden="true"><LuSearch /></InputGroupAddon>
                         <InputGroupInput
                             id="blog-search"
@@ -71,7 +72,7 @@ export default function BlogFilters({ filters, topics }) {
                 <div className="flex shrink-0 flex-col gap-1.5">
                     <span id="blog-sort-label" className="hidden text-xs font-semibold text-muted-foreground lg:block">{t("sort")}</span>
                     <Select value={sort} onValueChange={(value) => router.push(blogHref({ tag, sort: value, q }))}>
-                        <SelectTrigger size="sm" className="h-9 w-36 text-xs lg:w-full" aria-labelledby="blog-sort-label">
+                        <SelectTrigger size="sm" className="w-28 text-xs max-lg:data-[size=sm]:h-10 sm:w-36 lg:w-full" aria-labelledby="blog-sort-label">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent align="end">

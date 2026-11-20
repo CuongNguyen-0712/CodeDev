@@ -48,6 +48,31 @@ describe("PostGridCard", () => {
         const { container } = show({ cover: "https://x.test/a.png" });
         expect(container.querySelector("img").getAttribute("src")).toBe("https://x.test/a.png");
     });
+    it("has no shadow, at rest or on hover", () => {
+        show();
+        expect(screen.getByRole("article").className).not.toMatch(/shadow/);
+    });
+    // jsdom has no layout, so the phone layout is checked through its classes.
+    it("below sm is a compact row with the cover on the right", () => {
+        const { container } = show({ cover: "https://x.test/a.png" });
+        const card = screen.getByRole("article");
+        expect(card.classList.contains("flex-row-reverse")).toBe(true);
+        expect(card.classList.contains("sm:flex-col")).toBe(true);
+        const cover = container.querySelector("img").parentElement;
+        expect(cover.classList.contains("w-24")).toBe(true);
+        expect(cover.classList.contains("max-sm:aspect-[4/3]")).toBe(true);
+        expect(cover.classList.contains("sm:w-full")).toBe(true);
+        expect(cover.classList.contains("max-sm:hidden")).toBe(false);
+        expect(screen.getByRole("heading", { name: "Hello" }).classList.contains("line-clamp-3")).toBe(true);
+    });
+    it("below sm shows no cover box for a post without an image", () => {
+        const { container } = show();
+        const tile = container.querySelector("[data-cover-tile]");
+        expect(tile.classList.contains("max-sm:hidden")).toBe(true);
+        // From sm the card keeps its 16:9 tile.
+        expect(tile.classList.contains("aspect-video")).toBe(true);
+        expect(tile.className).not.toMatch(/(^|\s)hidden/);
+    });
     it("links the title and the topic", () => {
         show();
         expect(screen.getByRole("link", { name: "Hello" }).getAttribute("href")).toBe("/blog/hello");

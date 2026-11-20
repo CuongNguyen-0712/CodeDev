@@ -45,7 +45,9 @@ const MAX_TAGS = 5;
 const CARD = "rounded-xl border bg-card p-4";
 const EDITOR_COLUMNS = "lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]";
 // The writing column is a paper sheet on the muted page, so the doc reads apart from the background.
-const SHEET = "flex min-h-[70vh] w-full min-w-0 flex-col rounded-xl border bg-card p-5 sm:p-8 lg:p-10";
+// Below sm it goes edge to edge with no border: a phone has no width to spend on a frame around it.
+const SHEET = "flex min-h-[70vh] w-full min-w-0 flex-col bg-card p-4 max-sm:-mx-3 max-sm:w-auto sm:rounded-xl sm:border sm:p-8 lg:p-10";
+const PAGE = "flex-1 bg-card sm:bg-muted/60 sm:py-6 lg:py-8";
 const NOTICE = "rounded-xl border border-warning/20 bg-warning-soft p-4 text-sm text-warning";
 const placeholder = (n) => `![Uploading… ${n}]()`;   // i18n-ignore: transient Markdown token, replaced when the upload ends
 // The server prefixes zod issues with their field path ("tags.0: Invalid tag"); the author only needs the message.
@@ -300,7 +302,7 @@ function Form({ post, trusted }) {
             />
             <input ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={onFile} />
 
-            <main className="flex-1 bg-muted/60 py-6 lg:py-8">
+            <main className={PAGE}>
                 <h1 className="sr-only">{post ? t("editTitle") : t("newPost")}</h1>
                 {/* Same container as the toolbar, so its controls and the doc column share a left edge. */}
                 <div className={cn(EDITOR_FRAME, "grid items-start gap-6", panel.desktop && panel.open && EDITOR_COLUMNS)}>
@@ -333,7 +335,7 @@ function Form({ post, trusted }) {
                                 </Field>
                             ) : title.trim() && (
                                 // The post page's title style; an h2 because the page already has its h1.
-                                <h2 className="text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl lg:text-[2.75rem] lg:leading-tight">{title}</h2>
+                                <h2 className="text-[1.75rem] leading-tight font-semibold tracking-tight text-balance text-foreground sm:text-4xl lg:text-[2.75rem]">{title}</h2>
                             )}
     
                             {tab === "write" ? (
@@ -465,7 +467,7 @@ export default function PostEditor({ id }) {
             <div className="flex min-h-dvh flex-col [&>*]:![animation:none]" role="status" aria-busy="true" aria-label={t("loading")}>
                 <div className="flex h-12 items-center gap-3 border-b px-3"><Skeleton className="size-8" /><Skeleton className="h-4 w-48" /><Skeleton className="ml-auto h-8 w-24" /></div>
                 <div className="flex h-11 items-center border-b"><div className={cn(EDITOR_FRAME, "flex items-center gap-2")}><Skeleton className="h-8 w-28" /><Skeleton className="h-8 w-64" /></div></div>
-                <div className="flex-1 bg-muted/60 py-6 lg:py-8">
+                <div className={PAGE}>
                 <div className={cn(EDITOR_FRAME, "grid items-start gap-6", EDITOR_COLUMNS)}>
                     <div className={SHEET}>
                         <div className="mx-auto flex w-full max-w-[52rem] flex-col gap-4">

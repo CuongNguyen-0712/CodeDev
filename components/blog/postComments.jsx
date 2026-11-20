@@ -101,7 +101,7 @@ function CommentForm({ postId, slug }) {
         return (
             <div className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm text-muted-foreground">{t("signInPrompt")}</p>
-                <Button asChild variant="outline" size="sm" className="self-start sm:self-auto">
+                <Button asChild variant="outline" size="sm" className="self-start max-sm:h-10 sm:self-auto">
                     <Link href={`/auth?next=${encodeURIComponent(`/blog/${slug}#comments`)}`}>
                         <LuLogIn aria-hidden="true" />
                         {t("signInToComment")}
@@ -140,7 +140,7 @@ function CommentForm({ postId, slug }) {
             <div className="flex items-center justify-between gap-3">
                 {/* The counter only matters near the limit. */}
                 <span className="text-xs text-muted-foreground tabular-nums">{body.length > MAX_BODY * 0.8 && `${body.length}/${MAX_BODY}`}</span>
-                <Button type="submit" disabled={!body.trim() || add.isPending}>
+                <Button type="submit" className="max-sm:h-10" disabled={!body.trim() || add.isPending}>
                     {add.isPending && <Spinner />}
                     {t("post")}
                 </Button>

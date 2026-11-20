@@ -21,7 +21,7 @@ import { LuCalendar } from "react-icons/lu";
 
 function Tags({ tags }) {
     return (
-        <ul className="flex list-none flex-wrap gap-1.5 p-0">
+        <ul className="flex list-none flex-wrap gap-x-1.5 gap-y-3 p-0">
             {tags.map((tag) => (
                 <li key={tag}>
                     <Badge asChild variant="outline" className={TAG_BADGE}>
@@ -59,7 +59,7 @@ export default function PostPage({ post, headings = [], related = [] }) {
             <article className="flex flex-col gap-8">
                 <header className="flex max-w-3xl flex-col items-start gap-4">
                     {topic && <TopicChip tag={topic} />}
-                    <h1 className="text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl lg:text-[2.75rem] lg:leading-tight">
+                    <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight text-balance text-foreground sm:text-4xl lg:text-[2.75rem]">
                         {post.title}
                     </h1>
                     {post.excerpt && <p className="text-lg leading-relaxed text-muted-foreground">{post.excerpt}</p>}
@@ -121,7 +121,7 @@ export default function PostPage({ post, headings = [], related = [] }) {
                     <h2 id="related-heading" className="text-xl font-semibold tracking-tight text-foreground">
                         {topic ? t("moreAbout", { topic }) : t("morePosts")}
                     </h2>
-                    <div className="grid gap-6 md:grid-cols-2">
+                    <div className="grid gap-3 sm:grid-cols-2 sm:gap-6">
                         {related.map((item) => <PostGridCard key={item.id} post={item} pageIds={relatedIds} as="h3" />)}
                     </div>
                 </section>

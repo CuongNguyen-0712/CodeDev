@@ -31,7 +31,7 @@ function IconButton({ label, children, ...props }) {
     return (
         <Tooltip>
             <TooltipTrigger asChild>
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={label} {...props}>{children}</Button>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={label} {...props} className={cn("max-sm:size-10", props.className)}>{children}</Button>
             </TooltipTrigger>
             <TooltipContent side="bottom">{label}</TooltipContent>
         </Tooltip>
@@ -49,7 +49,7 @@ export default function EditorToolbar({ onAction, onImage, tab, onTabChange, pan
             <div className={cn(EDITOR_FRAME, "flex items-center gap-1")}>
             {/* A controlled empty value: the select acts as a menu, so choosing the same block twice still fires. */}
             <Select value="" onValueChange={onAction} disabled={disabled || !writing}>
-                <SelectTrigger size="sm" className="shrink-0" aria-label={t("blockType")}>
+                <SelectTrigger size="sm" className="shrink-0 max-sm:data-[size=sm]:h-10" aria-label={t("blockType")}>
                     <SelectValue placeholder={t("paragraph")} />
                 </SelectTrigger>
                 <SelectContent onCloseAutoFocus={(event) => event.preventDefault()}>
@@ -69,7 +69,7 @@ export default function EditorToolbar({ onAction, onImage, tab, onTabChange, pan
             )}
             <div className="ml-auto flex shrink-0 items-center gap-2 pl-2">
                 {typeof score === "number" && (
-                    <Button ref={checkRef} type="button" variant="outline" size="sm" className="lg:hidden" onClick={onTogglePanel}>{t("check", { n: score })}</Button>
+                    <Button ref={checkRef} type="button" variant="outline" size="sm" className="max-sm:h-10 lg:hidden" onClick={onTogglePanel}>{t("check", { n: score })}</Button>
                 )}
                 <Tabs value={tab} onValueChange={onTabChange}>
                     <TabsList>

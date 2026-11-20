@@ -74,7 +74,7 @@ export default function ReadingToc({ headings, variant = "rail" }) {
                         href={`#${heading.id}`}
                         aria-current={active === heading.id ? "location" : undefined}
                         className={cn(
-                            "block rounded-r-md border-l-2 py-1 pr-2 pl-3 underline-offset-4 transition-colors hover:underline motion-reduce:transition-none",
+                            "block rounded-r-md border-l-2 py-2.5 pr-2 pl-3 lg:py-1 underline-offset-4 transition-colors hover:underline motion-reduce:transition-none",
                             active === heading.id ? "border-primary bg-primary-soft font-medium text-primary-ink" : "border-transparent text-muted-foreground hover:text-foreground",
                         )}
                     >
@@ -87,15 +87,15 @@ export default function ReadingToc({ headings, variant = "rail" }) {
 
     if (variant === "collapsible") {
         return (
-            <details className="group rounded-xl border bg-card px-4 py-3">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-foreground">
+            <details className="group rounded-xl border bg-card px-4">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-foreground">
                     {t("toc")}
                     <span className="flex items-center gap-2 font-normal text-muted-foreground tabular-nums">
                         {percent}%
                         <LuChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180" />
                     </span>
                 </summary>
-                <div className="flex flex-col gap-3 pt-3">
+                <div className="flex flex-col gap-3 pt-1 pb-3">
                     {bar}
                     {list}
                 </div>

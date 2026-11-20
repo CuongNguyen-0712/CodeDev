@@ -26,14 +26,17 @@ describe("MyPosts rows", () => {
         expect(container.querySelector("[data-cover-tile][aria-hidden='true'] svg")).not.toBeNull();
         expect(container.querySelector("img")).toBeNull();
     });
-    it("sizes the tile and its icon for the thumbnail", () => {
+    it("sizes the tile and its icon for the thumbnail, and hides the tile on a phone", () => {
         const { container } = show();
         const tile = container.querySelector("[data-cover-tile]");
-        expect(tile.classList.contains("w-24")).toBe(true);
+        expect(tile.classList.contains("w-16")).toBe(true);
+        expect(tile.classList.contains("sm:w-24")).toBe(true);
+        expect(tile.classList.contains("max-sm:hidden")).toBe(true);
         expect(tile.classList.contains("[&>svg]:size-5")).toBe(true);
     });
     it("with a cover shows the img", () => {
         const { container } = show({ cover: "https://x.test/a.png" });
         expect(container.querySelector("img").getAttribute("src")).toBe("https://x.test/a.png");
+        expect(container.querySelector("img").parentElement.classList.contains("max-sm:hidden")).toBe(false);
     });
 });

@@ -66,7 +66,7 @@ export default function EditorPanel({ panel, children }) {
     return (
         <Sheet open={panel.open} onOpenChange={panel.setSheet}>
             <SheetContent
-                className="overflow-y-auto"
+                className="overflow-y-auto max-sm:w-full"
                 onCloseAutoFocus={panel.restoreFocus}
             >
                 <SheetHeader>

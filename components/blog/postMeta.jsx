@@ -24,7 +24,7 @@ export function PostMeta({ post, linkAuthor = false, className }) {
         <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground", className)}>
             <AuthorAvatar author={post.author} />
             {linkAuthor ? (
-                <Link href={`/profile/${post.author.id}`} className="relative z-10 font-medium text-foreground underline-offset-4 hover:underline">
+                <Link href={`/profile/${post.author.id}`} className="relative z-10 font-medium text-foreground underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-2.5 hover:underline">
                     {post.author.username}
                 </Link>
             ) : (

@@ -28,22 +28,22 @@ export default function EditorTopBar({ title, status, savedAt, primaryLabel, onP
     const time = savedAt && savedAt.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 
     return (
-        <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b bg-background px-2 sm:px-3">
+        <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-1 border-b bg-background px-2 sm:gap-2 sm:px-3">
             <Tooltip>
                 <TooltipTrigger asChild>
                     {dirty ? (
-                        <Button type="button" variant="ghost" size="icon-sm" aria-label={t("close")} onClick={() => setLeaving(true)}>
+                        <Button type="button" variant="ghost" size="icon-sm" className="max-sm:size-10" aria-label={t("close")} onClick={() => setLeaving(true)}>
                             <LuX aria-hidden="true" />
                         </Button>
                     ) : (
-                        <Button asChild variant="ghost" size="icon-sm">
+                        <Button asChild variant="ghost" size="icon-sm" className="max-sm:size-10">
                             <Link href="/blog/me" aria-label={t("close")}><LuX aria-hidden="true" /></Link>
                         </Button>
                     )}
                 </TooltipTrigger>
                 <TooltipContent side="bottom">{t("close")}</TooltipContent>
             </Tooltip>
-            <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4" />
+            <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4 max-sm:hidden" />
             <p className="min-w-0 flex-1 truncate text-sm font-semibold">{title || t("newPost")}</p>
             <Badge variant={STATUS[status] || "muted"} className="shrink-0">{STATUS[status] ? tStatus(status) : status}</Badge>
             {/* Read out at every width, shown from md where the bar has room. */}
@@ -59,7 +59,7 @@ export default function EditorTopBar({ title, status, savedAt, primaryLabel, onP
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <DropdownMenuTrigger asChild>
-                                    <Button type="button" variant="ghost" size="icon-sm" className="sm:hidden" aria-label={t("moreActions")}>
+                                    <Button type="button" variant="ghost" size="icon-sm" className="size-10 sm:hidden" aria-label={t("moreActions")}>
                                         <LuEllipsis aria-hidden="true" />
                                     </Button>
                                 </DropdownMenuTrigger>
@@ -73,7 +73,7 @@ export default function EditorTopBar({ title, status, savedAt, primaryLabel, onP
                 </>
             )}
             {onPrimary && (
-                <Button type="button" size="sm" disabled={busy} onClick={onPrimary}>
+                <Button type="button" size="sm" className="max-sm:h-10" disabled={busy} onClick={onPrimary}>
                     {pending && <Spinner />}
                     {primaryLabel}
                 </Button>
