@@ -31,6 +31,10 @@ describe("nextStatus", () => {
         it("draft + trusted -> scheduled", () => expect(run({ current: "draft", submit: true, trusted: true, scheduleAt: at })).toEqual({ status: "scheduled", appeal: false, scheduledAt: at }));
         it("rejected + untrusted -> pending with scheduledAt", () => expect(run({ current: "rejected", submit: true, scheduleAt: at })).toEqual({ status: "pending", appeal: false, scheduledAt: at }));
         it("scheduled save stays scheduled", () => expect(run({ current: "scheduled" }).status).toBe("scheduled"));
+        it("scheduled + new time -> rescheduled", () => {
+            const later = new Date(+at + 3600000);
+            expect(run({ current: "scheduled", scheduleAt: later })).toEqual({ status: "scheduled", appeal: false, scheduledAt: later });
+        });
         it("archived save stays archived", () => expect(run({ current: "archived" }).status).toBe("archived"));
         it("scheduling a published post -> 409", () => expect(() => run({ current: "published", scheduleAt: at })).toThrow(expect.objectContaining({ status: 409 })));
         it("approvedStatus: past -> published, future -> scheduled", () => {

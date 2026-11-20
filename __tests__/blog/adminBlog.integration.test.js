@@ -170,4 +170,16 @@ describe.skipIf(!hasDb)("admin blog moderation (PostgreSQL)", () => {
         await expect(act(id, "approve")).resolves.toEqual({ changed: false, status: "published" });
         await expect(act(`pst_${"0".repeat(26)}`, "approve")).rejects.toMatchObject({ status: 404 });
     });
+
+    it("approving a scheduled submit waits for a future time and publishes a past one", async () => {
+        const future = await post("pending", "scheduled_at = now() + interval '1 day'");
+        await expect(act(future, "approve")).resolves.toEqual({ changed: true, status: "scheduled" });
+        expect(await row(future)).toMatchObject({ status: "scheduled", published_at: null });
+        expect((await row(future)).scheduled_at).not.toBeNull();
+        expect((await row(future)).approved_at).not.toBeNull();
+        const past = await post("pending", "scheduled_at = now() - interval '1 minute'");
+        await expect(act(past, "approve")).resolves.toEqual({ changed: true, status: "published" });
+        expect(await row(past)).toMatchObject({ status: "published", scheduled_at: null });
+        expect((await row(past)).published_at).not.toBeNull();
+    });
 });

@@ -5,12 +5,16 @@ import { userDb } from "@/db/user.db";
 import { BLOG_LIMITS, coverImage, extractImageUrls, makeExcerpt, postSlug, readingMinutes } from "@/lib/blog/text.mjs";
 import { MAJOR_SLUGS, majorTopics } from "@/lib/blog/majors.mjs";
 import { mediaOrigins } from "@/lib/media/mediaOrigins.mjs";
+import { checkScheduleAt } from "@/lib/blog/schedule.mjs";
 import { nextStatus } from "@/lib/blog/status.mjs";
 import { withTransaction } from "@/lib/dbTransaction";
 import { ApiError } from "@/lib/error/apiError";
 import { decodeCursor, encodeCursor, pageOf } from "@/lib/keysetCursor";
 import { revalidateBlog } from "@/lib/pageCache";
+import { commitInputSchema, postInputSchema } from "@/lib/validation/blog";
+import { parseOrThrow } from "@/lib/validation/premium";
 import { dispatchAuthOutbox } from "@/services/authOutbox.service";
+import { assertEditable, draftConflict, snapshot } from "@/services/blogDraft.service";
 import { notificationService } from "@/services/notification.service";
 
 const PAGE = 12;
@@ -55,40 +59,97 @@ async function linkImages(client, { postDbId, authorDbId, urls }) {
     if (urls.some((url) => !matched.has(url))) throw new ApiError("Images must be uploaded to CodeDev", 400);
 }
 
+async function requireVerified(userId) {
+    if (!(await userDb.isEmailVerified({ userId }))) throw new ApiError("Verify your email to write on the blog", 403);
+}
+
+/**
+ * The write core shared by create/update and commit, inside the caller's transaction: status, content, images, cover,
+ * publish reward. current null means create. regenSlug: rebuild the slug from the title while the post was never published.
+ */
+async function applyWrite(client, { user, current, input, scheduleAt = null, regenSlug = false }) {
+    const { status, appeal, scheduledAt } = nextStatus({
+        current: current?.status ?? null, submit: input.submit, trusted: await blogDb.isTrusted(user.id, client),
+        appealing: Boolean(input.appealReason), appealedAt: current?.appealed_at ?? null, scheduleAt,
+    });
+    const urls = checkImages(input.body);
+    const fields = { title: input.title, excerpt: makeExcerpt(input.body), body: input.body, tags: input.tags, status };
+    let publicId = current?.public_id, dbId = current?.id, slug = current?.slug;
+    if (current) {
+        if (regenSlug && !current.published_at) slug = postSlug(input.title, publicId);
+        await blogDb.update(client, { id: dbId, ...fields, appeal, appealReason: input.appealReason ?? null, slug, scheduledAt });
+    } else {
+        publicId = `pst_${ulid().toLowerCase()}`;
+        slug = postSlug(input.title, publicId);
+        ({ id: dbId } = await blogDb.insert(client, { publicId, authorDbId: user.id, slug, ...fields }));
+    }
+    const coverUrl = input.coverUrl ?? null;
+    await linkImages(client, { postDbId: dbId, authorDbId: user.id, urls: [...new Set([...urls, coverUrl].filter(Boolean))] });
+    if (!(await blogDb.setCover(client, { postDbId: dbId, authorDbId: user.id, url: coverUrl }))) throw new ApiError("Cover must be uploaded to CodeDev", 400);
+    const reward = status === "published" && current?.status !== "published"
+        ? await blogDb.awardPublishExp(client, { authorDbId: user.id, postDbId: dbId }) : null;
+    // Mirrors blogDb.update: a plain save keeps the time while the status stays.
+    const keptAt = scheduledAt ?? (current?.status === status ? current.scheduled_at : null);
+    return { id: publicId, slug, status, scheduledAt: keptAt ?? null, wasPublished: current?.status === "published", reward };
+}
+
+// After the transaction: revalidate, tell the author about rewards, shape the reply (extra: fields only commit returns).
+async function finishWrite(userId, result, extra = {}) {
+    revalidateAfter(result);
+    const { id, slug, status, reward } = result;
+    const out = { id, slug, status, ...extra };
+    if (!reward) return out;
+    await notificationService.notifyRewards(userId, { level: reward.level, previousLevel: reward.previousLevel });
+    return { ...out, rewards: { awardedExp: reward.awarded, level: reward.level, previousLevel: reward.previousLevel } };
+}
+
 // One transaction for create and update; postId null means create.
 async function write({ userId, postId = null, input }) {
-    if (!(await userDb.isEmailVerified({ userId }))) throw new ApiError("Verify your email to write on the blog", 403);
+    await requireVerified(userId);
     const result = await withTransaction(async (client) => {
         const user = await blogDb.userByPublicId(client, userId);
         if (!user) throw notFound();
         const current = postId ? await blogDb.lockOwn(client, { authorDbId: user.id, publicId: postId }) : null;
         if (postId && (!current || current.deleted_at)) throw notFound();
-        const { status, appeal } = nextStatus({
-            current: current?.status ?? null, submit: input.submit, trusted: await blogDb.isTrusted(user.id, client),
-            appealing: Boolean(input.appealReason), appealedAt: current?.appealed_at ?? null,
-        });
-        const urls = checkImages(input.body);
-        const fields = { title: input.title, excerpt: makeExcerpt(input.body), body: input.body, tags: input.tags, status };
-        let publicId = postId, dbId = current?.id, slug = current?.slug;
-        if (current) {
-            await blogDb.update(client, { id: dbId, ...fields, appeal, appealReason: input.appealReason ?? null });
-        } else {
-            publicId = `pst_${ulid().toLowerCase()}`;
-            slug = postSlug(input.title, publicId);
-            ({ id: dbId } = await blogDb.insert(client, { publicId, authorDbId: user.id, slug, ...fields }));
-        }
-        const coverUrl = input.coverUrl ?? null;
-        await linkImages(client, { postDbId: dbId, authorDbId: user.id, urls: [...new Set([...urls, coverUrl].filter(Boolean))] });
-        if (!(await blogDb.setCover(client, { postDbId: dbId, authorDbId: user.id, url: coverUrl }))) throw new ApiError("Cover must be uploaded to CodeDev", 400);
-        const reward = status === "published" && current?.status !== "published"
-            ? await blogDb.awardPublishExp(client, { authorDbId: user.id, postDbId: dbId }) : null;
-        return { id: publicId, slug, status, wasPublished: current?.status === "published", reward };
+        return applyWrite(client, { user, current, input });
     });
-    revalidateAfter(result);
-    const { reward } = result;
-    if (!reward) return { id: result.id, slug: result.slug, status: result.status };
-    await notificationService.notifyRewards(userId, { level: reward.level, previousLevel: reward.previousLevel });
-    return { id: result.id, slug: result.slug, status: result.status, rewards: { awardedExp: reward.awarded, level: reward.level, previousLevel: reward.previousLevel } };
+    return finishWrite(userId, result);
+}
+
+/** Copies the working draft into the public post (lock order: post, then post_draft), then snapshots it as the `commit` revision. */
+async function commit({ userId, postId, expectedVersion, input }) {
+    const opts = parseOrThrow(commitInputSchema, input);
+    const scheduleAt = opts.scheduleAt ? checkScheduleAt(opts.scheduleAt) : null;
+    await requireVerified(userId);
+    const result = await withTransaction(async (client) => {
+        const user = await blogDb.userByPublicId(client, userId);
+        const current = user && await blogDb.lockOwn(client, { authorDbId: user.id, publicId: postId });
+        if (!current || current.deleted_at) throw notFound();
+        // A hidden post may still be appealed; nextStatus answers 403 to anything else.
+        if (current.status !== "hidden") assertEditable(current);
+        await blogDb.ensureDraft(client, { authorDbId: user.id, publicId: postId });
+        const draft = await blogDb.lockDraft(client, current.id);
+        if (draft.version !== expectedVersion) throw draftConflict(draft);
+        const content = parseOrThrow(postInputSchema, { title: draft.title, tags: draft.tags, body: draft.body, coverUrl: draft.cover_url, submit: opts.submit });
+        const out = await applyWrite(client, { user, current, input: { ...content, appealReason: opts.appealReason }, scheduleAt, regenSlug: true });
+        await snapshot(client, { postDbId: current.id, reason: "commit", authorDbId: user.id });
+        await blogDb.markCommitted(client, { postDbId: current.id, version: draft.version });
+        return { ...out, version: draft.version };
+    });
+    return finishWrite(userId, result, { version: result.version, ...(result.scheduledAt && { scheduledAt: result.scheduledAt }) });
+}
+
+// Owner status moves without content (cancel schedule, archive, unarchive); 409 unless the post is in `from`.
+async function move({ userId, postId, from, to }) {
+    await withTransaction(async (client) => {
+        const user = await blogDb.userByPublicId(client, userId);
+        const post = user && await blogDb.lockOwn(client, { authorDbId: user.id, publicId: postId });
+        if (!post || post.deleted_at) throw notFound();
+        if (post.status !== from) throw new ApiError(`Not allowed from ${post.status}`, 409);
+        await blogDb.setStatus(client, { id: post.id, status: to });
+    });
+    if (from === "published" || to === "published") revalidateBlog(postId, { immediate: true });
+    return { status: to };
 }
 
 // Only an edit of a live post may be served stale once; a post that appears or disappears expires at once.
@@ -100,6 +161,34 @@ export const blogService = {
     create: ({ userId, input }) => write({ userId, input }),
 
     update: ({ userId, postId, input }) => write({ userId, postId, input }),
+
+    commit,
+
+    cancelSchedule: ({ userId, postId }) => move({ userId, postId, from: "scheduled", to: "draft" }),
+
+    archive: ({ userId, postId }) => move({ userId, postId, from: "published", to: "archived" }),
+
+    unarchive: ({ userId, postId }) => move({ userId, postId, from: "archived", to: "published" }),
+
+    /** Publishes scheduled posts that are due, at their scheduled time; locked rows are skipped, so runs never overlap. */
+    publishDue: async ({ limit = 50 } = {}) => {
+        const posts = await withTransaction(async (client) => {
+            const due = await blogDb.lockDue(client, limit);
+            if (!due.length) return due;
+            await blogDb.publishScheduled(client, due.map((post) => post.id));
+            for (const post of due) post.reward = await blogDb.awardPublishExp(client, { authorDbId: post.author_id, postDbId: post.id });
+            return due;
+        });
+        for (const post of posts) {
+            revalidateBlog(post.public_id, { immediate: true });
+            await notificationService.notify(post.author_public_id, {
+                kind: "system", title: "Post published", message: "Your scheduled post is now live on the blog.",
+                link: `/blog/${post.slug}`, dedupeKey: `blog:${post.public_id}:scheduled-publish`,
+            });
+            if (post.reward) await notificationService.notifyRewards(post.author_public_id, { level: post.reward.level, previousLevel: post.reward.previousLevel });
+        }
+        return { published: posts.length };
+    },
 
     remove: async ({ userId, postId }) => {
         const result = await withTransaction(async (client) => {
@@ -131,8 +220,13 @@ export const blogService = {
 
     getOwn: async ({ userId, postId }) => {
         const authorDbId = await blogDb.userDbId(userId);
-        const row = authorDbId && await blogDb.getOwn(authorDbId, postId);
+        let row = authorDbId && await blogDb.getOwn(authorDbId, postId);
         if (!row) throw notFound();
+        if (!row.has_draft) {
+            await blogDb.ensureDraft(null, { authorDbId, publicId: postId });
+            row = await blogDb.getOwn(authorDbId, postId);
+            if (!row) throw notFound();
+        }
         return {
             id: row.id, slug: row.slug, title: row.title, tags: row.tags, body: row.body, status: row.status,
             rejectReason: row.reject_reason, hiddenReason: row.hidden_reason, appealedAt: row.appealed_at, coverUrl: row.cover_url,

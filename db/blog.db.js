@@ -17,7 +17,7 @@ export const blogDb = {
     )).rows[0] || null,
 
     lockOwn: async (client, { authorDbId, publicId }) => (await client.query(
-        `SELECT id::text AS id, public_id, slug, status, appealed_at, published_at, deleted_at
+        `SELECT id::text AS id, public_id, slug, status, appealed_at, published_at, scheduled_at, deleted_at
          FROM community.post WHERE public_id = $1 AND author_id = $2 FOR UPDATE`, [publicId, authorDbId]
     )).rows[0] || null,
 
@@ -28,14 +28,54 @@ export const blogDb = {
         [publicId, authorDbId, slug, title, excerpt, body, tags, status]
     )).rows[0],
 
-    update: async (client, { id, title, excerpt, body, tags, status, appeal, appealReason }) => client.query(
+    /**
+     * slug null keeps the slug. scheduled_at: a new time is written; with none it is kept while the status stays
+     * the same (a plain save of a scheduled or scheduled-pending post) and cleared on any other move.
+     */
+    update: async (client, { id, title, excerpt, body, tags, status, appeal, appealReason, slug = null, scheduledAt = null }) => client.query(
         `UPDATE community.post SET title = $2, excerpt = $3, body_md = $4, tags = $5, status = $6::text,
                 published_at = CASE WHEN $6::text = 'published' THEN COALESCE(published_at, now()) ELSE published_at END,
                 appealed_at = CASE WHEN $7::boolean THEN now() ELSE appealed_at END,
                 appeal_reason = CASE WHEN $7::boolean THEN $8 ELSE appeal_reason END,
+                slug = COALESCE($9::text, slug),
+                scheduled_at = CASE WHEN $10::timestamptz IS NOT NULL THEN $10::timestamptz WHEN status = $6::text THEN scheduled_at END,
                 updated_at = now()
          WHERE id = $1`,
-        [id, title, excerpt, body, tags, status, appeal, appealReason]
+        [id, title, excerpt, body, tags, status, appeal, appealReason, slug, scheduledAt]
+    ),
+
+    /** Status moves without content: cancel (draft), archive, unarchive. scheduled_at survives only on scheduled; archived_at only on archived. */
+    setStatus: async (client, { id, status }) => client.query(
+        `UPDATE community.post SET status = $2::text,
+                scheduled_at = CASE WHEN $2::text = 'scheduled' THEN scheduled_at END,
+                archived_at = CASE WHEN $2::text = 'archived' THEN now() END, updated_at = now()
+         WHERE id = $1`, [id, status]
+    ),
+
+    /** Scheduled posts that are due, locked (other runners skip them), with their authors. */
+    lockDue: async (client, limit) => (await client.query(
+        `SELECT p.id::text AS id, p.public_id, p.slug, p.author_id::text AS author_id, u.public_id AS author_public_id
+         FROM community.post p JOIN identity.users u ON u.id = p.author_id
+         WHERE p.status = 'scheduled' AND p.scheduled_at <= now() AND p.deleted_at IS NULL
+         ORDER BY p.scheduled_at LIMIT $1 FOR UPDATE OF p SKIP LOCKED`, [limit]
+    )).rows,
+
+    /** Goes live at the scheduled time. */
+    publishScheduled: async (client, ids) => client.query(
+        `UPDATE community.post SET status = 'published', published_at = scheduled_at, scheduled_at = NULL, updated_at = now()
+         WHERE id = ANY($1::bigint[])`, [ids]
+    ),
+
+    /** Creates the working copy from the live content when the post has none (posts made before drafts existed). */
+    ensureDraft: async (client, { authorDbId, publicId }) => (client ? client.query.bind(client) : sql)(
+        `INSERT INTO community.post_draft (post_id, title, body_md, tags, cover_asset_id, version, committed_version)
+         SELECT id, title, body_md, tags[1:3], cover_asset_id, 1, 1 FROM community.post
+         WHERE public_id = $1 AND author_id = $2 AND deleted_at IS NULL
+         ON CONFLICT (post_id) DO NOTHING`, [publicId, authorDbId]
+    ),
+
+    markCommitted: async (client, { postDbId, version }) => client.query(
+        `UPDATE community.post_draft SET committed_version = $2 WHERE post_id = $1`, [postDbId, version]
     ),
 
     /** Links the author's own live blog assets whose delivery URL the post uses (replacing earlier links); returns the matched URLs. */
@@ -385,7 +425,7 @@ export const blogDb = {
     )).rows[0] || null,
 
     lockForModeration: async (client, publicId) => (await client.query(
-        `SELECT p.id::text AS id, p.author_id::text AS author_id, p.slug, p.status, p.appealed_at, p.hidden_at, u.public_id AS author_public_id
+        `SELECT p.id::text AS id, p.author_id::text AS author_id, p.slug, p.status, p.appealed_at, p.hidden_at, p.scheduled_at, u.public_id AS author_public_id
          FROM community.post p JOIN identity.users u ON u.id = p.author_id
          WHERE p.public_id = $1 AND p.deleted_at IS NULL FOR UPDATE OF p`, [publicId]
     )).rows[0] || null,
@@ -410,12 +450,15 @@ export const blogDb = {
         [authorDbId, points, `blog_likes_${likes}`, postDbId, `blog-likes:${postPublicId}:${likes}`, `${likes} likes on "${title}"`]
     )).rows[0]?.created === true,
 
-    approve: async (client, { id, actorDbId, appeal }) => (await client.query(
-        `UPDATE community.post SET status = 'published', updated_at = now(),
+    // status 'scheduled' (an approved submit whose time is still ahead) keeps scheduled_at and waits for publishDue.
+    approve: async (client, { id, actorDbId, appeal, status = "published" }) => (await client.query(
+        `UPDATE community.post SET status = $4::text, updated_at = now(),
                 approved_by = CASE WHEN $3::boolean THEN approved_by ELSE $2::bigint END,
                 approved_at = CASE WHEN $3::boolean THEN approved_at ELSE now() END,
-                published_at = COALESCE(published_at, now()), hidden_at = NULL, hidden_reason = NULL
-         WHERE id = $1 RETURNING updated_at`, [id, actorDbId, appeal]
+                published_at = CASE WHEN $4::text = 'published' THEN COALESCE(published_at, now()) ELSE published_at END,
+                scheduled_at = CASE WHEN $4::text = 'scheduled' THEN scheduled_at END,
+                hidden_at = NULL, hidden_reason = NULL
+         WHERE id = $1 RETURNING updated_at`, [id, actorDbId, appeal, status]
     )).rows[0].updated_at,
 
     // An appeal that is rejected goes back to hidden and keeps hidden_at, so the purge clock never restarts.

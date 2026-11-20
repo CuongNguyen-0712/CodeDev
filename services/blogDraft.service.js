@@ -24,8 +24,11 @@ async function ownPost(client, { userId, postId }) {
     return { user, post };
 }
 
+/** 409 carrying the server copy, so the editor can merge. */
+export const draftConflict = (draft) => new ApiError("The draft was changed elsewhere", 409, { code: "DRAFT_CONFLICT", details: { draft: draftOut(draft) } });
+
 // Hidden: 403. Under appeal: 409 without details.draft, so it never reads as a version conflict.
-function assertEditable(post) {
+export function assertEditable(post) {
     if (post.status === "hidden") throw new ApiError("This post cannot be edited right now", 403);
     if (post.status === "pending" && post.appealed_at) throw new ApiError("This post is waiting for its appeal review", 409, { code: "APPEAL_PENDING" });
 }
@@ -74,7 +77,7 @@ export const blogDraftService = {
             if (!saved) {
                 const draft = await blogDb.lockDraft(client, post.id);
                 if (!draft) throw notFound();
-                throw new ApiError("The draft was changed elsewhere", 409, { code: "DRAFT_CONFLICT", details: { draft: draftOut(draft) } });
+                throw draftConflict(draft);
             }
             if (!saved.cover_ok) throw new ApiError("Cover must be uploaded to CodeDev", 400);
             if (revise) await snapshot(client, { postDbId: post.id, reason: checkpoint ? "manual" : "periodic", authorDbId: user.id });
@@ -104,9 +107,7 @@ export const blogDraftService = {
         assertEditable(post);
         const draft = await blogDb.lockDraft(client, post.id);
         if (!draft) throw notFound();
-        if (draft.version !== expectedVersion) {
-            throw new ApiError("The draft was changed elsewhere", 409, { code: "DRAFT_CONFLICT", details: { draft: draftOut(draft) } });
-        }
+        if (draft.version !== expectedVersion) throw draftConflict(draft);
         const revision = await blogDb.getRevision(client, { postDbId: post.id, revisionId });
         if (!revision) throw new ApiError("Revision not found", 404);
         await snapshot(client, { postDbId: post.id, reason: "restore", authorDbId: user.id });

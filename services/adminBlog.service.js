@@ -1,5 +1,6 @@
 import { adminDb } from "@/db/admin.db";
 import { blogDb } from "@/db/blog.db";
+import { approvedStatus } from "@/lib/blog/status.mjs";
 import { withTransaction } from "@/lib/dbTransaction";
 import { ApiError } from "@/lib/error/apiError";
 import { decodeCursor, encodeCursor, pageOf } from "@/lib/keysetCursor";
@@ -41,7 +42,10 @@ const item = (row) => ({
     ...(row.report_count === undefined ? {} : { reportCount: row.report_count, reports: row.reports }),
 });
 
-function notice({ action, appeal, post, reason, purgeDate }) {
+function notice({ action, appeal, post, reason, purgeDate, to }) {
+    if (action === "approve" && to === "scheduled") {
+        return { kind: "system", title: "Post approved", message: "Your post was approved and will go live at its scheduled time.", link: "/blog/me" };
+    }
     if (action === "approve") return { kind: "system", title: "Post published", message: "Your post is now live on the blog.", link: `/blog/${post.slug}` };
     if (action === "hide") {
         const appealNote = post.appealed_at ? "Your appeal was already used." : "You can appeal once from My posts.";
@@ -90,11 +94,13 @@ export const adminBlogService = {
             // A rejected appeal lands on hidden, so rejecting a hidden post that was appealed is a repeat.
             if (post.status === TARGET[action] || (action === "reject" && post.status === "hidden" && post.appealed_at)) return { changed: false, status: post.status };
             const appeal = post.status === "pending" && Boolean(post.appealed_at);
-            const to = ALLOWED[`${post.status}${appeal ? ":appeal" : ""}:${action}`];
-            if (!to) throw new ApiError(`Not allowed from ${post.status}`, 409);
+            const allowed = ALLOWED[`${post.status}${appeal ? ":appeal" : ""}:${action}`];
+            if (!allowed) throw new ApiError(`Not allowed from ${post.status}`, 409);
+            // An approved submit that carries a future schedule waits for publishDue.
+            const to = action === "approve" && !appeal ? approvedStatus({ scheduledAt: post.scheduled_at }) : allowed;
 
             let updatedAt;
-            if (action === "approve") updatedAt = await blogDb.approve(client, { id: post.id, actorDbId: actor.id, appeal });
+            if (action === "approve") updatedAt = await blogDb.approve(client, { id: post.id, actorDbId: actor.id, appeal, status: to });
             else if (action === "reject") updatedAt = await blogDb.reject(client, { id: post.id, reason, appeal });
             else if (action === "hide") {
                 updatedAt = await blogDb.hide(client, { id: post.id, reason });
@@ -115,7 +121,7 @@ export const adminBlogService = {
         const { post, appeal, updatedAt, reward } = result;
         // An appeal that is rejected keeps its original clock; a fresh hide starts one now.
         const purgeDate = iso(new Date((post.hidden_at ? new Date(post.hidden_at) : updatedAt).getTime() + BLOG_HIDDEN_PURGE_DAYS * DAY));
-        const copy = notice({ action, appeal, post, reason, purgeDate });
+        const copy = notice({ action, appeal, post, reason, purgeDate, to: result.status });
         if (copy) await notificationService.notify(post.author_public_id, { ...copy, dedupeKey: `blog:${postId}:${action}:${updatedAt.toISOString()}` });
         if (reward) await notificationService.notifyRewards(post.author_public_id, { level: reward.level, previousLevel: reward.previousLevel });
         // Every moderation change adds or removes a public post, so it must not be served stale.
