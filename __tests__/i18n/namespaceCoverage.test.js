@@ -14,7 +14,11 @@ const APP = path.join(ROOT, "app");
 const EXTS = ["", ".js", ".jsx", "/index.js", "/index.jsx"];
 const ENTRY = /^(page|layout|error|not-found|global-[\w-]+)\.jsx?$/;
 
-const read = (file) => fs.readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const cache = new Map();
+const read = (file) => {
+    if (!cache.has(file)) cache.set(file, fs.readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, ""));
+    return cache.get(file);
+};
 
 function walk(dir) {
     return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -32,14 +36,19 @@ function resolve(from, spec) {
     return EXTS.map((ext) => base + ext).find((file) => fs.existsSync(file) && fs.statSync(file).isFile()) ?? null;
 }
 
-const importsOf = (file, src) =>
+const importCache = new Map();
+const importsOf = (file, src) => {
+    if (!importCache.has(file)) importCache.set(file, importsUncached(file, src));
+    return importCache.get(file);
+};
+const importsUncached = (file, src) =>
     [...src.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["']([^"']+)["']/g)].map((m) => resolve(file, m[1])).filter(Boolean);
 
 // What a client module needs: per useTranslations call its namespace plus the literal keys of the
 // t("...") calls on that translator (used when only a branch of the namespace is shipped).
 // shortcut: a translator handed to another function is checked by its direct calls only.
-function neededBy(src) {
-    if (!/^\s*["']use client["']/.test(src)) return [];
+function neededBy(src, client) {
+    if (!client && !/^\s*["']use client["']/.test(src)) return [];
     const decls = [...src.matchAll(/(?:const|let)\s+(\w+)\s*=\s*useTranslations\(\s*(?:(["'`])([^"'`$]*)\2)?\s*\)/g)];
     return decls.map((m, i) => {
         // the same variable name is reused by several components in a file: scope to the text up to its next declaration
@@ -55,7 +64,10 @@ function pageMessagesOf(file) {
     if (!src.includes("<PageMessages")) return [];
     const found = [...src.matchAll(/<PageMessages\s+namespaces=\{\[([^\]]*)\]\}/g)];
     if (found.length !== (src.match(/<PageMessages/g) || []).length) throw new Error(`${file}: <PageMessages> namespaces must be a literal array`);
-    return found.flatMap((m) => [...m[1].matchAll(/["']([^"']+)["']/g)].map((x) => x[1]));
+    const names = found.flatMap((m) => [...m[1].matchAll(/["']([^"']+)["']/g)].map((x) => x[1]));
+    // PageMessages merges shallowly, so a dotted entry would replace its namespace, not add to it
+    if (names.some((n) => n.includes("."))) throw new Error(`${file}: <PageMessages> takes whole namespaces, not dotted paths`);
+    return names;
 }
 
 const covers = (available, need) => available.some((a) => need === a || need.startsWith(`${a}.`));
@@ -78,18 +90,21 @@ function availableFor(entry) {
 
 function missingFor(entry) {
     const available = availableFor(entry);
-    const seen = new Set();
+    const seen = new Set(); // keyed on file + client flag
     const missing = new Map();
-    const visit = (file) => {
-        if (seen.has(file)) return;
-        seen.add(file);
+    // a module imported by a client module is a client module too
+    const visit = (file, inherited = false) => {
         const src = read(file);
-        for (const { ns, keys } of neededBy(src)) {
+        const client = inherited || /^\s*["']use client["']/.test(src);
+        const id = `${file}|${client}`;
+        if (seen.has(id)) return;
+        seen.add(id);
+        for (const { ns, keys } of neededBy(src, client)) {
             const full = keys.map((key) => (ns ? `${ns}.${key}` : key));
             const ok = ns ? covers(available, ns) || (full.length > 0 && full.every((p) => covers(available, p))) : full.every((p) => covers(available, p));
             if (!ok) missing.set(ns || full.join(","), path.relative(ROOT, file).replaceAll("\\", "/"));
         }
-        importsOf(file, src).forEach(visit);
+        importsOf(file, src).forEach((f) => visit(f, client));
     };
     visit(entry);
     return [...missing].map(([need, file]) => `${need} (${file})`);
