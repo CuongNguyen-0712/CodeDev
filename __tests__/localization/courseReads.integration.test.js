@@ -84,6 +84,9 @@ describe.skipIf(!hasDb)("locale-aware course reads (PostgreSQL)", () => {
         await makeCourse("b", `${TAG} b`, { title: `${TAG} d`, status: "published" });
         await makeCourse("c", `${TAG} c`, { title: `${TAG} d`, status: "published" });
         await makeCourse("empty", `${TAG} g`, { title: "", status: "published" });
+        // Prerequisites of the translated course: one with a published translation, one with a draft.
+        await sql(`INSERT INTO catalog.course_prerequisite (course_id, prerequisite_course_id) VALUES ($1, $2), ($1, $3)`,
+            [published.id, courses.a.id, draft.id]);
 
         const id = String(generateSonyflake());
         user = { id, publicId: `${TAG}_learner` };
@@ -119,6 +122,7 @@ describe.skipIf(!hasDb)("locale-aware course reads (PostgreSQL)", () => {
                 is_translated: true,
             });
             expect(syllabus(row)).toEqual(["Chương một: Bài một, Lesson Two"]);
+            expect(row.prerequisites.map((p) => p.title).sort()).toEqual([`${TAG} e`, `${TAG} f`]);
         });
 
         it("never leaks a draft translation (course, module or lesson)", async () => {
@@ -135,6 +139,7 @@ describe.skipIf(!hasDb)("locale-aware course reads (PostgreSQL)", () => {
             const row = await details("published");
             expect(row).toMatchObject({ title: `${TAG} programming`, category_name: `Category ${TAG}`, is_translated: false });
             expect(syllabus(row)).toEqual(["Module One: Lesson One, Lesson Two"]);
+            expect(row.prerequisites.map((p) => p.title).sort()).toEqual([`${TAG} a`, `${TAG} f`]);
             expect(sentSql().join("\n")).not.toContain("_translations");
         });
     });
@@ -210,6 +215,20 @@ describe.skipIf(!hasDb)("locale-aware course reads (PostgreSQL)", () => {
 
         sql.mockClear();
         expect((await progress(undefined)).find((r) => r.id === courses.published.public_id).title).toBe(`${TAG} programming`);
+        expect(sentSql().join("\n")).not.toContain("_translations");
+    });
+
+    it("translates the home overview's course titles and category names", async () => {
+        const overview = async (locale) => {
+            const data = (await userDb.getOverview(user.publicId, locale)).rows[0].data;
+            return Object.fromEntries(Object.values(data.courses).flat().map((c) => [c.id, c]));
+        };
+        const vi = await overview("vi");
+        expect(vi[courses.published.public_id]).toMatchObject({ title: `Lập trình ${TAG}`, category_name: `Danh mục ${TAG}` });
+        expect(vi[courses.draft.public_id]).toMatchObject({ title: `${TAG} f`, category_name: `Danh mục ${TAG}` });
+
+        sql.mockClear();
+        expect((await overview(undefined))[courses.published.public_id]).toMatchObject({ title: `${TAG} programming`, category_name: `Category ${TAG}` });
         expect(sentSql().join("\n")).not.toContain("_translations");
     });
 

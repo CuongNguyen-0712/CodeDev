@@ -17,10 +17,10 @@ export const userQueries = {
         };
     },
 
-    overview(status) {
+    overview(status, locale) {
         return {
-            queryKey: userKeys.overview(),
-            queryFn: () => userClient.getOverview(),
+            queryKey: [...userKeys.overview(), locale],
+            queryFn: () => userClient.getOverview({ locale }),
             enabled: status === 'authenticated',
             ...QUERY_TIMES.personal,
             refetchOnWindowFocus: true,

@@ -54,8 +54,15 @@ export const adminCatalogService = {
             return after;
         });
         await dropCaches();
-        // A category name is also on its courses' cached pages, per locale.
-        if (kind === "category") await Promise.all((await adminCatalogDb.categoryCourseIds(id)).map(dropCatalogCaches));
+        // A category name is also on its courses' cached pages, per locale. The change is committed:
+        // a failure here only leaves those pages stale until their TTL, never a 500.
+        if (kind === "category") {
+            try {
+                await Promise.all((await adminCatalogDb.categoryCourseIds(id)).map(dropCatalogCaches));
+            } catch (error) {
+                console.error("[admin] category course cache invalidation failed:", error?.message);
+            }
+        }
         return result;
     },
 

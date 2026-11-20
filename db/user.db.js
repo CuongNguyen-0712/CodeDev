@@ -189,13 +189,42 @@ export const userDb = {
         return await sql(query, params);
     },
 
-    getOverview: async (userId) => {
+    /** `locale` other than English overlays published course titles and category names (spec 6.3). */
+    getOverview: async (userId, locale) => {
         const params = []
 
         params.push(userId)
 
+        // The view carries English only: rebuild `base` from it with the translated fields ($2).
+        let translatedBase = "";
+        if (!isSourceLocale(locale)) {
+            params.push(locale);
+            const course = translatedCourse({ alias: "c", localeParam: 2 });
+            const category = translatedCategory({ alias: "cat", localeParam: 2 });
+            translatedBase = `
+
+            base AS (
+                SELECT
+                    b.id,
+                    ${course.field("title")} AS title,
+                    b.status,
+                    b.progress,
+                    b.total,
+                    b.last_seen,
+                    b.language_name,
+                    b.language_logo,
+                    b.language_color,
+                    ${category.field("name")} AS category_name
+                FROM base_source b
+                JOIN catalog.course c ON c.public_id = b.id
+                JOIN catalog.category cat ON cat.id = c.category_id
+                ${course.join}
+                ${category.join}
+            ),`;
+        }
+
         const query = `
-            WITH base AS (
+            WITH ${translatedBase ? "base_source" : "base"} AS (
                 SELECT
                     id,
                     title,
@@ -208,10 +237,10 @@ export const userDb = {
                     language_color,
                     category_name
                 FROM learning.user_progress
-                WHERE user_id = $${params.length}
+                WHERE user_id = $1
                 AND c_deleted = false
                 AND r_deleted = false
-            ),
+            ),${translatedBase}
 
             ranked AS (
                 SELECT

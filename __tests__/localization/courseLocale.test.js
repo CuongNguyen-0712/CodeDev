@@ -11,7 +11,7 @@ const courseService = {
     getFilterOptions: vi.fn(async () => ({})),
 };
 vi.mock("@/services/course.service", () => ({ courseService }));
-const userService = { getCourseProgress: vi.fn(async () => ({})), getLearningProgress: vi.fn(async () => ({})) };
+const userService = { getCourseProgress: vi.fn(async () => ({})), getLearningProgress: vi.fn(async () => ({})), getOverview: vi.fn(async () => ({})) };
 vi.mock("@/services/user.service", () => ({ userService }));
 const recommendationService = { getForUser: vi.fn(async () => []) };
 vi.mock("@/services/recommendation.service", () => ({ recommendationService }));
@@ -25,6 +25,7 @@ const routes = {
     filters: () => import("@/app/api/course/filters/route"),
     progress: () => import("@/app/api/user/course-progress/route"),
     outline: () => import("@/app/api/user/learning-progress/route"),
+    overview: () => import("@/app/api/user/overview/route"),
     recommendations: () => import("@/app/api/recommendations/route"),
 };
 const call = async (name, path) => (await routes[name]()).GET(new Request(`http://localhost${path}`));
@@ -44,6 +45,7 @@ describe("routes read ?locale=", () => {
         await call("filters", `/api/course/filters?locale=${given}`);
         await call("progress", `/api/user/course-progress?locale=${given}`);
         await call("outline", `/api/user/learning-progress?courseId=c1&locale=${given}`);
+        await call("overview", `/api/user/overview?locale=${given}`);
         await call("recommendations", `/api/recommendations?locale=${given}`);
 
         expect(courseService.getDetails).toHaveBeenCalledWith(expect.objectContaining({ courseId: "c1", locale: expected }));
@@ -51,6 +53,7 @@ describe("routes read ?locale=", () => {
         expect(courseService.getFilterOptions).toHaveBeenCalledWith(expected);
         expect(userService.getCourseProgress).toHaveBeenCalledWith(expect.objectContaining({ locale: expected }));
         expect(userService.getLearningProgress).toHaveBeenCalledWith(expect.objectContaining({ courseId: "c1", locale: expected }));
+        expect(userService.getOverview).toHaveBeenCalledWith("u1", expected);
         expect(recommendationService.getForUser).toHaveBeenCalledWith(expect.objectContaining({ locale: expected }));
     });
 
@@ -76,15 +79,17 @@ describe("clients send the locale", () => {
         ]);
     });
 
-    it("my learning, the learning outline and recommendations", async () => {
+    it("my learning, the learning outline, the home overview and recommendations", async () => {
         const { userClient } = await import("@/clients/user.client");
         const { onboardingClient } = await import("@/clients/premium.client");
         await userClient.getCourseProgress({ q: "x" }, { locale: "vi" });
         await userClient.getLearningProgress({ courseId: "c1" }, { locale: "vi" });
+        await userClient.getOverview({ locale: "vi" });
         await onboardingClient.getRecommendations(6, { locale: "vi" });
         expect(get.mock.calls).toEqual([
             ["/user/course-progress", { params: { q: "x", locale: "vi" } }],
             ["/user/learning-progress", { params: { courseId: "c1", locale: "vi" } }],
+            ["/user/overview", { params: { locale: "vi" } }],
             ["/recommendations", { params: { limit: 6, locale: "vi" } }],
         ]);
     });
@@ -103,6 +108,7 @@ describe("clients send the locale", () => {
         expect(courseQueries.filters("vi").queryKey).toEqual([...courseKeys.filters(), "vi"]);
         expect(userQueries.courseProgress("authenticated", { q: "x" }, "vi").queryKey).toEqual([...userKeys.courseProgressList({ q: "x" }), "vi"]);
         expect(userQueries.learningProgress("authenticated", "c1", "vi").queryKey).toEqual([...userKeys.learningProgress("c1"), "vi"]);
+        expect(userQueries.overview("authenticated", "vi").queryKey).toEqual([...userKeys.overview(), "vi"]);
         expect(onboardingQueries.recommendations("authenticated", 6, "vi").queryKey).toEqual([...onboardingKeys.recommendations(6), "vi"]);
 
         await courseQueries.details("c1", "vi").queryFn();

@@ -12,8 +12,8 @@ export const userClient = {
         return user;
     },
 
-    getOverview: async () => {
-        const res = await apiClient.get('/user/overview');
+    getOverview: async ({ locale } = {}) => {
+        const res = await apiClient.get('/user/overview', { params: { locale } });
         return res.data;
     },
 

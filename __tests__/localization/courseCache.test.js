@@ -30,6 +30,7 @@ vi.mock("@/db/course.db", () => ({ courseDb }));
 const userDb = {
     getCourseProgress: vi.fn(async ({ locale }) => ({ rowCount: 1, rows: [{ course_id: "1", title: titleFor(locale) }] })),
     getLearningProgress: vi.fn(async ({ locale }) => ({ rows: [{ learning_progress: { title: titleFor(locale) } }] })),
+    getOverview: vi.fn(async (_userId, locale) => ({ rows: [{ data: { title: titleFor(locale) } }] })),
 };
 vi.mock("@/db/user.db", () => ({ userDb }));
 
@@ -88,6 +89,7 @@ describe("cache keys per locale", () => {
         expect(cacheKeys.courseFilterOptions("vi")).toBe("cache:course:filters:vi");
         expect(cacheKeys.recommendationCandidates("vi")).toBe("cache:course:recommendation-candidates:vi");
         expect(cacheKeys.userLearningProgress("u", 3, "c1", "vi")).toBe("cache:user:u:v3:progress:c1:vi");
+        expect(cacheKeys.userOverview("u", 3, "vi")).toBe("cache:user:u:v3:overview:vi");
         expect(cacheKeys.courseDetailsAllLocales("c1")).toEqual(COURSE_KEYS);
         expect(cacheKeys.courseFilterOptionsAllLocales()).toEqual(FILTER_KEYS);
         expect(cacheKeys.recommendationCandidatesAllLocales()).toEqual(CANDIDATE_KEYS);
@@ -130,6 +132,13 @@ describe("reads: vi then en never return the other locale", () => {
         expect((await userService.getLearningProgress({ userId: "u", courseId: "c1", locale: "vi" })).title).toBe("Khóa học");
         expect((await userService.getLearningProgress({ userId: "u", courseId: "c1", locale: "en" })).title).toBe("A course");
         expect(new Set(rememberedKeys()).size).toBe(4);
+    });
+
+    it("the home overview", async () => {
+        expect((await userService.getOverview("u", "vi")).title).toBe("Khóa học");
+        expect((await userService.getOverview("u", "en")).title).toBe("A course");
+        expect((await userService.getOverview("u")).title).toBe("A course");
+        expect(rememberedKeys()).toEqual(["cache:user:u:v0:overview:vi", "cache:user:u:v0:overview:en", "cache:user:u:v0:overview:en"]);
     });
 
     it("recommendation candidates", async () => {

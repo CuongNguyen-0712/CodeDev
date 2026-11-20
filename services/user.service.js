@@ -74,9 +74,9 @@ export const userService = {
         return { ...profile, bio: unset(profile.bio, "No thing"), nickname: unset(profile.nickname, "None"), points };
     },
 
-    getOverview: async (userId) => {
-        return rememberForUser(userId, (v) => cacheKeys.userOverview(userId, v), TTL.USER_OVERVIEW, async () => {
-            const response = await userDb.getOverview(userId);
+    getOverview: async (userId, locale = DEFAULT_LOCALE) => {
+        return rememberForUser(userId, (v) => cacheKeys.userOverview(userId, v, locale), TTL.USER_OVERVIEW, async () => {
+            const response = await userDb.getOverview(userId, locale);
 
             if (!response) {
                 throw new Error('Failed to fetch user details, try again later');

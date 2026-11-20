@@ -110,7 +110,7 @@ export default function HomeLearning({ viewerId }) {
     const [visible, setVisible] = useState(false);
 
     const isAuthed = !!viewerId || status === 'authenticated';
-    const { data, isLoading, error, isError, refetch } = useQuery(userQueries.overview(isAuthed ? 'authenticated' : status));
+    const { data, isLoading, error, isError, refetch } = useQuery(userQueries.overview(isAuthed ? 'authenticated' : status, locale));
 
     const coursesByStatus = data?.courses?.[target] || [];
     const targetLabel = target ? statusLabel(target) : null;

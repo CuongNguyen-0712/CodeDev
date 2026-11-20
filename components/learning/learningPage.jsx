@@ -153,7 +153,7 @@ export default function LearningPage({ viewerId }) {
     const showError = !showLoading && isError && courses.length === 0;
     const showEmpty = !showLoading && !isError && courses.length === 0;
 
-    const { data: overview } = useQuery(userQueries.overview(isAuthed ? 'authenticated' : status));
+    const { data: overview } = useQuery(userQueries.overview(isAuthed ? 'authenticated' : status, useLocale()));
     const counts = overview?.courses;
     const finding = counts
         ? [

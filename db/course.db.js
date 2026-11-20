@@ -57,6 +57,7 @@ export const courseDb = {
                 category: translatedCategory({ alias: "cat", localeParam }),
                 module: translatedModule({ alias: "m", courseTranslationAlias: course.translationAlias, localeParam }),
                 lesson: translatedLesson({ alias: "lesson", courseTranslationAlias: course.translationAlias, localeParam }),
+                prerequisite: translatedCourse({ alias: "pc", localeParam }),
             };
         }
 
@@ -90,8 +91,8 @@ export const courseDb = {
             COALESCE((SELECT json_agg(json_build_object('code', cr.code, 'name', cr.name) ORDER BY cr.sort_order)
                       FROM catalog.course_career_role ccr JOIN catalog.career_role cr ON cr.id = ccr.career_role_id
                       WHERE ccr.course_id = c.id), '[]') AS career_roles,
-            COALESCE((SELECT json_agg(json_build_object('id', pc.public_id, 'title', pc.title))
-                      FROM catalog.course_prerequisite cp JOIN catalog.course pc ON pc.id = cp.prerequisite_course_id
+            COALESCE((SELECT json_agg(json_build_object('id', pc.public_id, 'title', ${tr ? tr.prerequisite.field("title") : "pc.title"}))
+                      FROM catalog.course_prerequisite cp JOIN catalog.course pc ON pc.id = cp.prerequisite_course_id${tr ? ` ${tr.prerequisite.join}` : ""}
                       WHERE cp.course_id = c.id AND pc.publish_status = 'published'), '[]') AS prerequisites,
             (
                 SELECT json_agg(

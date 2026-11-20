@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useLinkStatus } from "next/link";
 import { useSession } from "next-auth/react";
@@ -24,7 +24,7 @@ export default function NextActionCard({ viewerId }) {
     const tCatalog = useTranslations("catalog");
     const { status } = useSession();
     const isAuthed = !!viewerId || status === 'authenticated';
-    const { data, isLoading } = useQuery(userQueries.overview(isAuthed ? 'authenticated' : status));
+    const { data, isLoading } = useQuery(userQueries.overview(isAuthed ? 'authenticated' : status, useLocale()));
 
     if (!isAuthed) return null;
 

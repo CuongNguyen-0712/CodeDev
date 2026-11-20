@@ -20,7 +20,7 @@ export async function generateMetadata({ params }) {
         description: t("description"),
         alternates: localeAlternates("/course", locale),
         // The page UI is translated, so /vi is indexed too (the layout marks other /vi pages noindex);
-        // the course cards stay database content until step 3.
+        // the course cards show each course's published translation, English otherwise.
         robots: { index: true, follow: true },
     }
 }

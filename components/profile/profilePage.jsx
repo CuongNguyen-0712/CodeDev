@@ -240,7 +240,7 @@ export function LanguageList({ languages }) {
 function ActivitySection({ status }) {
     const t = useTranslations("profile");
     const tCatalog = useTranslations("catalog");
-    const { data, isLoading, error, isError, refetch } = useQuery(userQueries.overview(status));
+    const { data, isLoading, error, isError, refetch } = useQuery(userQueries.overview(status, useLocale()));
 
     const byStatus = data?.summary?.by_status || {};
     const languages = Array.isArray(data?.languages) ? data.languages : [];
@@ -353,7 +353,7 @@ export default function ProfilePage({ viewerId }) {
     const authStatus = isAuthed ? 'authenticated' : status;
 
     const { data, isLoading, error, isError, refetch } = useQuery(userQueries.me(authStatus));
-    const { data: overview } = useQuery(userQueries.overview(authStatus));
+    const { data: overview } = useQuery(userQueries.overview(authStatus, locale));
     const { data: privacy } = useQuery(userQueries.privacy(authStatus));
 
     const isSessionLoading = !isAuthed && status === 'loading';
