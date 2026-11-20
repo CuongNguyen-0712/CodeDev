@@ -87,6 +87,9 @@ export const courseService = {
         };
     },
 
+    /** Public ids of the visible courses whose `locale` translation is published. */
+    getTranslatedIds: async (locale) => (await courseDb.getTranslatedCourseIds(locale)).rows.map((row) => row.id),
+
     /** Exists and is not deleted, published or not: tells a real 404 from an unpublished course. */
     exists: async (courseId) => (await existsDb.course(courseId)).rowCount > 0,
 

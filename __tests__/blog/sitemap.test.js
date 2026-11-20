@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const listSitemap = vi.fn();
-vi.mock("@/lib/cachedData", () => ({ getSitemapPosts: (...a) => listSitemap(...a), getPrerenderedCourseIds: async () => ["crs_1"] }));
+vi.mock("@/lib/cachedData", () => ({ getSitemapPosts: (...a) => listSitemap(...a), getPrerenderedCourseIds: async () => ["crs_1", "crs_2"], getTranslatedCourseIds: async () => ["crs_2"] }));
 
 import sitemap from "@/app/sitemap";
 import robots from "@/app/robots";
@@ -32,7 +32,7 @@ describe("sitemap", () => {
 });
 
 describe("sitemap languages", () => {
-    it("gives the static pages a vi alternate and nothing else", async () => {
+    it("gives the static pages a vi alternate and blog none", async () => {
         listSitemap.mockResolvedValue([{ slug: "hello-abc", updatedAt: new Date() }]);
         const out = await sitemap();
         const statics = { "/": "/vi", "/course": "/vi/course", "/roadmap": "/vi/roadmap", "/about": "/vi/about", "/help": "/vi/help" };
@@ -40,7 +40,7 @@ describe("sitemap languages", () => {
             const entry = out.find((e) => e.url === `https://codedev.example${path === "/" ? "/" : path}`);
             expect(entry?.alternates?.languages?.vi, path).toBe(`https://codedev.example${vi}`);
         }
-        expect(out.some((e) => /\/vi\/(course|blog)\//.test(e.url) || Object.values(e.alternates?.languages ?? {}).some((u) => /\/vi\/(course|blog)\//.test(u)))).toBe(false);
+        expect(out.some((e) => /\/vi\/blog\//.test(e.url) || Object.values(e.alternates?.languages ?? {}).some((u) => /\/vi\/blog\//.test(u)))).toBe(false);
     });
 });
 
@@ -57,5 +57,18 @@ describe("robots", () => {
     it("falls back to localhost on a bad NEXTAUTH_URL", () => {
         process.env.NEXTAUTH_URL = "not a url";
         expect(siteOrigin()).toBe("http://localhost:3000");
+    });
+});
+
+describe("sitemap translated courses", () => {
+    it("adds /vi/course/<id> with hreflang only for translated courses", async () => {
+        listSitemap.mockResolvedValue([]);
+        const out = await sitemap();
+        const vi = out.filter((e) => e.url.includes("/vi/course/"));
+        expect(vi.map((e) => e.url)).toEqual(["https://codedev.example/vi/course/crs_2"]);
+        expect(vi[0].alternates.languages.en).toBe("https://codedev.example/course/crs_2");
+        const en = out.find((e) => e.url === "https://codedev.example/course/crs_2");
+        expect(en.alternates.languages.vi).toBe("https://codedev.example/vi/course/crs_2");
+        expect(out.find((e) => e.url === "https://codedev.example/course/crs_1").alternates).toBeUndefined();
     });
 });

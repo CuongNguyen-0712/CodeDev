@@ -9,6 +9,8 @@ import { courseQueries } from "@/queries/course.query"
 import { courseExists, getPrerenderedCourseIds, getPublicCourse } from "@/lib/cachedData"
 import { dehydrateCached } from "@/lib/hydrate"
 import { cacheTags } from "@/lib/pageCache"
+import { localeAlternates } from "@/lib/localization/alternates"
+import { isSourceLocale } from "@/db/localization.db"
 
 import DefaultLayout from "@/components/layouts/defaultLayout";
 import PageMessages from "@/components/layouts/pageMessages";
@@ -44,9 +46,16 @@ export async function generateMetadata({ params }) {
         };
     }
 
+    // A /vi page is its own indexable page only with a published translation; the English page then
+    // lists it too (hreflang goes both ways). Cached reads: no cookies()/headers(), the route stays partial.
+    // shortcut: only "vi" is checked for the English page's alternates, extend when a locale is added.
+    const translated = isSourceLocale(locale) ? await loadCourse(id, "vi").then((c) => c?.is_translated, () => false) : course.is_translated;
+    const seo = translated ? { alternates: localeAlternates(`/course/${id}`, locale), ...(!isSourceLocale(locale) && { robots: { index: true, follow: true } }) } : {};
+
     return {
         title: t("pageTitle", { title: course.title }),
         description: course.description,
+        ...seo,
     };
 }
 

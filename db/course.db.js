@@ -326,6 +326,15 @@ export const courseDb = {
         return await sql(query, params);
     },
 
+    /** Visible courses with a published translation in `locale`, newest first. */
+    getTranslatedCourseIds: async (locale) => await sql(
+        `SELECT c.public_id AS id FROM catalog.course c
+         JOIN catalog.course_translations ct ON ct.course_id = c.id AND ct.locale = $1 AND ct.status = 'published'
+         WHERE c.publish_status = 'published' AND c.is_deleted = false AND c.is_hidden = false
+         ORDER BY c.id DESC`,
+        [locale]
+    ),
+
     /** Languages and categories that have at least one visible course (filter options). */
     /** Live figures for the landing and About pages: what the published catalog really holds. */
     getCatalogStats: async () => {
