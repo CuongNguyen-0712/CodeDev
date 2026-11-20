@@ -28,7 +28,11 @@
     "browseCourses": "Browse courses",
     "asideLabel": "Write and browse topics",
     "topics": "Topics",
-    "readingTime": "{minutes} min read"
+    "readingTime": "{minutes} min read",
+    "readTime": "{minutes} min",
+    "featured": "Featured this week",
+    "likes": "likes",
+    "comments": "comments"
   },
   "loadMore": {
     "error": "Could not load more posts.",

@@ -28,7 +28,11 @@
     "browseCourses": "Xem khóa học",
     "asideLabel": "Viết bài và xem chủ đề",
     "topics": "Chủ đề",
-    "readingTime": "{minutes} phút đọc"
+    "readingTime": "{minutes} phút đọc",
+    "readTime": "{minutes} phút",
+    "featured": "Nổi bật tuần này",
+    "likes": "lượt thích",
+    "comments": "bình luận"
   },
   "loadMore": {
     "error": "Không thể tải thêm bài viết.",
