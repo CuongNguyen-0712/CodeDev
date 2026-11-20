@@ -148,12 +148,9 @@ export const blogService = {
     /** Topics for the feed's filter, most used first: { name, posts }. */
     listTopTags: async ({ limit = 12 } = {}) => (await blogDb.topTags(limit)).map((row) => ({ name: row.tag, posts: row.posts })),
 
-    /** The week's most liked post that has an image; else the newest one with an image; else null. */
-    getFeatured: async () => {
-        const withCover = (post) => post.cover;
-        const ranked = (await blogDb.featuredCandidates(5)).map(publicPost).find(withCover);
-        return ranked ?? (await blogService.listPublished({})).items.find(withCover) ?? null;
-    },
+    /** The post with an image that has the most likes this week (newest first on ties); null when no post has one. */
+    // SQL keeps only posts that may have an image; publicPost decides (a body image must come from an allowed origin).
+    getFeatured: async () => (await blogDb.featuredCandidates(5)).map(publicPost).find((post) => post.cover) ?? null,
 
     getPublishedBySlug: async (slug) => {
         const row = await blogDb.getPublishedBySlug(slug);

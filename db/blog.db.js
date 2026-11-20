@@ -111,12 +111,12 @@ export const blogDb = {
         [limit]
     )).rows,
 
-    /** Published posts ranked by likes of the last 7 days, then newest. */
+    /** Published posts that may have an image (a live cover, or Markdown image syntax), ranked by likes of the last 7 days, then newest. */
     featuredCandidates: async (limit = 5) => (await sql(
         `SELECT ${PUBLIC_COLS}, p.body_md AS body
          FROM community.post p ${AUTHOR} ${COVER}
          LEFT JOIN (SELECT post_id, count(*)::int AS likes FROM community.post_like WHERE created_at >= now() - interval '7 days' GROUP BY post_id) w ON w.post_id = p.id
-         WHERE p.status = 'published' AND p.deleted_at IS NULL
+         WHERE p.status = 'published' AND p.deleted_at IS NULL AND (ca.id IS NOT NULL OR p.body_md LIKE '%![%')
          ORDER BY COALESCE(w.likes, 0) DESC, p.published_at DESC, p.public_id DESC LIMIT $1`, [limit]
     )).rows,
 

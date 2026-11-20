@@ -1,0 +1,58 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { NextIntlClientProvider } from "next-intl";
+import blog from "@/messages/en/blog.json";
+
+vi.mock("@/clients/blog.client", () => ({ blogClient: { getFeedState: vi.fn().mockResolvedValue({ ids: [], counts: {} }) } }));
+vi.mock("@/i18n/navigation", () => ({ Link: ({ href, ...p }) => <a href={href} {...p} /> }));
+// Viewer islands are out of scope here.
+vi.mock("@/components/blog/postActions", () => ({ default: () => null }));
+vi.mock("@/components/blog/postComments", () => ({ default: () => null }));
+vi.mock("@/components/ui/codeBlock", () => ({ default: () => null }));
+vi.mock("@/lib/media/mediaOrigins.mjs", async (orig) => ({ ...(await orig()), mediaOrigins: () => ["https://res.cloudinary.com"] }));
+
+const { default: PostPage } = await import("@/components/blog/postPage");
+const { default: FeaturedPost } = await import("@/components/blog/featuredPost");
+
+afterEach(cleanup);
+const hero = "https://res.cloudinary.com/demo/hero.png";
+const author = { id: "usr_a", username: "ann", image: null, posts: 2 };
+const post = { id: "pst_a", slug: "hello", title: "Hello", excerpt: "x", tags: ["javascript"], cover: null, body: "Just text", publishedAt: "2026-11-01T00:00:00Z", readingMinutes: 3, likeCount: 2, commentCount: 1, author };
+const wrap = (ui) => render(
+    <QueryClientProvider client={new QueryClient()}>
+        <NextIntlClientProvider locale="en" messages={{ blog }}>{ui}</NextIntlClientProvider>
+    </QueryClientProvider>,
+);
+const heads = (n) => Array.from({ length: n }, (_, i) => ({ id: `h${i}`, depth: 2, text: `Heading ${i}` }));
+
+describe("PostPage", () => {
+    it("without a cover renders no img before the body", () => {
+        const { container } = wrap(<PostPage post={post} />);
+        expect(container.querySelector("img")).toBeNull();
+    });
+    it("shows a cover that is also the first body image exactly once", () => {
+        const { container } = wrap(<PostPage post={{ ...post, cover: hero, body: `![a](${hero})\n\ntext` }} />);
+        expect(container.querySelectorAll(`img[src="${hero}"]`)).toHaveLength(1);
+        expect(container.querySelector("[data-post-body] img")).toBeNull();
+    });
+    it("has no contents nav or details with fewer than 2 headings", () => {
+        const { container } = wrap(<PostPage post={post} headings={heads(1)} />);
+        expect(screen.queryByRole("navigation", { name: blog.page.toc })).toBeNull();
+        expect(container.querySelector("details")).toBeNull();
+    });
+    it("renders related cards as h3 under the section h2", () => {
+        wrap(<PostPage post={post} related={[{ ...post, id: "pst_b", slug: "other", title: "Other" }]} />);
+        expect(screen.getByRole("heading", { level: 3, name: "Other" })).toBeTruthy();
+    });
+});
+
+describe("FeaturedPost", () => {
+    it("links the title, shows the featured chip and the author row", () => {
+        wrap(<FeaturedPost post={{ ...post, cover: hero }} />);
+        expect(screen.getByRole("link", { name: "Hello" }).getAttribute("href")).toBe("/blog/hello");
+        expect(screen.getByText(blog.feed.featured)).toBeTruthy();
+        expect(screen.getByRole("link", { name: "ann" }).getAttribute("href")).toBe("/profile/usr_a");
+    });
+});

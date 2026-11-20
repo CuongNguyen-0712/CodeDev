@@ -49,17 +49,17 @@ export function AuthorRow({ post, pageIds, arrow = false }) {
     );
 }
 
-/** A grid post: no frame, no action bar. The title link stretches over the card; author and topic sit above it. */
-export default function PostGridCard({ post, pageIds }) {
+/** A grid post: no frame, no action bar. The title link stretches over the card; author and topic sit above it. `as` is the title's heading tag. */
+export default function PostGridCard({ post, pageIds, as: Heading = "h2" }) {
     return (
         <article className={cn("group/card relative flex flex-col gap-3 rounded-xl", CARD_FOCUS)}>
             <PostCover post={post} sizes="(min-width: 768px) 50vw, 100vw" />
             {post.tags?.[0] && <TopicChip tag={post.tags[0]} />}
-            <h2 className="line-clamp-2 text-lg leading-snug font-semibold tracking-tight text-balance text-foreground">
+            <Heading className="line-clamp-2 text-lg leading-snug font-semibold tracking-tight text-balance text-foreground">
                 <Link href={`/blog/${post.slug}`} data-card-link="" className="underline-offset-4 outline-none after:absolute after:inset-0 hover:underline">
                     {post.title}
                 </Link>
-            </h2>
+            </Heading>
             {post.excerpt && <p className="line-clamp-2 text-[0.9375rem] leading-relaxed text-muted-foreground">{post.excerpt}</p>}
             <AuthorRow post={post} pageIds={pageIds} arrow />
         </article>

@@ -271,31 +271,44 @@ describe.skipIf(!hasDb)("blog service (PostgreSQL)", () => {
             `INSERT INTO community.post_like (post_id, user_id, created_at) SELECT p.id, v, now() - $3::interval FROM community.post p, unnest($2::bigint[]) v WHERE p.public_id = $1`,
             [postId, voters, ago]);
 
-        it("features the most liked post of the week that has an image", async () => {
+        // The dev DB is shared: rank only this file's own posts, never the global top one.
+        const ownOrder = async (posts) => {
+            const { blogDb } = await import("@/db/blog.db");
+            const own = new Set(posts.map((post) => post.id));
+            return (await blogDb.featuredCandidates(100000)).map((row) => row.id).filter((id) => own.has(id));
+        };
+
+        it("ranks posts with an image by this week's likes and skips imageless ones in SQL", async () => {
             const w = await newUser("feat");
-            // Many voters, so shared fixtures cannot outrank these posts.
             const voters = [];
-            for (let n = 0; n < 25; n++) { await newUser(`v${n}`); voters.push(ids[`v${n}`]); }
+            for (let n = 0; n < 3; n++) { await newUser(`v${n}`); voters.push(ids[`v${n}`]); }
             const plain = await publishWith(w, "Liked but imageless");
             const pic = await publishWith(w, "Liked with an image", { image: 40 });
             const old = await publishWith(w, "Liked long ago", { image: 41 });
-            await likeAll(plain.id, voters.slice(0, 24));
-            await likeAll(pic.id, voters.slice(0, 12));
+            await likeAll(plain.id, voters);
+            await likeAll(pic.id, voters.slice(0, 1));
             await likeAll(old.id, voters, "8 days");
-            expect((await blogService.getFeatured()).id).toBe(pic.id);
+            expect(await ownOrder([plain, pic, old])).toEqual([pic.id, old.id]);
+            expect((await blogService.getFeatured()).cover).toBeTruthy();
         });
 
-        it("falls back to the newest post with an image and returns null without one", async () => {
-            // The previous test's likes would outrank the fallback; clear them (they are this file's own rows).
-            await sql(`DELETE FROM community.post_like WHERE user_id IN (SELECT id FROM identity.users WHERE public_id LIKE $1)`, [`${TAG}%`]);
+        it("ranks newest first without likes, and getFeatured skips a candidate whose image is not allowed", async () => {
             const w = await newUser("fall");
-            await publishWith(w, "Newest imageless", { at: "'2100-01-02T00:00:00Z'" });
+            const plain = await publishWith(w, "Newest imageless", { at: "'2100-01-02T00:00:00Z'" });
+            const older = await publishWith(w, "Older with image", { image: 43, at: "'2099-01-01T00:00:00Z'" });
             const pic = await publishWith(w, "Newest with image", { image: 42, at: "'2100-01-01T00:00:00Z'" });
-            expect((await blogService.getFeatured()).id).toBe(pic.id);
+            expect(await ownOrder([plain, older, pic])).toEqual([pic.id, older.id]);
 
             const { blogDb } = await import("@/db/blog.db");
-            const spies = [vi.spyOn(blogDb, "featuredCandidates").mockResolvedValue([]), vi.spyOn(blogDb, "listPublished").mockResolvedValue([])];
-            try { expect(await blogService.getFeatured()).toBeNull(); } finally { spies.forEach((s) => s.mockRestore()); }
+            const [row] = (await blogDb.featuredCandidates(100000)).filter((r) => r.id === pic.id);
+            const foreign = { ...row, id: "pst_foreign", cover_url: null, body: "![x](https://evil.test/a.png)" };
+            const spy = vi.spyOn(blogDb, "featuredCandidates");
+            try {
+                spy.mockResolvedValueOnce([foreign, row]);
+                expect((await blogService.getFeatured()).id).toBe(pic.id);
+                spy.mockResolvedValueOnce([]);
+                expect(await blogService.getFeatured()).toBeNull();
+            } finally { spy.mockRestore(); }
         });
 
         it("counts only the author's published posts", async () => {

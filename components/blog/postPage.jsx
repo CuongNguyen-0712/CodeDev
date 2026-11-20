@@ -119,7 +119,7 @@ export default function PostPage({ post, headings = [], related = [] }) {
                         {topic ? t("moreAbout", { topic }) : t("morePosts")}
                     </h2>
                     <div className="grid gap-6 sm:grid-cols-2">
-                        {related.map((item) => <PostGridCard key={item.id} post={item} pageIds={relatedIds} />)}
+                        {related.map((item) => <PostGridCard key={item.id} post={item} pageIds={relatedIds} as="h3" />)}
                     </div>
                 </section>
             )}
