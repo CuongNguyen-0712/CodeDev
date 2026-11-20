@@ -201,6 +201,38 @@ describe.skipIf(!hasDb)("blog service (PostgreSQL)", () => {
         expect(await blogService.getPublishedBySlug(made[0].slug)).toMatchObject({ id: made[0].id, body: "Hello world" });
     });
 
+    it("sorts by likes with a stable cursor across ties", async () => {
+        const g = await newUser("g");
+        const topTag = `${TAG}top`;
+        const made = [];
+        for (let n = 0; n < 3; n++) made.push(await blogService.create({ userId: g, input: input({ submit: false, title: `Tie post ${n}`, tags: [topTag] }) }));
+        await sql(`UPDATE community.post SET status = 'published', published_at = '2026-01-01T00:00:00Z', like_count = 5 WHERE public_id = ANY($1)`, [made.map((p) => p.id)]);
+        const { blogDb } = await import("@/db/blog.db");
+        const seen = [];
+        let cursor = null;
+        for (let n = 0; n < 3; n++) {
+            const [row] = await blogDb.listPublished({ tag: topTag, sort: "top", cursor, limit: 1 });
+            seen.push(row.id);
+            cursor = { likeCount: row.like_count, createdAt: row.cursor_at, id: row.cursor_id };
+        }
+        expect(new Set(seen).size).toBe(3);
+        expect(seen).toEqual([...made.map((p) => p.id)].sort().reverse());
+        expect(await blogDb.listPublished({ tag: topTag, sort: "top", cursor, limit: 1 })).toEqual([]);
+        const page = await blogService.listPublished({ tag: topTag, sort: "top" });
+        expect(page.items).toHaveLength(3);
+        await expect(blogService.listPublished({ tag: topTag, sort: "top", cursor: "bad" })).rejects.toMatchObject({ status: 400 });
+    });
+
+    it("searches title and excerpt literally", async () => {
+        const h = await newUser("h");
+        const searchTag = `${TAG}srch`;
+        const one = await blogService.create({ userId: h, input: input({ title: "100% coverage", tags: [searchTag] }) });
+        const two = await blogService.create({ userId: h, input: input({ title: "1000 coverage", tags: [searchTag] }) });
+        await sql(`UPDATE community.post SET status = 'published', published_at = now() WHERE public_id = ANY($1)`, [[one.id, two.id]]);
+        expect((await blogService.listPublished({ tag: searchTag, q: "100%" })).items.map((p) => p.id)).toEqual([one.id]);
+        expect((await blogService.listPublished({ tag: searchTag, q: "COVERAGE" })).items).toHaveLength(2);
+    });
+
     it("remove hides it from public reads", async () => {
         const e = await newUser("e");
         const first = await blogService.create({ userId: e, input: input({ submit: true }) });

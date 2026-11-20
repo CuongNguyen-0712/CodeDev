@@ -13,7 +13,7 @@ import { retryTransient } from "@/lib/queryTimes";
 // Posts after the server-rendered first page, appended below it.
 export default function LoadMore({ tag, initialCursor }) {
     const t = useTranslations("blog.loadMore");
-    const query = useInfiniteQuery({ ...blogQueries.list(tag, initialCursor), retry: retryTransient });
+    const query = useInfiniteQuery({ ...blogQueries.list({ tag }, initialCursor), retry: retryTransient });
 
     const pages = query.data?.pages || [];
     const items = pages.flatMap((page) => page.items);

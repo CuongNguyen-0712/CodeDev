@@ -5,13 +5,15 @@ import { QUERY_TIMES } from "@/lib/queryTimes";
 
 export const blogQueries = {
     // Pages after the server-rendered first one: `initialCursor` is that page's nextCursor.
-    list(tag, initialCursor) {
+    list({ tag, sort, q } = {}, initialCursor) {
         return {
-            queryKey: blogKeys.list(tag),
+            queryKey: blogKeys.list({ tag, sort, q }),
             initialPageParam: initialCursor,
             queryFn: ({ pageParam }) =>
                 blogClient.getList({
                     ...(tag ? { tag } : {}),
+                    ...(sort === "top" ? { sort } : {}),
+                    ...(q ? { q } : {}),
                     cursor: pageParam,
                 }),
             getNextPageParam: (lastPage) => lastPage.nextCursor || undefined,

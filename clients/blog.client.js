@@ -1,7 +1,7 @@
 import { apiClient } from '@/clients/api.client';
 
 export const blogClient = {
-    // { items, nextCursor }; published posts, newest first.
+    // { items, nextCursor }; published posts, newest first or most liked (params: tag, sort, q, cursor).
     getList: async (params) => {
         const res = await apiClient.get('/blog/posts', { params });
         return res.data;

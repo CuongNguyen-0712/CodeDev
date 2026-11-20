@@ -1,4 +1,5 @@
 import { sql } from "@/lib/db";
+import { likePattern } from "@/lib/blog/filters.mjs";
 import { BLOG_PUBLISH_EXP_RULE } from "@/lib/blog/rewards.mjs";
 
 const AUTHOR = `JOIN identity.users u ON u.id = p.author_id LEFT JOIN profile.info i ON i.user_id = u.id`;
@@ -81,15 +82,25 @@ export const blogDb = {
 
     userDbId: async (publicId) => (await sql(`SELECT id::text AS id FROM identity.users WHERE public_id = $1`, [publicId])).rows[0]?.id ?? null,
 
-    listPublished: async ({ tag, cursor, limit }) => (await sql(
-        `SELECT ${PUBLIC_COLS}, p.body_md AS body, p.published_at::text AS cursor_at, p.public_id AS cursor_id
-         FROM community.post p ${AUTHOR} ${COVER}
-         WHERE p.status = 'published' AND p.deleted_at IS NULL
-           AND ($1::text IS NULL OR p.tags @> ARRAY[$1]::text[])
-           AND ($2::timestamptz IS NULL OR (p.published_at <= $2::timestamptz AND (p.published_at, p.public_id) < ($2::timestamptz, $3::text)))
-         ORDER BY p.published_at DESC, p.public_id DESC LIMIT $4`,
-        [tag, cursor?.createdAt ?? null, cursor?.id ?? null, limit]
-    )).rows,
+    listPublished: async ({ tag, sort = "new", q = null, cursor, limit }) => {
+        const top = sort === "top";
+        // top: (like_count, published_at, public_id) keyset; new: (published_at, public_id).
+        const after = top
+            ? `($6::int IS NULL OR (p.like_count, p.published_at, p.public_id) < ($6::int, $2::timestamptz, $3::text))`
+            : `($2::timestamptz IS NULL OR (p.published_at <= $2::timestamptz AND (p.published_at, p.public_id) < ($2::timestamptz, $3::text)))`;
+        const params = [tag, cursor?.createdAt ?? null, cursor?.id ?? null, limit, q ? likePattern(q) : null];
+        if (top) params.push(cursor?.likeCount ?? null);   // $6 exists only in the top query; an unused parameter has no type
+        return (await sql(
+            `SELECT ${PUBLIC_COLS}, p.body_md AS body, p.published_at::text AS cursor_at, p.public_id AS cursor_id
+             FROM community.post p ${AUTHOR} ${COVER}
+             WHERE p.status = 'published' AND p.deleted_at IS NULL
+               AND ($1::text IS NULL OR p.tags @> ARRAY[$1]::text[])
+               AND ($5::text IS NULL OR p.title ILIKE $5::text OR p.excerpt ILIKE $5::text)
+               AND ${after}
+             ORDER BY ${top ? "p.like_count DESC, " : ""}p.published_at DESC, p.public_id DESC LIMIT $4`,
+            params
+        )).rows;
+    },
 
     /** The most used tags across published posts, most posts first (ties by name). */
     topTags: async (limit) => (await sql(

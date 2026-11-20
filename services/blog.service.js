@@ -22,6 +22,19 @@ export const BLOG_HIDDEN_PURGE_DAYS = Number.isInteger(purgeDays) && purgeDays >
 /** When a hidden post is deleted: hidden_at plus the grace period. */
 export const purgeAtOf = (status, hiddenAt) => (status === "hidden" && hiddenAt ? new Date(new Date(hiddenAt).getTime() + BLOG_HIDDEN_PURGE_DAYS * DAY) : null);
 
+const POST_ID = /^pst_[0-9a-z]{26}$/;
+const encodeTopCursor = (last) => Buffer.from(JSON.stringify([last.like_count, last.cursor_at, last.cursor_id])).toString("base64url");
+function decodeTopCursor(raw) {
+    if (!raw) return null;
+    try {
+        const [likeCount, createdAt, id] = JSON.parse(Buffer.from(String(raw), "base64url").toString("utf-8"));
+        if (Number.isInteger(likeCount) && likeCount >= 0 && /^\d{4}-\d{2}-\d{2}[ T][\d:.+-]{8,22}$/.test(createdAt) && POST_ID.test(id)) return { likeCount, createdAt, id };
+    } catch {
+        // fall through
+    }
+    throw new ApiError("Invalid cursor", 400);
+}
+
 const notFound = () => new ApiError("Post not found", 404);
 const author = (row) => ({ id: row.author_id, username: row.author_username, image: row.author_image });
 const publicPost = (row) => ({
@@ -125,9 +138,10 @@ export const blogService = {
         };
     },
 
-    listPublished: async ({ tag = null, cursor = null } = {}) => {
-        const rows = await blogDb.listPublished({ tag, cursor: decodeCursor(cursor, /^pst_[0-9a-z]{26}$/), limit: PAGE + 1 });
-        const { items, nextCursor } = pageOf(rows, PAGE, (last) => encodeCursor(last.cursor_at, last.cursor_id));
+    listPublished: async ({ tag = null, sort = "new", q = null, cursor = null } = {}) => {
+        const top = sort === "top";
+        const rows = await blogDb.listPublished({ tag, sort, q, cursor: top ? decodeTopCursor(cursor) : decodeCursor(cursor, POST_ID), limit: PAGE + 1 });
+        const { items, nextCursor } = pageOf(rows, PAGE, top ? encodeTopCursor : (last) => encodeCursor(last.cursor_at, last.cursor_id));
         return { items: items.map(publicPost), nextCursor };
     },
 
