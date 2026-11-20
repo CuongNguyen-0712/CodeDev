@@ -67,6 +67,96 @@ export const blogDb = {
         return url === null || rows[0].cover_asset_id !== null;
     },
 
+    /** A new empty draft post plus its working copy, in the caller's transaction. */
+    insertDraftPost: async (client, { publicId, authorDbId, slug }) => (await client.query(
+        `WITH p AS (
+             INSERT INTO community.post (public_id, author_id, slug, title, excerpt, body_md, tags, status)
+             VALUES ($1, $2, $3, '', '', '', '{}', 'draft') RETURNING id
+         )
+         INSERT INTO community.post_draft (post_id) SELECT id FROM p RETURNING post_id::text AS id, version`,
+        [publicId, authorDbId, slug]
+    )).rows[0],
+
+    /** The author's post with its draft timing, without locking; revision_due is true when the last revision is 10 minutes old (or none). */
+    ownPostState: async (client, { authorDbId, publicId }) => (await (client ? client.query.bind(client) : sql)(
+        `SELECT p.id::text AS id, p.status, p.appealed_at, p.deleted_at,
+                COALESCE(d.last_revision_at <= now() - interval '10 minutes', true) AS revision_due
+         FROM community.post p LEFT JOIN community.post_draft d ON d.post_id = p.id
+         WHERE p.public_id = $1 AND p.author_id = $2`, [publicId, authorDbId]
+    )).rows[0] || null,
+
+    /** Key-share lock on the post: taken before post_draft whenever a revision row (FK to post) may be written, keeping the post-then-draft lock order. */
+    sharePost: async (client, postDbId) => client.query(`SELECT 1 FROM community.post WHERE id = $1 FOR KEY SHARE`, [postDbId]),
+
+    /** The working copy, locked; null when the post has none. */
+    lockDraft: async (client, postDbId) => (await client.query(
+        `SELECT d.title, d.body_md AS body, d.tags, ca.external_url AS cover_url, d.version, d.committed_version, d.saved_at
+         FROM community.post_draft d LEFT JOIN storage.assets ca ON ca.id = d.cover_asset_id AND ca.deleted_at IS NULL
+         WHERE d.post_id = $1 FOR UPDATE OF d`, [postDbId]
+    )).rows[0] || null,
+
+    /**
+     * Writes the working copy when its version still matches; the cover resolves like setCover.
+     * Returns null on a version mismatch, else { version, saved_at, cover_ok, last_revision_at }.
+     */
+    updateDraft: async (client, { postDbId, authorDbId, expectedVersion, title, body, tags, coverUrl }) => (await client.query(
+        `UPDATE community.post_draft SET title = $3, body_md = $4, tags = $5, cover_asset_id = (
+                 SELECT a.id FROM storage.assets a
+                 WHERE a.owner_id = $6 AND a.purpose = 'blog' AND a.deleted_at IS NULL AND a.external_url = $7::text LIMIT 1),
+                version = version + 1, saved_at = now()
+         WHERE post_id = $1 AND version = $2
+         RETURNING version, saved_at, ($7::text IS NULL OR cover_asset_id IS NOT NULL) AS cover_ok`,
+        [postDbId, expectedVersion, title, body, tags, authorDbId, coverUrl]
+    )).rows[0] || null,
+
+    /** Writes a revision's content (already read, so trimming cannot lose it) into the working copy when the version matches; null otherwise. */
+    copyRevision: async (client, { postDbId, expectedVersion, revision }) => (await client.query(
+        `UPDATE community.post_draft SET title = $3, body_md = $4, tags = $5, cover_asset_id = $6, version = version + 1, saved_at = now()
+         WHERE post_id = $1 AND version = $2 RETURNING version, saved_at`,
+        [postDbId, expectedVersion, revision.title, revision.body, revision.tags, revision.cover_asset_id]
+    )).rows[0] || null,
+
+    /** The newest revision, and whether its content equals the current working copy. */
+    latestRevision: async (client, postDbId) => (await client.query(
+        `SELECT r.id::text AS id, r.reason,
+                (r.title = d.title AND r.body_md = d.body_md AND r.tags = d.tags AND r.cover_asset_id IS NOT DISTINCT FROM d.cover_asset_id) AS same
+         FROM community.post_revision r JOIN community.post_draft d ON d.post_id = r.post_id
+         WHERE r.post_id = $1 ORDER BY r.created_at DESC, r.id DESC LIMIT 1`, [postDbId]
+    )).rows[0] || null,
+
+    setRevisionReason: async (client, { id, reason }) => client.query(`UPDATE community.post_revision SET reason = $2 WHERE id = $1`, [id, reason]),
+
+    /** Snapshots the working copy and stamps last_revision_at. */
+    insertRevision: async (client, { postDbId, reason, authorDbId }) => client.query(
+        `WITH d AS (UPDATE community.post_draft SET last_revision_at = now() WHERE post_id = $1
+                    RETURNING post_id, version, title, body_md, tags, cover_asset_id)
+         INSERT INTO community.post_revision (post_id, draft_version, reason, title, body_md, tags, cover_asset_id, created_by)
+         SELECT post_id, version, $2, title, body_md, tags, cover_asset_id, $3 FROM d`,
+        [postDbId, reason, authorDbId]
+    ),
+
+    /** Keeps the newest `keep` revisions plus the newest commit. */
+    trimRevisions: async (client, { postDbId, keep = 50 }) => client.query(
+        `DELETE FROM community.post_revision WHERE post_id = $1
+           AND id NOT IN (SELECT id FROM community.post_revision WHERE post_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2)
+           AND id IS DISTINCT FROM (SELECT id FROM community.post_revision WHERE post_id = $1 AND reason = 'commit' ORDER BY created_at DESC, id DESC LIMIT 1)`,
+        [postDbId, keep]
+    ),
+
+    /** Revisions newest first, without bodies; live marks the newest commit. */
+    listRevisions: async (postDbId) => (await sql(
+        `SELECT r.id::text AS id, r.reason, r.draft_version, r.created_at, r.title,
+                CASE WHEN btrim(r.body_md) = '' THEN 0 ELSE cardinality(regexp_split_to_array(btrim(r.body_md), '\\s+')) END AS words,
+                COALESCE(r.id = (SELECT id FROM community.post_revision WHERE post_id = $1 AND reason = 'commit' ORDER BY created_at DESC, id DESC LIMIT 1), false) AS live
+         FROM community.post_revision r WHERE r.post_id = $1 ORDER BY r.created_at DESC, r.id DESC`, [postDbId]
+    )).rows,
+
+    getRevision: async ({ postDbId, revisionId }) => (await sql(
+        `SELECT r.id::text AS id, r.reason, r.title, r.body_md AS body, r.tags, r.cover_asset_id, ca.external_url AS cover_url, r.created_at
+         FROM community.post_revision r LEFT JOIN storage.assets ca ON ca.id = r.cover_asset_id AND ca.deleted_at IS NULL
+         WHERE r.id = $2 AND r.post_id = $1`, [postDbId, revisionId]
+    )).rows[0] || null,
+
     softDelete: async (client, { id }) => client.query(`UPDATE community.post SET deleted_at = now(), updated_at = now() WHERE id = $1`, [id]),
 
     listMine: async (authorDbId) => (await sql(
@@ -76,8 +166,13 @@ export const blogDb = {
     )).rows,
 
     getOwn: async (authorDbId, publicId) => (await sql(
-        `SELECT p.public_id AS id, p.slug, p.title, p.tags, p.body_md AS body, p.status, p.reject_reason, p.hidden_reason, p.appealed_at, ca.external_url AS cover_url
-         FROM community.post p ${COVER} WHERE p.public_id = $1 AND p.author_id = $2 AND p.deleted_at IS NULL`, [publicId, authorDbId]
+        `SELECT p.public_id AS id, p.slug, p.title, p.tags, p.body_md AS body, p.status, p.reject_reason, p.hidden_reason, p.appealed_at, ca.external_url AS cover_url,
+                p.scheduled_at, p.archived_at, d.post_id IS NOT NULL AS has_draft, d.title AS draft_title, d.body_md AS draft_body, d.tags AS draft_tags,
+                da.external_url AS draft_cover_url, d.version AS draft_version, d.committed_version AS draft_committed_version, d.saved_at AS draft_saved_at
+         FROM community.post p ${COVER}
+              LEFT JOIN community.post_draft d ON d.post_id = p.id
+              LEFT JOIN storage.assets da ON da.id = d.cover_asset_id AND da.deleted_at IS NULL
+         WHERE p.public_id = $1 AND p.author_id = $2 AND p.deleted_at IS NULL`, [publicId, authorDbId]
     )).rows[0] || null,
 
     userDbId: async (publicId) => (await sql(`SELECT id::text AS id FROM identity.users WHERE public_id = $1`, [publicId])).rows[0]?.id ?? null,

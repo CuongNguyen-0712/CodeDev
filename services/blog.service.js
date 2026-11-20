@@ -136,6 +136,11 @@ export const blogService = {
         return {
             id: row.id, slug: row.slug, title: row.title, tags: row.tags, body: row.body, status: row.status,
             rejectReason: row.reject_reason, hiddenReason: row.hidden_reason, appealedAt: row.appealed_at, coverUrl: row.cover_url,
+            scheduledAt: row.scheduled_at, archivedAt: row.archived_at,
+            draft: row.has_draft ? {
+                title: row.draft_title, body: row.draft_body, tags: row.draft_tags, coverUrl: row.draft_cover_url,
+                version: row.draft_version, committedVersion: row.draft_committed_version, savedAt: row.draft_saved_at,
+            } : null,
         };
     },
 
