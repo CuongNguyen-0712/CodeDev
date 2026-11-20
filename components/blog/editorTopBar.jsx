@@ -1,0 +1,79 @@
+"use client";
+
+import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+
+import { Link, useRouter } from "@/i18n/navigation";
+import { Badge } from "@/components/shadcn/badge";
+import { Button } from "@/components/shadcn/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/shadcn/dropdown-menu";
+import { Separator } from "@/components/shadcn/separator";
+import { Spinner } from "@/components/shadcn/spinner";
+import ConfirmDialog from "@/components/blog/confirmDialog";
+
+import { LuEllipsis, LuX } from "react-icons/lu";
+
+// Same mapping as the list on /blog/me.
+const STATUS = { draft: "muted", pending: "info", published: "success", rejected: "warning", hidden: "destructive" };
+
+// The page's own bar (the app header is not shown here): close, title, status, then Save draft and the primary action.
+// `dirty`: closing asks first. `onSaveDraft` / `onPrimary` are left out when the post is locked or has nothing to save.
+export default function EditorTopBar({ title, status, savedAt, primaryLabel, onPrimary, onSaveDraft, busy, dirty }) {
+    const t = useTranslations("blog.editor");
+    const tStatus = useTranslations("blog.mine.status");
+    const locale = useLocale();
+    const router = useRouter();
+    const [leaving, setLeaving] = useState(false);
+    const time = savedAt && savedAt.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+
+    return (
+        <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b bg-background px-2 sm:px-3">
+            {dirty ? (
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={t("close")} title={t("close")} onClick={() => setLeaving(true)}>
+                    <LuX aria-hidden="true" />
+                </Button>
+            ) : (
+                <Button asChild variant="ghost" size="icon-sm">
+                    <Link href="/blog/me" aria-label={t("close")} title={t("close")}><LuX aria-hidden="true" /></Link>
+                </Button>
+            )}
+            <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4" />
+            <p className="min-w-0 flex-1 truncate text-sm font-semibold">{title || t("newPost")}</p>
+            <Badge variant={STATUS[status] || "muted"} className="shrink-0">{STATUS[status] ? tStatus(status) : status}</Badge>
+            <span className="hidden shrink-0 text-xs text-muted-foreground tabular-nums md:inline" aria-live="polite">
+                {dirty ? t("unsaved") : time ? t("savedAt", { time }) : null}
+            </span>
+            {onSaveDraft && (
+                <>
+                    <Button type="button" variant="outline" size="sm" className="max-sm:hidden" disabled={busy} onClick={onSaveDraft}>
+                        {t("saveDraft")}
+                    </Button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button type="button" variant="ghost" size="icon-sm" className="sm:hidden" aria-label={t("moreActions")}>
+                                <LuEllipsis aria-hidden="true" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem disabled={busy} onSelect={onSaveDraft}>{t("saveDraft")}</DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </>
+            )}
+            {onPrimary && (
+                <Button type="button" size="sm" disabled={busy} onClick={onPrimary}>
+                    {busy && <Spinner />}
+                    {primaryLabel}
+                </Button>
+            )}
+            <ConfirmDialog
+                open={leaving}
+                onOpenChange={setLeaving}
+                title={t("leaveTitle")}
+                description={t("leaveBody")}
+                confirmLabel={t("leave")}
+                onConfirm={() => router.push("/blog/me")}
+            />
+        </header>
+    );
+}

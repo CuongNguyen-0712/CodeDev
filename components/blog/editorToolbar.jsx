@@ -1,0 +1,70 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+
+import { Button } from "@/components/shadcn/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
+import { Separator } from "@/components/shadcn/separator";
+import { Tabs, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
+
+import { LuBold, LuCode, LuImagePlus, LuItalic, LuLink, LuList, LuListOrdered, LuPanelRight, LuQuote, LuSquareCode } from "react-icons/lu";
+
+// action -> icon and the key of its name under blog.editor.
+const BUTTONS = [
+    { action: "bold", icon: LuBold, key: "md.bold" },
+    { action: "italic", icon: LuItalic, key: "italic" },
+    { action: "code", icon: LuCode, key: "md.code" },
+    { action: "link", icon: LuLink, key: "md.link" },
+    { action: "list", icon: LuList, key: "md.list" },
+    { action: "olist", icon: LuListOrdered, key: "olist" },
+    { action: "quote", icon: LuQuote, key: "quote" },
+    { action: "codeblock", icon: LuSquareCode, key: "md.codeblock" },
+];
+const BLOCKS = [["paragraph", "paragraph"], ["h2", "heading2"], ["h3", "heading3"], ["h4", "heading4"]];
+
+// The second bar, sticky under the top bar. `disabled`: nothing to format (locked post).
+// `onTogglePanel` and `score` belong to the side panel: their buttons show only when the page passes them.
+export default function EditorToolbar({ onAction, onImage, tab, onTabChange, panelOpen, onTogglePanel, score, disabled }) {
+    const t = useTranslations("blog.editor");
+    const writing = tab === "write";
+    return (
+        <div role="toolbar" aria-label={t("formatting")} className="sticky top-12 z-10 flex h-11 shrink-0 items-center gap-1 overflow-x-auto border-b bg-background px-2 [scrollbar-width:none] sm:px-3">
+            {/* A controlled empty value: the select acts as a menu, so choosing the same block twice still fires. */}
+            <Select value="" onValueChange={onAction} disabled={disabled || !writing}>
+                <SelectTrigger size="sm" className="shrink-0" aria-label={t("blockType")}>
+                    <SelectValue placeholder={t("paragraph")} />
+                </SelectTrigger>
+                <SelectContent>
+                    {BLOCKS.map(([action, key]) => <SelectItem key={action} value={action}>{t(key)}</SelectItem>)}
+                </SelectContent>
+            </Select>
+            <Separator orientation="vertical" className="mx-1 shrink-0 data-[orientation=vertical]:h-4" />
+            {BUTTONS.map(({ action, icon: Icon, key }) => (
+                <Button key={action} type="button" variant="ghost" size="icon-sm" className="shrink-0" aria-label={t(key)} title={t(key)} disabled={disabled || !writing} onClick={() => onAction(action)}>
+                    <Icon aria-hidden="true" />
+                </Button>
+            ))}
+            {writing && (
+                <Button type="button" variant="ghost" size="icon-sm" className="shrink-0" aria-label={t("addImage")} title={t("addImage")} disabled={disabled} onClick={onImage}>
+                    <LuImagePlus aria-hidden="true" />
+                </Button>
+            )}
+            <div className="ml-auto flex shrink-0 items-center gap-2 pl-2">
+                {typeof score === "number" && (
+                    <Button type="button" variant="outline" size="sm" className="lg:hidden" onClick={onTogglePanel}>{t("check", { n: score })}</Button>
+                )}
+                <Tabs value={tab} onValueChange={onTabChange}>
+                    <TabsList>
+                        <TabsTrigger value="write">{t("write")}</TabsTrigger>
+                        <TabsTrigger value="preview">{t("preview")}</TabsTrigger>
+                    </TabsList>
+                </Tabs>
+                {onTogglePanel && (
+                    <Button type="button" variant="ghost" size="icon-sm" className="max-lg:hidden" aria-label={t("togglePanel")} title={t("togglePanel")} aria-pressed={!!panelOpen} onClick={onTogglePanel}>
+                        <LuPanelRight aria-hidden="true" />
+                    </Button>
+                )}
+            </div>
+        </div>
+    );
+}

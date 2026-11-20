@@ -70,12 +70,12 @@ describe("Markdown buttons", () => {
         expect(body.value).toBe("**Intro**");
 
         body.setSelectionRange(0, 0);
-        fireEvent.click(screen.getByRole("button", { name: "Heading 3" }));
-        expect(body.value).toBe("### **Intro**");
+        fireEvent.click(screen.getByRole("button", { name: "Quote" }));
+        expect(body.value).toBe("> **Intro**");
 
         body.setSelectionRange(body.value.length, body.value.length);
         fireEvent.click(screen.getByRole("button", { name: "Code block with a file name" }));
-        expect(body.value).toBe("### **Intro**\n```js app.js\ncode\n```");
+        expect(body.value).toBe("> **Intro**\n```js app.js\ncode\n```");
     });
 
     it("are off on the Preview tab", () => {

@@ -184,6 +184,26 @@
     "cancel": "Hủy",
     "loading": "Đang tải trình soạn thảo",
     "editTitle": "Sửa bài viết",
-    "notExist": "Bài viết này không tồn tại."
+    "notExist": "Bài viết này không tồn tại.",
+    "newPost": "Bài viết mới",
+    "savedAt": "Đã lưu {time}",
+    "close": "Đóng",
+    "leaveTitle": "Rời đi mà không lưu?",
+    "leaveBody": "Các thay đổi của bài viết này sẽ mất.",
+    "leave": "Rời đi",
+    "blockType": "Kiểu khối",
+    "paragraph": "Đoạn văn",
+    "heading2": "Tiêu đề 2",
+    "heading3": "Tiêu đề 3",
+    "heading4": "Tiêu đề 4",
+    "italic": "In nghiêng",
+    "olist": "Danh sách đánh số",
+    "quote": "Trích dẫn",
+    "togglePanel": "Ẩn/hiện panel",
+    "moreActions": "Thêm thao tác",
+    "check": "Kiểm tra ({n})",
+    "shortcuts": "Markdown · Ctrl+B in đậm · Ctrl+K liên kết",
+    "formatting": "Định dạng",
+    "unsaved": "Chưa lưu"
   }
 }

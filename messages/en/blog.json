@@ -184,6 +184,26 @@
     "cancel": "Cancel",
     "loading": "Loading the editor",
     "editTitle": "Edit post",
-    "notExist": "This post does not exist."
+    "notExist": "This post does not exist.",
+    "newPost": "New post",
+    "savedAt": "Saved {time}",
+    "close": "Close",
+    "leaveTitle": "Leave without saving?",
+    "leaveBody": "Your changes to this post will be lost.",
+    "leave": "Leave",
+    "blockType": "Block type",
+    "paragraph": "Paragraph",
+    "heading2": "Heading 2",
+    "heading3": "Heading 3",
+    "heading4": "Heading 4",
+    "italic": "Italic",
+    "olist": "Numbered list",
+    "quote": "Quote",
+    "togglePanel": "Toggle panel",
+    "moreActions": "More actions",
+    "check": "Check ({n})",
+    "shortcuts": "Markdown · Ctrl+B bold · Ctrl+K link",
+    "formatting": "Formatting",
+    "unsaved": "Unsaved changes"
   }
 }
