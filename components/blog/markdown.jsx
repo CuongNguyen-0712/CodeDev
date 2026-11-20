@@ -28,7 +28,8 @@ export const hasCaption = (alt) => Boolean(alt?.trim()) && alt.trim().toLowerCas
 // An image renders a <figure>, which a <p> may not contain (hydration error), so such a paragraph becomes a <div>.
 const hasImage = (node) => node?.children?.some((child) => child.type === "element" && child.tagName === "img");
 
-// The post page shows the cover as the hero, so the first copy of it in the body is removed (and its paragraph, if nothing else is left in it).
+// The post page shows the cover as the hero, so the first copy of it in the body is removed,
+// and so are the link and paragraph around it once nothing else is left in them.
 // Only `img` elements match, so code text that contains the URL is never touched.
 const rehypeSkipImage = (src) => () => (tree) => {
     let done = false;
@@ -44,7 +45,7 @@ const rehypeSkipImage = (src) => () => (tree) => {
         for (let i = 0; i < kids.length && !done; i++) {
             visit(kids[i]);
             const k = kids[i];
-            if (done && k.type === "element" && k.tagName === "p" && k.children.every((c) => c.type === "text" && !c.value.trim())) kids.splice(i, 1);
+            if (done && k.type === "element" && (k.tagName === "p" || k.tagName === "a") && k.children.every((c) => c.type === "text" && !c.value.trim())) kids.splice(i, 1);
         }
     };
     visit(tree);

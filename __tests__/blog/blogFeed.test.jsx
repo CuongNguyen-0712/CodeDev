@@ -93,4 +93,12 @@ describe("LoadMore", () => {
         await screen.findByText("Title c");
         expect(screen.getAllByText("Title b")).toHaveLength(1);
     });
+    it("appends loaded cards to the first page's grid list, so the grid has no hole", async () => {
+        blogClient.getList.mockResolvedValueOnce({ items: [post("c")], nextCursor: null });
+        show({ initial: { items: [post("a"), post("b")], nextCursor: "c1" } });
+        fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+        const loaded = await screen.findByText("Title c");
+        expect(loaded.closest("ul")).toBe(screen.getByText("Title a").closest("ul"));
+        expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+    });
 });

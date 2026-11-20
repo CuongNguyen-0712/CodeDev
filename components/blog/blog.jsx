@@ -4,7 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { SignedIn } from "@/components/auth/signedIn";
 import BlogFilters from "@/components/blog/blogFilters";
 import FeaturedPost from "@/components/blog/featuredPost";
-import LoadMore from "@/components/blog/loadMore";
+import { LoadMoreButton, LoadMoreItems } from "@/components/blog/loadMore";
 import PostGridCard from "@/components/blog/postGridCard";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
@@ -132,6 +132,8 @@ export default function Blog({ initial, filters, topics = [], featured: featured
         : [...new Set(items.flatMap((post) => post.tags || []))].map((name) => ({ name }));
     if (tag && !tags.some((topic) => topic.name === tag)) tags.unshift({ name: tag });
     const pageIds = [...items.map((post) => post.id), ...(featured ? [featured.id] : [])];
+    const moreKey = `${q || ""}|${tag || ""}|${filters.sort}`;
+    const more = { filters, initialCursor: initial?.nextCursor, excludeIds: pageIds };
 
     return (
         <div className={FRAME}>
@@ -166,13 +168,14 @@ export default function Blog({ initial, filters, topics = [], featured: featured
                         <NoPosts filters={filters} />
                     ) : (
                         <>
-                            {items.length > 0 && (
+                            {(items.length > 0 || initial?.nextCursor) && (
                                 <ul className={GRID}>
                                     {items.map((post) => <li key={post.id}><PostGridCard post={post} pageIds={pageIds} /></li>)}
+                                    {/* Loaded pages join this list; keyed by the filters so a change starts from a fresh page list. */}
+                                    <LoadMoreItems key={moreKey} {...more} />
                                 </ul>
                             )}
-                            {/* Keyed by the filters so a change starts from a fresh page list. */}
-                            <LoadMore key={`${q || ""}|${tag || ""}|${filters.sort}`} filters={filters} initialCursor={initial?.nextCursor} excludeIds={pageIds} />
+                            <LoadMoreButton key={moreKey} {...more} />
                         </>
                     )}
                 </div>

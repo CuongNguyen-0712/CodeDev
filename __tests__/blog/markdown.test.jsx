@@ -87,6 +87,19 @@ text`);
             expect(html).not.toContain("lesson_image");
             expect(html).not.toMatch(/<(p|div) class="lesson_p"><\/(p|div)>/);
         });
+        it("drops the link around a linked hero, and its emptied paragraph", () => {
+            const html = renderSkip(`[![a](${hero})](https://example.com/full)
+
+text`);
+            expect(html).not.toContain("<img");
+            expect(html).not.toContain("example.com/full");
+            expect(html).not.toMatch(/<(p|div) class="lesson_p"><\/(p|div)>/);
+        });
+        it("keeps a link that has other content besides the hero", () => {
+            const html = renderSkip(`[see ![a](${hero})](https://example.com/full)`);
+            expect(html).not.toContain("<img");
+            expect(html).toContain("example.com/full");
+        });
         it("changes nothing without skipImage", () => {
             expect(render(`![a](${hero})`)).toContain(`src="${hero}"`);
         });
