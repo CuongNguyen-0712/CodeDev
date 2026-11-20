@@ -51,7 +51,7 @@ for (;;) {
         ]),
         p("Bước 4 là chỗ script hôm thứ Năm cộng hai lần, và nó được giải quyết bằng cùng công cụ như mọi trường hợp trùng lặp khác trong khóa học này: **loại trùng lặp theo id của event**. Giữ, cạnh bảng xếp hạng, tập hợp các id event mà bảng đã chứa. Consumer đang chạy và bước bắt kịp đều đi qua một hàm: nếu id đã có trong set, bỏ qua; nếu chưa, thêm nó vào và cộng điểm. Khi đó, ai tới một event trước, hay event được gửi bao nhiêu lần, đều không quan trọng."),
         callout("info", "Bảng xếp hạng và set loại trùng lặp của nó đi cùng nhau",
-            "Tập hợp các id đã áp dụng mô tả một bảng cụ thể, nên nó được dựng lại và hoán đổi cùng với bảng đó: lb:seen:rebuild trở thành lb:seen trong cùng bước mà lb:all:rebuild trở thành lb:all. Nếu hai lệnh RENAME có thể bị một event đang chạy chen vào giữa, event đó sẽ được kiểm tra với các id của một bảng và áp dụng vào bảng còn lại - hoặc bị mất, hoặc bị cộng hai lần. Hãy chạy cả hai trong một MULTI/EXEC để không gì chạy xen vào giữa chúng."),
+            "Tập hợp các id đã áp dụng mô tả một bảng cụ thể, nên nó được dựng lại và hoán đổi cùng với bảng đó: lb:seen:rebuild trở thành lb:seen trong cùng bước mà lb:all:rebuild trở thành lb:all. Nếu hai lệnh RENAME có thể bị một event mới đến chen vào giữa, event đó sẽ được kiểm tra với các id của một bảng và áp dụng vào bảng còn lại - hoặc bị mất, hoặc bị cộng hai lần. Hãy chạy cả hai trong một MULTI/EXEC để không gì chạy xen vào giữa chúng."),
 
         h3("RENAME làm chính xác những gì"),
         bullets([
@@ -93,7 +93,7 @@ await redis.multi()
     .rename("lb:seen:rebuild", "lb:seen")
     .exec();`, "rebuild.swap.ts"),
         p("Trong consumer đang chạy, \"bỏ qua nếu đã thấy\" và \"áp dụng\" cũng phải đi cùng nhau: `HSET` trả về 1 khi field là mới và 0 khi nó đã tồn tại, nên một lệnh vừa kiểm tra vừa đánh dấu. Trên production, hãy bọc HSET và ZINCRBY trong một Lua script (bài 3.2) để một lần crash không thể đánh dấu một event mà chưa áp dụng nó."),
-        p("Giờ ghép bốn bước lại với nhau. Thử thách cho bạn model Redis in-memory và một database giả; runner của nó commit và gửi các event đang chạy trước mỗi truy vấn database và ngay trước lần hoán đổi của bạn, đọc bảng ở giữa các bước, và so sánh bảng cuối cùng của bạn với mọi event được áp dụng một lần:"),
+        p("Giờ ghép bốn bước lại với nhau. Thử thách cho bạn model Redis in-memory và một database giả; runner của nó commit và gửi các event mới đến trước mỗi truy vấn database và ngay trước lần hoán đổi của bạn, đọc bảng ở giữa các bước, và so sánh bảng cuối cùng của bạn với mọi event được áp dụng một lần:"),
         challenge("chal_coding_rdp_332"),
 
         h2("5. Cách kiểm chứng một lần dựng lại"),
@@ -102,7 +102,7 @@ await redis.multi()
             "**Idempotent.** Chạy việc dựng lại hai lần liên tiếp. Lần chạy thứ hai phải cho ra cùng một bảng. Nếu không, có thứ gì đó phụ thuộc vào trạng thái còn sót lại.",
             "**Reader.** Trong một bài kiểm thử, đọc bảng ở mọi bước của việc dựng lại. Kích thước và tổng của nó không bao giờ được thấp hơn bảng ban đầu (khi không có hiệu chỉnh nào đến trong lúc đó). Trên production, hãy theo dõi response top 10: điểm số tụt xuống rất nhỏ trong lúc dựng lại chính là sự cố hôm thứ Năm.",
             "**Phần còn sót.** `redis-cli --scan --pattern 'lb:*:rebuild'` phải rỗng sau một lần chạy thành công. Còn sót nghĩa là một lần chạy đã crash; lần chạy tiếp theo phải dọn nó trước.",
-            "**Bài kiểm thử xen kẽ.** Một database giả gửi các event đang chạy trước mỗi truy vấn, kể cả event trùng lặp và một event ngay trước lần hoán đổi, tìm ra lỗi cộng hai lần và event bị mất một cách tất định. Concurrency thật thì một tháng mới tìm ra một lần.",
+            "**Bài kiểm thử xen kẽ.** Một database giả gửi các event mới đến trước mỗi truy vấn, kể cả event trùng lặp và một event ngay trước lần hoán đổi, tìm ra lỗi cộng hai lần và event bị mất một cách tất định. Concurrency thật thì một tháng mới tìm ra một lần.",
         ]),
 
         h2("6. Lỗi thường gặp và cách nhận ra"),
@@ -125,7 +125,7 @@ await redis.multi()
         bullets([
             "Tham chiếu lệnh Redis: RENAME (atomic replace, implicit DEL of the destination) and MULTI/EXEC - https://redis.io/docs/latest/develop/interact/transactions/",
             "Tài liệu Redis: Sorted sets - https://redis.io/docs/latest/develop/data-types/sorted-sets/",
-            "Tài liệu PostgreSQL: LIMIT and OFFSET (why large offsets are slow) and sequences (nextval is not transactional)",
+            "Tài liệu PostgreSQL: LIMIT and OFFSET (vì sao offset lớn lại chậm) và sequences (nextval không nằm trong transaction)",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
             "Viết việc dựng lại trên một Redis và PostgreSQL local với 200.000 event được sinh ra, chạy một script insert và gửi event mới mỗi vài mili giây trong lúc nó chạy, và đo hai thứ: RENAME mất bao lâu khi có và không có lazyfree-lazy-server-del, và bước đối chiếu có sạch sau đó không."),

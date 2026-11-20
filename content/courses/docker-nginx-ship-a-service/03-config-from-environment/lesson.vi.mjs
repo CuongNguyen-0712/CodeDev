@@ -12,7 +12,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     },
 
     content: [
-        h2("Tình huống"),
+        h2("Bối cảnh"),
         p("Sự cố thứ nhất: runtime stage của Dockerfile api có một giá trị mặc định \"tiện lợi\", và file compose staging thiếu `DATABASE_URL` sau một lần đổi tên. api khởi động không một lời phàn nàn và kết nối tới production:"),
         code("dockerfile", `
 FROM node:24-slim

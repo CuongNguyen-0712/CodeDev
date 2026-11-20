@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend, nền tảng học CodeDev",
         problem:
-            "Thứ Ba 19:00, mười phút sau một email marketing về khóa học Node.js API Security. GET /courses/nodejs-api-security trên https://api.codedev.test đi từ p99 41 ms lên 6.8 s, API trả về 503 trong khoảng bốn giây, và PostgreSQL cho thấy 100 kết nối đang hoạt động trên tổng số 100. Redis trông vẫn khỏe: CPU ở mức 30%, không có lệnh chậm. Không có gì được deploy. Lúc 19:00:00, cache key course:detail:nodejs-api-security chạm hết TTL một giờ của nó.",
+            "Thứ Ba 19:00, mười phút sau một email marketing về khóa học Node.js API Security. GET /courses/nodejs-api-security trên https://api.codedev.test đi từ p99 41 ms lên 6,8 s, API trả về 503 trong khoảng bốn giây, và PostgreSQL cho thấy 100 kết nối đang hoạt động trên tổng số 100. Redis trông vẫn khỏe: CPU ở mức 30%, không có lệnh chậm. Không có gì được deploy. Lúc 19:00:00, cache key course:detail:nodejs-api-security chạm hết TTL một giờ của nó.",
     },
 
     content: [
@@ -180,7 +180,7 @@ SELECT state, count(*) FROM pg_stat_activity GROUP BY state;`, "psql"),
 
         h2("Nguồn tham khảo"),
         bullets([
-            "Tài liệu Redis: SET (NX, EX options) and the distributed-lock pattern - redis.io/docs/latest/commands/set/",
+            "Tài liệu Redis: SET (các tùy chọn NX, EX) và pattern distributed lock - redis.io/docs/latest/commands/set/",
             "Tài liệu Redis: Diagnosing latency issues, SLOWLOG and LATENCY - redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
             "Tài liệu PostgreSQL: pg_stat_statements - postgresql.org/docs/current/pgstatstatements.html",
         ]),

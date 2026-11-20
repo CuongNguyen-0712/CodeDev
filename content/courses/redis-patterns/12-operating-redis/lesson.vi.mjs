@@ -51,13 +51,13 @@ $ redis-cli --memkeys    # run on the replica: it scans the whole keyspace
         ]),
 
         h2("3. maxmemory và eviction policy"),
-        p("maxmemory đặt ngân sách; maxmemory-policy quyết định chuyện gì xảy ra khi một lần ghi cần thêm bộ nhớ. Trong Redis mã nguồn mở, maxmemory mặc định trên hệ thống 64-bit là 0 (không giới hạn: hệ điều hành quyết định, thường là tệ) và policy mặc định là noeviction; các dịch vụ managed thường có mặc định khác, nên hãy đọc cấu hình của bạn bằng CONFIG GET hoặc console của nhà cung cấp. Các policy chia làm ba nhóm:"),
+        p("maxmemory đặt ngân sách; maxmemory-policy quyết định chuyện gì xảy ra khi một lần ghi cần thêm bộ nhớ. Trong Redis nguồn mở, maxmemory mặc định trên hệ thống 64-bit là 0 (không giới hạn: hệ điều hành quyết định, thường là tệ) và policy mặc định là noeviction; các dịch vụ managed thường có mặc định khác, nên hãy đọc cấu hình của bạn bằng CONFIG GET hoặc console của nhà cung cấp. Các policy chia làm ba nhóm:"),
         bullets([
             "**noeviction**: không gì bị xóa; các lần ghi cần bộ nhớ thất bại với lỗi OOM, các lần đọc vẫn chạy. Phù hợp với dữ liệu bạn không thể để mất một cách âm thầm (session, bảng xếp hạng, bộ đếm rate limit), kèm một cảnh báo bộ nhớ ở mức thấp hơn nhiều so với giới hạn.",
             "**allkeys-lru, allkeys-lfu, allkeys-random**: key nào cũng có thể bị evict, theo least recently used, least frequently used hoặc ngẫu nhiên. Phù hợp với cache thuần, nơi một lần evict tốn một lần nạp lại. Sai với session: session của một người học đang không hoạt động chính là một key least recently used, và TTL của nó chỉ là giới hạn trên cho vòng đời của nó.",
-            "**volatile-lru, volatile-lfu, volatile-random, volatile-ttl**: chỉ các key có thời hạn hết hạn mới có thể bị evict (volatile-ttl chọn những key sắp hết hạn nhất). Dành cho một instance trộn các cache key có TTL với các key vĩnh viễn không có TTL. Nó chỉ hoạt động nếu mọi cache key đều có TTL; các key được ghi mà không có TTL thì policy không nhìn thấy, như sự cố này cho thấy.",
+            "**volatile-lru, volatile-lfu, volatile-random, volatile-ttl**: chỉ các key có đặt hết hạn mới có thể bị evict (volatile-ttl chọn những key sắp hết hạn nhất). Dành cho một instance trộn các cache key có TTL với các key vĩnh viễn không có TTL. Nó chỉ hoạt động nếu mọi cache key đều có TTL; các key được ghi mà không có TTL thì policy không nhìn thấy, như sự cố này cho thấy.",
         ]),
-        p("LRU và LFU trong Redis là các phép xấp xỉ lấy mẫu vài key (maxmemory-samples) thay vì theo dõi thứ tự chính xác. Các bản phát hành mới hơn thêm policy: Redis 8.6 thêm allkeys-lrm và volatile-lrm (least recently modified, bỏ qua các lần đọc). Tài liệu của phiên bản bạn dùng là nguồn tham chiếu."),
+        p("LRU và LFU trong Redis là các phép xấp xỉ lấy mẫu vài key (maxmemory-samples) thay vì theo dõi thứ tự chính xác. Các release mới hơn thêm policy: Redis 8.6 thêm allkeys-lrm và volatile-lrm (least recently modified, bỏ qua các lần đọc). Tài liệu của phiên bản bạn dùng là nguồn tham chiếu."),
         h3("Quy tắc thiết kế"),
         p("Dữ liệu nạp lại được và dữ liệu không nạp lại được không nên dùng chung một eviction policy. Cách bố trí bền vững đơn giản nhất cho CodeDev là hai instance (hoặc hai database trong một dịch vụ managed hỗ trợ policy riêng cho từng database):"),
         code("text", `
@@ -77,7 +77,7 @@ appendfsync everysec`, "redis.conf excerpts"),
         p("Redis có thể ghi dữ liệu xuống đĩa theo hai cách, và bạn có thể dùng cả hai, một trong hai, hoặc không cách nào:"),
         bullets([
             "**RDB snapshot.** Một tiến trình con được fork ra ghi toàn bộ dataset vào một file theo chu kỳ (các quy tắc save, hoặc BGSAVE). Gọn và nạp nhanh; một lần crash làm mất mọi lần ghi kể từ snapshot gần nhất, có thể là vài phút. Lần fork cần thêm bộ nhớ trong lúc các trang được copy-on-write, điều này quan trọng với một máy đang gần giới hạn.",
-            "**AOF (append-only file).** Mỗi lần ghi được nối vào một log và phát lại lúc khởi động. appendfsync kiểm soát tần suất nó xuống tới đĩa: always (mỗi lần ghi, chậm), everysec (lựa chọn thông thường: một lần crash có thể mất khoảng giây cuối cùng), no (hệ điều hành quyết định). File được viết lại ở chế độ chạy nền để luôn gọn; các phiên bản gần đây chia nó thành nhiều file, với chi tiết thay đổi giữa các bản phát hành.",
+            "**AOF (append-only file).** Mỗi lần ghi được nối vào một log và phát lại lúc khởi động. appendfsync kiểm soát tần suất nó xuống tới đĩa: always (mỗi lần ghi, chậm), everysec (lựa chọn thông thường: một lần crash có thể mất khoảng giây cuối cùng), no (hệ điều hành quyết định). File được viết lại ở chế độ chạy nền để luôn gọn; các phiên bản gần đây chia nó thành nhiều file, với chi tiết thay đổi giữa các release.",
             "**Không cách nào.** Một lần khởi động lại bắt đầu trống trơn. Hoàn toàn hợp lý với cache thuần, kèm một kế hoạch warm-up để cache trống không gây stampede cho database (bài 4.2).",
         ]),
         p("Sau đó hãy hỏi, với từng loại key, một lần khởi động lại tốn gì:"),
@@ -101,7 +101,7 @@ appendfsync everysec`, "redis.conf excerpts"),
         h2("6. Cần theo dõi gì"),
         p("Một danh sách ngắn, tất cả từ INFO, lẽ ra đã bắt được sự cố này ngay từ thứ Hai:"),
         bullets([
-            "**used_memory so với maxmemory.** Cảnh báo ở khoảng 75-80%, gọi người trực ở 90%. Theo dõi xu hướng: một đường thẳng đi lên sau một bản phát hành là một TTL bị thiếu.",
+            "**used_memory so với maxmemory.** Cảnh báo ở khoảng 75-80%, gọi người trực ở 90%. Theo dõi xu hướng: một đường thẳng đi lên sau một release là một TTL bị thiếu.",
             "**evicted_keys** (tốc độ). Trên một instance cache, một tốc độ đều đặn là bình thường; trên một instance trạng thái với noeviction, nó phải luôn bằng 0, và trên một instance volatile-*, bất kỳ lần evict nào cũng có nghĩa là một thứ có TTL mà bạn quan tâm đã bị xóa.",
             "**Hit rate** = keyspace_hits / (keyspace_hits + keyspace_misses), tính theo tốc độ trong vài phút, cho từng instance. Hit rate giảm sau một lần deploy thường có nghĩa là tên key đã đổi hoặc TTL đã bị rút ngắn.",
             "**expires so với keys** trong INFO keyspace. Trên một instance cache, hai con số nên gần nhau; khoảng cách ngày càng lớn là các key không có TTL.",
@@ -147,11 +147,11 @@ for await (const keys of redis.scanStream({ count: 1000 })) {
 }
 console.table([...stats].map(([prefix, s]) => ({ prefix, ...s })).sort((a, b) => b.bytes - a.bytes));
 await redis.quit();`, "ttl-audit.ts"),
-        p("Chạy nó hằng tuần hoặc sau mỗi bản phát hành đụng tới Redis; một prefix có keys bằng noTtl và bytes ngày càng tăng chính là sự cố tiếp theo."),
+        p("Chạy nó hằng tuần hoặc sau mỗi release đụng tới Redis; một prefix có keys bằng noTtl và bytes ngày càng tăng chính là sự cố tiếp theo."),
 
         h2("8. Cách kiểm chứng bản sửa"),
         bullets([
-            "**Sau bản sửa (TTL cho catalog:search, rồi tách instance):** expires tiến gần tới keys trên instance cache, evicted_keys trên instance trạng thái giữ ở 0, used_memory chững lại, và lỗi OOM dừng hẳn. Xóa các key catalog:search hiện có bằng SCAN cộng UNLINK theo từng lô, không phải KEYS cộng DEL.",
+            "**Sau bản sửa (TTL cho catalog:search, rồi tách instance):** expires tiến gần tới keys trên instance cache, evicted_keys trên instance trạng thái giữ ở 0, used_memory chững lại, và lỗi OOM dừng hẳn. Xóa các key catalog:search hiện có bằng SCAN kết hợp UNLINK theo từng lô, không dùng KEYS rồi DEL.",
             "**Một lần diễn tập khởi động lại trên staging.** Đếm các session key và ZCARD lb:global, khởi động lại instance trạng thái, đếm lại: chênh lệch chính là cái giá của một lần crash với cấu hình persistence của bạn. Sau đó khởi động lại instance cache khi đang chịu tải và theo dõi database trong lúc warm-up.",
             "**Một lần diễn tập failover.** Kích hoạt một lần failover (SENTINEL FAILOVER hoặc bài thử của nhà cung cấp) và kiểm tra rằng API kết nối lại trong vài giây và bước kiểm tra sai lệch bảng xếp hạng từ bài 4.1 sạch sẽ sau đó.",
         ]),

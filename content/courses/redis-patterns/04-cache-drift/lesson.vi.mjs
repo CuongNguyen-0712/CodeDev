@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend, catalog API của CodeDev (NestJS, PostgreSQL, Redis)",
         problem:
-            "Lúc 10:00, một admin giảm giá \"Redis Patterns\" từ 249.000 xuống 199.000 VND cho đợt khuyến mãi cuối tuần. PostgreSQL có giá mới ngay lập tức, nhưng https://app.codedev.test/courses/redis-patterns và trang danh mục Redis vẫn hiện 249.000 tới khoảng 11:00, và bộ phận hỗ trợ nhận hàng chục ticket từ những người học thấy một giá trên trang khóa học và một giá khác lúc thanh toán. Một hotfix thêm lệnh DEL key của khóa học vào endpoint admin. Hôm sau chuyện tương tự lại xảy ra ở quy mô nhỏ hơn: giá đúng trong vài giây sau khi chỉnh sửa, rồi giá cũ quay lại suốt một giờ.",
+            "Lúc 10:00, một admin giảm giá \"Redis Patterns\" từ 249.000 xuống 199.000 VND cho đợt khuyến mãi cuối tuần. PostgreSQL có giá mới ngay lập tức, nhưng https://app.codedev.test/courses/redis-patterns và trang danh mục Redis vẫn hiện 249.000 tới khoảng 11:00, và bộ phận hỗ trợ nhận khoảng một chục ticket từ những người học thấy một giá trên trang khóa học và một giá khác lúc thanh toán. Một hotfix thêm lệnh DEL key của khóa học vào endpoint admin. Hôm sau chuyện tương tự lại xảy ra ở quy mô nhỏ hơn: giá đúng trong vài giây sau khi chỉnh sửa, rồi giá cũ quay lại suốt một giờ.",
     },
 
     content: [
@@ -43,7 +43,7 @@ $ redis-cli TTL course:c1
 (integer) 3187
 $ redis-cli GET courses:category:redis
 "[{\\"id\\":\\"c1\\",...,\\"priceVnd\\":249000},{\\"id\\":\\"c2\\",...}]"`, "terminal, 10:07"),
-        p("`TTL` cho bạn biết câu trả lời sai sẽ kéo dài bao lâu: 3187 giây, tức là tới khoảng một giờ sau lần nạp gần nhất. Hãy để ý key thứ hai: danh sách danh mục cũng nhúng giá. Một bản sửa chỉ xóa `course:c1` vẫn để trang danh mục sai."),
+        p("`TTL` cho bạn biết câu trả lời sai sẽ kéo dài bao lâu: 3187 giây, tức là tới khoảng 10:00 cộng một giờ, tính từ lần nạp gần nhất. Hãy để ý key thứ hai: danh sách danh mục cũng nhúng giá. Một bản sửa chỉ xóa `course:c1` vẫn để trang danh mục sai."),
         h3("Sự cố thứ hai: giá cũ quay lại"),
         p("Sau hotfix, endpoint chạy `DEL course:c1` sau UPDATE. Ngày hôm sau, một lần chỉnh sửa đúng trong vài giây rồi bị hoàn tác. `MONITOR` stream mọi lệnh Redis nhận được; nó tốn kém, nên chỉ chạy vài giây trên một bản sao staging hoặc trong một lần tái hiện ngắn, không bao giờ dùng làm log thường trực. Ghép với log của PostgreSQL, nó cho thấy thứ tự này:"),
         code("text", `
@@ -155,7 +155,7 @@ return 1`, "fill-if-unchanged.lua"),
         h2("Nguồn tham khảo"),
         bullets([
             "Tài liệu Redis: data types and commands (GET, SET, DEL, INCR, EVAL, MONITOR, SCAN) - redis.io/docs/latest/develop/data-types/",
-            "Tài liệu Redis: scripting with Lua (atomic execution, keys in the same hash slot) - redis.io/docs/latest/develop/interact/programmability/eval-intro/",
+            "Tài liệu Redis: scripting with Lua (thực thi atomic, các key trong cùng một hash slot) - redis.io/docs/latest/develop/interact/programmability/eval-intro/",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
             "Liệt kê mọi đường code trong dự án của bạn ghi vào một bảng được cache (endpoint, worker, script, migration) và, cạnh mỗi đường, các cache key nó phải invalidate. Sau đó viết một bài kiểm thử với một truy vấn database bị giữ lại để chứng minh một reader chậm không thể cache lại giá trị cũ, và chạy script kiểm tra sai lệch trên staging sau một lần chỉnh sửa."),

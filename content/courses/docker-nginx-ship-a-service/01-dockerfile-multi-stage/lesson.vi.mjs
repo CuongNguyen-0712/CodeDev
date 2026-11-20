@@ -12,7 +12,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     },
 
     content: [
-        h2("Tình huống"),
+        h2("Bối cảnh"),
         p("Đây là Dockerfile được ship ngày đầu tiên. Dòng nào cũng hợp lệ, và container vẫn phục vụ traffic:"),
         code("dockerfile", `
 FROM node:24

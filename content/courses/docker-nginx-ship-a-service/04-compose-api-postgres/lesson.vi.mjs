@@ -12,7 +12,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     },
 
     content: [
-        h2("Tình huống"),
+        h2("Bối cảnh"),
         p("Đây là file compose của lần deploy đầu tiên. Nó hợp lệ, `docker compose up -d` khởi động cả ba container, vậy mà:"),
         code("yaml", `
 services:
@@ -130,7 +130,7 @@ secrets:
   jwt_secret:
     file: ./secrets/jwt_secret.txt`, "compose.yaml"),
         callout("info", "Vì sao migration có service riêng",
-            "Chạy migration bên trong lệnh khởi động của api nghĩa là hai replica api tranh nhau migrate, và một migration thất bại trông giống như api bị crash. Một service `migrate` chạy một lần chỉ chạy một lần mỗi lượt `up`, và `service_completed_successfully` giữ api ở trạng thái dừng khi nó thoát với mã khác 0."),
+            "Chạy migration bên trong lệnh khởi động của api nghĩa là hai replica api tranh nhau migrate, và một migration thất bại trông giống như api bị crash. Một service `migrate` dạng one-shot chỉ chạy một lần cho mỗi lần `up`, và `service_completed_successfully` giữ api ở trạng thái dừng khi nó thoát với mã khác 0."),
 
         h2("Kiểm chứng"),
         code("bash", `

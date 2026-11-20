@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend, nền tảng học CodeDev (NestJS API, PostgreSQL, Redis)",
         problem:
-            "Trong cuộc thi lập trình tháng Mười, API tại https://api.codedev.test chậm như rùa mỗi khi có người học vượt qua một thử thách. p95 của POST /submissions tăng từ 180 ms lên 2.4 s, lưu lượng mạng ra của Redis lên tới 90 MB/s, và hai người học báo rằng số điểm họ rõ ràng đã đạt được bị thiếu trên bảng xếp hạng. Bảng xếp hạng là một string Redis, leaderboard:global, chứa một object JSON khoảng 40.000 người học: mỗi lần điểm số thay đổi lại đọc toàn bộ giá trị 2 MB, parse nó trong Node.js, đổi một con số rồi ghi 2 MB trở lại.",
+            "Trong cuộc thi lập trình tháng Mười, API tại https://api.codedev.test chậm như rùa mỗi khi có người học vượt qua một thử thách. p95 của POST /submissions tăng từ 180 ms lên 2,4 s, lưu lượng mạng ra của Redis lên tới 90 MB/s, và hai người học báo rằng số điểm họ rõ ràng đã đạt được bị thiếu trên bảng xếp hạng. Bảng xếp hạng là một string Redis, leaderboard:global, chứa một object JSON khoảng 40.000 người học: mỗi lần điểm số thay đổi lại đọc toàn bộ giá trị 2 MB, parse nó trong Node.js, đổi một con số rồi ghi 2 MB trở lại.",
     },
 
     content: [

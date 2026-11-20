@@ -12,7 +12,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     },
 
     content: [
-        h2("Tình huống"),
+        h2("Bối cảnh"),
         p("Đây là default.conf đã lên production. nginx nhận traffic và web app tải được, nhưng mọi lời gọi api đều sai một cách khó thấy:"),
         code("nginx", `
 server {

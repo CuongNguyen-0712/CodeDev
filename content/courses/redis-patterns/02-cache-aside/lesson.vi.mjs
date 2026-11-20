@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend, nền tảng học CodeDev (NestJS API, PostgreSQL, Redis)",
         problem:
-            "Sáng ngày chiến dịch đăng ký học, p95 của GET /courses/:id tại https://api.codedev.test tăng từ 40 ms lên 1.8 s và CPU của PostgreSQL đứng ở 92%. pg_stat_statements cho thấy truy vấn tra cứu khóa học chạy 2.400 lần mỗi giây, 38% trong số đó là cho id khóa học không tồn tại: một scraper đang dò khắp dải id. Một bản sửa nhanh cache khóa học trong Redis đúng 300 giây; database dịu xuống, rồi lại tăng vọt mỗi năm phút, và trong một lần failover database 5 giây, nó cache \"không tìm thấy khóa học\" cho những khóa học có thật, khiến chúng trả về 404 suốt năm phút.",
+            "Sáng ngày chiến dịch đăng ký học, p95 của GET /courses/:id tại https://api.codedev.test tăng từ 40 ms lên 1,8 s và CPU của PostgreSQL đứng ở 92%. pg_stat_statements cho thấy truy vấn tra cứu khóa học chạy 2.400 lần mỗi giây, 38% trong số đó là cho id khóa học không tồn tại: một scraper đang dò khắp dải id. Một bản sửa nhanh cache khóa học trong Redis đúng 300 giây; database dịu xuống, rồi lại tăng vọt mỗi năm phút, và trong một lần failover database 5 giây, nó cache \"không tìm thấy khóa học\" cho những khóa học có thật, khiến chúng trả về 404 suốt năm phút.",
     },
 
     content: [
@@ -165,7 +165,7 @@ export class CourseCatalogService {
 
         h2("Nguồn tham khảo"),
         bullets([
-            "Tài liệu Redis: SET command (EX, PX, NX, XX options) and EXPIRE - redis.io/docs/latest/commands/set/",
+            "Tài liệu Redis: SET command (các tùy chọn EX, PX, NX, XX) và EXPIRE - redis.io/docs/latest/commands/set/",
             "Tài liệu Redis: Understand Redis data types - redis.io/docs/latest/develop/data-types/",
             "Tài liệu PostgreSQL: pg_stat_statements - postgresql.org/docs/current/pgstatstatements.html",
         ]),

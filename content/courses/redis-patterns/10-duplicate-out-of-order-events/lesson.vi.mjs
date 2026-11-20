@@ -14,7 +14,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     content: [
         h2("1. Sự cố"),
         p("Đây là kịch bản của khóa học. Nó kết hợp những gì bạn đã xây dựng ở chương 3: một bảng xếp hạng bằng sorted set (bài 3.1), các event điểm số có phiên bản (bài 3.2) và event log mà bạn có thể dựng lại từ đó (bài 3.3). Điểm khác là lần này không ai viết bước kiểm tra phiên bản, và bug chỉ lộ ra khi queue làm một việc mà nó được phép làm."),
-        p("Pipeline là pipeline đơn giản từ các bài trước. Khi một bài nộp vượt qua, API cập nhật dòng của người học trong PostgreSQL và ghi một dòng outbox trong cùng transaction; một relay publish nó dưới dạng message **score.updated**; các worker **lb-consumer** (có ba worker) đọc queue và cập nhật Redis:"),
+        p("Pipeline là pipeline đơn giản từ các bài trước. Khi một bài nộp đạt, API cập nhật dòng của người học trong PostgreSQL và ghi một dòng outbox trong cùng transaction; một relay publish nó dưới dạng message **score.updated**; các worker **lb-consumer** (có ba worker) đọc queue và cập nhật Redis:"),
         code("sql", `
 -- in the submission transaction (PostgreSQL is the source of truth)
 UPDATE learner_score
@@ -179,7 +179,7 @@ queue.consume("score.updated", { prefetch: 10, ackDeadlineSeconds: 3 }, async (m
             "**Một bài kiểm thử phát lại.** Đưa các lần gửi đã ghi log trong A cho consumer, theo đúng thứ tự trong log, với một lần khởi động lại ở chỗ lần deploy xảy ra, trên một Redis rỗng. Assert rằng ZSCORE bằng learner_score.total với mỗi người học. Nó thất bại với consumer đã được đưa lên, qua sau bản sửa, và cũng thất bại với một bản sửa giữ trạng thái trong bộ nhớ tiến trình.",
             "**Một bước kiểm tra sai lệch trên production.** Cứ vài phút, một job lấy mẫu người học, đọc ZSCORE lb:global và learner_score.total, và báo cáo những chỗ không khớp. Cho phép một độ trễ ngắn với các event đang trên đường đi; cảnh báo với những chỗ không khớp kéo dài. Đây là bước kiểm tra lẽ ra đã phát hiện sự cố trước bộ phận hỗ trợ.",
             "**Metric theo kết quả.** lb_events_total theo kết quả: duplicate nên vọt lên trong lúc deploy rồi trở về gần 0, stale cho thấy các consumer gặp bao nhiêu lần đảo thứ tự. Một đợt applied tăng vọt mà không có lưu lượng tương ứng trong API là một dấu hiệu đáng ngờ riêng.",
-            "**Vệ sinh marker.** TTL lb:seen:<some id> trả về một số dương (không bao giờ là -1), và số marker chững lại sau hai ngày thay vì tăng mãi.",
+            "**Thói quen giữ TTL cho marker.** TTL lb:seen:<some id> trả về một số dương (không bao giờ là -1), và số marker chững lại sau hai ngày thay vì tăng mãi.",
         ]),
         code("sql", `
 -- drift check: learners whose cached score differs from the database
@@ -209,8 +209,8 @@ SELECT user_id, total, version
         h2("Nguồn tham khảo"),
         bullets([
             "Tài liệu Redis: Sorted sets (ZADD and its NX, XX, GT, LT options) - https://redis.io/docs/latest/develop/data-types/sorted-sets/",
-            "Tài liệu Redis: Scripting with Lua (atomic execution, keys in one slot in a cluster) - redis.io/docs/latest/develop/interact/programmability/eval-intro/",
-            "Tài liệu Redis: MONITOR (and its cost) - redis.io/docs/latest/commands/monitor/",
+            "Tài liệu Redis: Scripting with Lua (thực thi atomic, các key nằm trong một slot khi chạy cluster) - redis.io/docs/latest/develop/interact/programmability/eval-intro/",
+            "Tài liệu Redis: MONITOR (và cái giá của nó) - redis.io/docs/latest/commands/monitor/",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm): viết runbook dựng lại bảng xếp hạng",
             "Viết runbook mà một kỹ sư trực sẽ làm theo lúc 3 giờ sáng khi bước kiểm tra sai lệch báo có chỗ không khớp, trong tối đa một trang: cách xác nhận sai lệch (truy vấn nào, lệnh Redis nào), cách tạm dừng hoặc giữ consumer chạy trong lúc dựng lại, cách dựng lb:global và lb:version vào key mới từ learner_score rồi hoán đổi chúng vào bằng RENAME để reader không bao giờ thấy một bảng mới dựng một nửa, làm gì với các event đến trong lúc dựng lại (bước kiểm tra phiên bản là bạn của bạn), cách kiểm chứng kết quả, và báo cho ai. Gắn mỗi bước với một lệnh hoặc một truy vấn bạn đã thử trên staging."),

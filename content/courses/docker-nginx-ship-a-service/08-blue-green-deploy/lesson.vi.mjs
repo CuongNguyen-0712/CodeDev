@@ -12,7 +12,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     },
 
     content: [
-        h2("Tình huống"),
+        h2("Bối cảnh"),
         p("Đây là toàn bộ quy trình deploy hiện nay, và những gì nginx ghi log trong lần deploy gần nhất:"),
         code("bash", `
 docker compose pull api && docker compose up -d api`, "deploy.sh (before)"),

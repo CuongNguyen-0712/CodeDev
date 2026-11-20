@@ -172,7 +172,7 @@ export class SessionStore {
         bullets([
             "Tài liệu Redis: EXPIRE (and its NX, XX, GT, LT options), EXPIREAT, TTL - redis.io/docs/latest/commands/expire/",
             "Tài liệu Redis: Understand Redis data types (hashes, sets) - redis.io/docs/latest/develop/data-types/",
-            "OWASP Session Management Cheat Sheet: idle and absolute timeouts - cheatsheetseries.owasp.org",
+            "OWASP Session Management Cheat Sheet: timeout khi không hoạt động và timeout tuyệt đối - cheatsheetseries.owasp.org",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
             "Thêm một trường lastSeen và một endpoint \"Thiết bị của bạn\" vào ứng dụng của bạn, hiển thị thiết bị và lần hoạt động gần nhất của mỗi session còn sống, với một nút \"Đăng xuất\" trên mỗi dòng. Sau đó viết cảnh báo: tỉ lệ key sess:* không có TTL, lấy mẫu bằng SCAN mỗi giờ, phải bằng không."),

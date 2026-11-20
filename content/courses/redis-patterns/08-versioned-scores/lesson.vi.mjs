@@ -40,7 +40,7 @@ WHERE learner_id IN ('u_2290', 'u_4410');
 ------------+-------+---------+---------------------
  u_2290     |   380 |      15 | t
  u_4410     |   260 |       8 | f`, "psql"),
-        p("Hai lỗi khác nhau, một nguyên nhân. Message cho 300 được tạo ra trước, nhưng lại **được áp dụng sau cùng**, vì relay gửi lại nó sau một lần timeout. Message cho 260 cũ hơn lần xóa, nhưng một worker chậm hơn áp dụng nó hai giây sau đó và đưa u_4410 trở lại. Việc gửi qua queue là at least once và không đảm bảo thứ tự: hai worker, các lần retry và các buffer, mỗi thứ tự nó đã đủ phá vỡ thứ tự. Bảng xếp hạng phải tự quyết định cái gì mới hơn."),
+        p("Hai lỗi khác nhau, một nguyên nhân. Message cho 300 được tạo ra trước, nhưng lại **được áp dụng sau cùng**, vì relay gửi lại nó sau một lần timeout. Message cho 260 cũ hơn lần xóa, nhưng một worker chậm hơn áp dụng nó hai giây sau đó và đưa u_4410 trở lại. Việc gửi qua queue là at least once và không đảm bảo thứ tự: hai worker, các lần retry và các buffer, mỗi thứ, tự thân nó, đã đủ làm hỏng thứ tự. Bảng xếp hạng phải tự quyết định cái gì mới hơn."),
 
         h2("3. Ý tưởng cốt lõi: database cho mỗi trạng thái một phiên bản"),
         p("PostgreSQL vốn đã biết thứ tự. Thêm một cột `version` vào `learner_score` và tăng nó trong cùng transaction thay đổi tổng điểm:"),

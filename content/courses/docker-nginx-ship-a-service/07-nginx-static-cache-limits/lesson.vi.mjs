@@ -12,7 +12,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     },
 
     content: [
-        h2("Tình huống"),
+        h2("Bối cảnh"),
         p("Phần tĩnh của default.conf được viết trong năm phút. Nó phục vụ file, và đó là việc duy nhất nó làm tốt:"),
         code("nginx", `
 server {

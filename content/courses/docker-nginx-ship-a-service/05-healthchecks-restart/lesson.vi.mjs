@@ -12,7 +12,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     },
 
     content: [
-        h2("Tình huống"),
+        h2("Bối cảnh"),
         p("Đây là toàn bộ câu chuyện về health của api hiện nay, trong image và trong file compose:"),
         code("typescript", `
 // src/health.ts

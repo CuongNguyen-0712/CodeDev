@@ -3,7 +3,7 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Rate limit với Redis: fixed window & sliding window",
     description:
-        "Một giới hạn đăng nhập \"5 lần mỗi phút\" vẫn để lọt 9 lần đoán mật khẩu trong chưa đầy một giây, vì kẻ tấn công canh loạt request quanh ranh giới của window. Bạn sẽ học nên đặt giới hạn theo key nào, fixed window (INCR + EXPIRE) hoạt động ra sao và rò rỉ ở đâu, sliding window log và ước lượng sliding window hai cửa sổ sửa nó thế nào, cách trả về 429 kèm Retry-After, và cách giữ các bộ đếm atomic và tự dọn dẹp.",
+        "Một giới hạn đăng nhập \"5 lần mỗi phút\" vẫn để lọt 9 lần đoán mật khẩu trong chưa đầy một giây, vì kẻ tấn công canh loạt request quanh ranh giới của window. Bạn sẽ học nên đặt giới hạn theo key nào, fixed window (INCR + EXPIRE) hoạt động ra sao và rò rỉ ở đâu, sliding window log và ước lượng sliding window hai window sửa nó thế nào, cách trả về 429 kèm Retry-After, và cách giữ các bộ đếm atomic và tự dọn dẹp.",
 
     scenario: {
         role: "Lập trình viên backend, auth API của CodeDev (NestJS, Redis)",
@@ -125,14 +125,14 @@ async canActivate(ctx: ExecutionContext): Promise<boolean> {
         p("Các bộ đếm sliding window cần thêm một chi tiết để giữ nhỏ: mỗi key window nhận thời hạn bằng hai window khi được tạo, đúng bằng khoảng thời gian nó còn có thể là window \"trước đó\". Sau đó Redis xóa nó, nên những bên gọi không hoạt động không để lại gì."),
 
         h2("5. Xây cả hai limiter"),
-        p("Thử thách cho bạn model Redis in-memory và một đồng hồ giả. Hãy viết `fixedWindow` và `slidingWindow` theo đúng các quy tắc trong phần mô tả: tên key, lúc nào đặt thời hạn, phép tính số nguyên của ước lượng và công thức Retry-After. Trình chạy kiểm thử gửi cùng một dòng thời gian request tới cả hai limiter và in quyết định của chúng cạnh nhau, để bạn thấy loạt request ở ranh giới lọt qua một limiter và bị chặn ở limiter kia. Các bài kiểm thử phát lại loạt request đó, lưu lượng đều, nhiều key, một bộ đếm bị crash bỏ lại không có TTL và các cấu hình không hợp lệ, và cuối cùng kiểm tra rằng không key nào còn lại sau hai window kể từ request cuối cùng."),
+        p("Thử thách cho bạn model Redis in-memory và một đồng hồ giả. Hãy viết `fixedWindow` và `slidingWindow` theo đúng các quy tắc trong phần mô tả: tên key, lúc nào đặt thời hạn, phép tính số nguyên của ước lượng và công thức Retry-After. Runner kiểm thử gửi cùng một dòng thời gian request tới cả hai limiter và in quyết định của chúng cạnh nhau, để bạn thấy loạt request ở ranh giới lọt qua một limiter và bị chặn ở limiter kia. Các bài kiểm thử phát lại loạt request đó, lưu lượng đều, nhiều key, một bộ đếm bị crash bỏ lại không có TTL và các cấu hình không hợp lệ, và cuối cùng kiểm tra rằng không key nào còn lại sau hai window kể từ request cuối cùng."),
         challenge("chal_coding_rdp_222"),
 
         h2("6. Cách kiểm chứng một limiter"),
         bullets([
             "**Phát lại dòng thời gian trên đồng hồ giả.** Một danh sách thời điểm request và các quyết định mong đợi chính là toàn bộ đặc tả của một limiter. Hãy đưa vào request ngay trước và ngay sau mỗi ranh giới, và một request bị từ chối theo sau bởi một request đúng vào thời điểm Retry-After của nó.",
             "**Đối chiếu Retry-After với thực tế.** Với mỗi request bị từ chối trong bài kiểm thử, gửi cùng request đó lúc `now + retryAfter` và mong nó qua, và sớm hơn một giây thì mong nó bị từ chối.",
-            "**Nhìn vào các key.** Trên staging, `redis-cli --scan --pattern 'rl:*' | head` và `redis-cli TTL <key>` trên vài key: mọi key rate limit phải có TTL. Một key có TTL -1 là một lần khóa tài khoản đang chờ xảy ra.",
+            "**Nhìn vào các key.** Trên staging, `redis-cli --scan --pattern 'rl:*' | head` và `redis-cli TTL <key>` trên vài key: mọi key rate limit phải có TTL. Một key có TTL -1 là một vụ khóa vĩnh viễn đang chờ xảy ra.",
             "**Kiểm thử tải ở ranh giới.** Một script gửi đủ số request bằng giới hạn ngay trước khi window kết thúc và thêm chừng đó ngay sau phải thấy nhóm thứ hai bị từ chối với một limiter sliding window.",
         ]),
 
@@ -149,16 +149,16 @@ async canActivate(ctx: ExecutionContext): Promise<boolean> {
         numbered([
             "Chọn key theo thứ kẻ tấn công phải tiêu (IP, tài khoản, hoặc cả hai) và quyết định chuyện gì xảy ra khi Redis sập trước khi chọn thuật toán.",
             "Fixed window là một INCR và một EXPIRE cho mỗi bộ đếm mới, được làm cho atomic; nó để lọt khoảng gấp đôi giới hạn quanh một ranh giới.",
-            "Sliding window (một log trong sorted set, hoặc ước lượng hai cửa sổ) loại bỏ loạt request ở ranh giới; trả về 429 với một Retry-After trung thực và để mọi bộ đếm tự hết hạn.",
+            "Sliding window (một log trong sorted set, hoặc ước lượng hai window) loại bỏ loạt request ở ranh giới; trả về 429 với một Retry-After trung thực và để mọi bộ đếm tự hết hạn.",
         ]),
 
         h2("Nguồn tham khảo"),
         bullets([
-            "Tài liệu Redis: INCR (the rate limiter pattern), EXPIRE (NX/XX/GT/LT options since Redis 7.0), sorted sets - redis.io/docs/latest/develop/data-types/",
+            "Tài liệu Redis: INCR (pattern rate limiter), EXPIRE (các tùy chọn NX/XX/GT/LT từ Redis 7.0), sorted set - redis.io/docs/latest/develop/data-types/",
             "RFC 6585, mục 4: 429 Too Many Requests; RFC 9110, mục 10.2.3: Retry-After",
-            "OWASP Authentication Cheat Sheet: protect against automated attacks (rate limits, account lockout trade-offs)",
+            "OWASP Authentication Cheat Sheet: protect against automated attacks (rate limit, đánh đổi khi khóa tài khoản)",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Cài đặt sliding window log bằng một sorted set (ZREMRANGEBYSCORE, ZCARD, ZADD trong một Lua script) và chạy cùng các dòng thời gian qua nó; so sánh quyết định và bộ nhớ trên mỗi key của nó với ước lượng hai cửa sổ. Sau đó ghi ra các giới hạn đăng nhập của bạn (theo IP và theo tài khoản), client hiển thị gì khi nhận 429, và API làm gì khi không truy cập được Redis."),
+            "Cài đặt sliding window log bằng một sorted set (ZREMRANGEBYSCORE, ZCARD, ZADD trong một Lua script) và chạy cùng các dòng thời gian qua nó; so sánh quyết định và bộ nhớ trên mỗi key của nó với ước lượng hai window. Sau đó ghi ra các giới hạn đăng nhập của bạn (theo IP và theo tài khoản), client hiển thị gì khi nhận 429, và API làm gì khi không truy cập được Redis."),
     ],
 });

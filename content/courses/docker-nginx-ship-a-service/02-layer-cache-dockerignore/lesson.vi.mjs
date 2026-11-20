@@ -12,7 +12,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     },
 
     content: [
-        h2("Tình huống"),
+        h2("Bối cảnh"),
         p("Dockerfile multi-stage từ bài 1 tạo ra một image tốt, nhưng build stage của nó bắt đầu như sau, và repository không có .dockerignore:"),
         code("dockerfile", `
 FROM node:24-slim AS build
