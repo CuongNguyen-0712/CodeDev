@@ -6,7 +6,7 @@ import PostPage from "@/components/blog/postPage";
 import { getBlogPage, getPrerenderedPostSlugs, getPublicPost } from "@/lib/cachedData";
 import { extractHeadings } from "@/lib/blog/text.mjs";
 
-const RELATED = 3;
+const RELATED = 2;
 
 // `params` stays outside <Suspense>, as on app/course/[id]; `instant = false` only turns that check off.
 export const instant = false;

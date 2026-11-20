@@ -93,16 +93,16 @@ describe("feed actions", () => {
 
     it("a failed viewer read on the post page enables Like and shows Report", async () => {
         api.getViewer.mockRejectedValue(new Error("down"));
-        wrap(<PostActions postId="pst_a" slug="a-post" title="A post" likeCount={2} commentCount={0} />);
+        wrap(<PostActions postId="pst_a" likeCount={2} commentCount={0} />);
         await waitFor(() => expect(screen.getByRole("button", { name: /Report/ })).toBeTruthy());
         expect(like().disabled).toBe(false);
-        // The post page bar mirrors the feed bar: it has Share too.
-        expect(screen.getByRole("button", { name: "Share" })).toBeTruthy();
+        // Share lives in the post page rail, not the bar.
+        expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
     });
 
     it("a post you already reported shows Reported as text", async () => {
         api.getViewer.mockResolvedValue({ likeCount: 2, commentCount: 0, liked: false, reported: true, own: false });
-        wrap(<PostActions postId="pst_a" slug="a-post" title="A post" likeCount={2} commentCount={0} />);
+        wrap(<PostActions postId="pst_a" likeCount={2} commentCount={0} />);
         await waitFor(() => expect(screen.getByText("Reported")).toBeTruthy());
         expect(screen.queryByRole("button", { name: /Report/ })).toBeNull();
     });

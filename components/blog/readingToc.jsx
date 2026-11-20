@@ -1,0 +1,97 @@
+"use client";
+
+import { useEffect, useId, useState } from "react";
+import { useTranslations } from "next-intl";
+
+import { cn } from "@/lib/utils";
+
+import { LuChevronDown } from "react-icons/lu";
+
+// A heading counts as reached once its top passes this line (below the sticky app header).
+const LINE = 120;
+
+/** Percentage read of `[data-post-body]` and the heading currently at the top of the viewport. */
+function useReadingProgress(headings) {
+    const [state, setState] = useState({ percent: 0, active: null });
+    useEffect(() => {
+        const update = () => {
+            const body = document.querySelector("[data-post-body]");
+            if (!body) return;
+            const rect = body.getBoundingClientRect();
+            const span = rect.height - window.innerHeight;
+            const percent = span <= 0 ? (rect.top < 0 ? 100 : 0) : Math.min(100, Math.max(0, Math.round((-rect.top / span) * 100)));
+            let active = null;
+            for (const { id } of headings) {
+                const el = document.getElementById(id);
+                if (el && el.getBoundingClientRect().top <= LINE) active = id;
+            }
+            setState((prev) => (prev.percent === percent && prev.active === active ? prev : { percent, active }));
+        };
+        update();
+        window.addEventListener("scroll", update, { passive: true });
+        window.addEventListener("resize", update);
+        return () => {
+            window.removeEventListener("scroll", update);
+            window.removeEventListener("resize", update);
+        };
+    }, [headings]);
+    return state;
+}
+
+/** Contents list with a progress bar. `rail` is the sticky column's list; `collapsible` is a <details> below lg. */
+export default function ReadingToc({ headings, variant = "rail" }) {
+    const t = useTranslations("blog.page");
+    const labelId = useId();
+    const { percent, active } = useReadingProgress(headings);
+    if (!headings || headings.length < 2) return null;
+
+    const bar = (
+        <div aria-hidden="true" className="h-1 overflow-hidden rounded-full bg-muted">
+            <div className="h-full rounded-full bg-primary transition-[width] duration-150 motion-reduce:transition-none" style={{ width: `${percent}%` }} />
+        </div>
+    );
+    const list = (
+        <ol className="flex list-none flex-col gap-1.5 p-0 text-sm">
+            {headings.map((heading) => (
+                <li key={heading.id} className={heading.depth === 3 ? "pl-3" : undefined}>
+                    <a
+                        href={`#${heading.id}`}
+                        aria-current={active === heading.id ? "true" : undefined}
+                        className={cn("block underline-offset-4 transition-colors hover:text-foreground hover:underline", active === heading.id ? "font-medium text-primary-ink" : "text-muted-foreground")}
+                    >
+                        {heading.text}
+                    </a>
+                </li>
+            ))}
+        </ol>
+    );
+
+    if (variant === "collapsible") {
+        return (
+            <details className="group rounded-xl border bg-card px-4 py-3">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-foreground">
+                    {t("toc")}
+                    <span className="flex items-center gap-2 font-normal text-muted-foreground tabular-nums">
+                        {percent}%
+                        <LuChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180" />
+                    </span>
+                </summary>
+                <div className="flex flex-col gap-3 pt-3">
+                    {bar}
+                    {list}
+                </div>
+            </details>
+        );
+    }
+
+    return (
+        <nav aria-labelledby={labelId} className="flex flex-col gap-3">
+            <div className="flex items-baseline justify-between text-sm">
+                <h2 id={labelId} className="font-semibold text-foreground">{t("toc")}</h2>
+                <span className="text-muted-foreground tabular-nums">{percent}%</span>
+            </div>
+            {bar}
+            {list}
+        </nav>
+    );
+}

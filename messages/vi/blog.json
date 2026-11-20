@@ -118,9 +118,17 @@
     "loadMore": "Tải thêm"
   },
   "page": {
-    "onThisPage": "Trong trang này",
+    "toc": "Mục lục",
     "moreAbout": "Xem thêm về {topic}",
-    "morePosts": "Xem thêm bài viết"
+    "morePosts": "Xem thêm bài viết",
+    "author": "Tác giả",
+    "posts": "{count} bài viết",
+    "published": "Đăng ngày",
+    "share": "Chia sẻ",
+    "shareOnX": "Chia sẻ lên X",
+    "shareOnFacebook": "Chia sẻ lên Facebook",
+    "shareOnLinkedin": "Chia sẻ lên LinkedIn",
+    "tags": "Chủ đề"
   },
   "editor": {
     "notSaved": "Chưa lưu được bài viết",

@@ -7,7 +7,6 @@ import { useRouter } from "@/i18n/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 
-import SharePostButton from "@/components/blog/sharePostButton";
 import { BAR_BUTTON, BAR_COUNT_BUTTON } from "@/components/blog/shared";
 import { Button } from "@/components/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/shadcn/dialog";
@@ -171,8 +170,8 @@ function ReportDialog({ open, onOpenChange, postId, onReported }) {
     );
 }
 
-/** Like, comments, share and report for the post page, laid out like the feed bar; the counts are the cached values. */
-export default function PostActions({ postId, slug, title, likeCount, commentCount }) {
+/** Like, comments and report for the post page, laid out like the feed bar; the counts are the cached values. */
+export default function PostActions({ postId, likeCount, commentCount }) {
     const t = useTranslations("blog.actions");
     const { loading, signedIn, toSignIn } = useSignedIn();
     const viewerQuery = useQuery(blogQueries.viewer(postId));
@@ -201,7 +200,6 @@ export default function PostActions({ postId, slug, title, likeCount, commentCou
                 </Button>
             </div>
             <div className="flex items-center gap-1">
-                <SharePostButton slug={slug} title={title} className={BAR_BUTTON} />
                 {/* If the viewer read fails, Report still shows; the server rejects your own post with 400. */}
                 {(viewer ? !viewer.own : viewerQuery.isError) && (reported ? (
                     <span className="inline-flex h-10 items-center gap-2 px-3 text-sm font-medium text-muted-foreground [&_svg]:size-5">

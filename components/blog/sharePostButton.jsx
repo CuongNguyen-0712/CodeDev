@@ -5,7 +5,9 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/shadcn/button";
 import { useApp } from "@/contexts/appContext";
 
-import { LuShare2 } from "react-icons/lu";
+import { shareLinks } from "@/lib/blog/shareLinks.mjs";
+
+import { LuFacebook, LuLinkedin, LuShare2, LuTwitter } from "react-icons/lu";
 
 // The device's share sheet where there is one (phones); otherwise copies the post's URL,
 // as CopyCourseLink does for courses (components/course/params/courseIslands.jsx).
@@ -32,5 +34,28 @@ export default function SharePostButton({ slug, title, className }) {
             <LuShare2 aria-hidden="true" />
             {t("share")}
         </Button>
+    );
+}
+
+// The share/copy button plus the three networks, each opening in a new tab. `url` is the post's absolute URL.
+export function ShareLinks({ slug, title, url }) {
+    const t = useTranslations("blog.page");
+    const links = shareLinks(url, title);
+    const items = [
+        ["x", LuTwitter, t("shareOnX")],
+        ["facebook", LuFacebook, t("shareOnFacebook")],
+        ["linkedin", LuLinkedin, t("shareOnLinkedin")],
+    ];
+    return (
+        <div className="flex flex-wrap items-center gap-1.5">
+            {items.map(([key, Icon, label]) => (
+                <Button key={key} asChild variant="outline" size="icon">
+                    <a href={links[key]} target="_blank" rel="noopener noreferrer" aria-label={label}>
+                        <Icon aria-hidden="true" />
+                    </a>
+                </Button>
+            ))}
+            <SharePostButton slug={slug} title={title} className="text-muted-foreground" />
+        </div>
     );
 }

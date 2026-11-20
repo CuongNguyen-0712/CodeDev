@@ -118,9 +118,17 @@
     "loadMore": "Load more"
   },
   "page": {
-    "onThisPage": "On this page",
+    "toc": "Contents",
     "moreAbout": "More about {topic}",
-    "morePosts": "More posts"
+    "morePosts": "More posts",
+    "author": "Author",
+    "posts": "{count, plural, one {# post} other {# posts}}",
+    "published": "Published",
+    "share": "Share",
+    "shareOnX": "Share on X",
+    "shareOnFacebook": "Share on Facebook",
+    "shareOnLinkedin": "Share on LinkedIn",
+    "tags": "Topics"
   },
   "editor": {
     "notSaved": "The post was not saved",
