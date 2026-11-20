@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { computeSourceHash } from "../../lib/localization/hash.utils.js";
+import { sourceHashSql } from "../../lib/localization/hash.utils.js";
 import { SUPPORTED_LOCALES } from "../../lib/localization/locale.config.js";
 
 export const lit = (value) => {
@@ -25,10 +25,11 @@ export function loadTranslations(courseDir) {
         const name = path.basename(file);
         const data = JSON.parse(fs.readFileSync(file, "utf8"));
         for (const m of data.modules ?? []) {
+            if (!Number.isInteger(m.orderIndex)) throw new Error(`${name}: every module needs an integer orderIndex`);
             const source = (course.modules ?? []).find((x) => x.orderIndex === m.orderIndex);
             if (!source) throw new Error(`${name}: orderIndex ${m.orderIndex} is not a module of ${course.publicId}`);
             for (const l of m.lessons ?? []) {
-                if (!source.lessons.some((x) => x.sanityId === l.sanityId)) {
+                if (typeof l.sanityId !== "string" || !source.lessons.some((x) => x.sanityId === l.sanityId)) {
                     throw new Error(`${name}: sanityId ${l.sanityId} is not a lesson of module ${m.orderIndex}`);
                 }
             }
@@ -38,35 +39,33 @@ export function loadTranslations(courseDir) {
     return result;
 }
 
-/** Upserts for each translation. `status` is 'draft' on first insert only; later runs never touch it. */
+/** Upserts for each translation. `status` is 'draft' on first insert only; later runs never touch it.
+ *  source_hash is computed in SQL from the English rows already in the DB (sourceHashSql). */
 export function translationSql(course, translations) {
     const courseId = `(SELECT id FROM catalog.course WHERE public_id = ${lit(course.publicId)})`;
-    // Courses authored before the pipeline keep their English text in `update`.
-    const en = (k) => course[k] ?? course.update?.[k];
     const out = [];
     for (const { locale, data } of translations) {
         const loc = lit(locale);
         out.push(`INSERT INTO catalog.course_translations (course_id, locale, title, concept, description, status, source_hash)
-SELECT ${courseId}, ${loc}, ${lit(data.title)}, ${lit(data.concept)}, ${lit(data.description)}, 'draft', ${lit(computeSourceHash(en("title"), en("concept"), en("description")))}
-WHERE ${courseId} IS NOT NULL
+SELECT c.id, ${loc}, ${lit(data.title)}, ${lit(data.concept)}, ${lit(data.description)}, 'draft', ${sourceHashSql("c.title", "c.concept", "c.description")}
+FROM catalog.course c WHERE c.public_id = ${lit(course.publicId)}
 ON CONFLICT (course_id, locale) DO UPDATE SET
     title = EXCLUDED.title, concept = EXCLUDED.concept, description = EXCLUDED.description,
     source_hash = EXCLUDED.source_hash, updated_at = now();`);
 
         for (const m of data.modules ?? []) {
-            const source = course.modules.find((x) => x.orderIndex === m.orderIndex);
-            const moduleId = `(SELECT id FROM course.module WHERE course_id = ${courseId} AND order_index = ${m.orderIndex} AND is_deleted = false LIMIT 1)`;
             out.push(`INSERT INTO course.module_translations (module_id, locale, title, source_hash)
-SELECT ${moduleId}, ${loc}, ${lit(m.title)}, ${lit(computeSourceHash(source.title))}
-WHERE ${moduleId} IS NOT NULL
+SELECT m.id, ${loc}, ${lit(m.title)}, ${sourceHashSql("m.title")}
+FROM course.module m WHERE m.course_id = ${courseId} AND m.order_index = ${lit(m.orderIndex)} AND m.is_deleted = false
+ORDER BY m.id LIMIT 1
 ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();`);
 
             for (const l of m.lessons ?? []) {
-                const sourceLesson = source.lessons.find((x) => x.sanityId === l.sanityId);
-                const lessonId = `(SELECT id FROM course.lesson WHERE content_source = ${lit(l.sanityId)} AND is_deleted = false LIMIT 1)`;
                 out.push(`INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT ${lessonId}, ${loc}, ${lit(l.title)}, ${lit(computeSourceHash(sourceLesson.title))}
-WHERE ${lessonId} IS NOT NULL
+SELECT l.id, ${loc}, ${lit(l.title)}, ${sourceHashSql("l.title")}
+FROM course.lesson l WHERE l.content_source = ${lit(l.sanityId)} AND l.is_deleted = false
+  AND l.module_id IN (SELECT id FROM course.module WHERE course_id = ${courseId})
+ORDER BY l.id LIMIT 1
 ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();`);
             }
         }
