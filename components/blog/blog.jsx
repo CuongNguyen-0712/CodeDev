@@ -24,7 +24,7 @@ import { LuLibrary, LuNewspaper, LuPenLine, LuSearchX } from "react-icons/lu";
 
 // The page frame, shared by the feed and its loading state so the skeleton lines up with it.
 const FRAME = "mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10";
-const COLUMNS = "grid gap-6 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-10";
+const COLUMNS = "grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-10";
 const GRID = "grid list-none grid-cols-1 gap-x-6 gap-y-10 p-0 md:grid-cols-2";
 
 function GridCardSkeleton() {

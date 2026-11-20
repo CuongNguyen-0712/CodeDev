@@ -29,14 +29,15 @@ function useReadingProgress(headings, variant) {
             setState((prev) => (prev.percent === percent && prev.active === active ? prev : { percent, active }));
         };
         const detach = () => {
-            window.removeEventListener("scroll", update);
+            document.removeEventListener("scroll", update, { capture: true });
             window.removeEventListener("resize", update);
         };
         const sync = (on) => {
             detach();
             if (!on) return;
             update();
-            window.addEventListener("scroll", update, { passive: true });
+            // The app shell scrolls inside a section, not the window; scroll does not bubble, so capture it.
+            document.addEventListener("scroll", update, { passive: true, capture: true });
             window.addEventListener("resize", update);
         };
         // No matchMedia (old browsers): listen always.

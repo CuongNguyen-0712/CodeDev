@@ -33,16 +33,17 @@ export function AuthorRow({ post, pageIds, arrow = false }) {
     return (
         <div className="mt-auto flex items-center gap-2 pt-1 text-sm text-muted-foreground">
             <AuthorAvatar author={post.author} />
-            <Link href={`/profile/${post.author.id}`} className="relative z-10 truncate font-medium text-foreground underline-offset-4 hover:underline">
-                {post.author.username}
-            </Link>
-            <span aria-hidden="true">·</span>
-            <span className="flex items-center gap-1.5 whitespace-nowrap tabular-nums">
-                {t("readTime", { minutes: post.readingMinutes })}
-                <span aria-hidden="true">·</span>
-                <LuHeart aria-hidden="true" className="size-3.5" />{likes}<span className="sr-only">{t("likes")}</span>
-                <LuMessageCircle aria-hidden="true" className="size-3.5" />{comments}<span className="sr-only">{t("comments")}</span>
-            </span>
+            <div className="flex min-w-0 flex-col">
+                <Link href={`/profile/${post.author.id}`} className="relative z-10 self-start max-w-full truncate font-medium text-foreground underline-offset-4 hover:underline">
+                    {post.author.username}
+                </Link>
+                <span className="flex items-center gap-1.5 text-xs whitespace-nowrap tabular-nums">
+                    {t("readTime", { minutes: post.readingMinutes })}
+                    <span aria-hidden="true">·</span>
+                    <LuHeart aria-hidden="true" className="size-3.5" />{likes}<span className="sr-only">{t("likes")}</span>
+                    <LuMessageCircle aria-hidden="true" className="size-3.5" />{comments}<span className="sr-only">{t("comments")}</span>
+                </span>
+            </div>
             {arrow && <LuArrowUpRight aria-hidden="true" className="ml-auto size-4 shrink-0" />}
         </div>
     );

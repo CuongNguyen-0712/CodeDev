@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import ReadingToc from "@/components/blog/readingToc";
 
 afterEach(cleanup);
@@ -36,6 +36,12 @@ describe("ReadingToc live updates", () => {
         const { container } = setup(true);
         expect(container.textContent).toContain("41%");
         expect(container.querySelector("a[aria-current='true']").getAttribute("href")).toBe("#h0");
+    });
+    it("follows a scroll event fired on an inner scroller, not the window", () => {
+        const { container } = setup(true);
+        document.querySelector("[data-post-body]").getBoundingClientRect = () => ({ top: -1000, height: 2000, bottom: 1000 });
+        act(() => { document.getElementById("h0").dispatchEvent(new Event("scroll")); });
+        expect(container.textContent).toContain("81%");
     });
     it("stays idle when its media query does not match", () => {
         const { container } = setup(false);
