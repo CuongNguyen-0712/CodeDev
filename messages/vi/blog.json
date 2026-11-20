@@ -133,11 +133,7 @@
   "editor": {
     "notSaved": "Chưa lưu được bài viết",
     "imageNotUploaded": "Chưa tải được ảnh lên",
-    "markdown": "Markdown",
     "md": {
-      "h2": "Tiêu đề 2",
-      "h3": "Tiêu đề 3",
-      "h4": "Tiêu đề 4",
       "bold": "In đậm",
       "code": "Mã trong dòng",
       "codeblock": "Khối code có tên tệp",
@@ -181,7 +177,6 @@
     "appealHint": "Bạn chỉ có thể khiếu nại một lần cho mỗi bài viết bị ẩn.",
     "backToMine": "Quay lại bài viết của tôi",
     "saveDraft": "Lưu bản nháp",
-    "cancel": "Hủy",
     "loading": "Đang tải trình soạn thảo",
     "editTitle": "Sửa bài viết",
     "notExist": "Bài viết này không tồn tại.",
@@ -199,7 +194,7 @@
     "italic": "In nghiêng",
     "olist": "Danh sách đánh số",
     "quote": "Trích dẫn",
-    "togglePanel": "Ẩn/hiện panel",
+    "togglePanel": "Ẩn/hiện bảng bên",
     "moreActions": "Thêm thao tác",
     "check": "Kiểm tra ({n})",
     "shortcuts": "Markdown · Ctrl+B in đậm · Ctrl+K liên kết",

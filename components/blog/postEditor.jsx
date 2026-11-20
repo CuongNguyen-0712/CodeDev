@@ -61,8 +61,8 @@ function Form({ post, trusted }) {
     const [errors, setErrors] = useState({});
     const [tab, setTab] = useState("write");
     // What the server has: the loaded post, then the last save. `dirty` is any difference from it.
-    const snapshot = JSON.stringify([title, tags, body]);
-    const [saved, setSaved] = useState(() => JSON.stringify([post?.title || "", post?.tags || [], post?.body || ""]));
+    const snapshot = JSON.stringify([title, tags, body, appealReason]);
+    const [saved, setSaved] = useState(() => JSON.stringify([post?.title || "", post?.tags || [], post?.body || "", ""]));
     const [savedAt, setSavedAt] = useState(null);
     const dirty = snapshot !== saved;
     const clearError = (key) => setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
@@ -126,7 +126,7 @@ function Form({ post, trusted }) {
     // The browser prompt on tab close or reload, only while there is something to lose.
     useEffect(() => {
         if (!dirty) return;
-        const warn = (event) => event.preventDefault();
+        const warn = (event) => { event.preventDefault(); event.returnValue = ""; };
         window.addEventListener("beforeunload", warn);
         return () => window.removeEventListener("beforeunload", warn);
     }, [dirty]);
@@ -224,6 +224,7 @@ function Form({ post, trusted }) {
                 onPrimary={locked ? undefined : () => save(!live)}
                 onSaveDraft={locked || appealing || live ? undefined : () => save(false)}
                 busy={busy}
+                pending={pending}
                 dirty={dirty}
             />
             <EditorToolbar
@@ -232,10 +233,12 @@ function Form({ post, trusted }) {
                 tab={tab}
                 onTabChange={setTab}
                 disabled={locked}
+                uploading={uploading > 0}
             />
             <input ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={onFile} />
 
-            <div className="flex-1 bg-muted/40 px-4 py-8 sm:px-6">
+            <main className="flex-1 bg-muted/40 px-4 py-8 sm:px-6">
+                <h1 className="sr-only">{post ? t("editTitle") : t("newPost")}</h1>
                 <div className="mx-auto flex w-full max-w-[40rem] flex-col gap-5">
                     {post?.status === "rejected" && post.rejectReason && (
                         <p role="status" className="rounded-lg border border-warning/20 bg-warning-soft p-3 text-sm text-warning">
@@ -365,7 +368,7 @@ function Form({ post, trusted }) {
                         <p className="text-xs text-muted-foreground">{submitHint}</p>
                     )}
                 </div>
-            </div>
+            </main>
         </form>
     );
 }
@@ -379,7 +382,7 @@ export default function PostEditor({ id }) {
     if (mine.isPending || (id && post.isPending)) {
         // The page's shape: top bar, toolbar, then the title and a few lines in the writing column.
         return (
-            <div className="flex min-h-dvh flex-col" role="status" aria-busy="true" aria-label={t("loading")}>
+            <div className="flex min-h-dvh flex-col [&>*]:![animation:none]" role="status" aria-busy="true" aria-label={t("loading")}>
                 <div className="flex h-12 items-center gap-3 border-b px-3"><Skeleton className="size-8" /><Skeleton className="h-4 w-48" /><Skeleton className="ml-auto h-8 w-24" /></div>
                 <div className="flex h-11 items-center gap-2 border-b px-3"><Skeleton className="h-8 w-28" /><Skeleton className="h-8 w-64" /></div>
                 <div className="flex flex-1 flex-col gap-4 bg-muted/40 px-4 py-8 sm:px-6">
@@ -395,7 +398,14 @@ export default function PostEditor({ id }) {
     }
     if (id && post.isError) {
         // A missing post has nothing to retry; anything else gets the house retry block.
-        if (post.error?.status !== 404) return <ErrorReload data={post.error} refetch={() => post.refetch()} />;
+        if (post.error?.status !== 404) return (
+            <div className="mx-auto flex w-full max-w-[40rem] flex-col items-start gap-3 px-4 py-10">
+                <ErrorReload data={post.error} refetch={() => post.refetch()} />
+                <Button asChild variant="outline">
+                    <Link href="/blog/me">{t("backToMine")}</Link>
+                </Button>
+            </div>
+        );
         return (
             <div className="mx-auto flex w-full max-w-[40rem] flex-col items-start gap-3 px-4 py-10">
                 <p role="alert" className="text-sm">{t("notExist")}</p>

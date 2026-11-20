@@ -18,7 +18,7 @@ const STATUS = { draft: "muted", pending: "info", published: "success", rejected
 
 // The page's own bar (the app header is not shown here): close, title, status, then Save draft and the primary action.
 // `dirty`: closing asks first. `onSaveDraft` / `onPrimary` are left out when the post is locked or has nothing to save.
-export default function EditorTopBar({ title, status, savedAt, primaryLabel, onPrimary, onSaveDraft, busy, dirty }) {
+export default function EditorTopBar({ title, status, savedAt, primaryLabel, onPrimary, onSaveDraft, busy, pending, dirty }) {
     const t = useTranslations("blog.editor");
     const tStatus = useTranslations("blog.mine.status");
     const locale = useLocale();
@@ -54,7 +54,7 @@ export default function EditorTopBar({ title, status, savedAt, primaryLabel, onP
                                 <LuEllipsis aria-hidden="true" />
                             </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
+                        <DropdownMenuContent align="end" onCloseAutoFocus={(event) => event.preventDefault()}>
                             <DropdownMenuItem disabled={busy} onSelect={onSaveDraft}>{t("saveDraft")}</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
@@ -62,7 +62,7 @@ export default function EditorTopBar({ title, status, savedAt, primaryLabel, onP
             )}
             {onPrimary && (
                 <Button type="button" size="sm" disabled={busy} onClick={onPrimary}>
-                    {busy && <Spinner />}
+                    {pending && <Spinner />}
                     {primaryLabel}
                 </Button>
             )}

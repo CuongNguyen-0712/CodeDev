@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/shadcn/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import { Separator } from "@/components/shadcn/separator";
+import { Spinner } from "@/components/shadcn/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
 
 import { LuBold, LuCode, LuImagePlus, LuItalic, LuLink, LuList, LuListOrdered, LuPanelRight, LuQuote, LuSquareCode } from "react-icons/lu";
@@ -24,7 +25,7 @@ const BLOCKS = [["paragraph", "paragraph"], ["h2", "heading2"], ["h3", "heading3
 
 // The second bar, sticky under the top bar. `disabled`: nothing to format (locked post).
 // `onTogglePanel` and `score` belong to the side panel: their buttons show only when the page passes them.
-export default function EditorToolbar({ onAction, onImage, tab, onTabChange, panelOpen, onTogglePanel, score, disabled }) {
+export default function EditorToolbar({ onAction, onImage, tab, onTabChange, panelOpen, onTogglePanel, score, disabled, uploading }) {
     const t = useTranslations("blog.editor");
     const writing = tab === "write";
     return (
@@ -34,7 +35,7 @@ export default function EditorToolbar({ onAction, onImage, tab, onTabChange, pan
                 <SelectTrigger size="sm" className="shrink-0" aria-label={t("blockType")}>
                     <SelectValue placeholder={t("paragraph")} />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent onCloseAutoFocus={(event) => event.preventDefault()}>
                     {BLOCKS.map(([action, key]) => <SelectItem key={action} value={action}>{t(key)}</SelectItem>)}
                 </SelectContent>
             </Select>
@@ -46,7 +47,7 @@ export default function EditorToolbar({ onAction, onImage, tab, onTabChange, pan
             ))}
             {writing && (
                 <Button type="button" variant="ghost" size="icon-sm" className="shrink-0" aria-label={t("addImage")} title={t("addImage")} disabled={disabled} onClick={onImage}>
-                    <LuImagePlus aria-hidden="true" />
+                    {uploading ? <Spinner /> : <LuImagePlus aria-hidden="true" />}
                 </Button>
             )}
             <div className="ml-auto flex shrink-0 items-center gap-2 pl-2">

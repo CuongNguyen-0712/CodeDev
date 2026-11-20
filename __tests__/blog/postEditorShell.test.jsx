@@ -64,3 +64,11 @@ describe("block type", () => {
         expect(body.value).toBe("## line");
     });
 });
+
+describe("landmarks", () => {
+    it("has one main and a level-1 heading", () => {
+        render(<PostEditor id="pst_1" />);
+        expect(screen.getByRole("main")).toBeTruthy();
+        expect(screen.getByRole("heading", { level: 1, name: "Edit post" })).toBeTruthy();
+    });
+});
