@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { loadTranslations, translationSql } from "../../content/tools/translations.mjs";
+import { lessonDocFiles, loadTranslations, translationSql } from "../../content/tools/translations.mjs";
 import { sourceHashSql } from "../../lib/localization/hash.utils.js";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "translations-"));
@@ -82,5 +82,38 @@ describe("translationSql", () => {
         expect(sql).toContain(sourceHashSql("l.title"));
         expect(sql).toMatch(/module_id IN \(SELECT id FROM course\.module WHERE course_id/);
         expect(sql).not.toMatch(/lesson_translations \([^)]*content_source/);
+    });
+
+    describe("translated lesson bodies", () => {
+        const withFolder = { ...course, modules: [{ ...course.modules[0], lessons: [{ ...course.modules[0].lessons[0], folder: "01-one" }] }] };
+        const dir = make("bodies", {});
+        fs.mkdirSync(path.join(dir, "01-one"));
+        fs.writeFileSync(path.join(dir, "01-one", "lesson.vi.mjs"), "export default () => ({});");
+        const lessonSql = (d) => translationSql(withFolder, [{ locale: "vi", data: vi }], d).find((q) => q.includes("lesson_translations"));
+
+        it("writes content_source in INSERT and DO UPDATE when lesson.vi.mjs exists, never status", () => {
+            const q = lessonSql(dir);
+            expect(q).toMatch(/lesson_translations \(lesson_id, locale, title, content_source, source_hash\)/);
+            expect(q).toContain("'les-1-vi'");
+            expect(q.split("DO UPDATE SET")[1]).toContain("content_source = EXCLUDED.content_source");
+            expect(q).not.toMatch(/status/);
+        });
+
+        it("omits content_source for a lesson without the file", () => {
+            const bare = make("bare", {});
+            fs.mkdirSync(path.join(bare, "01-one"));
+            expect(lessonSql(bare)).not.toContain("content_source,");
+            expect(lessonSql(bare)).not.toContain("EXCLUDED.content_source");
+        });
+    });
+});
+
+describe("lessonDocFiles", () => {
+    it("lists the base file first, then locale files, only those present", () => {
+        const d = fs.mkdtempSync(path.join(root, "docs-"));
+        for (const f of ["lesson.payload.vi.json", "lesson.payload.json", "lesson.sanity.json", "lesson.sanity.vi.json", "lesson.source.mjs"]) fs.writeFileSync(path.join(d, f), "{}");
+        expect(lessonDocFiles(d, "payload")).toEqual(["lesson.payload.json", "lesson.payload.vi.json"]);
+        expect(lessonDocFiles(d, "sanity")).toEqual(["lesson.sanity.json", "lesson.sanity.vi.json"]);
+        expect(lessonDocFiles(fs.mkdtempSync(path.join(root, "empty-")), "sanity")).toEqual([]);
     });
 });

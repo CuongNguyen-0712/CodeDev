@@ -24,6 +24,8 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
+import { SUPPORTED_LOCALES } from "../../lib/localization/locale.config.js";
+
 const tools = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const courseDir = path.resolve(args[0]);
@@ -38,6 +40,9 @@ const run = (tool, ...toolArgs) => {
     console.log(`\n$ ${tool} ${toolArgs.map((a) => path.basename(a)).join(" ")}`);
     execFileSync(process.execPath, [path.join(tools, tool), ...toolArgs], { stdio: "inherit" });
 };
+
+// Locales this lesson has a translated narrative for (lesson.<locale>.mjs).
+const lessonLocales = (dir) => SUPPORTED_LOCALES.filter((l) => l !== "en" && fs.existsSync(path.join(dir, `lesson.${l}.mjs`)));
 
 const lessons = (course.modules || []).flatMap((m) => m.lessons.map((l) => ({ ...l, module: m.orderIndex })))
     .filter((l) => !l.existing && (!only || l.folder === only));
@@ -60,12 +65,17 @@ for (const lesson of lessons) {
         run("upload-storage.mjs", dir, "--env", storageEnv);
     }
     run("build-lesson.mjs", dir);
+    for (const l of lessonLocales(dir)) run("build-lesson.mjs", dir, "--locale", l);
 }
 
 run("build-seed.mjs", courseDir);
 
 if (flag("--payload")) {
-    for (const lesson of lessons) run("build-lesson.mjs", path.join(courseDir, lesson.folder), "--target", "payload");
+    for (const lesson of lessons) {
+        const dir = path.join(courseDir, lesson.folder);
+        run("build-lesson.mjs", dir, "--target", "payload");
+        for (const l of lessonLocales(dir)) run("build-lesson.mjs", dir, "--target", "payload", "--locale", l);
+    }
     run("push-lesson-payload.mjs", ...lessons.map((lesson) => path.join(courseDir, lesson.folder)));
 }
 

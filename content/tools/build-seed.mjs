@@ -276,7 +276,7 @@ ON CONFLICT (public_id) DO UPDATE SET object_key = EXCLUDED.object_key, file_siz
 }
 
 // Translation files (course.<locale>.json), if any: rows after the English rows they point at.
-const translationLines = translationSql(course, loadTranslations(courseDir));
+const translationLines = translationSql(course, loadTranslations(courseDir), courseDir);
 if (translationLines.length) {
     out.push(`-- translations`);
     out.push(...translationLines);
