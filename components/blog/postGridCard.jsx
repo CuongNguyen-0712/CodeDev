@@ -15,8 +15,8 @@ import { blogQueries } from "@/queries/blog.query";
 import { LuArrowUpRight, LuHeart, LuMessageCircle } from "react-icons/lu";
 
 export const CARD_FOCUS = "has-[[data-card-link]:focus-visible]:ring-[3px] has-[[data-card-link]:focus-visible]:ring-ring/50";
-// The feed's card surface (grid card and featured post): border and shadow change on hover, no lift.
-export const CARD_SURFACE = "group/card relative overflow-hidden rounded-xl border bg-card transition-[box-shadow,border-color] hover:border-primary-border hover:shadow-md";
+// The feed's card surface (grid card and featured post): only the border changes on hover, no lift, no shadow.
+export const CARD_SURFACE = "group/card relative overflow-hidden rounded-xl border bg-card transition-colors hover:border-primary-border";
 export const CARD_TITLE_LINK = "outline-none after:absolute after:inset-0";
 
 /** The post page's topic chip. */
