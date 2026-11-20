@@ -15,6 +15,8 @@ const TOUCHED = [
     "components/ui/loading.jsx",
     "components/learning/[id]/challenges/codingChallenge.jsx",
     "components/learning/[id]/challenges/quizChallenge.jsx",
+    "components/ui/level.jsx",
+    "components/ui/navbar.jsx",
 ];
 // Files whose motion is fully on tokens: no raw duration-<n>.
 const RAW_FREE = [
