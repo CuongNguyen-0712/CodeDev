@@ -260,7 +260,8 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                 <div className="h-10 border-b border-editor-border bg-editor-panel" />
                 <div className="space-y-2.5 p-4">
                     {['w-2/5', 'w-3/5', 'w-1/2', 'w-1/3'].map((width) => (
-                        <Skeleton key={width} className={cn("h-3.5 bg-editor-raised", width)} />
+                        // The editor is dark in both themes, so the band takes an editor token in both.
+                        <Skeleton key={width} className={cn("h-3.5 bg-editor-raised after:via-editor-foreground/10 dark:after:via-editor-foreground/10", width)} />
                     ))}
                 </div>
             </div>
@@ -471,8 +472,9 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                     disabled={!canExpand}
                     className="flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-editor-raised disabled:cursor-default disabled:hover:bg-transparent"
                 >
-                    {/* A hidden test's icon is a new element when it turns passed, so it pops as it arrives. */}
-                    <StatusIcon status={status} className={test.isHidden && phase === "submitting" && status === "passed" ? "animate-pop" : undefined} />
+                    {/* A passed submit pops every passed icon here: with a code runner the hidden rows get
+                        no result of their own, so the sample rows carry it too. */}
+                    <StatusIcon status={status} className={pulse === "submit" && submission?.passed && status === "passed" ? "animate-pop" : undefined} />
                     <span className="min-w-0 flex-1 truncate text-editor-foreground">
                         {test.isHidden ? t("coding.hiddenTest", { n: index + 1 }) : test.name}
                     </span>
@@ -732,7 +734,12 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                                 <p className="p-3 text-editor-muted">{t("coding.noTests")}</p>
                             ) : (
                                 <>
-                                    <ul className="list-none">
+                                    {/* Submit opens this panel, and the result card below is covered in the
+                                        expanded workspace, so the verdict moves here as well. */}
+                                    <ul
+                                        className={cn("list-none", pulse === "submit" && submission && !submission.passed && "animate-shake")}
+                                        onAnimationEnd={() => setPulse(null)}
+                                    >
                                         {visibleTests.map((t, i) => renderTest(t, i))}
                                         {hiddenTests.length > 0
                                             ? hiddenTests.map((t, i) => renderTest(t, i))

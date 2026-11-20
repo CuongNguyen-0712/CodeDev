@@ -100,7 +100,7 @@ Components use the tokens and utilities; no raw millisecond or bezier value appe
 
 - **`codingChallenge.jsx`, test results.**
   - **Run** opens the Output panel (`:313`), so its feedback lands there, on the summary line (`:683`). The line gains a leading `StatusIcon`. When every sample passed, the icon pops once. When any sample failed, errored or timed out, the line shakes once. *(my call: the Tests panel is hidden during a run, so a pop on its icons would never be seen.)*
-  - **Submit** opens the Tests panel (`:352`). There, a test whose status becomes `passed` pops its `StatusIcon` once.
+  - **Submit** opens the Tests panel (`:352`). When the verdict arrives, every passed `StatusIcon` there pops once on a pass, and the test list shakes once otherwise. *(final review, 2026-11-20: with a code runner the hidden rows get no result of their own, so a pop "as each hidden test passes" never showed in production; the verdict now drives the panel.)*
   - The submission result card (`:769`) pops its icon on `passed` and shakes once on not passed. In the expanded workspace the card is covered (`fixed inset-0 z-50`, `:571`); the Tests panel icons carry the feedback there, and the card is not moved. *(my call)*
   - These play when a result arrives, and only then: not on a switch between the Output and Tests tabs (Radix unmounts the hidden panel), not on a re-render, not when a stored result is shown on a later visit.
   - The `aria-live` regions already announce results; motion adds nothing a screen reader needs.

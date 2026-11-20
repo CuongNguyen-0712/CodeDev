@@ -74,7 +74,8 @@ export function ExpBar({ percent, isMax = false, label, className }) {
     const [seen, setSeen] = useState(percent);
     const [sweeping, setSweeping] = useState(false);
     // Adjusted during render, so the band mounts in the same commit as the wider fill.
-    if (percent !== seen) {
+    // Object.is: a NaN percent (malformed /me) equals itself here, so it cannot loop.
+    if (!Object.is(percent, seen)) {
         setSeen(percent);
         setSweeping(percent > seen && !isMax);
     }

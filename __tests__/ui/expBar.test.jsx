@@ -21,6 +21,12 @@ describe("ExpBar", () => {
         expect(bar.getAttribute("aria-label")).toBe("Level 3, 40%");
     });
 
+    it("renders a percent that is not a number without looping", () => {
+        const { container, rerender } = render(<ExpBar percent={NaN} label="x" />);
+        rerender(<ExpBar percent={NaN} label="x" />);
+        expect(sheen(container)).toBeNull();
+    });
+
     it("does not sweep on first render", () => {
         expect(sheen(render(<ExpBar percent={40} label="x" />).container)).toBeNull();
     });
