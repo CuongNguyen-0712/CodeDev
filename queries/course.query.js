@@ -66,10 +66,11 @@ export const courseQueries = {
 
     // Lesson content + the learner's lesson state; submitting a lesson invalidates courseKeys.all.
     // Kept for a while so switching back to a lesson is instant.
-    learning(lessonId) {
+    // The locale is in the key so a language switch never shows the other language's body.
+    learning(lessonId, locale) {
         return {
-            queryKey: courseKeys.learning(lessonId),
-            queryFn: () => courseClient.getLearning({ lessonId }),
+            queryKey: [...courseKeys.learning(lessonId), locale],
+            queryFn: () => courseClient.getLearning({ lessonId, locale }),
             enabled: !!lessonId,
             ...QUERY_TIMES.personal,
         };

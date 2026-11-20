@@ -219,7 +219,7 @@ So với migration đang có: khóa chính ghép thay `bigserial id` + `UNIQUE` 
 
 **Chỗ cố ý chưa dịch ở bước 3** (trang `/vi` sẽ hiện tên tiếng Anh ở đây; dùng hàm chung để dịch ở lượt sau): đơn hàng và quyền truy cập (`db/commerce.db.js`), danh sách khóa trong roadmap (`db/roadmap.js`), lịch sử XP (`db/experience.db.js`), hồ sơ, social, team. Thông báo lưu sẵn chữ lúc tạo nên thuộc phần "ngoài phạm vi".
 
-**Để sang bước 4:** locale của route thân bài học (`/api/course/learning`, `/api/course/lesson-starter` chưa truyền locale; nhánh locale của `courseDb.getLearning` có sẵn nhưng chưa ai gọi tới bước 4) và tiêu đề H1 của bài lấy từ tài liệu CMS. **Giữ tiếng Anh:** tên khóa tiên quyết trong gợi ý khóa học (`db/onboarding.db.js`) và câu lý do gợi ý.
+**Giữ tiếng Anh:** tên khóa tiên quyết trong gợi ý khóa học (`db/onboarding.db.js`) và câu lý do gợi ý.
 
 **API:** client truyền `?locale=` lấy từ `useLocale()`. Route kiểm tra bằng `isSupportedLocale`, giá trị lạ coi như `en`. Route không đoán locale từ cookie hay `Accept-Language`: cùng URL thì cùng kết quả. Khóa query phía client luôn chứa locale (`[...courseKeys.details(id), locale]`, kể cả `en`) để dữ liệu prefetch trên server khớp với lần đọc trên client; các `invalidateQueries` hiện có theo tiền tố vẫn trúng.
 

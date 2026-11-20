@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import PortableTextRenderer from "../../ui/portableTextRenderer";
 import { useCourseSubmitLesson } from "@/mutations/course.mutation";
 import { useApp } from "@/contexts/appContext";
@@ -141,6 +141,7 @@ export default function LearningLesson({
     lessonPosition = null,
 }) {
     const t = useTranslations("learning.lesson");
+    const locale = useLocale();
     const {
         data,
         isLoading,
@@ -148,7 +149,7 @@ export default function LearningLesson({
         error,
         refetch
     } = useQuery({
-        ...courseQueries.learning(lessonId),
+        ...courseQueries.learning(lessonId, locale),
         enabled: Boolean(lessonId && !isLocked),
     });
 
