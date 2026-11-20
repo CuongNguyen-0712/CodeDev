@@ -1,0 +1,81 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+/** The editor panel: gauge, checklist focus, cover picker, and coverUrl on every save. */
+const router = { push: vi.fn(), replace: vi.fn() };
+let post = { id: "pst_1", title: "Hello", tags: ["a"], body: "text ![image](https://res.cloudinary.com/x/a.png)", status: "draft", coverUrl: "https://res.cloudinary.com/x/a.png" };
+const mutation = { isPending: false, mutate: vi.fn((_, options) => options.onSuccess({ id: "pst_1", status: "draft" })) };
+
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/dynamic", () => ({ default: () => () => null }));
+vi.mock("@/contexts/appContext", () => ({ useApp: () => ({ showAlert: vi.fn() }) }));
+vi.mock("@/components/ui/level", () => ({ announceRewards: vi.fn() }));
+vi.mock("@/mutations/blog.mutation", () => ({ useCreatePost: () => mutation, useUpdatePost: () => mutation, useUploadBlogImage: () => ({ mutateAsync: vi.fn() }) }));
+vi.mock("@/queries/blog.query", () => ({ blogQueries: { mine: () => ({ queryKey: ["mine"] }), post: () => ({ queryKey: ["post"] }) } }));
+vi.mock("@tanstack/react-query", () => ({ useQuery: ({ queryKey }) => ({ isPending: false, isError: false, data: queryKey[0] === "mine" ? { trusted: true } : post }) }));
+
+Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.releasePointerCapture ??= () => {};
+Element.prototype.scrollIntoView ??= () => {};
+
+const { default: ReadinessCard } = await import("@/components/blog/readinessCard");
+const { default: CoverPicker } = await import("@/components/blog/coverPicker");
+const { default: PostEditor } = await import("@/components/blog/postEditor");
+
+afterEach(() => { cleanup(); mutation.mutate.mockClear(); });
+
+const result = {
+    score: 35,
+    checks: [
+        { id: "title", weight: 20, passed: false },
+        { id: "tags", weight: 15, passed: true },
+    ],
+};
+
+describe("ReadinessCard", () => {
+    it("labels the gauge with the score", () => {
+        render(<ReadinessCard result={result} onFix={() => {}} />);
+        expect(screen.getByRole("img").getAttribute("aria-label")).toContain("35");
+    });
+
+    it("a failed row asks to fix its field; a passed row is not a button", () => {
+        const onFix = vi.fn();
+        render(<ReadinessCard result={result} onFix={onFix} />);
+        expect(screen.getAllByRole("button")).toHaveLength(1);
+        fireEvent.click(screen.getByRole("button", { name: /title/i }));
+        expect(onFix).toHaveBeenCalledWith("title");
+    });
+});
+
+describe("CoverPicker", () => {
+    const images = ["https://res.cloudinary.com/x/a.png", "https://res.cloudinary.com/x/b.png"];
+
+    it("picks a body image and removes the cover", () => {
+        const onChange = vi.fn();
+        render(<CoverPicker value={images[0]} bodyImages={images} onChange={onChange} onUpload={() => {}} />);
+        fireEvent.click(screen.getByRole("button", { name: "Use image 2 as cover" }));
+        expect(onChange).toHaveBeenLastCalledWith(images[1]);
+        fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+        expect(onChange).toHaveBeenLastCalledWith(null);
+    });
+});
+
+describe("PostEditor panel", () => {
+    it("clicking the failed title row focuses the title", async () => {
+        post = { ...post, title: "Short", coverUrl: null };
+        render(<PostEditor id="pst_1" />);
+        fireEvent.click(screen.getByRole("button", { name: /title/i, description: "" }));
+        await waitFor(() => expect(document.activeElement).toBe(document.getElementById("post-title")));
+    });
+
+    it("sends the loaded coverUrl on update, null once removed", () => {
+        post = { ...post, title: "Hello", coverUrl: "https://res.cloudinary.com/x/a.png" };
+        render(<PostEditor id="pst_1" />);
+        fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+        expect(mutation.mutate.mock.calls[0][0]).toMatchObject({ id: "pst_1", coverUrl: "https://res.cloudinary.com/x/a.png" });
+        fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+        fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+        expect(mutation.mutate.mock.calls[1][0].coverUrl).toBeNull();
+    });
+});

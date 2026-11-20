@@ -199,6 +199,27 @@
     "check": "Check ({n})",
     "shortcuts": "Markdown · Ctrl+B bold · Ctrl+K link",
     "formatting": "Formatting",
-    "unsaved": "Unsaved changes"
+    "unsaved": "Unsaved changes",
+    "panelLabel": "Post checks",
+    "panelHint": "Readiness score, tags and cover image",
+    "readiness": {
+      "heading": "Ready to publish",
+      "score": "Readiness {n} out of 100",
+      "title": "Title of 20 to 100 characters",
+      "tags": "At least one tag",
+      "image": "A cover or an image in the post",
+      "headings": "Two or more headings",
+      "words": "At least 300 words",
+      "codeLang": "Every code block has a language"
+    },
+    "cover": {
+      "label": "Cover image",
+      "current": "Current cover",
+      "none": "No cover chosen. The first image is used.",
+      "fromPost": "Images in this post",
+      "use": "Use image {n} as cover",
+      "upload": "Upload",
+      "remove": "Remove"
+    }
   }
 }

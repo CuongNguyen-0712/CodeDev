@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -14,13 +14,18 @@ import { Input } from "@/components/shadcn/input";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { Textarea } from "@/components/shadcn/textarea";
 
+import CoverPicker from "@/components/blog/coverPicker";
+import EditorPanel, { useEditorPanel } from "@/components/blog/editorPanel";
 import EditorToolbar from "@/components/blog/editorToolbar";
 import EditorTopBar from "@/components/blog/editorTopBar";
+import ReadinessCard from "@/components/blog/readinessCard";
 import { READING_PROSE } from "@/components/blog/shared";
 import { ErrorReload } from "@/components/ui/error";
 import { announceRewards } from "@/components/ui/level";
 import { useApp } from "@/contexts/appContext";
+import { readiness } from "@/lib/blog/readiness.mjs";
 import { addTags } from "@/lib/blog/tags.mjs";
+import { extractImageUrls } from "@/lib/blog/text.mjs";
 import { applyMarkdown } from "@/lib/blog/markdownInsert.mjs";
 import { retryTransient } from "@/lib/queryTimes";
 import { useCreatePost, useUpdatePost, useUploadBlogImage } from "@/mutations/blog.mutation";
@@ -55,14 +60,17 @@ function Form({ post, trusted }) {
     const [tagInput, setTagInput] = useState("");
     const [tagError, setTagError] = useState("");
     const [body, setBody] = useState(post?.body || "");
+    const [coverUrl, setCoverUrl] = useState(post?.coverUrl ?? null);
+    const [coverUploading, setCoverUploading] = useState(false);
+    const panel = useEditorPanel();
     const [appealReason, setAppealReason] = useState("");
     const [uploading, setUploading] = useState(0);
     const [created, setCreated] = useState(false);
     const [errors, setErrors] = useState({});
     const [tab, setTab] = useState("write");
     // What the server has: the loaded post, then the last save. `dirty` is any difference from it.
-    const snapshot = JSON.stringify([title, tags, body, appealReason]);
-    const [saved, setSaved] = useState(() => JSON.stringify([post?.title || "", post?.tags || [], post?.body || "", ""]));
+    const snapshot = JSON.stringify([title, tags, body, appealReason, coverUrl]);
+    const [saved, setSaved] = useState(() => JSON.stringify([post?.title || "", post?.tags || [], post?.body || "", "", post?.coverUrl ?? null]));
     const [savedAt, setSavedAt] = useState(null);
     const dirty = snapshot !== saved;
     const clearError = (key) => setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
@@ -123,6 +131,30 @@ function Form({ post, trusted }) {
         }
     };
 
+    const uploadCover = async (file) => {
+        setCoverUploading(true);
+        try {
+            const { url } = await upload.mutateAsync(file);
+            setCoverUrl(url);
+        } catch (error) {
+            showAlert(error?.status || 500, error?.message || t("imageNotUploaded"));
+        } finally {
+            setCoverUploading(false);
+        }
+    };
+
+    // readiness() parses the Markdown, so it follows a deferred body, not every keystroke.
+    const deferredBody = useDeferredValue(body);
+    const result = useMemo(() => readiness({ title, tags, body: deferredBody, coverUrl }), [title, tags, deferredBody, coverUrl]);
+    const bodyImages = useMemo(() => extractImageUrls(deferredBody), [deferredBody]);
+
+    // Below lg the title and body sit behind the Sheet, so it closes first; tags and cover live in it and stay.
+    const onFix = (id) => {
+        const target = { title: "post-title", tags: "post-tags", image: "post-cover" }[id];
+        if (!panel.desktop && (id !== "tags" && id !== "image")) panel.setSheet(false);
+        requestAnimationFrame(() => (target ? document.getElementById(target) : textareaRef.current)?.focus());
+    };
+
     // The browser prompt on tab close or reload, only while there is something to lose.
     useEffect(() => {
         if (!dirty) return;
@@ -179,6 +211,8 @@ function Form({ post, trusted }) {
             title: title.trim(),
             tags,
             body,
+            // Always sent: an update without it clears the cover.
+            coverUrl,
             submit,
             ...(appealing ? { appealReason: appealReason.trim() } : {}),
         };
@@ -234,28 +268,16 @@ function Form({ post, trusted }) {
                 onTabChange={setTab}
                 disabled={locked}
                 uploading={uploading > 0}
+                score={result.score}
+                panelOpen={panel.open}
+                onTogglePanel={panel.toggle}
             />
             <input ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={onFile} />
 
             <main className="flex-1 bg-muted/40 px-4 py-8 sm:px-6">
                 <h1 className="sr-only">{post ? t("editTitle") : t("newPost")}</h1>
-                <div className="mx-auto flex w-full max-w-[40rem] flex-col gap-5">
-                    {post?.status === "rejected" && post.rejectReason && (
-                        <p role="status" className="rounded-lg border border-warning/20 bg-warning-soft p-3 text-sm text-warning">
-                            {t("rejected", { reason: post.rejectReason })}
-                        </p>
-                    )}
-                    {post?.status === "hidden" && (
-                        <p role="status" className="rounded-lg border border-warning/20 bg-warning-soft p-3 text-sm text-warning">
-                            {t("hidden", { hasReason: post.hiddenReason ? "yes" : "no", reason: post.hiddenReason ?? "", used: locked ? "yes" : "no" })}
-                        </p>
-                    )}
-                    {underAppeal && (
-                        <p role="status" className="rounded-lg border border-warning/20 bg-warning-soft p-3 text-sm text-warning">
-                            {t("underAppeal")}
-                        </p>
-                    )}
-
+                <div className="mx-auto flex w-full max-w-[64rem] items-start gap-8">
+                <div className="flex w-full max-w-[40rem] min-w-0 flex-col gap-5">
                     <Field>
                         <FieldLabel htmlFor="post-title" className="sr-only">{t("title")}</FieldLabel>
                         <Textarea
@@ -305,6 +327,35 @@ function Form({ post, trusted }) {
                         <span>{t("stats", { words: wordCount, minutes: Math.max(1, Math.ceil(wordCount / 200)) })}</span>
                     </p>
 
+                    {locked ? (
+                        <div>
+                            <Button asChild variant="outline">
+                                <Link href="/blog/me">{t("backToMine")}</Link>
+                            </Button>
+                        </div>
+                    ) : (
+                        <p className="text-xs text-muted-foreground">{submitHint}</p>
+                    )}
+                </div>
+                <EditorPanel panel={panel}>
+                    {post?.status === "rejected" && post.rejectReason && (
+                        <p role="status" className="rounded-lg border border-warning/20 bg-warning-soft p-3 text-sm text-warning">
+                            {t("rejected", { reason: post.rejectReason })}
+                        </p>
+                    )}
+                    {post?.status === "hidden" && (
+                        <p role="status" className="rounded-lg border border-warning/20 bg-warning-soft p-3 text-sm text-warning">
+                            {t("hidden", { hasReason: post.hiddenReason ? "yes" : "no", reason: post.hiddenReason ?? "", used: locked ? "yes" : "no" })}
+                        </p>
+                    )}
+                    {underAppeal && (
+                        <p role="status" className="rounded-lg border border-warning/20 bg-warning-soft p-3 text-sm text-warning">
+                            {t("underAppeal")}
+                        </p>
+                    )}
+
+
+                    <ReadinessCard result={result} onFix={onFix} />
                     <Field>
                         <FieldLabel htmlFor="post-tags">{t("tags")}</FieldLabel>
                         <div className="flex flex-wrap items-center gap-2">
@@ -342,6 +393,8 @@ function Form({ post, trusted }) {
                         {(tagError || errors.tags) && <FieldError id="post-tags-error">{tagError || errors.tags}</FieldError>}
                     </Field>
 
+
+                    <CoverPicker value={coverUrl} bodyImages={bodyImages} onChange={setCoverUrl} onUpload={uploadCover} disabled={locked} uploading={coverUploading} />
                     {appealing && (
                         <Field>
                             <FieldLabel htmlFor="post-appeal">{t("appealReason")}</FieldLabel>
@@ -358,15 +411,8 @@ function Form({ post, trusted }) {
                         </Field>
                     )}
 
-                    {locked ? (
-                        <div>
-                            <Button asChild variant="outline">
-                                <Link href="/blog/me">{t("backToMine")}</Link>
-                            </Button>
-                        </div>
-                    ) : (
-                        <p className="text-xs text-muted-foreground">{submitHint}</p>
-                    )}
+
+                </EditorPanel>
                 </div>
             </main>
         </form>
@@ -385,13 +431,14 @@ export default function PostEditor({ id }) {
             <div className="flex min-h-dvh flex-col [&>*]:![animation:none]" role="status" aria-busy="true" aria-label={t("loading")}>
                 <div className="flex h-12 items-center gap-3 border-b px-3"><Skeleton className="size-8" /><Skeleton className="h-4 w-48" /><Skeleton className="ml-auto h-8 w-24" /></div>
                 <div className="flex h-11 items-center gap-2 border-b px-3"><Skeleton className="h-8 w-28" /><Skeleton className="h-8 w-64" /></div>
-                <div className="flex flex-1 flex-col gap-4 bg-muted/40 px-4 py-8 sm:px-6">
-                    <div className="mx-auto flex w-full max-w-[40rem] flex-col gap-4">
+                <div className="flex flex-1 justify-center gap-8 bg-muted/40 px-4 py-8 sm:px-6">
+                    <div className="flex w-full max-w-[40rem] flex-col gap-4">
                         <Skeleton className="h-9 w-3/4" />
                         <Skeleton className="h-4 w-full" />
                         <Skeleton className="h-4 w-full" />
                         <Skeleton className="h-4 w-2/3" />
                     </div>
+                    <Skeleton className="hidden h-64 w-64 shrink-0 lg:block" />
                 </div>
             </div>
         );

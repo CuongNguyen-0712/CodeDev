@@ -199,6 +199,27 @@
     "check": "Kiểm tra ({n})",
     "shortcuts": "Markdown · Ctrl+B in đậm · Ctrl+K liên kết",
     "formatting": "Định dạng",
-    "unsaved": "Chưa lưu"
+    "unsaved": "Chưa lưu",
+    "panelLabel": "Kiểm tra bài viết",
+    "panelHint": "Điểm sẵn sàng, thẻ và ảnh bìa",
+    "readiness": {
+      "heading": "Sẵn sàng đăng",
+      "score": "Điểm sẵn sàng {n} trên 100",
+      "title": "Tiêu đề từ 20 đến 100 ký tự",
+      "tags": "Có ít nhất một thẻ",
+      "image": "Có ảnh bìa hoặc ảnh trong bài",
+      "headings": "Có từ hai tiêu đề trở lên",
+      "words": "Ít nhất 300 từ",
+      "codeLang": "Mọi khối mã đều có ngôn ngữ"
+    },
+    "cover": {
+      "label": "Ảnh bìa",
+      "current": "Ảnh bìa hiện tại",
+      "none": "Chưa chọn ảnh bìa. Ảnh đầu tiên sẽ được dùng.",
+      "fromPost": "Ảnh trong bài",
+      "use": "Dùng ảnh {n} làm ảnh bìa",
+      "upload": "Tải lên",
+      "remove": "Xóa"
+    }
   }
 }
