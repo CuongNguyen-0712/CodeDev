@@ -15,7 +15,7 @@ export async function generateMetadata({ params }) {
     const { id, locale } = await params;
     const t = await getTranslations({ locale, namespace: "learning" });
 
-    const course = await courseService.getDetails({ courseId: id }).catch(() => null);
+    const course = await courseService.getDetails({ courseId: id, locale }).catch(() => null);
 
     if (!course) {
         return {

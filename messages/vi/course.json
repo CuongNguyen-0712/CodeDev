@@ -9,6 +9,7 @@
   "lessons": "{count, plural, =1 {1 Bài học} other {# Bài học}}",
   "duration": "Thời lượng: {minutes} phút",
   "viewCourse": "Xem khóa học",
+  "untranslatedNotice": "Khóa học này chưa có bản tiếng Việt.",
   "continueLearning": "Tiếp tục học",
   "catalog": {
     "title": "Danh mục khóa học",

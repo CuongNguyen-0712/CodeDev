@@ -2,7 +2,7 @@
 // (app/course/[id]) and, for the rare client fallback, by previewPage. Viewer-specific and
 // interactive parts are islands (./courseIslands), each behind a small <Suspense>.
 import { Suspense } from "react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
 import ExpandableText from "../../ui/expandableText";
@@ -13,6 +13,7 @@ import { BackToCourses, CopyCourseLink, CourseActions, CourseCover, EnrollmentBa
 import { LEVEL_ICON, formatDuration, levelLabel } from "../courseMeta";
 
 import { isPremium, offersOf } from "@/components/commerce/format";
+import { DEFAULT_LOCALE } from "@/lib/localization/locale.config";
 import { useCommerceFormat } from "@/components/commerce/useCommerceFormat";
 
 import { Avatar, AvatarFallback } from "@/components/shadcn/avatar";
@@ -34,6 +35,7 @@ import {
     LuCirclePlay,
     LuCode,
     LuFileText,
+    LuInfo,
     LuSignalLow,
     LuStar,
 } from "react-icons/lu";
@@ -200,6 +202,8 @@ export function CourseContent({ course, courseId }) {
     const tRoot = useTranslations("course");
     const tRatings = useTranslations("course.ratings");
     const format = useFormatter();
+    // English is the source text: only another locale can lack a published translation.
+    const untranslated = useLocale() !== DEFAULT_LOCALE && course.is_translated === false;
     // No preload() for the cover: the page is 69 KB, so the parser reaches the <img> with the first
     // chunks and the request starts at the same time either way (measured: 650-680 ms on a slow
     // phone, which is the network floor to the image host).
@@ -238,6 +242,12 @@ export function CourseContent({ course, courseId }) {
                         <ExpandableText clampClass="line-clamp-3" className="max-w-[70ch] text-base leading-relaxed text-muted-foreground">
                             {course.concept}
                         </ExpandableText>
+                    )}
+                    {untranslated && (
+                        <p role="note" className="flex items-start gap-2 text-sm text-muted-foreground">
+                            <LuInfo className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                            <span>{tRoot('untranslatedNotice')}</span>
+                        </p>
                     )}
                 </div>
 

@@ -9,6 +9,7 @@
   "lessons": "{count, plural, =1 {1 Lesson} other {# Lessons}}",
   "duration": "Duration: {minutes} mins",
   "viewCourse": "View Course",
+  "untranslatedNotice": "This course is not available in Vietnamese yet.",
   "continueLearning": "Continue Learning",
   "catalog": {
     "title": "Course catalog",

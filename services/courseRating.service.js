@@ -102,7 +102,7 @@ export const courseRatingService = {
         }
         revalidateCoursePage(courseId);
         try {
-            await redis.del(cacheKeys.courseDetailsPublic(courseId));
+            await redis.del(cacheKeys.courseDetailsAllLocales(courseId));
         } catch (error) {
             console.error("[rating] cache invalidation failed:", error?.message);
         }

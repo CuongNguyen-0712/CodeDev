@@ -17,8 +17,8 @@ export const userClient = {
         return res.data;
     },
 
-    getCourseProgress: async (params) => {
-        const res = await apiClient.get('/user/course-progress', { params });
+    getCourseProgress: async (params, { locale } = {}) => {
+        const res = await apiClient.get('/user/course-progress', { params: { ...params, locale } });
         return res.data;
     },
 
@@ -31,8 +31,8 @@ export const userClient = {
     // Unread notifications, number; shares one request with the chat badge.
     getUnreadNotificationCount: () => getBadge('notifications'),
 
-    getLearningProgress: async (params) => {
-        const res = await apiClient.get('/user/learning-progress', { params });
+    getLearningProgress: async (params, { locale } = {}) => {
+        const res = await apiClient.get('/user/learning-progress', { params: { ...params, locale } });
         return res.data;
     },
 

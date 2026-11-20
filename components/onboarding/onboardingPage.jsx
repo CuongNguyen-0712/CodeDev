@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 
 import { useApp } from "@/contexts/appContext";
@@ -194,7 +194,7 @@ function ReviewRow({ label, value, onEdit, disabled }) {
 
 function RecommendationsStep({ sessionStatus, headingRef, onEdit }) {
     const t = useTranslations("onboarding");
-    const { data, isLoading, isError, error, refetch } = useQuery(onboardingQueries.recommendations(sessionStatus, 6));
+    const { data, isLoading, isError, error, refetch } = useQuery(onboardingQueries.recommendations(sessionStatus, 6, useLocale()));
     const items = Array.isArray(data?.items) ? data.items : [];
     const pending = sessionStatus === "loading" || isLoading;
 

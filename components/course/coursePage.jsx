@@ -1,6 +1,6 @@
 'use client'
 import { useMemo } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
 
@@ -87,7 +87,8 @@ export default function CoursePage({ stats = null }) {
 
     const { search, filter, sort, params, isFiltered: hasActiveFilters, setSearch, setFilter, setSort, reset } = useListQueryState('course', { suggested });
 
-    const { data: filterOptions } = useQuery(courseQueries.filters());
+    const locale = useLocale();
+    const { data: filterOptions } = useQuery(courseQueries.filters(locale));
 
     const filterFields = useMemo(() => {
         const toItems = (rows = []) => rows.map((row) => ({ name: row.name, value: row.id }));
@@ -102,7 +103,7 @@ export default function CoursePage({ stats = null }) {
     }, [filterOptions, t, tCatalog]);
 
     const { data, isLoading, isError, isFetching, isPlaceholderData, fetchNextPage, hasNextPage, isFetchingNextPage, error, refetch } = useInfiniteQuery(
-        courseQueries.list(params)
+        courseQueries.list(params, { locale })
     );
 
     // While a new query loads, the previous results are only a placeholder: never page them.

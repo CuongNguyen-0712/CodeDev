@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from "react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { Link } from "@/i18n/navigation"
 
 import { ErrorReload } from "../ui/error";
@@ -133,7 +133,7 @@ export default function LearningPage({ viewerId }) {
         fetchNextPage,
         isFetching,
         isPlaceholderData,
-    } = useInfiniteQuery(userQueries.courseProgress(isAuthed ? 'authenticated' : status, queryParams));
+    } = useInfiniteQuery(userQueries.courseProgress(isAuthed ? 'authenticated' : status, queryParams, useLocale()));
 
     const courses = data?.pages?.flatMap(page => page?.data || []) || [];
 

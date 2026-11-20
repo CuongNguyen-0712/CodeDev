@@ -27,9 +27,9 @@ export const userQueries = {
         };
     },
 
-    courseProgress(status, params) {
+    courseProgress(status, params, locale) {
         return {
-            queryKey: userKeys.courseProgressList(params),
+            queryKey: [...userKeys.courseProgressList(params), locale],
 
             enabled: status === 'authenticated',
 
@@ -39,7 +39,7 @@ export const userQueries = {
                 userClient.getCourseProgress({
                     ...params,
                     ...(pageParam ? { nextCursor: pageParam } : {}),
-                }),
+                }, { locale }),
 
             getNextPageParam: (lastPage) =>
                 lastPage?.hasMore ? lastPage.nextCursor : undefined,
@@ -147,10 +147,10 @@ export const userQueries = {
         };
     },
 
-    learningProgress(status, courseId) {
+    learningProgress(status, courseId, locale) {
         return {
-            queryKey: userKeys.learningProgress(courseId),
-            queryFn: () => userClient.getLearningProgress({ courseId }),
+            queryKey: [...userKeys.learningProgress(courseId), locale],
+            queryFn: () => userClient.getLearningProgress({ courseId }, { locale }),
             enabled: status === 'authenticated',
             ...QUERY_TIMES.personal,
             refetchOnWindowFocus: true,

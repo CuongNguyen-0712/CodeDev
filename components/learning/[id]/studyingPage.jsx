@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect, useRef, useTransition } from "react"
 import { useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { ErrorReload } from "../../ui/error";
 
@@ -357,7 +357,7 @@ export default function StudyingPage({ params }) {
         error,
         refetch,
         isFetching,
-    } = useQuery(userQueries.learningProgress(status, params.id));
+    } = useQuery(userQueries.learningProgress(status, params.id, useLocale()));
 
     const [selectedData, setSelectedData] = useState(null);
 

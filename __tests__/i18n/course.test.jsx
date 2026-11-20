@@ -76,6 +76,35 @@ describe("course area strings in vi", () => {
     });
 });
 
+describe("untranslated course notice", () => {
+    afterEach(cleanup);
+
+    const renderCourse = async (locale, isTranslated) => {
+        setTestLocale(locale);
+        const { CourseContent } = await import("@/components/course/params/courseContent");
+        const { TooltipProvider } = await import("@/components/shadcn/tooltip");
+        const course = { id: "x", title: "Intro", level: "beginner", access_model: "free", modules: [], lessons: 0, is_translated: isTranslated };
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <TooltipProvider><CourseContent course={course} courseId="x" /></TooltipProvider>
+            </QueryClientProvider>
+        );
+    };
+
+    it("shows on /vi when the course has no published translation", async () => {
+        await renderCourse("vi", false);
+        expect(screen.getByRole("note").textContent).toBe("Khóa học này chưa có bản tiếng Việt.");
+    });
+
+    it("stays hidden for a translated course, and in English", async () => {
+        await renderCourse("vi", true);
+        expect(screen.queryByText("Khóa học này chưa có bản tiếng Việt.")).toBeNull();
+        cleanup();
+        await renderCourse("en", false);
+        expect(screen.queryByText("This course is not available in Vietnamese yet.")).toBeNull();
+    });
+});
+
 describe("course page metadata", () => {
     it("titles /course in Vietnamese", async () => {
         const { generateMetadata } = await import("@/app/[locale]/(shell)/course/page");

@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { userDb } from "@/db/user.db";
 import { commerceDb } from "@/db/commerce.db";
 import { listCacheIdentity } from "@/lib/listFilters";
+import { DEFAULT_LOCALE } from "@/lib/localization/locale.config";
 import { ApiError } from "@/lib/error/apiError";
 import { challengeService } from "@/services/challenge.service";
 import { cacheKeys, TTL, rememberForUser, invalidateUserCache } from "@/lib/cacheKeys";
@@ -95,10 +96,10 @@ export const userService = {
      * "My learning" list. Cached per user (versioned: enrol / withdraw / progress / lesson visit
      * bump the version) and per normalised query, cursor included.
      */
-    getCourseProgress: async ({ userId, search = "", filter = {}, nextCursor = null }) => {
+    getCourseProgress: async ({ userId, search = "", filter = {}, nextCursor = null, locale = DEFAULT_LOCALE }) => {
         const hash = crypto
             .createHash("sha1")
-            .update(listCacheIdentity("learning", { search, filter }, { cursor: nextCursor }))
+            .update(listCacheIdentity("learning", { search, filter }, { cursor: nextCursor, locale }))
             .digest("hex")
             .slice(0, 16);
 
@@ -106,7 +107,7 @@ export const userService = {
             userId,
             (v) => cacheKeys.userCourseProgressList(userId, v, hash),
             TTL.USER_COURSE_PROGRESS_LIST,
-            () => userService.loadCourseProgress({ userId, search, levels: filter.level || [], statuses: filter.status || [], nextCursor })
+            () => userService.loadCourseProgress({ userId, search, levels: filter.level || [], statuses: filter.status || [], nextCursor, locale })
         );
     },
 
@@ -140,7 +141,7 @@ export const userService = {
     },
 
     getLearningProgress: async (data) => {
-        return rememberForUser(data.userId, (v) => cacheKeys.userLearningProgress(data.userId, v, data.courseId), TTL.USER_LEARNING_PROGRESS, async () => {
+        return rememberForUser(data.userId, (v) => cacheKeys.userLearningProgress(data.userId, v, data.courseId, data.locale), TTL.USER_LEARNING_PROGRESS, async () => {
             const response = await userDb.getLearningProgress(data);
 
             if (!response) {

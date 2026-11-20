@@ -1,5 +1,6 @@
 import { ApiError } from "@/lib/error/apiError";
 import { parseListQuery } from "@/lib/listFilters";
+import { localeOrDefault } from "@/lib/localization/locale.config";
 import { apiRoute } from "@/lib/routeHandler";
 import { rateLimiters } from "@/lib/rateLimit";
 import { courseService } from "@/services/course.service";
@@ -23,5 +24,5 @@ export const GET = apiRoute(async ({ req, userId }) => {
 
     const limit = Math.min(Math.max(Number.parseInt(searchParams.get("limit"), 10) || 20, 1), 50);
 
-    return courseService.getList({ userId, search, filter, sort, lastId, limit });
+    return courseService.getList({ userId, search, filter, sort, lastId, limit, locale: localeOrDefault(searchParams.get("locale")) });
 }, { context: "api/course/courses", auth: "optional", allowLocked: true, limiter: rateLimiters.api });

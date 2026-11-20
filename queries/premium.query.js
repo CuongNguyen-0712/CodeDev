@@ -29,10 +29,10 @@ export const onboardingQueries = {
         };
     },
 
-    recommendations(status, limit = 6) {
+    recommendations(status, limit = 6, locale) {
         return {
-            queryKey: onboardingKeys.recommendations(limit),
-            queryFn: () => onboardingClient.getRecommendations(limit),
+            queryKey: [...onboardingKeys.recommendations(limit), locale],
+            queryFn: () => onboardingClient.getRecommendations(limit, { locale }),
             enabled: authed(status),
             ...QUERY_TIMES.personal,
             retry: retryTransient,

@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { localeAlternates } from "@/lib/localization/alternates";
 import { HydrationBoundary, QueryClient, dehydrate } from "@tanstack/react-query";
 
@@ -29,12 +29,13 @@ export async function generateMetadata({ params }) {
 // React Query then takes over (filters, sort, infinite scroll) under the same cache key.
 async function CourseList({ searchParams }) {
     const state = parseListQuery("course", await searchParams);
+    const locale = await getLocale();
 
     // Signed-in learners do not see the courses they are enrolled in (as the API does).
     const session = await getAuthSession({ soft: true });
     const [firstPage, stats] = await Promise.all([
         courseService
-            .getList({ userId: session?.user?.id ?? null, ...state, limit: 20 })
+            .getList({ userId: session?.user?.id ?? null, ...state, limit: 20, locale })
             .catch((error) => {
                 // The client fetches it again and shows Retry if that fails too.
                 console.error("Failed to prefetch the course list:", error);
@@ -46,7 +47,7 @@ async function CourseList({ searchParams }) {
 
     const queryClient = new QueryClient();
     if (firstPage) {
-        queryClient.setQueryData(courseQueries.list(toQueryParams("course", state)).queryKey, { pages: [firstPage], pageParams: [null] });
+        queryClient.setQueryData(courseQueries.list(toQueryParams("course", state), { locale }).queryKey, { pages: [firstPage], pageParams: [null] });
     }
 
     return (

@@ -7,10 +7,11 @@ import { QUERY_TIMES } from "@/lib/queryTimes";
 
 export const courseQueries = {
     // Public course page (+ the viewer's enrolment); register / withdraw / progress invalidate it.
-    details(courseId) {
+    // The locale is always in the key (en too), so the server's prefetch matches the browser's read.
+    details(courseId, locale) {
         return {
-            queryKey: courseKeys.details(courseId),
-            queryFn: () => courseClient.getDetails(courseId),
+            queryKey: [...courseKeys.details(courseId), locale],
+            queryFn: () => courseClient.getDetails(courseId, { locale }),
             ...QUERY_TIMES.catalog,
         }
     },
@@ -31,10 +32,10 @@ export const courseQueries = {
      * Each distinct query is its own cache entry, so going back to an earlier search is instant;
      * the previous results stay on screen while a new query loads.
      */
-    list(params = {}, { limit } = {}) {
+    list(params = {}, { limit, locale } = {}) {
         const query = limit ? { ...params, limit: String(limit) } : params;
         return {
-            queryKey: courseKeys.list(query),
+            queryKey: [...courseKeys.list(query), locale],
 
             initialPageParam: null,
 
@@ -42,7 +43,7 @@ export const courseQueries = {
                 courseClient.getList({
                     ...query,
                     ...(pageParam ? { lastId: pageParam } : {}),
-                }),
+                }, { locale }),
 
             getNextPageParam: (lastPage) => {
                 if (!lastPage.hasMore) return undefined;
@@ -55,10 +56,10 @@ export const courseQueries = {
         };
     },
 
-    filters() {
+    filters(locale) {
         return {
-            queryKey: courseKeys.filters(),
-            queryFn: () => courseClient.getFilters(),
+            queryKey: [...courseKeys.filters(), locale],
+            queryFn: () => courseClient.getFilters({ locale }),
             ...QUERY_TIMES.reference,
         };
     },

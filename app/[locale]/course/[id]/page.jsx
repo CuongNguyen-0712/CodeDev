@@ -30,13 +30,13 @@ export async function generateStaticParams() {
     return (await getPrerenderedCourseIds()).map((id) => ({ id }));
 }
 
-const loadCourse = (id) => getPublicCourse(id);
+const loadCourse = (id, locale) => getPublicCourse(id, locale);
 
 export async function generateMetadata({ params }) {
     const { id, locale } = await params;
     const t = await getTranslations({ locale, namespace: "course.detail" });
 
-    const course = await loadCourse(id).catch(() => null);
+    const course = await loadCourse(id, locale).catch(() => null);
 
     if (!course) {
         return {
@@ -51,10 +51,10 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function Page({ params }) {
-    const { id } = await params
+    const { id, locale } = await params
 
     // undefined = the lookup failed (the client shows Retry); null = not published.
-    const data = await loadCourse(id).catch((error) => {
+    const data = await loadCourse(id, locale).catch((error) => {
         console.error("Failed to prefetch course details:", error);
         return undefined;
     });
@@ -65,7 +65,7 @@ export default async function Page({ params }) {
 
     // TanStack's dehydrate() reads the clock, which a prerender rejects (lib/hydrate).
     const state = await dehydrateCached(
-        data ? [{ queryKey: courseQueries.details(id).queryKey, data }] : [],
+        data ? [{ queryKey: courseQueries.details(id, locale).queryKey, data }] : [],
         { tags: [cacheTags.course(id)] }
     );
 

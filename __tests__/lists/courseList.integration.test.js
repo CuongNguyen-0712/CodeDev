@@ -101,7 +101,7 @@ describe.skipIf(!hasDb)("course / learning lists (PostgreSQL)", () => {
     });
 
     it("returns filter options only for languages / categories that have courses", async () => {
-        await redis.del("cache:course:filters");
+        await redis.del("cache:course:filters:en");
         const options = await courseService.getFilterOptions();
         const visible = (await sql(`SELECT COUNT(*)::int AS n FROM catalog.course WHERE is_hidden = false AND is_deleted = false`)).rows[0].n;
         expect(options.languages.reduce((n, l) => n + l.courses, 0)).toBe(visible);

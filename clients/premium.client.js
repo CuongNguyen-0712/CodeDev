@@ -6,7 +6,7 @@ import { apiClient } from '@/clients/api.client';
 export const onboardingClient = {
     getCatalog: async () => (await apiClient.get('/onboarding/catalog')).data,
     getStatus: async () => (await apiClient.get('/onboarding/status')).data,
-    getRecommendations: async (limit = 6) => (await apiClient.get('/recommendations', { params: { limit } })).data,
+    getRecommendations: async (limit = 6, { locale } = {}) => (await apiClient.get('/recommendations', { params: { limit, locale } })).data,
 };
 
 export const commerceClient = {

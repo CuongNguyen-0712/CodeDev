@@ -19,12 +19,13 @@ export async function generateMetadata({ params }) {
     };
 }
 
-export default async function Page() {
+export default async function Page({ params }) {
+    const { locale } = await params;
     // Catalog figures and the course shelf, cached 10 minutes (lib/cachedData), so the page is part
     // of the static shell. Without the database (a build machine, an outage) the copy still reads.
     const [stats, courses] = await Promise.all([
         getCatalogStats().catch(() => null),
-        getShelfCourses().catch(() => []),
+        getShelfCourses(4, locale).catch(() => []),
     ]);
 
     return (

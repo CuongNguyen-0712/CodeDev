@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
@@ -54,7 +54,7 @@ export default function HomeRecommend({ viewerId }) {
         isError,
         error,
         refetch
-    } = useQuery(onboardingQueries.recommendations(isAuthed ? 'authenticated' : status, 6));
+    } = useQuery(onboardingQueries.recommendations(isAuthed ? 'authenticated' : status, 6, useLocale()));
 
     // Only used to pick where the "personalise" link goes (onboarding vs Settings).
     const { data: onboarding } = useQuery(onboardingQueries.status(isAuthed ? 'authenticated' : status));

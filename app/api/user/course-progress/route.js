@@ -1,6 +1,7 @@
 import { ApiError } from "@/lib/error/apiError";
 import { apiRoute } from "@/lib/routeHandler";
 import { parseListQuery } from "@/lib/listFilters";
+import { localeOrDefault } from "@/lib/localization/locale.config";
 
 import { userService } from "@/services/user.service";
 
@@ -23,5 +24,5 @@ export const GET = apiRoute(async ({ req, userId }) => {
     const { searchParams } = new URL(req.url);
     const { search, filter } = parseListQuery("learning", searchParams);
     const nextCursor = decodeCursor(searchParams.get("nextCursor"));
-    return userService.getCourseProgress({ userId, search, filter, nextCursor });
+    return userService.getCourseProgress({ userId, search, filter, nextCursor, locale: localeOrDefault(searchParams.get("locale")) });
 }, { context: "api/user/course-progress" });

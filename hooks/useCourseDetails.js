@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocale } from "next-intl";
 
 import { courseQueries } from "@/queries/course.query";
 
@@ -13,7 +14,7 @@ import { courseQueries } from "@/queries/course.query";
  */
 export function useCourseDetails(courseId) {
     const { status } = useSession();
-    const details = useQuery(courseQueries.details(courseId));
+    const details = useQuery(courseQueries.details(courseId, useLocale()));
     const viewer = useQuery(courseQueries.viewer(status, courseId));
 
     const data = useMemo(

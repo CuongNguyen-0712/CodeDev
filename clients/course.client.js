@@ -1,8 +1,9 @@
 import { apiClient } from '@/clients/api.client';
 
 export const courseClient = {
-    getDetails: async (courseId) => {
-        const res = await apiClient.get('/course/course-details', { params: { courseId } });
+    // `locale` picks the course text (?locale=); the API reads anything unknown as en.
+    getDetails: async (courseId, { locale } = {}) => {
+        const res = await apiClient.get('/course/course-details', { params: { courseId, locale } });
         return Array.isArray(res.data) ? res.data[0] : res.data;
     },
 
@@ -11,13 +12,13 @@ export const courseClient = {
         return res.data;
     },
 
-    getList: async (params) => {
-        const res = await apiClient.get('/course/courses', { params });
+    getList: async (params, { locale } = {}) => {
+        const res = await apiClient.get('/course/courses', { params: { ...params, locale } });
         return res.data;
     },
 
-    getFilters: async () => {
-        const res = await apiClient.get('/course/filters');
+    getFilters: async ({ locale } = {}) => {
+        const res = await apiClient.get('/course/filters', { params: { locale } });
         return res.data;
     },
 

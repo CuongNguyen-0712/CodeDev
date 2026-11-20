@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useMemo } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Link } from "@/i18n/navigation";
 import { useSession } from 'next-auth/react';
 import { useQuery } from '@tanstack/react-query';
@@ -122,7 +122,7 @@ function PathStrip({ steps }) {
 function RecommendedStrip() {
     const t = useTranslations('roadmap.list');
     const { status } = useSession();
-    const { data, isLoading, isError, error, refetch } = useQuery(onboardingQueries.recommendations(status, 3));
+    const { data, isLoading, isError, error, refetch } = useQuery(onboardingQueries.recommendations(status, 3, useLocale()));
 
     if (status !== 'authenticated') return null;
 

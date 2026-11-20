@@ -1,6 +1,7 @@
 import { onboardingDb } from "@/db/onboarding.db";
 import { redis } from "@/lib/cache";
 import { cacheKeys, TTL } from "@/lib/cacheKeys";
+import { DEFAULT_LOCALE } from "@/lib/localization/locale.config";
 import { courseFit, levelOverride, recommendedLevel } from "@/lib/levels";
 
 /**
@@ -308,11 +309,11 @@ export const recommendationService = {
      * The candidate catalog is the same for everyone and cached; the learner profile (entitlements,
      * progress) is read live and the ranking runs per request.
      */
-    getForUser: async ({ userId, limit = 6 }) => {
+    getForUser: async ({ userId, limit = 6, locale = DEFAULT_LOCALE }) => {
         const [profileRes, candidates] = await Promise.all([
             onboardingDb.getLearnerProfile({ userId }),
-            redis.remember(cacheKeys.recommendationCandidates(), TTL.RECOMMENDATION_CANDIDATES,
-                async () => (await onboardingDb.getRecommendationCandidates()).rows),
+            redis.remember(cacheKeys.recommendationCandidates(locale), TTL.RECOMMENDATION_CANDIDATES,
+                async () => (await onboardingDb.getRecommendationCandidates(locale)).rows),
         ]);
 
         const profile = normaliseProfile(profileRes.rows[0]);

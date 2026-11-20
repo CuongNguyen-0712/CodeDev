@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/error/apiError";
 import { redis } from "@/lib/cache";
 import { cacheKeys, TTL, invalidateUserCache, rememberForUser } from "@/lib/cacheKeys";
 import { listCacheIdentity } from "@/lib/listFilters";
+import { DEFAULT_LOCALE } from "@/lib/localization/locale.config";
 import { revalidateCoursePage } from "@/lib/pageCache";
 import { publish, publishToUser } from "@/lib/pusher";
 import { channels, events, progressReasons } from "@/lib/realtime";
@@ -19,7 +20,7 @@ async function afterProgressChange({ userId, courseId, reason }) {
     if (courseId && (reason === progressReasons.REGISTERED || reason === progressReasons.WITHDRAWN)) {
         // Learner counts on the public course page changed.
         revalidateCoursePage(courseId);
-        await redis.del(cacheKeys.courseDetailsPublic(courseId));
+        await redis.del(cacheKeys.courseDetailsAllLocales(courseId));
     }
     await publishToUser(userId, events.PROGRESS_UPDATED, { courseId: courseId || null, reason });
 }
@@ -60,8 +61,8 @@ export const courseService = {
 
         if (!data?.courseId) return load();
 
-        const loadPublic = () => redis.remember(cacheKeys.courseDetailsPublic(data.courseId), TTL.COURSE_DETAILS_PUBLIC, () => courseDb
-            .getCourseDetails({ courseId: data.courseId })
+        const loadPublic = () => redis.remember(cacheKeys.courseDetailsPublic(data.courseId, data.locale), TTL.COURSE_DETAILS_PUBLIC, () => courseDb
+            .getCourseDetails({ courseId: data.courseId, locale: data.locale })
             .then((response) => response.rows[0] ?? null));
 
         if (!data.userId) return loadPublic();
@@ -94,9 +95,9 @@ export const courseService = {
      * normalised query: guests share one entry, signed-in users get a versioned per-user entry
      * because enrolment hides courses and fills `is_registered`.
      */
-    getList: async ({ userId = null, search = "", filter = {}, sort = "", lastId = null, limit = 20 } = {}) => {
-        const hash = listHash("course", { search, filter, sort }, { lastId, limit });
-        const load = () => courseService.loadList({ userId, search, filter, sort, lastId, limit });
+    getList: async ({ userId = null, search = "", filter = {}, sort = "", lastId = null, limit = 20, locale = DEFAULT_LOCALE } = {}) => {
+        const hash = listHash("course", { search, filter, sort }, { lastId, limit, locale });
+        const load = () => courseService.loadList({ userId, search, filter, sort, lastId, limit, locale });
 
         if (!userId) {
             const ttl = search ? TTL.COURSE_SEARCH_PUBLIC : TTL.COURSE_LIST_PUBLIC;
@@ -106,9 +107,10 @@ export const courseService = {
         return rememberForUser(userId, (v) => cacheKeys.userCourseList(userId, v, hash), TTL.USER_COURSE_LIST, load);
     },
 
-    loadList: async ({ userId = null, search = "", filter = {}, sort = "", lastId = null, limit = 20 }) => {
+    loadList: async ({ userId = null, search = "", filter = {}, sort = "", lastId = null, limit = 20, locale = DEFAULT_LOCALE }) => {
         const response = await courseDb.getCourseList({
             userId,
+            locale,
             search,
             sort,
             levels: filter.level || [],
@@ -148,9 +150,9 @@ export const courseService = {
     },
 
     /** Filter options that actually match courses: languages and categories with counts. */
-    getFilterOptions: async () => {
-        return redis.remember(cacheKeys.courseFilterOptions(), TTL.COURSE_FILTER_OPTIONS, async () => {
-            const response = await courseDb.getCourseFilterOptions();
+    getFilterOptions: async (locale = DEFAULT_LOCALE) => {
+        return redis.remember(cacheKeys.courseFilterOptions(locale), TTL.COURSE_FILTER_OPTIONS, async () => {
+            const response = await courseDb.getCourseFilterOptions(locale);
             const pick = (kind) => response.rows
                 .filter((row) => row.kind === kind)
                 .map(({ id, name, courses }) => ({ id: String(id), name, courses: Number(courses) }));

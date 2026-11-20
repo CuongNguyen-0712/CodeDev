@@ -9,7 +9,7 @@ const FOREIGN_KEY_VIOLATION = "23503";
 const UNIQUE_VIOLATION = "23505";
 
 // Filter options, catalog stats and recommendations read these lists from caches.
-const dropCaches = () => redis.del(cacheKeys.courseFilterOptions(), cacheKeys.catalogStats(), cacheKeys.recommendationCandidates()).catch(() => {});
+const dropCaches = () => redis.del(cacheKeys.courseFilterOptionsAllLocales(), cacheKeys.catalogStats(), cacheKeys.recommendationCandidatesAllLocales()).catch(() => {});
 
 const audit = (client, actor, { action, kind, id, reason, before = null, after = null, ip = null }) =>
     adminDb.audit(client, { actorId: actor.id, action, targetType: kind, targetId: id, reason, before, after, ip });

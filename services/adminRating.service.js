@@ -56,7 +56,7 @@ export const adminRatingService = {
         if (result.changed) {
             revalidateCoursePage(courseId);
             try {
-                await redis.del(cacheKeys.courseDetailsPublic(courseId));
+                await redis.del(cacheKeys.courseDetailsAllLocales(courseId));
             } catch (error) {
                 console.error("[admin] cache invalidation failed:", error?.message);
             }
