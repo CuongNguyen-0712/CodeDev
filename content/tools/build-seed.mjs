@@ -15,18 +15,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { lit, loadTranslations, translationSql } from "./translations.mjs";
 import { loadPieces, snippetErrors } from "./verify-course.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const courseDir = path.resolve(process.argv[2]);
 const course = JSON.parse(fs.readFileSync(path.join(courseDir, "course.json"), "utf8"));
 
-const lit = (value) => {
-    if (value === null || value === undefined) return "NULL";
-    if (typeof value === "number") return String(value);
-    if (typeof value === "boolean") return value ? "true" : "false";
-    return `'${String(value).replace(/'/g, "''")}'`;
-};
 const json = (value) => lit(JSON.stringify(value));
 const courseId = `(SELECT id FROM catalog.course WHERE public_id = ${lit(course.publicId)})`;
 
@@ -278,6 +273,14 @@ ON CONFLICT (public_id) DO UPDATE SET object_key = EXCLUDED.object_key, file_siz
             out.push("");
         }
     }
+}
+
+// Translation files (course.<locale>.json), if any: rows after the English rows they point at.
+const translationLines = translationSql(course, loadTranslations(courseDir));
+if (translationLines.length) {
+    out.push(`-- translations`);
+    out.push(...translationLines);
+    out.push("");
 }
 
 // register_course() only creates history rows for the lessons that exist at enrollment time.

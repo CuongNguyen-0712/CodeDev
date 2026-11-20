@@ -31,6 +31,7 @@ courses/<course>/
     storage-manifest.json        written by upload-storage.mjs (commit it)
     lesson.sanity.json           written by build-lesson.mjs (git-ignored)
     lesson.payload.json          written by build-lesson.mjs --target payload (git-ignored)
+  course.<locale>.json           optional translation (see "Bản dịch"), e.g. course.vi.json
   course.local.json              written by upload-media.mjs <course folder> outside production (git-ignored)
 ```
 
@@ -59,6 +60,24 @@ coding challenge and a "Spot the AI Mistake" fix-bug (docs/master-plan-v1.3-adap
 A course that is only planned has `"modules": []` and an `outline` (modules, lesson titles, planned
 challenges): the seed writes its catalog row and metadata only, and it stays `draft` until its lessons
 are written and moved into `modules`.
+
+## Bản dịch
+
+Bản dịch khóa học là file nội dung, đi vào DB qua cùng seed với tiếng Anh: `courses/<course>/course.<locale>.json`
+(ví dụ `course.vi.json`; `<locale>` thuộc `SUPPORTED_LOCALES` trừ `en`). `course.local.json` không phải file dịch và bị bỏ qua.
+
+```json
+{
+  "title": "…", "concept": "…", "description": "…",
+  "modules": [{ "orderIndex": 1, "title": "…", "lessons": [{ "sanityId": "…", "title": "…" }] }]
+}
+```
+
+- Trường nào thiếu thì không dịch trường đó (NULL, app dùng tiếng Anh). Chưa dịch thân bài học (`content_source`), chỉ tiêu đề.
+- Module khớp theo `orderIndex`, bài học theo `sanityId` trong `course.json`; giá trị không tồn tại thì `build-seed.mjs` báo lỗi.
+- `source_hash` là hash (`computeSourceHash`) của chữ tiếng Anh tương ứng lúc seed (course: title + concept + description; module/bài học: title). Sửa tiếng Anh rồi chạy lại seed thì hash đổi, bản dịch cũ nhận ra là lỗi thời.
+- Hàng `course_translations` mới có `status = 'draft'`; seed không bao giờ đổi `status` của hàng đã có. Bản dịch chỉ hiển thị khi `status = 'published'`.
+- Khóa không có file dịch thì seed không đụng bảng dịch của khóa đó.
 
 ## Pipeline
 
