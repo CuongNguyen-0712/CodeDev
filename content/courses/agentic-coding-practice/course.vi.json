@@ -1,0 +1,79 @@
+{
+  "title": "Agentic coding thực tế: spec, skill & harness cho coding agent",
+  "concept": "Đi từ vibe coding đến production cùng coding agent: viết spec và task đủ nhỏ cho agent, cho nó file hướng dẫn và skill, khép vòng phản hồi bằng kiểm thử, lint và mutation testing, giới hạn những gì nó được chạy và được sửa, và luôn là người làm chủ code nó viết.",
+  "description": "Khóa học trình độ trung cấp cho lập trình viên đã để coding agent sửa repository của mình và giờ cần nó an toàn, lặp lại được. Mỗi bài học bắt đầu từ một chuyện đã xảy ra trên nền tảng học CodeDev - một agent xóa migration để kiểm thử chạy qua, một file AGENTS.md không ai làm theo vì dài 900 dòng, một bộ kiểm thử vẫn xanh khi agent làm hỏng quy tắc tính giá, một agent chạy lệnh trên database production, một admin API viết bằng vibe coding cho phép mọi giảng viên sửa mọi khóa học và đưa API key vào frontend - rồi dựng harness lẽ ra đã chặn được chuyện đó: spec, kế hoạch và task, file hướng dẫn và Agent Skills, kiểm thử và lint làm phản hồi, chọn kiểm thử nào để chạy, mutation score, chính sách lệnh và đường dẫn được phép, nợ nhận thức và agent trong CI. 12 bài học với bài trắc nghiệm Đúng/Sai trên spec, config, diff và log thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn - bạn có thể dùng agent để giải, ca kiểm thử ẩn quyết định.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Spec & task",
+      "lessons": [
+        {
+          "sanityId": "lesson-acp-1-1",
+          "title": "Coding agent hoạt động thế nào: lập kế hoạch, sửa, chạy, kiểm tra"
+        },
+        {
+          "sanityId": "lesson-acp-1-2",
+          "title": "Phát triển theo spec: spec, kế hoạch & task đủ nhỏ cho agent"
+        },
+        {
+          "sanityId": "lesson-acp-1-3",
+          "title": "File hướng dẫn mà agent thực sự làm theo: AGENTS.md & CLAUDE.md"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Skill & phản hồi",
+      "lessons": [
+        {
+          "sanityId": "lesson-acp-2-1",
+          "title": "Agent Skills: đóng gói kinh nghiệm vào SKILL.md"
+        },
+        {
+          "sanityId": "lesson-acp-2-2",
+          "title": "Vòng phản hồi: kiểm thử, lint & chọn kiểm thử nào để chạy"
+        },
+        {
+          "sanityId": "lesson-acp-2-3",
+          "title": "Mutation testing: kiểm thử có bắt được lỗi của agent không?"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Rào chắn",
+      "lessons": [
+        {
+          "sanityId": "lesson-acp-3-1",
+          "title": "Đặc quyền tối thiểu cho agent: lệnh nào được chạy"
+        },
+        {
+          "sanityId": "lesson-acp-3-2",
+          "title": "Giữ agent trong phạm vi: đường dẫn được phép & diff dễ review"
+        },
+        {
+          "sanityId": "lesson-acp-3-3",
+          "title": "Nợ nhận thức: làm chủ code bạn không tự viết"
+        }
+      ]
+    },
+    {
+      "orderIndex": 4,
+      "title": "Gia cố ứng dụng viết bằng vibe coding",
+      "lessons": [
+        {
+          "sanityId": "lesson-acp-4-1",
+          "title": "Gia cố ứng dụng viết bằng vibe coding: admin API thiếu kiểm tra chủ sở hữu"
+        },
+        {
+          "sanityId": "lesson-acp-4-2",
+          "title": "Đưa API key ra khỏi frontend"
+        },
+        {
+          "sanityId": "lesson-acp-4-3",
+          "title": "Agent trong CI: sandbox, ngân sách & một người merge"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "title": "AI agent, tool use & MCP: xây agent làm đúng phần việc của mình",
+  "concept": "Chỉ xây agent khi một workflow cố định không đủ, và giữ chúng an toàn: tool hẹp với schema rõ ràng, MCP server cho dữ liệu nội bộ, agent loop bạn kiểm thử được bằng model giả, audit log, giới hạn số bước và ngân sách, quyền đọc tự do - ghi phải được duyệt, và output của tool được coi là dữ liệu chứ không phải chỉ dẫn.",
+  "description": "Khóa học trình độ chuyên gia cho kỹ sư đặt LLM agent cạnh dữ liệu thật và hành động thật. Mỗi bài học bắt đầu từ một sự cố trên nền tảng học CodeDev - một ticket hỗ trợ bảo agent hoàn tiền mọi đơn hàng và agent đã gọi tool ghi, một agent lặp 40 phút trên một tool bị lỗi, một mô tả tool mơ hồ đến mức model truyền email của người học làm course id, một MCP server để lộ toàn bộ database - rồi sửa bằng code bạn kiểm thử được với một model giả chạy theo kịch bản: workflow hay agent, thiết kế tool, agent loop, MCP cơ bản và server cho dữ liệu nội bộ, audit log, giới hạn số bước, ngân sách, bài Tìm lỗi của AI với một vòng lặp không bao giờ dừng, chính sách quyền, output tool không đáng tin, tình huống Agent mất kiểm soát, công cụ workflow so với code, pattern multi-agent và đánh giá agent. 15 bài học với bài trắc nghiệm Đúng/Sai trên transcript và lời gọi tool thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Agent hay workflow",
+      "lessons": [
+        {
+          "sanityId": "lesson-aam-1-1",
+          "title": "Workflow hay agent? Chọn cách đơn giản nhất mà vẫn chạy được"
+        },
+        {
+          "sanityId": "lesson-aam-1-2",
+          "title": "Thiết kế tool hẹp với mô tả & schema rõ ràng"
+        },
+        {
+          "sanityId": "lesson-aam-1-3",
+          "title": "Agent loop, kiểm thử bằng model giả"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "MCP",
+      "lessons": [
+        {
+          "sanityId": "lesson-aam-2-1",
+          "title": "MCP: server, tool, resource & prompt"
+        },
+        {
+          "sanityId": "lesson-aam-2-2",
+          "title": "MCP server cho dữ liệu nội bộ, chỉ đọc trước"
+        },
+        {
+          "sanityId": "lesson-aam-2-3",
+          "title": "Ghi audit mọi lời gọi tool"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Giới hạn",
+      "lessons": [
+        {
+          "sanityId": "lesson-aam-3-1",
+          "title": "Giới hạn số bước & điều kiện dừng"
+        },
+        {
+          "sanityId": "lesson-aam-3-2",
+          "title": "Ngân sách token & thời gian"
+        },
+        {
+          "sanityId": "lesson-aam-3-3",
+          "title": "Tìm lỗi của AI: agent loop không bao giờ dừng"
+        }
+      ]
+    },
+    {
+      "orderIndex": 4,
+      "title": "Bảo mật",
+      "lessons": [
+        {
+          "sanityId": "lesson-aam-4-1",
+          "title": "Chính sách quyền: đọc tự do, ghi phải được duyệt"
+        },
+        {
+          "sanityId": "lesson-aam-4-2",
+          "title": "Output của tool là dữ liệu, không phải chỉ dẫn"
+        },
+        {
+          "sanityId": "lesson-aam-4-3",
+          "title": "Agent mất kiểm soát: một ticket đòi hoàn tiền"
+        }
+      ]
+    },
+    {
+      "orderIndex": 5,
+      "title": "Trên production",
+      "lessons": [
+        {
+          "sanityId": "lesson-aam-5-1",
+          "title": "Công cụ workflow (n8n, Make) hay agent viết bằng code?"
+        },
+        {
+          "sanityId": "lesson-aam-5-2",
+          "title": "Pattern multi-agent: orchestrator & worker"
+        },
+        {
+          "sanityId": "lesson-aam-5-3",
+          "title": "Đánh giá & quan sát agent trên production"
+        }
+      ]
+    }
+  ]
+}

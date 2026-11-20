@@ -1,0 +1,79 @@
+{
+  "title": "Lập trình với AI: dùng Claude Code, Copilot & Cursor từ prompt đến pull request",
+  "concept": "Dùng trợ lý lập trình AI và agent như một kỹ sư: chia việc thành các bước bạn kiểm chứng được, cho trợ lý đúng ngữ cảnh, để kiểm thử làm hợp đồng cho code được sinh ra, review pull request của AI về tính đúng đắn, bảo mật, dependency và secret, và biết khi nào nên ngừng hỏi để tự debug.",
+  "description": "Khóa học trình độ trung cấp cho lập trình viên đã dùng trợ lý lập trình AI và muốn code nó viết vượt qua được review và production. Mỗi bài học bắt đầu từ một chuyện đã xảy ra trên nền tảng học CodeDev - một pull request của AI nối thẳng chuỗi tìm kiếm của người học vào SQL, một bài kiểm thử trợ lý viết mà không bao giờ có thể thất bại, một tên package do model bịa ra, một API key bị dán vào khung chat, một khối catch nuốt mất lỗi thanh toán - và chỉ ra thói quen lẽ ra đã bắt được lỗi đó: spec và acceptance test trước, đúng ngữ cảnh và file hướng dẫn (AGENTS.md, CLAUDE.md), bước nhỏ và commit nhỏ, đọc diff, kiểm tra dependency, che secret, checklist review, và chỗ vibe coding không còn an toàn. 12 bài học với bài trắc nghiệm Đúng/Sai trên prompt, diff và log thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn - bạn có thể dùng AI để giải, ca kiểm thử ẩn quyết định.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Làm việc cặp với AI",
+      "lessons": [
+        {
+          "sanityId": "lesson-aad-1-1",
+          "title": "Từ chat đến coding agent: điều gì thay đổi khi AI sửa repo của bạn"
+        },
+        {
+          "sanityId": "lesson-aad-1-2",
+          "title": "Cách đưa AI spec và acceptance test trước khi có dòng code nào"
+        },
+        {
+          "sanityId": "lesson-aad-1-3",
+          "title": "Ngữ cảnh có ích: đúng file, quy ước & AGENTS.md / CLAUDE.md"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Kiểm chứng những gì AI viết",
+      "lessons": [
+        {
+          "sanityId": "lesson-aad-2-1",
+          "title": "Cách đọc diff của AI trước khi chấp nhận"
+        },
+        {
+          "sanityId": "lesson-aad-2-2",
+          "title": "Kiểm thử không thể thất bại: nhận ra kiểm thử giả của AI"
+        },
+        {
+          "sanityId": "lesson-aad-2-3",
+          "title": "Edge case AI hay quên: input rỗng, múi giờ & dữ liệu lớn"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Review pull request của AI",
+      "lessons": [
+        {
+          "sanityId": "lesson-aad-3-1",
+          "title": "Review PR do AI tạo: SQL injection trong endpoint tìm kiếm"
+        },
+        {
+          "sanityId": "lesson-aad-3-2",
+          "title": "Exception bị nuốt: khối catch che giấu một thanh toán thất bại"
+        },
+        {
+          "sanityId": "lesson-aad-3-3",
+          "title": "Checklist review tự động: có thêm kiểm thử, không có dependency lạ, không có TODO"
+        }
+      ]
+    },
+    {
+      "orderIndex": 4,
+      "title": "An toàn & phán đoán",
+      "lessons": [
+        {
+          "sanityId": "lesson-aad-4-1",
+          "title": "Package không tồn tại: kiểm tra dependency do AI gợi ý"
+        },
+        {
+          "sanityId": "lesson-aad-4-2",
+          "title": "Giữ secret ngoài prompt: che trước khi dán"
+        },
+        {
+          "sanityId": "lesson-aad-4-3",
+          "title": "Vibe coding: khi nào nên dùng, khi nào dừng & cách ghi nhật ký dùng AI"
+        }
+      ]
+    }
+  ]
+}

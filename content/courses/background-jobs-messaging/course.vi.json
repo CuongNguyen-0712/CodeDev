@@ -1,0 +1,79 @@
+{
+  "title": "Background job & messaging: retry, worker idempotent & dead-letter queue",
+  "concept": "Đưa việc chậm ra khỏi request mà không làm mất hay làm hai lần: trạng thái job, retry với backoff và jitter, worker idempotent, visibility timeout, dead-letter queue và redrive, độ trễ hàng đợi có thể đặt cảnh báo, và poison message chặn mọi thứ.",
+  "description": "Khóa học trình độ nâng cao cho lập trình viên backend chạy worker phía sau API của mình. Mỗi bài học bắt đầu từ một sự cố trên nền tảng học CodeDev - một hàng đợi chấm code phình lên 80.000 job phía sau một bài nộp sai định dạng, email chứng chỉ bị gửi hai lần sau khi worker khởi động lại, một vòng retry do AI viết thử lại lỗi validation mãi mãi, một job chạy hai lần vì mất nhiều thời gian hơn visibility timeout của nó - và sửa bằng một pattern bạn kiểm thử được: việc gì nên đưa vào job, máy trạng thái của job, backoff và jitter, phân phối at-least-once và worker idempotent, visibility timeout, dead-letter queue và redrive, đo độ trễ hàng đợi, tình huống Poison message & hàng đợi phình to và side effect bị lặp. 12 bài học với bài trắc nghiệm Đúng/Sai trên log và metric thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn trên một hàng đợi in-memory.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Job",
+      "lessons": [
+        {
+          "sanityId": "lesson-bjm-1-1",
+          "title": "Việc gì nên đưa vào background job, việc gì không"
+        },
+        {
+          "sanityId": "lesson-bjm-1-2",
+          "title": "Trạng thái job không thể sai: queued, running, succeeded, failed"
+        },
+        {
+          "sanityId": "lesson-bjm-1-3",
+          "title": "Retry với exponential backoff & jitter"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Phân phối",
+      "lessons": [
+        {
+          "sanityId": "lesson-bjm-2-1",
+          "title": "Phân phối at-least-once & worker idempotent"
+        },
+        {
+          "sanityId": "lesson-bjm-2-2",
+          "title": "Visibility timeout: khi một job chậm chạy hai lần"
+        },
+        {
+          "sanityId": "lesson-bjm-2-3",
+          "title": "Tìm lỗi của AI: thử lại những lỗi không bao giờ thành công"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Sự cố",
+      "lessons": [
+        {
+          "sanityId": "lesson-bjm-3-1",
+          "title": "Poison message & hàng đợi phình to: một job hỏng chặn 80.000 job"
+        },
+        {
+          "sanityId": "lesson-bjm-3-2",
+          "title": "Dead-letter queue & redrive"
+        },
+        {
+          "sanityId": "lesson-bjm-3-3",
+          "title": "Sửa lỗi: email chứng chỉ bị gửi hai lần"
+        }
+      ]
+    },
+    {
+      "orderIndex": 4,
+      "title": "Vận hành",
+      "lessons": [
+        {
+          "sanityId": "lesson-bjm-4-1",
+          "title": "Đo độ trễ & tuổi của hàng đợi"
+        },
+        {
+          "sanityId": "lesson-bjm-4-2",
+          "title": "Scale worker: concurrency, rate limit & tính công bằng"
+        },
+        {
+          "sanityId": "lesson-bjm-4-3",
+          "title": "Vận hành hàng đợi: cảnh báo, runbook & backpressure"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "title": "Docker & Nginx: đưa một service thật lên một server",
+  "concept": "Đóng gói một Node API thành image nhỏ, tận dụng tốt cache, cấu hình qua biến môi trường, chạy cùng Postgres bằng Compose, đặt Nginx phía trước để định tuyến, phục vụ file tĩnh, cache và rate limit, và chuyển phiên bản mà không rớt request nào. Mỗi bài học chỉ dạy phần cốt lõi bạn cần, rồi bạn áp dụng vào các file thật của dự án.",
+  "description": "Đóng gói một Node API thành image nhỏ, tận dụng tốt cache, cấu hình qua biến môi trường, chạy cùng Postgres bằng Compose, đặt Nginx phía trước để định tuyến, phục vụ file tĩnh, cache và rate limit, và chuyển phiên bản mà không rớt request nào. 8 bài học trên một dự án, mỗi bài có một bài trắc nghiệm và một thử thách thực hành: Dockerfile, file compose và nginx.conf được chấm bằng một trình mô phỏng build và định tuyến, cùng các module Node nhỏ bạn ghép từ các đoạn code.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Đóng gói API",
+      "lessons": [
+        {
+          "sanityId": "lesson-dkn-1-1",
+          "title": "Đóng gói API: Dockerfile multi-stage"
+        },
+        {
+          "sanityId": "lesson-dkn-1-2",
+          "title": "Build trong vài giây: layer cache và .dockerignore"
+        },
+        {
+          "sanityId": "lesson-dkn-1-3",
+          "title": "Một image, mọi môi trường: cấu hình từ env"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Chạy cùng database",
+      "lessons": [
+        {
+          "sanityId": "lesson-dkn-2-1",
+          "title": "Compose: API, Postgres và migration"
+        },
+        {
+          "sanityId": "lesson-dkn-2-2",
+          "title": "Healthcheck và restart policy báo đúng trạng thái"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Nginx phía trước",
+      "lessons": [
+        {
+          "sanityId": "lesson-dkn-3-1",
+          "title": "Nginx làm reverse proxy: upstream, header, timeout"
+        },
+        {
+          "sanityId": "lesson-dkn-3-2",
+          "title": "File tĩnh, cache và rate limit trong Nginx"
+        },
+        {
+          "sanityId": "lesson-dkn-3-3",
+          "title": "Deploy không downtime: blue-green phía sau Nginx"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "title": "Hiệu năng frontend: Core Web Vitals, render & tải dữ liệu",
+  "concept": "Làm ứng dụng React / Next.js nhanh ở những chỗ người dùng cảm nhận được: Core Web Vitals từ người dùng thật (web-vitals), long task và scheduler.yield, debounce và throttle, ảo hóa danh sách, memoization trong thời React Compiler, request waterfall, HTTP caching với stale-while-revalidate, và ngân sách Lighthouse CI. Thử thách là các module JavaScript được chấm trên main thread và mạng của một trình duyệt mô phỏng.",
+  "description": "Làm ứng dụng React / Next.js nhanh ở những chỗ người dùng cảm nhận được: Core Web Vitals từ người dùng thật (web-vitals), long task và scheduler.yield, debounce và throttle, ảo hóa danh sách, memoization trong thời React Compiler, request waterfall, HTTP caching với stale-while-revalidate, và ngân sách Lighthouse CI. 8 bài học trên một dự án, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Đo lường",
+      "lessons": [
+        {
+          "sanityId": "lesson-fwp-1-1",
+          "title": "Core Web Vitals từ người dùng thật: LCP, INP và CLS"
+        },
+        {
+          "sanityId": "lesson-fwp-1-2",
+          "title": "Long task và nhường lại main thread"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Render",
+      "lessons": [
+        {
+          "sanityId": "lesson-fwp-2-1",
+          "title": "Debounce, throttle và độ phản hồi khi nhập liệu"
+        },
+        {
+          "sanityId": "lesson-fwp-2-2",
+          "title": "Ảo hóa danh sách dài"
+        },
+        {
+          "sanityId": "lesson-fwp-2-3",
+          "title": "Memoization thực sự có ích"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Tải dữ liệu",
+      "lessons": [
+        {
+          "sanityId": "lesson-fwp-3-1",
+          "title": "Request waterfall và tải song song"
+        },
+        {
+          "sanityId": "lesson-fwp-3-2",
+          "title": "HTTP caching và stale-while-revalidate"
+        },
+        {
+          "sanityId": "lesson-fwp-3-3",
+          "title": "Ngân sách hiệu năng trong CI"
+        }
+      ]
+    }
+  ]
+}

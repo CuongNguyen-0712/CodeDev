@@ -1,0 +1,65 @@
+{
+  "title": "Nền tảng AI & LLM cho lập trình viên: token, chi phí, ảo giác & chọn model",
+  "concept": "Hiểu cách một mô hình ngôn ngữ lớn tạo ra văn bản ở mức một kỹ sư cần: token và xác suất, context window, temperature, chi phí và độ trễ, vì sao model trả lời sai mà vẫn tự tin, cách chọn model cho một tác vụ và dữ liệu của nó, và những gì bạn phải cho người dùng biết khi sản phẩm dùng AI.",
+  "description": "Khóa học trình độ cơ bản cho lập trình viên dùng ChatGPT, Gemini, Claude hay DeepSeek hằng ngày và giờ phải xây sản phẩm với chúng. Mỗi bài học bắt đầu từ một tình huống trên nền tảng học CodeDev - một bot gợi ý bịa ra tham số của một API đã thay đổi từ năm ngoái, hóa đơn tháng gấp mười lần dự tính, một câu trả lời thay đổi mỗi lần người học hỏi lại, một prompt hỗ trợ dán email của người học vào API của bên thứ ba - và giải thích bằng những con số bạn kiểm tra được: token và context window, temperature và khả năng lặp lại, chi phí và độ trễ mỗi request, ảo giác so với thiếu ngữ cảnh, knowledge cutoff, chọn giữa model lớn và model nhỏ hay model chạy cục bộ, quyền riêng tư dữ liệu và nghĩa vụ minh bạch theo Luật Trí tuệ nhân tạo của Việt Nam. Các thử thách không gọi model thật nào: chúng chạy trên fixture đã ghi sẵn. 10 bài học với bài trắc nghiệm Đúng/Sai trên prompt và log thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "LLM hoạt động thế nào",
+      "lessons": [
+        {
+          "sanityId": "lesson-aif-1-1",
+          "title": "LLM viết văn bản thế nào: token, xác suất & từ tiếp theo"
+        },
+        {
+          "sanityId": "lesson-aif-1-2",
+          "title": "Những gì vừa trong context window, và những gì bị cắt"
+        },
+        {
+          "sanityId": "lesson-aif-1-3",
+          "title": "Temperature & khả năng lặp lại: vì sao cùng một câu hỏi lại nhận câu trả lời khác nhau"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Chi phí & lựa chọn",
+      "lessons": [
+        {
+          "sanityId": "lesson-aif-2-1",
+          "title": "Cách ước tính chi phí một tính năng LLM từ số token"
+        },
+        {
+          "sanityId": "lesson-aif-2-2",
+          "title": "Độ trễ: thời gian đến token đầu tiên, độ dài output & p95"
+        },
+        {
+          "sanityId": "lesson-aif-2-3",
+          "title": "Cách chọn model: ChatGPT, Gemini, Claude, DeepSeek hay model chạy cục bộ"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Sự thật, dữ liệu & pháp luật",
+      "lessons": [
+        {
+          "sanityId": "lesson-aif-3-1",
+          "title": "Câu trả lời sai mà tự tin: ảo giác, thiếu ngữ cảnh & knowledge cutoff"
+        },
+        {
+          "sanityId": "lesson-aif-3-2",
+          "title": "Bám câu trả lời vào tài liệu và cho phép nói \"Tôi không chắc\""
+        },
+        {
+          "sanityId": "lesson-aif-3-3",
+          "title": "Những gì không bao giờ được đưa vào prompt: dữ liệu cá nhân, secret & log"
+        },
+        {
+          "sanityId": "lesson-aif-3-4",
+          "title": "Cho người dùng biết đó là AI: nghĩa vụ minh bạch trong Luật Trí tuệ nhân tạo của Việt Nam & EU AI Act"
+        }
+      ]
+    }
+  ]
+}
