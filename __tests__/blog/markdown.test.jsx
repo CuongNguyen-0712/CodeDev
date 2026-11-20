@@ -60,4 +60,35 @@ describe("BlogMarkdown", () => {
         expect(inline).toContain('<code class="lesson_inline_code">x</code>');
         expect(inline).not.toContain("<pre");
     });
+    describe("skipImage", () => {
+        const hero = "https://res.cloudinary.com/hero.png";
+        const renderSkip = (body) => renderToStaticMarkup(<BlogMarkdown body={body} origins={origins} skipImage={hero} />);
+        it("drops only the first copy of the hero image", () => {
+            const html = renderSkip(`![a](${hero})
+
+text
+
+![b](${hero})`);
+            expect(html.split(`src="${hero}"`).length - 1).toBe(1);
+        });
+        it("leaves a code block that contains the URL untouched", () => {
+            const html = renderSkip(`![a](${hero})
+
+\`\`\`
+![a](${hero})
+\`\`\``);
+            expect(html).not.toContain("<img");
+            expect(html).toContain(`![a](${hero})`);
+        });
+        it("leaves no empty paragraph behind", () => {
+            const html = renderSkip(`![a](${hero})
+
+text`);
+            expect(html).not.toContain("lesson_image");
+            expect(html).not.toMatch(/<(p|div) class="lesson_p"><\/(p|div)>/);
+        });
+        it("changes nothing without skipImage", () => {
+            expect(render(`![a](${hero})`)).toContain(`src="${hero}"`);
+        });
+    });
 });

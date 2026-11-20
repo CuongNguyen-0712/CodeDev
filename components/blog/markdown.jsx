@@ -28,10 +28,32 @@ export const hasCaption = (alt) => Boolean(alt?.trim()) && alt.trim().toLowerCas
 // An image renders a <figure>, which a <p> may not contain (hydration error), so such a paragraph becomes a <div>.
 const hasImage = (node) => node?.children?.some((child) => child.type === "element" && child.tagName === "img");
 
+// The post page shows the cover as the hero, so the first copy of it in the body is removed (and its paragraph, if nothing else is left in it).
+// Only `img` elements match, so code text that contains the URL is never touched.
+const rehypeSkipImage = (src) => () => (tree) => {
+    let done = false;
+    const visit = (node) => {
+        const kids = node.children;
+        if (!kids) return;
+        const at = kids.findIndex((c) => c.type === "element" && c.tagName === "img" && c.properties?.src === src);
+        if (at >= 0) {
+            kids.splice(at, 1);
+            done = true;
+            return;
+        }
+        for (let i = 0; i < kids.length && !done; i++) {
+            visit(kids[i]);
+            const k = kids[i];
+            if (done && k.type === "element" && k.tagName === "p" && k.children.every((c) => c.type === "text" && !c.value.trim())) kids.splice(i, 1);
+        }
+    };
+    visit(tree);
+};
+
 // User-generated Markdown: no rehype-raw (raw HTML is dropped) and the default urlTransform (blocks javascript:), so this is the XSS boundary.
 // No "use client": renders in Server Components and the editor preview; callers pass `origins` (server: mediaOrigins(), browser: NEXT_PUBLIC_MEDIA_ORIGINS).
 // `className` adds to the prose root, e.g. a larger reading size on the post page (utilities win over lesson.css's components layer).
-export default function BlogMarkdown({ body, origins, className }) {
+export default function BlogMarkdown({ body, origins, className, skipImage }) {
     const components = {
         h1: styled("h1", "lesson_h1"),
         h2: anchored("h2", "lesson_h2"),
@@ -83,7 +105,7 @@ export default function BlogMarkdown({ body, origins, className }) {
     return (
         <div className={className ? `lesson-prose ${className}` : "lesson-prose"}>
             <div className="portable_text_container">
-                <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHeadingIds]} components={components}>
+                <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={skipImage ? [rehypeSkipImage(skipImage), rehypeHeadingIds] : [rehypeHeadingIds]} components={components}>
                     {body || ""}
                 </ReactMarkdown>
             </div>
