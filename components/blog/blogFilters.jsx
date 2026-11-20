@@ -1,0 +1,101 @@
+"use client";
+
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { Link, useRouter } from "@/i18n/navigation";
+
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/shadcn/input-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
+
+import { blogHref } from "@/lib/blog/filters.mjs";
+import { cn } from "@/lib/utils";
+
+import { LuSearch, LuX } from "react-icons/lu";
+
+// Below lg a topic is a pill in a sideways-scrolling row; from lg it is a row of a vertical list with a left rule.
+const ITEM = "flex h-8 items-center gap-1.5 rounded-full border bg-background px-3 text-sm whitespace-nowrap text-foreground hover:border-primary/40 hover:bg-primary-soft lg:h-auto lg:rounded-none lg:border-0 lg:border-l-2 lg:border-transparent lg:bg-transparent lg:py-1.5 lg:pr-0 lg:pl-3 lg:hover:border-primary/40 lg:hover:bg-transparent";
+const ITEM_ON = "border-primary bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground dark:text-white lg:border-primary lg:bg-transparent lg:font-semibold lg:text-foreground lg:hover:bg-transparent lg:hover:text-foreground dark:lg:text-foreground";
+
+/** Search, sort and topics of /blog. Every control keeps the other filters in the URL (`q`, `tag`, `sort`). */
+export default function BlogFilters({ filters, topics }) {
+    const t = useTranslations("blog.feed");
+    const router = useRouter();
+    const { tag, sort, q } = filters;
+    const [text, setText] = useState(q || "");
+
+    const submit = (event) => {
+        event.preventDefault();
+        router.push(blogHref({ tag, sort, q: text.trim() || null }));
+    };
+
+    return (
+        <div className="flex flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
+            <div className="flex gap-2 lg:flex-col lg:gap-4">
+                {/* A GET form, so Enter submits it; without script it still reaches /blog?q=. */}
+                <form role="search" action="/blog" method="get" onSubmit={submit} className="min-w-0 flex-1 lg:space-y-1.5">
+                    <label htmlFor="blog-search" className="hidden text-xs font-semibold text-muted-foreground lg:block">{t("search")}</label>
+                    {tag && <input type="hidden" name="tag" value={tag} />}
+                    {sort === "top" && <input type="hidden" name="sort" value="top" />}
+                    <InputGroup className="rounded-full">
+                        <InputGroupAddon aria-hidden="true"><LuSearch /></InputGroupAddon>
+                        <InputGroupInput
+                            id="blog-search"
+                            name="q"
+                            type="search"
+                            value={text}
+                            onChange={(event) => setText(event.target.value)}
+                            placeholder={t("searchPlaceholder")}
+                            aria-label={t("search")}
+                            autoComplete="off"
+                            maxLength={100}
+                        />
+                        {q && (
+                            <InputGroupAddon align="inline-end">
+                                <Link href={blogHref({ tag, sort })} aria-label={t("clearSearch")} className="rounded-full p-1 text-muted-foreground hover:text-foreground">
+                                    <LuX className="size-4" aria-hidden="true" />
+                                </Link>
+                            </InputGroupAddon>
+                        )}
+                    </InputGroup>
+                </form>
+                <div className="flex shrink-0 flex-col gap-1.5">
+                    <span id="blog-sort-label" className="hidden text-xs font-semibold text-muted-foreground lg:block">{t("sort")}</span>
+                    <Select value={sort} onValueChange={(value) => router.push(blogHref({ tag, sort: value, q }))}>
+                        <SelectTrigger size="sm" className="h-9 w-36 text-xs lg:w-full" aria-labelledby="blog-sort-label">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent align="end">
+                            <SelectItem value="new">{t("sortNew")}</SelectItem>
+                            <SelectItem value="top">{t("sortTop")}</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+            </div>
+
+            {topics.length > 0 && (
+                <nav aria-labelledby="blog-topics-label" className="space-y-2">
+                    <h2 id="blog-topics-label" className="hidden text-xs font-semibold text-muted-foreground lg:block">{t("byTopic")}</h2>
+                    <ul className="-mx-4 flex list-none flex-nowrap gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] *:shrink-0 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-col lg:gap-0 lg:p-0">
+                        <li>
+                            <Link href={blogHref({ sort, q })} aria-current={tag ? undefined : "page"} className={cn(ITEM, !tag && ITEM_ON)}>
+                                {t("allTopics")}
+                            </Link>
+                        </li>
+                        {topics.map(({ name, posts }) => (
+                            <li key={name}>
+                                <Link href={blogHref({ tag: name, sort, q })} aria-current={name === tag ? "page" : undefined} className={cn(ITEM, name === tag && ITEM_ON)}>
+                                    {name}
+                                    {posts != null && (
+                                        <span className="text-xs tabular-nums opacity-70 lg:ml-auto">
+                                            {posts}<span className="sr-only"> {t("postsUnit", { count: posts })}</span>
+                                        </span>
+                                    )}
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
+            )}
+        </div>
+    );
+}

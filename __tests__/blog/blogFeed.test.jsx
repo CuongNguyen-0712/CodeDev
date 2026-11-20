@@ -1,0 +1,70 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+vi.mock("next-auth/react", () => ({ useSession: () => ({ status: "unauthenticated", data: null }) }));
+vi.mock("@/clients/blog.client", () => ({ blogClient: { getFeedState: vi.fn().mockResolvedValue({ ids: [], counts: {} }), getList: vi.fn() } }));
+vi.mock("@/i18n/navigation", () => ({
+    Link: ({ href, ...p }) => <a href={href} {...p} />,
+    useRouter: () => ({ push: vi.fn() }),
+}));
+
+const { default: Blog } = await import("@/components/blog/blog");
+const { blogClient } = await import("@/clients/blog.client");
+
+afterEach(cleanup);
+
+const post = (id, extra) => ({ id, slug: id, title: `Title ${id}`, excerpt: "x", tags: ["react"], cover: null, readingMinutes: 3, likeCount: 0, commentCount: 0, author: { id: "usr_a", username: "ann", image: null }, ...extra });
+const topics = [{ name: "react", posts: 3 }, { name: "sql", posts: 1 }];
+const filters = { tag: null, sort: "new", q: null };
+const show = (props) => render(
+    <QueryClientProvider client={new QueryClient()}>
+        <Blog initial={{ items: [post("a"), post("b")], nextCursor: null }} filters={filters} topics={topics} featured={null} {...props} />
+    </QueryClientProvider>,
+);
+
+describe("Blog feed", () => {
+    it("shows the featured post once and keeps it out of the grid", () => {
+        show({ initial: { items: [post("a"), post("b")], nextCursor: null }, featured: post("a") });
+        expect(screen.getAllByText("Title a")).toHaveLength(1);
+        expect(screen.getByText("Title b")).toBeTruthy();
+        expect(screen.getByText("Featured this week")).toBeTruthy();
+    });
+
+    it("a search shows its results line and no featured post", () => {
+        show({ filters: { ...filters, q: "react" }, featured: post("a") });
+        expect(screen.getByText(/Results for/).textContent).toContain("react");
+        expect(screen.queryByText("Featured this week")).toBeNull();
+        expect(screen.getAllByText("Title a")).toHaveLength(1);
+    });
+
+    it("no results with a query offers a clear link that keeps tag and sort", () => {
+        show({ initial: { items: [], nextCursor: null }, filters: { tag: "react", sort: "top", q: "zzz" } });
+        const clear = screen.getAllByRole("link", { name: "Clear search" });
+        expect(clear.some((a) => a.getAttribute("href") === "/blog?tag=react&sort=top")).toBe(true);
+        expect(screen.getByRole("heading", { level: 2, name: /zzz/ })).toBeTruthy();
+    });
+
+    it("the active topic is aria-current", () => {
+        show({ filters: { ...filters, tag: "sql" } });
+        const current = screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
+        expect(current).toHaveLength(1);
+        expect(current[0].textContent).toContain("sql");
+    });
+
+    it("the sort control shows Most liked for sort=top", () => {
+        show({ filters: { ...filters, sort: "top" } });
+        expect(screen.getByRole("combobox").textContent).toBe("Most liked");
+    });
+});
+
+describe("LoadMore", () => {
+    it("skips ids already shown and ids repeated across pages", async () => {
+        blogClient.getList.mockResolvedValueOnce({ items: [post("b"), post("c")], nextCursor: "n" });
+        show({ initial: { items: [post("a"), post("b")], nextCursor: "c1" } });
+        fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+        await screen.findByText("Title c");
+        expect(screen.getAllByText("Title b")).toHaveLength(1);
+    });
+});

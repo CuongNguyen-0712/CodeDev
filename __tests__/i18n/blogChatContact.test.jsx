@@ -12,7 +12,7 @@ vi.mock("@/clients/chat.client", () => ({
     chatClient: { getUnread: async () => unread, getInbox: async () => ({ items: [], nextCursor: null }) },
 }));
 vi.mock("next-auth/react", () => ({ useSession: () => ({ data: { user: { id: "P1" } }, status: "authenticated" }) }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn() }), usePathname: () => "/" }));
 vi.mock("@/components/shadcn/tooltip", () => ({
     Tooltip: ({ children }) => <>{children}</>,
     TooltipTrigger: ({ children }) => <>{children}</>,
@@ -43,7 +43,7 @@ afterEach(cleanup);
 
 describe("blog, chat and contact strings in vi", () => {
     it("blog feed: empty state and the topic title with its variable", () => {
-        render(<Blog initial={{ items: [], nextCursor: null }} tag="react" topics={[{ name: "react", posts: 2 }]} />);
+        render(<Blog initial={{ items: [], nextCursor: null }} filters={{ tag: "react", sort: "new", q: null }} topics={[{ name: "react", posts: 2 }]} />);
         expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Bài viết về react");
         expect(screen.getByText("Chưa có bài viết về react")).toBeTruthy();
         expect(screen.getAllByText("Tất cả bài viết").length).toBeGreaterThan(0);

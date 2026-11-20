@@ -32,7 +32,19 @@
     "readTime": "{minutes} phút",
     "featured": "Nổi bật tuần này",
     "likes": "lượt thích",
-    "comments": "bình luận"
+    "comments": "bình luận",
+    "eyebrow": "Blog CodeDev",
+    "heading": "Kiến thức từ người học",
+    "search": "Tìm kiếm",
+    "searchPlaceholder": "Tìm bài viết",
+    "clearSearch": "Xoá tìm kiếm",
+    "sort": "Sắp xếp",
+    "sortNew": "Mới nhất",
+    "sortTop": "Nhiều tym",
+    "byTopic": "Theo chủ đề",
+    "allTopics": "Tất cả",
+    "results": "Kết quả cho “{q}”",
+    "noResults": "Không có bài viết nào khớp “{q}”"
   },
   "loadMore": {
     "error": "Không thể tải thêm bài viết.",

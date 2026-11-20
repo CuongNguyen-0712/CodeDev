@@ -32,7 +32,19 @@
     "readTime": "{minutes} min",
     "featured": "Featured this week",
     "likes": "likes",
-    "comments": "comments"
+    "comments": "comments",
+    "eyebrow": "CodeDev Blog",
+    "heading": "Knowledge from learners",
+    "search": "Search",
+    "searchPlaceholder": "Search posts",
+    "clearSearch": "Clear search",
+    "sort": "Sort",
+    "sortNew": "Newest",
+    "sortTop": "Most liked",
+    "byTopic": "By topic",
+    "allTopics": "All",
+    "results": "Results for “{q}”",
+    "noResults": "No posts match “{q}”"
   },
   "loadMore": {
     "error": "Could not load more posts.",
