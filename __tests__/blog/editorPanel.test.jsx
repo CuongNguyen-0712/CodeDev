@@ -1,17 +1,18 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
 
 /** The editor panel: gauge, checklist focus, cover picker, and coverUrl on every save. */
 const router = { push: vi.fn(), replace: vi.fn() };
 let post = { id: "pst_1", title: "Hello", tags: ["a"], body: "text ![image](https://res.cloudinary.com/x/a.png)", status: "draft", coverUrl: "https://res.cloudinary.com/x/a.png" };
+const upload = { mutateAsync: vi.fn() };
 const mutation = { isPending: false, mutate: vi.fn((_, options) => options.onSuccess({ id: "pst_1", status: "draft" })) };
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("@/contexts/appContext", () => ({ useApp: () => ({ showAlert: vi.fn() }) }));
 vi.mock("@/components/ui/level", () => ({ announceRewards: vi.fn() }));
-vi.mock("@/mutations/blog.mutation", () => ({ useCreatePost: () => mutation, useUpdatePost: () => mutation, useUploadBlogImage: () => ({ mutateAsync: vi.fn() }) }));
+vi.mock("@/mutations/blog.mutation", () => ({ useCreatePost: () => mutation, useUpdatePost: () => mutation, useUploadBlogImage: () => upload }));
 vi.mock("@/queries/blog.query", () => ({ blogQueries: { mine: () => ({ queryKey: ["mine"] }), post: () => ({ queryKey: ["post"] }) } }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: ({ queryKey }) => ({ isPending: false, isError: false, data: queryKey[0] === "mine" ? { trusted: true } : post }) }));
 
@@ -22,6 +23,9 @@ Element.prototype.scrollIntoView ??= () => {};
 const { default: ReadinessCard } = await import("@/components/blog/readinessCard");
 const { default: CoverPicker } = await import("@/components/blog/coverPicker");
 const { default: PostEditor } = await import("@/components/blog/postEditor");
+const { TooltipProvider } = await import("@/components/shadcn/tooltip");
+// The app mounts one TooltipProvider for the whole tree (contexts/providers.jsx).
+const render = (ui) => rtlRender(<TooltipProvider>{ui}</TooltipProvider>);
 
 afterEach(() => { cleanup(); mutation.mutate.mockClear(); });
 
@@ -51,6 +55,14 @@ describe("ReadinessCard", () => {
 describe("CoverPicker", () => {
     const images = ["https://res.cloudinary.com/x/a.png", "https://res.cloudinary.com/x/b.png"];
 
+    it("is a Field group named by its label and described by the note", () => {
+        render(<CoverPicker value={null} bodyImages={[]} onChange={() => {}} onUpload={() => {}} />);
+        const group = screen.getByRole("group", { name: "Cover image" });
+        expect(group.getAttribute("data-slot")).toBe("field");
+        expect(group.querySelector("[data-slot=field-description]").textContent).toBe("Shown at the top of the post and on the Blog page");
+        expect(screen.getByRole("button", { name: "Upload" })).toBeTruthy();
+    });
+
     it("picks a body image and removes the cover", () => {
         const onChange = vi.fn();
         render(<CoverPicker value={images[0]} bodyImages={images} onChange={onChange} onUpload={() => {}} />);
@@ -67,6 +79,25 @@ describe("PostEditor panel", () => {
         render(<PostEditor id="pst_1" />);
         fireEvent.click(screen.getByRole("button", { name: /title/i, description: "" }));
         await waitFor(() => expect(document.activeElement).toBe(document.getElementById("post-title")));
+    });
+
+    it("a body fix from the Preview tab goes back to Write and focuses the body", async () => {
+        post = { ...post, title: "Hello", coverUrl: null };
+        render(<PostEditor id="pst_1" />);
+        fireEvent.mouseDown(screen.getByRole("tab", { name: "Preview" }), { button: 0 });
+        expect(screen.queryByLabelText("Post body in Markdown")).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: /Two or more headings/ }));
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Post body in Markdown")));
+    });
+
+    it("saving waits for a cover upload", () => {
+        post = { ...post, title: "Hello", coverUrl: null };
+        upload.mutateAsync.mockReturnValueOnce(new Promise(() => {}));
+        render(<PostEditor id="pst_1" />);
+        const input = screen.getByRole("button", { name: "Upload" }).closest("[data-slot=field]").querySelector("input[type=file]");
+        fireEvent.change(input, { target: { files: [new File(["x"], "a.png", { type: "image/png" })] } });
+        expect(screen.getByRole("button", { name: "Save draft" }).disabled).toBe(true);
+        expect(screen.getByRole("button", { name: "Publish" }).disabled).toBe(true);
     });
 
     it("sends the loaded coverUrl on update, null once removed", () => {

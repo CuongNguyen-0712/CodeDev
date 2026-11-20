@@ -9,6 +9,7 @@ import { Button } from "@/components/shadcn/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/shadcn/dropdown-menu";
 import { Separator } from "@/components/shadcn/separator";
 import { Spinner } from "@/components/shadcn/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/shadcn/tooltip";
 import ConfirmDialog from "@/components/blog/confirmDialog";
 
 import { LuEllipsis, LuX } from "react-icons/lu";
@@ -28,19 +29,25 @@ export default function EditorTopBar({ title, status, savedAt, primaryLabel, onP
 
     return (
         <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b bg-background px-2 sm:px-3">
-            {dirty ? (
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={t("close")} title={t("close")} onClick={() => setLeaving(true)}>
-                    <LuX aria-hidden="true" />
-                </Button>
-            ) : (
-                <Button asChild variant="ghost" size="icon-sm">
-                    <Link href="/blog/me" aria-label={t("close")} title={t("close")}><LuX aria-hidden="true" /></Link>
-                </Button>
-            )}
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    {dirty ? (
+                        <Button type="button" variant="ghost" size="icon-sm" aria-label={t("close")} onClick={() => setLeaving(true)}>
+                            <LuX aria-hidden="true" />
+                        </Button>
+                    ) : (
+                        <Button asChild variant="ghost" size="icon-sm">
+                            <Link href="/blog/me" aria-label={t("close")}><LuX aria-hidden="true" /></Link>
+                        </Button>
+                    )}
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{t("close")}</TooltipContent>
+            </Tooltip>
             <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4" />
             <p className="min-w-0 flex-1 truncate text-sm font-semibold">{title || t("newPost")}</p>
             <Badge variant={STATUS[status] || "muted"} className="shrink-0">{STATUS[status] ? tStatus(status) : status}</Badge>
-            <span className="hidden shrink-0 text-xs text-muted-foreground tabular-nums md:inline" aria-live="polite">
+            {/* Read out at every width, shown from md where the bar has room. */}
+            <span className="sr-only shrink-0 text-xs text-muted-foreground tabular-nums md:not-sr-only" aria-live="polite">
                 {dirty ? t("unsaved") : time ? t("savedAt", { time }) : null}
             </span>
             {onSaveDraft && (
@@ -49,11 +56,16 @@ export default function EditorTopBar({ title, status, savedAt, primaryLabel, onP
                         {t("saveDraft")}
                     </Button>
                     <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button type="button" variant="ghost" size="icon-sm" className="sm:hidden" aria-label={t("moreActions")}>
-                                <LuEllipsis aria-hidden="true" />
-                            </Button>
-                        </DropdownMenuTrigger>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <DropdownMenuTrigger asChild>
+                                    <Button type="button" variant="ghost" size="icon-sm" className="sm:hidden" aria-label={t("moreActions")}>
+                                        <LuEllipsis aria-hidden="true" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                            </TooltipTrigger>
+                            <TooltipContent side="bottom">{t("moreActions")}</TooltipContent>
+                        </Tooltip>
                         <DropdownMenuContent align="end" onCloseAutoFocus={(event) => event.preventDefault()}>
                             <DropdownMenuItem disabled={busy} onSelect={onSaveDraft}>{t("saveDraft")}</DropdownMenuItem>
                         </DropdownMenuContent>

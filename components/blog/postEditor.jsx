@@ -82,7 +82,8 @@ function Form({ post, trusted }) {
     const locked = (post?.status === "hidden" && !!post.appealedAt) || underAppeal;
     const live = post?.status === "published";
     const pending = create.isPending || update.isPending;
-    const busy = pending || created || uploading > 0;
+    // A save sent mid-upload would miss the new image or cover.
+    const busy = pending || created || uploading > 0 || coverUploading;
     const submitLabel = appealing ? t("sendAppeal") : live ? t("saveChanges") : trusted ? t("publish") : t("submitForReview");
     const submitHint = appealing ? t("hintAppeal")
         : live ? t("hintLive")
@@ -151,8 +152,10 @@ function Form({ post, trusted }) {
     const bodyImages = useMemo(() => extractImageUrls(deferredBody), [deferredBody]);
 
     // Below lg the title and body sit behind the Sheet, so it closes first; tags and cover live in it and stay.
+    // Body checks (headings, words, codeLang) need the textarea, which only the Write tab mounts.
     const onFix = (id) => {
         const target = { title: "post-title", tags: "post-tags", image: "post-cover" }[id];
+        if (!target) setTab("write");
         if (!panel.desktop && id !== "tags" && id !== "image") panel.setSheet(false);
         requestAnimationFrame(() => (target ? document.getElementById(target) : textareaRef.current)?.focus());
     };

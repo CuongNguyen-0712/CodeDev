@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render as rtlRender, screen } from "@testing-library/react";
 
 /** The editor announces the publish reward instead of the plain alert; the hooks, router and level module are replaced. */
 const showAlert = vi.fn();
@@ -20,6 +20,9 @@ vi.mock("@/queries/blog.query", () => ({ blogQueries: { mine: () => ({ queryKey:
 vi.mock("@tanstack/react-query", () => ({ useQuery: ({ queryKey }) => ({ isPending: false, isError: false, data: queryKey[0] === "mine" ? { trusted: true } : draft }) }));
 
 const { default: PostEditor } = await import("@/components/blog/postEditor");
+const { TooltipProvider } = await import("@/components/shadcn/tooltip");
+// The app mounts one TooltipProvider for the whole tree (contexts/providers.jsx).
+const render = (ui) => rtlRender(<TooltipProvider>{ui}</TooltipProvider>);
 
 beforeEach(() => { mutation.mutate.mockClear(); });
 afterEach(() => { cleanup(); [showAlert, announceRewards, router.push, router.replace].forEach((fn) => fn.mockClear()); });

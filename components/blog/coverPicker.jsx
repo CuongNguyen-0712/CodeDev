@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/shadcn/button";
+import { Field, FieldDescription, FieldLabel } from "@/components/shadcn/field";
 import { Spinner } from "@/components/shadcn/spinner";
 
 // The cover is one of the post's images or a fresh upload; the server only accepts the author's own uploads.
@@ -11,8 +12,9 @@ export default function CoverPicker({ value, bodyImages, onChange, onUpload, dis
     const t = useTranslations("blog.editor");
     const fileRef = useRef(null);
     return (
-        <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium">{t("cover.label")}</p>
+        // The label names the group, not the Upload button, so that button keeps its own name.
+        <Field className="gap-2" aria-labelledby="post-cover-label" aria-describedby="post-cover-note">
+            <FieldLabel id="post-cover-label">{t("cover.label")}</FieldLabel>
             {value ? (
                 // eslint-disable-next-line @next/next/no-img-element -- the author's own upload, shown as is
                 <img src={value} alt={t("cover.current")} className="aspect-video w-full rounded-lg border bg-muted object-cover" />
@@ -45,7 +47,7 @@ export default function CoverPicker({ value, bodyImages, onChange, onUpload, dis
                 </Button>
                 {value && <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={() => onChange(null)}>{t("cover.remove")}</Button>}
             </div>
-            <p className="text-xs text-muted-foreground">{t("cover.note")}</p>
+            <FieldDescription id="post-cover-note" className="text-xs">{t("cover.note")}</FieldDescription>
             <input
                 ref={fileRef}
                 type="file"
@@ -59,6 +61,6 @@ export default function CoverPicker({ value, bodyImages, onChange, onUpload, dis
                     if (file) onUpload(file);
                 }}
             />
-        </div>
+        </Field>
     );
 }

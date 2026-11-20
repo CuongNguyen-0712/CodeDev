@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/shadcn/separator";
 import { Spinner } from "@/components/shadcn/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/shadcn/tooltip";
 
 import { LuBold, LuCode, LuImagePlus, LuItalic, LuLink, LuList, LuListOrdered, LuPanelRight, LuQuote, LuSquareCode } from "react-icons/lu";
 
@@ -22,6 +23,18 @@ const BUTTONS = [
     { action: "codeblock", icon: LuSquareCode, key: "md.codeblock" },
 ];
 const BLOCKS = [["paragraph", "paragraph"], ["h2", "heading2"], ["h3", "heading3"], ["h4", "heading4"]];
+
+// An icon button named by its aria-label, with the same words in a Tooltip, as the workspace bars do.
+function IconButton({ label, children, ...props }) {
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={label} {...props}>{children}</Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">{label}</TooltipContent>
+        </Tooltip>
+    );
+}
 
 // The second bar, sticky under the top bar. `disabled`: nothing to format (locked post).
 // `onTogglePanel` and `score` belong to the side panel: their buttons show only when the page passes them.
@@ -41,14 +54,14 @@ export default function EditorToolbar({ onAction, onImage, tab, onTabChange, pan
             </Select>
             <Separator orientation="vertical" className="mx-1 shrink-0 data-[orientation=vertical]:h-4" />
             {BUTTONS.map(({ action, icon: Icon, key }) => (
-                <Button key={action} type="button" variant="ghost" size="icon-sm" className="shrink-0" aria-label={t(key)} title={t(key)} disabled={disabled || !writing} onClick={() => onAction(action)}>
+                <IconButton key={action} label={t(key)} className="shrink-0" disabled={disabled || !writing} onClick={() => onAction(action)}>
                     <Icon aria-hidden="true" />
-                </Button>
+                </IconButton>
             ))}
             {writing && (
-                <Button type="button" variant="ghost" size="icon-sm" className="shrink-0" aria-label={t("addImage")} title={t("addImage")} disabled={disabled} onClick={onImage}>
+                <IconButton label={t("addImage")} className="shrink-0" disabled={disabled} onClick={onImage}>
                     {uploading ? <Spinner /> : <LuImagePlus aria-hidden="true" />}
-                </Button>
+                </IconButton>
             )}
             <div className="ml-auto flex shrink-0 items-center gap-2 pl-2">
                 {typeof score === "number" && (
@@ -61,9 +74,9 @@ export default function EditorToolbar({ onAction, onImage, tab, onTabChange, pan
                     </TabsList>
                 </Tabs>
                 {onTogglePanel && (
-                    <Button type="button" variant="ghost" size="icon-sm" className="max-lg:hidden" aria-label={t("togglePanel")} title={t("togglePanel")} aria-pressed={!!panelOpen} onClick={onTogglePanel}>
+                    <IconButton label={t("togglePanel")} className="max-lg:hidden" aria-pressed={!!panelOpen} onClick={onTogglePanel}>
                         <LuPanelRight aria-hidden="true" />
-                    </Button>
+                    </IconButton>
                 )}
             </div>
         </div>

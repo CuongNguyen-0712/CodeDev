@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render as rtlRender, screen } from "@testing-library/react";
 
 /** The full-screen editor: leave guard on the close button, dirty state after a save, block-type select. */
 const router = { push: vi.fn(), replace: vi.fn() };
@@ -21,6 +21,9 @@ Element.prototype.releasePointerCapture ??= () => {};
 Element.prototype.scrollIntoView ??= () => {};
 
 const { default: PostEditor } = await import("@/components/blog/postEditor");
+const { TooltipProvider } = await import("@/components/shadcn/tooltip");
+// The app mounts one TooltipProvider for the whole tree (contexts/providers.jsx).
+const render = (ui) => rtlRender(<TooltipProvider>{ui}</TooltipProvider>);
 
 afterEach(() => { cleanup(); router.push.mockClear(); mutation.mutate.mockClear(); });
 
@@ -70,5 +73,26 @@ describe("landmarks", () => {
         render(<PostEditor id="pst_1" />);
         expect(screen.getByRole("main")).toBeTruthy();
         expect(screen.getByRole("heading", { level: 1, name: "Edit post" })).toBeTruthy();
+    });
+});
+
+describe("top bar and toolbar", () => {
+    it("keeps the save status in the accessibility tree at every width", () => {
+        render(<PostEditor id="pst_1" />);
+        edit();
+        const status = screen.getByText("Unsaved changes");
+        expect(status.className).toMatch(/(^| )sr-only( |$)/);
+        expect(status.className).toContain("md:not-sr-only");
+        expect(status.className).not.toMatch(/(^| )hidden( |$)/);
+    });
+
+    it("icon buttons are named by aria-label and carry a Tooltip, not a title", () => {
+        render(<PostEditor id="pst_1" />);
+        for (const name of ["Close", "Bold", "Add image"]) {
+            const control = screen.getAllByRole(name === "Close" ? "link" : "button", { name })[0];
+            expect(control.hasAttribute("title")).toBe(false);
+            expect(control.getAttribute("data-state")).toBe("closed"); // set by TooltipTrigger
+        }
+        expect(document.querySelector("[title]")).toBeNull();
     });
 });
