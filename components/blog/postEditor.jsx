@@ -62,7 +62,7 @@ function Form({ post, trusted }) {
     const [body, setBody] = useState(post?.body || "");
     const [coverUrl, setCoverUrl] = useState(post?.coverUrl ?? null);
     const [coverUploading, setCoverUploading] = useState(false);
-    const noticed = !!post && ["rejected", "hidden"].includes(post.status) || (post?.status === "pending" && !!post.appealedAt);
+    const noticed = (!!post && ["rejected", "hidden"].includes(post.status)) || (post?.status === "pending" && !!post.appealedAt);
     const panel = useEditorPanel(noticed);
     const [appealReason, setAppealReason] = useState("");
     const [uploading, setUploading] = useState(0);
@@ -153,7 +153,6 @@ function Form({ post, trusted }) {
     // Below lg the title and body sit behind the Sheet, so it closes first; tags and cover live in it and stay.
     const onFix = (id) => {
         const target = { title: "post-title", tags: "post-tags", image: "post-cover" }[id];
-        panel.skipRestore();
         if (!panel.desktop && id !== "tags" && id !== "image") panel.setSheet(false);
         requestAnimationFrame(() => (target ? document.getElementById(target) : textareaRef.current)?.focus());
     };
@@ -211,7 +210,6 @@ function Form({ post, trusted }) {
         if (first) {
             // Tags and appeal live in the panel, which may be closed.
             if (first === "post-title") return document.getElementById(first)?.focus();
-            panel.skipRestore();
             panel.show();
             return requestAnimationFrame(() => document.getElementById(first)?.focus());
         }

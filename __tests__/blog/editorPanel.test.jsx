@@ -100,3 +100,29 @@ describe("closed panel", () => {
         localStorage.removeItem("blog.editor.panel");
     });
 });
+
+describe("below lg", () => {
+    const original = window.matchMedia;
+    const narrow = () => { window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} }); };
+    afterEach(() => { window.matchMedia = original; localStorage.removeItem("blog.editor.panel"); });
+
+    it("a missing tag on publish opens the Sheet with the tag error", async () => {
+        narrow();
+        post = { id: "pst_1", title: "Hello", tags: [], body: "text", status: "draft", coverUrl: null };
+        render(<PostEditor id="pst_1" />);
+        expect(screen.queryByLabelText("Tags")).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+        expect(await screen.findByText("Add at least one tag")).toBeTruthy();
+        await waitFor(() => expect(document.activeElement).toBe(document.getElementById("post-tags")));
+    });
+
+    it("closing the Sheet returns focus to the Check button", async () => {
+        narrow();
+        post = { id: "pst_1", title: "Hello", tags: ["a"], body: "text", status: "draft", coverUrl: null };
+        render(<PostEditor id="pst_1" />);
+        const check = screen.getByRole("button", { name: /^Check/ });
+        fireEvent.click(check);
+        fireEvent.click(await screen.findByRole("button", { name: "Close" }));
+        await waitFor(() => expect(document.activeElement).toBe(check));
+    });
+});

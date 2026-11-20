@@ -38,22 +38,20 @@ export function useEditorPanel(noticed = false) {
     const [sheet, setSheet] = useState(noticed);
     const [forced, setForced] = useState(noticed);
     const triggerRef = useRef(null); // the toolbar's Check button: where focus returns when the Sheet closes
-    const moved = useRef(false);     // something else already took focus, so closing must not
     const open = desktop ? inline || forced : sheet;
     const toggle = useCallback(() => {
         if (!desktop) return setSheet((value) => !value);
         setForced(false);
         writeInline(!open);
     }, [desktop, open]);
-    const show = useCallback(() => (desktop ? (setForced(true), writeInline(true)) : setSheet(true)), [desktop]);
-    const skipRestore = useCallback(() => { moved.current = true; }, []);
-    // Sheet close: focus goes back to the Check button unless a field already took it.
+    const show = useCallback(() => (desktop ? setForced(true) : setSheet(true)), [desktop]);
+    // Sheet close: focus returns to the Check button unless it already sits on a field outside the Sheet.
     const restoreFocus = useCallback((event) => {
         event.preventDefault();
-        if (!moved.current) triggerRef.current?.focus();
-        moved.current = false;
+        const active = document.activeElement;
+        if (!active || active === document.body || active.closest("[data-slot=sheet-content]")) triggerRef.current?.focus();
     }, []);
-    return { desktop, open, toggle, show, setSheet, triggerRef, skipRestore, restoreFocus };
+    return { desktop, open, toggle, show, setSheet, triggerRef, restoreFocus };
 }
 
 // The same content sits in the aside from `lg` and in a Sheet below it, so ids stay unique.
