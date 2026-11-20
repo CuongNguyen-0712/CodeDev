@@ -6,7 +6,6 @@ import BlogFilters from "@/components/blog/blogFilters";
 import FeaturedPost from "@/components/blog/featuredPost";
 import { LoadMoreButton, LoadMoreItems } from "@/components/blog/loadMore";
 import PostGridCard from "@/components/blog/postGridCard";
-import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import {
@@ -47,10 +46,11 @@ export function BlogSkeleton() {
     const t = useTranslations("blog.feed");
     return (
         <div className={`${FRAME} [&>*]:![animation:none]`} role="status" aria-busy="true" aria-label={t("loading")}>
-            <div className="flex flex-col items-center gap-2">
-                <Skeleton className="h-6 w-28 rounded-full" />
-                <Skeleton className="h-9 w-64 max-w-full sm:h-10" />
-                <Skeleton className="my-0.5 h-4 w-80 max-w-full" />
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div className="space-y-2">
+                    <Skeleton className="h-9 w-64 max-w-full sm:h-10" />
+                    <Skeleton className="my-0.5 h-4 w-80 max-w-full" />
+                </div>
             </div>
             <div className={COLUMNS}>
                 <div className="flex flex-col gap-4">
@@ -137,14 +137,15 @@ export default function Blog({ initial, filters, topics = [], featured: featured
 
     return (
         <div className={FRAME}>
-            <header className="flex flex-col items-center gap-3 text-center">
-                <Badge variant="secondary">{t("eyebrow")}</Badge>
-                <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                    {tag ? t("titleTag", { tag }) : t("heading")}
-                </h1>
-                <p className="max-w-[60ch] text-sm text-muted-foreground">{t("intro")}</p>
+            <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div className="space-y-2">
+                    <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+                        {tag ? t("titleTag", { tag }) : t("heading")}
+                    </h1>
+                    <p className="max-w-[60ch] text-sm text-muted-foreground">{t("intro")}</p>
+                </div>
                 <SignedIn>
-                    <div className="flex flex-wrap items-center justify-center gap-3">
+                    <div className="flex shrink-0 flex-wrap items-center gap-3">
                         <Button asChild>
                             <Link href="/blog/new">
                                 <LuPenLine aria-hidden="true" />

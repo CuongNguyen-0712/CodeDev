@@ -26,6 +26,16 @@ const tree = (props) => (
 const show = (props) => render(tree(props));
 
 describe("Blog feed", () => {
+    it("opens with the app's left-aligned page header and no eyebrow chip", () => {
+        const { container } = show();
+        const header = container.querySelector("header");
+        expect(header.querySelector("h1")).toBeTruthy();
+        expect(header.querySelector("[data-slot='badge']")).toBeNull();
+        expect(header.textContent).not.toMatch(/CodeDev Blog/);
+        expect(header.className).toContain("sm:justify-between");
+        expect(header.className).not.toContain("text-center");
+    });
+
     it("shows the featured post once and keeps it out of the grid", () => {
         show({ initial: { items: [post("a"), post("b")], nextCursor: null }, featured: post("a") });
         expect(screen.getAllByText("Title a")).toHaveLength(1);
