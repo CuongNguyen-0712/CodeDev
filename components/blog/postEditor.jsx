@@ -19,7 +19,8 @@ import EditorPanel, { useEditorPanel } from "@/components/blog/editorPanel";
 import EditorToolbar from "@/components/blog/editorToolbar";
 import EditorTopBar from "@/components/blog/editorTopBar";
 import ReadinessCard from "@/components/blog/readinessCard";
-import { READING_PROSE } from "@/components/blog/shared";
+import { EDITOR_FRAME, READING_PROSE } from "@/components/blog/shared";
+import { cn } from "@/lib/utils";
 import { ErrorReload } from "@/components/ui/error";
 import { announceRewards } from "@/components/ui/level";
 import { useApp } from "@/contexts/appContext";
@@ -42,6 +43,9 @@ const MEDIA_ORIGINS = (process.env.NEXT_PUBLIC_MEDIA_ORIGINS || "https://res.clo
 const MAX_TAGS = 5;
 // The side column is a stack of cards, as in the reference layout.
 const CARD = "rounded-xl border bg-card p-4";
+const EDITOR_COLUMNS = "lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]";
+// The writing column is a paper sheet on the muted page, so the doc reads apart from the background.
+const SHEET = "flex min-h-[70vh] w-full min-w-0 flex-col rounded-xl border bg-card p-5 shadow-xs sm:p-8 lg:p-10";
 const NOTICE = "rounded-xl border border-warning/20 bg-warning-soft p-4 text-sm text-warning";
 const placeholder = (n) => `![Uploading… ${n}]()`;   // i18n-ignore: transient Markdown token, replaced when the upload ends
 // The server prefixes zod issues with their field path ("tags.0: Invalid tag"); the author only needs the message.
@@ -296,75 +300,78 @@ function Form({ post, trusted }) {
             />
             <input ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={onFile} />
 
-            <main className="flex-1 bg-muted/40 py-8">
+            <main className="flex-1 bg-muted/60 py-6 lg:py-8">
                 <h1 className="sr-only">{post ? t("editTitle") : t("newPost")}</h1>
                 {/* Same container as the toolbar, so its controls and the doc column share a left edge. */}
-                <div className={`mx-auto grid w-full max-w-6xl items-start gap-8 px-4 lg:px-8 ${panel.desktop && panel.open ? "lg:grid-cols-[minmax(0,1fr)_20rem]" : ""}`}>
-                    <div className="flex w-full max-w-[44rem] min-w-0 flex-col gap-5">
-                        {tab === "write" ? (
-                            <Field>
-                                <FieldLabel htmlFor="post-title" className="sr-only">{t("title")}</FieldLabel>
-                                <Textarea
-                                    id="post-title"
-                                    rows={1}
-                                    className="min-h-0 resize-none rounded-none border-0 bg-transparent px-0 py-0 text-2xl leading-tight font-bold tracking-tight shadow-none md:text-3xl focus-visible:ring-0 dark:bg-transparent"
-                                    value={title}
-                                    maxLength={150}
-                                    placeholder={t("titlePlaceholder")}
-                                    disabled={locked}
-                                    aria-invalid={errors.title ? true : undefined}
-                                    aria-describedby={errors.title ? "post-title-help post-title-error" : "post-title-help"}
-                                    onChange={(event) => { setTitle(event.target.value.replace(/\n/g, " ")); clearError("title"); }}
-                                    onKeyDown={(event) => {
-                                        if (event.key !== "Enter") return;
-                                        event.preventDefault();
-                                        textareaRef.current?.focus();
-                                    }}
-                                />
-                                {/* Help first, so it does not move when an error appears under it. */}
-                                <FieldDescription id="post-title-help" className="tabular-nums">{title.length}/150</FieldDescription>
-                                {errors.title && <FieldError id="post-title-error">{errors.title}</FieldError>}
-                            </Field>
-                        ) : title.trim() && (
-                            // The post page's title style; an h2 because the page already has its h1.
-                            <h2 className="text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl lg:text-[2.75rem] lg:leading-tight">{title}</h2>
-                        )}
-
-                        {tab === "write" ? (
-                            // Borderless and growing with its text (the base Textarea sizes to content): the page scrolls, not the box.
-                            <Textarea
-                                ref={textareaRef}
-                                aria-label={t("bodyLabel")}
-                                aria-describedby="post-body-help"
-                                className="min-h-[50vh] resize-none rounded-none border-0 bg-transparent px-0 py-0 font-mono leading-relaxed shadow-none focus-visible:ring-0 dark:bg-transparent"
-                                value={body}
-                                placeholder={t("bodyPlaceholder")}
-                                disabled={locked}
-                                onChange={(event) => setBody(event.target.value)}
-                                onKeyDown={onKeyDown}
-                                onPaste={onPaste}
-                            />
-                        ) : (
-                            <div className="min-h-[50vh]">
-                                {/* Same size and column as the post page, so the preview is what readers get. */}
-                                {body.trim() ? <BlogMarkdown body={body} origins={MEDIA_ORIGINS} className={READING_PROSE} /> : <p className="text-sm text-muted-foreground">{t("nothingToPreview")}</p>}
-                            </div>
-                        )}
-                        {/* Right under the writing area, so it never floats away from a short body. */}
-                        <div className="flex flex-col gap-2 border-t pt-3 text-xs text-muted-foreground">
-                            <p id="post-body-help" className="flex flex-wrap justify-between gap-x-4 tabular-nums">
-                                <span>{t("shortcuts")}</span>
-                                <span>{t("stats", { words: wordCount, minutes: Math.max(1, Math.ceil(wordCount / 200)) })}</span>
-                            </p>
-                            {locked ? (
-                                <div>
-                                    <Button asChild variant="outline">
-                                        <Link href="/blog/me">{t("backToMine")}</Link>
-                                    </Button>
-                                </div>
-                            ) : (
-                                <p>{submitHint}</p>
+                <div className={cn(EDITOR_FRAME, "grid items-start gap-6", panel.desktop && panel.open && EDITOR_COLUMNS)}>
+                    <div className={SHEET}>
+                        {/* The sheet fills its column; the text inside keeps a readable measure. */}
+                        <div className="mx-auto flex w-full max-w-[52rem] min-w-0 flex-1 flex-col gap-5 break-words">
+                            {tab === "write" ? (
+                                <Field>
+                                    <FieldLabel htmlFor="post-title" className="sr-only">{t("title")}</FieldLabel>
+                                    <Textarea
+                                        id="post-title"
+                                        rows={1}
+                                        className="min-h-0 resize-none rounded-none border-0 bg-transparent px-0 py-0 text-2xl leading-tight font-bold tracking-tight shadow-none md:text-3xl focus-visible:ring-0 dark:bg-transparent"
+                                        value={title}
+                                        maxLength={150}
+                                        placeholder={t("titlePlaceholder")}
+                                        disabled={locked}
+                                        aria-invalid={errors.title ? true : undefined}
+                                        aria-describedby={errors.title ? "post-title-help post-title-error" : "post-title-help"}
+                                        onChange={(event) => { setTitle(event.target.value.replace(/\n/g, " ")); clearError("title"); }}
+                                        onKeyDown={(event) => {
+                                            if (event.key !== "Enter") return;
+                                            event.preventDefault();
+                                            textareaRef.current?.focus();
+                                        }}
+                                    />
+                                    {/* Help first, so it does not move when an error appears under it. */}
+                                    <FieldDescription id="post-title-help" className="tabular-nums">{title.length}/150</FieldDescription>
+                                    {errors.title && <FieldError id="post-title-error">{errors.title}</FieldError>}
+                                </Field>
+                            ) : title.trim() && (
+                                // The post page's title style; an h2 because the page already has its h1.
+                                <h2 className="text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl lg:text-[2.75rem] lg:leading-tight">{title}</h2>
                             )}
+    
+                            {tab === "write" ? (
+                                // Borderless and growing with its text (the base Textarea sizes to content): the page scrolls, not the box.
+                                <Textarea
+                                    ref={textareaRef}
+                                    aria-label={t("bodyLabel")}
+                                    aria-describedby="post-body-help"
+                                    className="min-h-[50vh] resize-none rounded-none border-0 bg-transparent px-0 py-0 font-mono leading-relaxed shadow-none focus-visible:ring-0 dark:bg-transparent"
+                                    value={body}
+                                    placeholder={t("bodyPlaceholder")}
+                                    disabled={locked}
+                                    onChange={(event) => setBody(event.target.value)}
+                                    onKeyDown={onKeyDown}
+                                    onPaste={onPaste}
+                                />
+                            ) : (
+                                <div className="min-h-[50vh]">
+                                    {/* Same size and column as the post page, so the preview is what readers get. */}
+                                    {body.trim() ? <BlogMarkdown body={body} origins={MEDIA_ORIGINS} className={READING_PROSE} /> : <p className="text-sm text-muted-foreground">{t("nothingToPreview")}</p>}
+                                </div>
+                            )}
+                            {/* Right under the writing area, so it never floats away from a short body. */}
+                            <div className="flex flex-col gap-2 border-t pt-3 text-xs text-muted-foreground">
+                                <p id="post-body-help" className="flex flex-wrap justify-between gap-x-4 tabular-nums">
+                                    <span>{t("shortcuts")}</span>
+                                    <span>{t("stats", { words: wordCount, minutes: Math.max(1, Math.ceil(wordCount / 200)) })}</span>
+                                </p>
+                                {locked ? (
+                                    <div>
+                                        <Button asChild variant="outline">
+                                            <Link href="/blog/me">{t("backToMine")}</Link>
+                                        </Button>
+                                    </div>
+                                ) : (
+                                    <p>{submitHint}</p>
+                                )}
+                            </div>
                         </div>
                     </div>
                     <EditorPanel panel={panel}>
@@ -384,7 +391,7 @@ function Form({ post, trusted }) {
                             </p>
                         )}
 
-                        <div className={CARD}><ReadinessCard result={result} onFix={onFix} /></div>
+                        <ReadinessCard result={result} onFix={onFix} className={CARD} />
                         <Field className={CARD}>
                             <FieldLabel htmlFor="post-tags">{t("tags")}</FieldLabel>
                             <div className="flex flex-wrap items-center gap-2">
@@ -457,14 +464,16 @@ export default function PostEditor({ id }) {
         return (
             <div className="flex min-h-dvh flex-col [&>*]:![animation:none]" role="status" aria-busy="true" aria-label={t("loading")}>
                 <div className="flex h-12 items-center gap-3 border-b px-3"><Skeleton className="size-8" /><Skeleton className="h-4 w-48" /><Skeleton className="ml-auto h-8 w-24" /></div>
-                <div className="flex h-11 items-center gap-2 border-b px-3"><Skeleton className="h-8 w-28" /><Skeleton className="h-8 w-64" /></div>
-                <div className="flex-1 bg-muted/40 py-8">
-                <div className="mx-auto grid w-full max-w-6xl items-start gap-8 px-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:px-8">
-                    <div className="flex w-full max-w-[44rem] flex-col gap-4">
-                        <Skeleton className="h-9 w-3/4" />
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-2/3" />
+                <div className="flex h-11 items-center border-b"><div className={cn(EDITOR_FRAME, "flex items-center gap-2")}><Skeleton className="h-8 w-28" /><Skeleton className="h-8 w-64" /></div></div>
+                <div className="flex-1 bg-muted/60 py-6 lg:py-8">
+                <div className={cn(EDITOR_FRAME, "grid items-start gap-6", EDITOR_COLUMNS)}>
+                    <div className={SHEET}>
+                        <div className="mx-auto flex w-full max-w-[52rem] flex-col gap-4">
+                            <Skeleton className="h-9 w-3/4" />
+                            <Skeleton className="h-4 w-full" />
+                            <Skeleton className="h-4 w-full" />
+                            <Skeleton className="h-4 w-2/3" />
+                        </div>
                     </div>
                     <Skeleton className="hidden h-64 w-full rounded-xl lg:block" />
                 </div>

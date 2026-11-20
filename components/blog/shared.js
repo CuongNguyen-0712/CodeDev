@@ -20,3 +20,6 @@ export const TAG_BADGE = "h-7 px-2.5";
 // UTC so the server and the browser print the same day; `locale` is the displayed one.
 export const formatPostDate = (value, locale) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value));
+
+// The editor's container, shared by its toolbar, page and skeleton so their left edges meet.
+export const EDITOR_FRAME = "mx-auto w-full max-w-[96rem] px-3 sm:px-4 lg:px-6";

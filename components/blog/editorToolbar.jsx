@@ -8,6 +8,8 @@ import { Separator } from "@/components/shadcn/separator";
 import { Spinner } from "@/components/shadcn/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/shadcn/tooltip";
+import { EDITOR_FRAME } from "@/components/blog/shared";
+import { cn } from "@/lib/utils";
 
 import { LuBold, LuCode, LuImagePlus, LuItalic, LuLink, LuList, LuListOrdered, LuPanelRight, LuQuote, LuSquareCode } from "react-icons/lu";
 
@@ -44,7 +46,7 @@ export default function EditorToolbar({ onAction, onImage, tab, onTabChange, pan
     return (
         <div role="toolbar" aria-label={t("formatting")} className="sticky top-12 z-10 flex h-11 shrink-0 overflow-x-auto border-b bg-background [scrollbar-width:none]">
             {/* The page's content container, so these controls line up with the doc column. */}
-            <div className="mx-auto flex w-full max-w-6xl items-center gap-1 px-4 lg:px-8">
+            <div className={cn(EDITOR_FRAME, "flex items-center gap-1")}>
             {/* A controlled empty value: the select acts as a menu, so choosing the same block twice still fires. */}
             <Select value="" onValueChange={onAction} disabled={disabled || !writing}>
                 <SelectTrigger size="sm" className="shrink-0" aria-label={t("blockType")}>

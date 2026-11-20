@@ -43,6 +43,23 @@ describe("ReadinessCard", () => {
         expect(screen.getByRole("img").getAttribute("aria-label")).toContain("35");
     });
 
+    it("always draws the score arc, so it can sweep from 0", async () => {
+        const { container } = render(<ReadinessCard result={{ ...result, score: 0 }} onFix={() => {}} />);
+        expect(container.querySelector("path[data-arc]")).not.toBeNull();
+        cleanup();
+        const view = render(<ReadinessCard result={result} onFix={() => {}} />);
+        const arc = view.container.querySelector("path[data-arc]");
+        await waitFor(() => expect(arc.getAttribute("stroke-dasharray")).toBe("35 100"));
+    });
+
+    it("marks the card ready at a score of 80 or more", () => {
+        const { container, rerender } = render(<ReadinessCard result={{ ...result, score: 79 }} onFix={() => {}} />);
+        expect(container.querySelector("section").hasAttribute("data-ready")).toBe(false);
+        rerender(<TooltipProvider><ReadinessCard result={{ ...result, score: 80 }} onFix={() => {}} /></TooltipProvider>);
+        expect(container.querySelector("section").hasAttribute("data-ready")).toBe(true);
+        expect(container.querySelector("path[data-arc]").getAttribute("class")).toContain("stroke-success");
+    });
+
     it("a failed row asks to fix its field; a passed row is not a button", () => {
         const onFix = vi.fn();
         render(<ReadinessCard result={result} onFix={onFix} />);
