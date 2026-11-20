@@ -59,6 +59,32 @@ describe("build-lesson --locale", () => {
         expect(String(err.stderr)).toContain("lesson.vi.mjs");
     });
 
+    it("merges environmentSetup per field", () => {
+        const dir = lesson({ viSource: `export default ({ p }) => ({ title: "x", environmentSetup: { setupSteps: [{ label: "Cài", command: "npm ci" }] }, content: [p("a")] });
+` });
+        build(dir, "--locale", "vi");
+        const e = read(dir, "lesson.sanity.vi.json").environmentSetup;
+        expect(e.starterAssetKey).toBe("starter-1");
+        expect(e.setupSteps[0]).toMatchObject({ _type: "setupStep", label: "Cài" });
+    });
+
+    it("keeps the translation's own estimatedTime and slug", () => {
+        const dir = lesson({ viSource: `export default ({ p }) => ({ title: "x", slug: "chu", estimatedTime: 9, content: [p("a")] });
+` });
+        build(dir, "--locale", "vi");
+        expect(read(dir, "lesson.sanity.vi.json")).toMatchObject({ slug: "chu", estimatedTime: 9 });
+    });
+
+    it("rejects an _id in the translated file", () => {
+        const dir = lesson({ viSource: `export default ({ p }) => ({ _id: "own", title: "x", content: [p("a")] });
+` });
+        expect(String(fail(() => build(dir, "--locale", "vi")).stderr)).toContain("must not declare _id");
+    });
+
+    it("rejects --locale without a value", () => {
+        expect(String(fail(() => build(lesson(), "--locale")).stderr)).toContain("--locale needs a value");
+    });
+
     it("rejects en", () => {
         expect(fail(() => build(lesson(), "--locale", "en")).status).not.toBe(0);
     });

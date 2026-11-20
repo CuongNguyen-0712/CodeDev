@@ -30,6 +30,7 @@ const lessonDir = path.resolve(argv[0]);
 const targetName = argv.includes("--target") ? argv[argv.indexOf("--target") + 1] : "sanity";
 if (!["sanity", "payload"].includes(targetName)) throw new Error(`--target must be sanity or payload, got "${targetName}"`);
 const locale = argv.includes("--locale") ? argv[argv.indexOf("--locale") + 1] : undefined;
+if (argv.includes("--locale") && (!locale || locale.startsWith("--"))) throw new Error("--locale needs a value, e.g. --locale vi");
 if (locale) {
     localizedLessonId("", locale); // throws for en / unsupported
     if (!fs.existsSync(path.join(lessonDir, `lesson.${locale}.mjs`))) throw new Error(`lesson.${locale}.mjs not found in ${lessonDir}`);
@@ -97,7 +98,11 @@ async function render(file) {
 let doc = await render(locale ? `lesson.${locale}.mjs` : "lesson.source.mjs");
 if (locale) {
     const en = await render("lesson.source.mjs");
-    doc = { estimatedTime: en.estimatedTime, environmentSetup: en.environmentSetup, slug: en.slug, ...doc, _id: localizedLessonId(en._id, locale) };
+    if (!en._id) throw new Error("lesson.source.mjs declares no _id");
+    if (doc._id) throw new Error(`lesson.${locale}.mjs must not declare _id (it is derived from lesson.source.mjs)`);
+    // environmentSetup merges per field so translated setup step labels keep the English starterAssetKey / dockerImage.
+    const environmentSetup = en.environmentSetup || doc.environmentSetup ? { ...en.environmentSetup, ...doc.environmentSetup } : undefined;
+    doc = { estimatedTime: en.estimatedTime, slug: en.slug, ...doc, ...(environmentSetup && { environmentSetup }), _id: localizedLessonId(en._id, locale) };
 }
 
 const embedded = new Set(doc.content.filter((b) => b._type === "challengeEmbed").map((b) => b.challengePublicId));
