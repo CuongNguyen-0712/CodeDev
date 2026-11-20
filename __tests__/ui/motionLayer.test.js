@@ -13,6 +13,7 @@ const TOUCHED = [
     "components/shadcn/sheet.jsx",
     "components/shadcn/skeleton.jsx",
     "components/ui/loading.jsx",
+    "components/learning/[id]/challenges/codingChallenge.jsx",
 ];
 // Files whose motion is fully on tokens: no raw duration-<n>.
 const RAW_FREE = [
@@ -79,6 +80,14 @@ describe("loading placeholders", () => {
     it("no hand-written pulse placeholder is left", () => {
         expect(read("components/shadcn/skeleton.jsx")).not.toContain("animate-pulse");
         expect(read("components/ui/loading.jsx")).not.toContain("animate-pulse");
+    });
+});
+
+describe("learning workspace", () => {
+    it("coding results pop and shake", () => {
+        const file = read("components/learning/[id]/challenges/codingChallenge.jsx");
+        expect(file).toContain("animate-pop");
+        expect(file).toContain("animate-shake");
     });
 });
 
