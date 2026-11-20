@@ -7,7 +7,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 
 import ConfirmDialog from "@/components/blog/confirmDialog";
-import { AuthorAvatar } from "@/components/blog/postCard";
+import { AuthorAvatar } from "@/components/blog/postMeta";
 import { ErrorReload } from "@/components/ui/error";
 import { Button } from "@/components/shadcn/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/shadcn/empty";

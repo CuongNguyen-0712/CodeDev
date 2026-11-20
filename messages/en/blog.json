@@ -9,11 +9,8 @@
     "post": "{title} | CodeDev Blog"
   },
   "feed": {
-    "writeCardTitle": "Share what you learned",
-    "writeCardBody": "A reviewed post earns EXP and points.",
     "writeAPost": "Write a post",
     "myPosts": "My posts",
-    "filterByTopic": "Filter by topic",
     "allPosts": "All posts",
     "postsUnit": "{count, plural, one {post} other {posts}}",
     "loading": "Loading posts",
@@ -26,8 +23,6 @@
     "emptyTag": "Nobody has written about this topic yet.",
     "empty": "Be the first to share what you learned.",
     "browseCourses": "Browse courses",
-    "asideLabel": "Write and browse topics",
-    "topics": "Topics",
     "readingTime": "{minutes} min read",
     "readTime": "{minutes} min",
     "featured": "Featured this week",

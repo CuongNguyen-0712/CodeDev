@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@/i18n/navigation";
 
 import { Badge } from "@/components/shadcn/badge";
-import { AuthorAvatar } from "@/components/blog/postCard";
+import { AuthorAvatar } from "@/components/blog/postMeta";
 import PostCover from "@/components/blog/postCover";
 import { TAG_BADGE } from "@/components/blog/shared";
 import { blogHref } from "@/lib/blog/filters.mjs";

@@ -6,7 +6,7 @@ import PostActions from "@/components/blog/postActions";
 import PostComments from "@/components/blog/postComments";
 import PostCover from "@/components/blog/postCover";
 import PostGridCard, { TopicChip } from "@/components/blog/postGridCard";
-import { AuthorAvatar, PostMeta } from "@/components/blog/postCard";
+import { AuthorAvatar, PostMeta } from "@/components/blog/postMeta";
 import ReadingToc from "@/components/blog/readingToc";
 import { READING_PROSE, TAG_BADGE, formatPostDate } from "@/components/blog/shared";
 import { ShareLinks } from "@/components/blog/sharePostButton";

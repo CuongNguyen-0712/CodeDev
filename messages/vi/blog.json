@@ -9,11 +9,8 @@
     "post": "{title} | Blog CodeDev"
   },
   "feed": {
-    "writeCardTitle": "Chia sẻ điều bạn đã học",
-    "writeCardBody": "Bài viết được duyệt sẽ nhận EXP và điểm.",
     "writeAPost": "Viết bài",
     "myPosts": "Bài viết của tôi",
-    "filterByTopic": "Lọc theo chủ đề",
     "allPosts": "Tất cả bài viết",
     "postsUnit": "{count, plural, other {bài viết}}",
     "loading": "Đang tải bài viết",
@@ -26,8 +23,6 @@
     "emptyTag": "Chưa ai viết về chủ đề này.",
     "empty": "Hãy là người đầu tiên chia sẻ điều bạn đã học.",
     "browseCourses": "Xem khóa học",
-    "asideLabel": "Viết bài và xem chủ đề",
-    "topics": "Chủ đề",
     "readingTime": "{minutes} phút đọc",
     "readTime": "{minutes} phút",
     "featured": "Nổi bật tuần này",
