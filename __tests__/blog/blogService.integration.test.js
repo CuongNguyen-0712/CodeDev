@@ -201,26 +201,50 @@ describe.skipIf(!hasDb)("blog service (PostgreSQL)", () => {
         expect(await blogService.getPublishedBySlug(made[0].slug)).toMatchObject({ id: made[0].id, body: "Hello world" });
     });
 
-    it("sorts by likes with a stable cursor across ties", async () => {
+    it("sorts by likes, then newest, then id, with a stable cursor", async () => {
         const g = await newUser("g");
         const topTag = `${TAG}top`;
         const made = [];
-        for (let n = 0; n < 3; n++) made.push(await blogService.create({ userId: g, input: input({ submit: false, title: `Tie post ${n}`, tags: [topTag] }) }));
-        await sql(`UPDATE community.post SET status = 'published', published_at = '2026-01-01T00:00:00Z', like_count = 5 WHERE public_id = ANY($1)`, [made.map((p) => p.id)]);
+        for (let n = 0; n < 4; n++) made.push(await blogService.create({ userId: g, input: input({ submit: false, title: `Tie post ${n}`, tags: [topTag] }) }));
+        const [pa, pb, pc, pd] = made.map((p) => p.id);
+        const publish = (id, likes, at) => sql(`UPDATE community.post SET status = 'published', published_at = $3::timestamptz, like_count = $2 WHERE public_id = $1`, [id, likes, at]);
+        await publish(pa, 9, "2026-01-01T00:00:00Z");
+        await publish(pb, 5, "2026-01-03T00:00:00Z");
+        await publish(pc, 5, "2026-01-02T00:00:00Z");
+        await publish(pd, 5, "2026-01-02T00:00:00Z");
         const { blogDb } = await import("@/db/blog.db");
         const seen = [];
         let cursor = null;
-        for (let n = 0; n < 3; n++) {
+        for (let n = 0; n < 4; n++) {
             const [row] = await blogDb.listPublished({ tag: topTag, sort: "top", cursor, limit: 1 });
             seen.push(row.id);
             cursor = { likeCount: row.like_count, createdAt: row.cursor_at, id: row.cursor_id };
         }
-        expect(new Set(seen).size).toBe(3);
-        expect(seen).toEqual([...made.map((p) => p.id)].sort().reverse());
+        expect(seen).toEqual([pa, pb, ...[pc, pd].sort().reverse()]);
         expect(await blogDb.listPublished({ tag: topTag, sort: "top", cursor, limit: 1 })).toEqual([]);
-        const page = await blogService.listPublished({ tag: topTag, sort: "top" });
-        expect(page.items).toHaveLength(3);
-        await expect(blogService.listPublished({ tag: topTag, sort: "top", cursor: "bad" })).rejects.toMatchObject({ status: 400 });
+    });
+
+    it("pages the top sort through a real nextCursor and rejects a 2-part cursor", async () => {
+        const i = await newUser("i");
+        const pagedTag = `${TAG}pg`;
+        const made = [];
+        for (let n = 0; n < 14; n++) made.push(await blogService.create({ userId: i, input: input({ submit: false, title: `Paged post ${n}`, tags: [pagedTag] }) }));
+        for (const [n, post] of made.entries()) {
+            await sql(`UPDATE community.post SET status = 'published', like_count = $2, published_at = now() - ($3 || ' minutes')::interval WHERE public_id = $1`, [post.id, n % 3, String(n)]);
+        }
+        const first = await blogService.listPublished({ tag: pagedTag, sort: "top" });
+        expect(first.items).toHaveLength(12);
+        expect(first.nextCursor).toBeTruthy();
+        const second = await blogService.listPublished({ tag: pagedTag, sort: "top", cursor: first.nextCursor });
+        expect(second.nextCursor).toBeNull();
+        const items = [...first.items, ...second.items];
+        expect(new Set(items.map((p) => p.id)).size).toBe(14);
+        const likes = items.map((p) => p.likeCount);
+        expect(likes).toEqual([...likes].sort((x, y) => y - x));
+        const { encodeCursor } = await import("@/lib/keysetCursor");
+        const last = first.items[11];
+        await expect(blogService.listPublished({ tag: pagedTag, sort: "top", cursor: encodeCursor(new Date().toISOString(), last.id) })).rejects.toMatchObject({ status: 400 });
+        await expect(blogService.listPublished({ tag: pagedTag, sort: "top", cursor: "bad" })).rejects.toMatchObject({ status: 400 });
     });
 
     it("searches title and excerpt literally", async () => {
@@ -231,6 +255,10 @@ describe.skipIf(!hasDb)("blog service (PostgreSQL)", () => {
         await sql(`UPDATE community.post SET status = 'published', published_at = now() WHERE public_id = ANY($1)`, [[one.id, two.id]]);
         expect((await blogService.listPublished({ tag: searchTag, q: "100%" })).items.map((p) => p.id)).toEqual([one.id]);
         expect((await blogService.listPublished({ tag: searchTag, q: "COVERAGE" })).items).toHaveLength(2);
+        const snake = await blogService.create({ userId: h, input: input({ title: "snake_case", tags: [searchTag] }) });
+        const snakeX = await blogService.create({ userId: h, input: input({ title: "snakeXcase", tags: [searchTag] }) });
+        await sql(`UPDATE community.post SET status = 'published', published_at = now() WHERE public_id = ANY($1)`, [[snake.id, snakeX.id]]);
+        expect((await blogService.listPublished({ tag: searchTag, q: "snake_case" })).items.map((p) => p.id)).toEqual([snake.id]);
     });
 
     it("remove hides it from public reads", async () => {
