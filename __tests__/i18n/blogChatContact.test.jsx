@@ -43,9 +43,9 @@ afterEach(cleanup);
 
 describe("blog, chat and contact strings in vi", () => {
     it("blog feed: empty state and the topic title with its variable", () => {
-        render(<Blog initial={{ items: [], nextCursor: null }} filters={{ tag: "react", sort: "new", q: null }} topics={[{ name: "react", posts: 2 }]} />);
-        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Bài viết về react");
-        expect(screen.getByText("Chưa có bài viết về react")).toBeTruthy();
+        render(<Blog initial={{ items: [], nextCursor: null }} filters={{ tag: "security", sort: "new", q: null }} topics={[{ name: "security", posts: 0 }]} />);
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Bài viết về Bảo mật");
+        expect(screen.getByText("Chưa có bài viết về Bảo mật")).toBeTruthy();
         expect(screen.getAllByText("Tất cả bài viết").length).toBeGreaterThan(0);
     });
 

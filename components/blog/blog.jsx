@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { SignedIn } from "@/components/auth/signedIn";
 import BlogFilters from "@/components/blog/blogFilters";
 import FeaturedPost from "@/components/blog/featuredPost";
+import { useMajorLabel } from "@/components/blog/majorLabel";
 import { LoadMoreButton, LoadMoreItems } from "@/components/blog/loadMore";
 import PostGridCard from "@/components/blog/postGridCard";
 import { Button } from "@/components/shadcn/button";
@@ -18,6 +19,7 @@ import {
 } from "@/components/shadcn/empty";
 
 import { blogHref } from "@/lib/blog/filters.mjs";
+import { MAJOR_SLUGS } from "@/lib/blog/majors.mjs";
 
 import { LuLibrary, LuNewspaper, LuPenLine, LuSearchX } from "react-icons/lu";
 
@@ -81,6 +83,7 @@ export function BlogSkeleton() {
 
 function NoPosts({ filters }) {
     const t = useTranslations("blog.feed");
+    const label = useMajorLabel();
     const { tag, sort, q } = filters;
     const search = Boolean(q);
     return (
@@ -91,7 +94,7 @@ function NoPosts({ filters }) {
                 </EmptyMedia>
                 <EmptyTitle>
                     <h2 className="text-lg font-medium tracking-tight">
-                        {search ? t("noResults", { q }) : tag ? t("noPostsTag", { tag }) : t("noPosts")}
+                        {search ? t("noResults", { q }) : tag ? t("noPostsTag", { tag: label(tag) }) : t("noPosts")}
                     </h2>
                 </EmptyTitle>
                 {!search && <EmptyDescription>{tag ? t("emptyTag") : t("empty")}</EmptyDescription>}
@@ -132,11 +135,9 @@ export default function Blog({ initial, filters, topics = [], featured: featured
     const featured = q ? null : featuredPost;
     // The featured post is shown above the grid, so it is not repeated in it.
     const items = (initial?.items || []).filter((post) => post.id !== featured?.id);
-    // The server's most used topics ({ name, posts }); the shown posts' tags only when that list did not load.
-    const tags = topics.length > 0
-        ? [...topics]
-        : [...new Set(items.flatMap((post) => post.tags || []))].map((name) => ({ name }));
-    if (tag && !tags.some((topic) => topic.name === tag)) tags.unshift({ name: tag });
+    const label = useMajorLabel();
+    // The majors with their post counts ({ name, posts }); without counts when that list did not load.
+    const tags = topics.length > 0 ? topics : MAJOR_SLUGS.map((name) => ({ name }));
     const pageIds = [...items.map((post) => post.id), ...(featured ? [featured.id] : [])];
     const moreKey = `${q || ""}|${tag || ""}|${filters.sort}`;
     const more = { filters, initialCursor: initial?.nextCursor, excludeIds: pageIds };
@@ -146,7 +147,7 @@ export default function Blog({ initial, filters, topics = [], featured: featured
             <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div className="space-y-2">
                     <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                        {tag ? t("titleTag", { tag }) : t("heading")}
+                        {tag ? t("titleTag", { tag: label(tag) }) : t("heading")}
                     </h1>
                     <p className="max-w-[60ch] text-sm text-muted-foreground">{t("intro")}</p>
                 </div>

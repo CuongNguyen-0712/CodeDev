@@ -7,8 +7,10 @@ import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/shadcn/badge";
 import { AuthorAvatar } from "@/components/blog/postMeta";
 import PostCover from "@/components/blog/postCover";
+import { useMajorLabel } from "@/components/blog/majorLabel";
 import { TAG_BADGE } from "@/components/blog/shared";
 import { blogHref } from "@/lib/blog/filters.mjs";
+import { majorClass } from "@/lib/blog/majors.mjs";
 import { cn } from "@/lib/utils";
 import { blogQueries } from "@/queries/blog.query";
 
@@ -21,18 +23,25 @@ export const CARD_TITLE_LINK = "outline-none after:absolute after:inset-0";
 // A 40px tap area around a small inline link, without moving the text around it.
 const HIT_40 = "after:absolute after:-inset-x-1 after:-inset-y-3";
 
-/** The post page's topic chip. */
-export function TopicChip({ tag }) {
+/** A topic badge in its major's colours, linking to the feed filtered on it. */
+export function MajorBadge({ tag, className }) {
+    const label = useMajorLabel();
     return (
-        <Badge asChild variant="outline" className={cn(TAG_BADGE, "relative z-10 self-start")}>
-            <Link href={blogHref({ tag })}>{tag}</Link>
+        <Badge asChild variant="muted" className={cn(TAG_BADGE, "border-transparent underline-offset-4 hover:underline", majorClass(tag), className)}>
+            <Link href={blogHref({ tag })}>{label(tag)}</Link>
         </Badge>
     );
+}
+
+/** The post page's topic chip. */
+export function TopicChip({ tag }) {
+    return <MajorBadge tag={tag} className="relative z-10 self-start" />;
 }
 
 /** The quiet eyebrow above a card title: an optional lead, the topic (a filter link above the stretched title link), then the read time. */
 export function CardMeta({ post, lead }) {
     const t = useTranslations("blog.feed");
+    const label = useMajorLabel();
     const topic = post.tags?.[0];
     return (
         <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
@@ -40,7 +49,7 @@ export function CardMeta({ post, lead }) {
             {lead && <span aria-hidden="true">·</span>}
             {topic && (
                 <>
-                    <Link href={blogHref({ tag: topic })} className={cn("relative z-10 font-medium text-primary-ink underline-offset-4 hover:underline", HIT_40)}>{topic}</Link>
+                    <Link href={blogHref({ tag: topic })} className={cn("relative z-10 rounded-sm px-1.5 py-0.5 font-medium underline-offset-4 hover:underline", majorClass(topic), HIT_40)}>{label(topic)}</Link>
                     <span aria-hidden="true">·</span>
                 </>
             )}

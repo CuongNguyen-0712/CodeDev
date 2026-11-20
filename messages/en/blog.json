@@ -143,7 +143,6 @@
     "hintLive": "Changes show on the post as soon as you save.",
     "hintTrusted": "Your post goes live when you publish.",
     "hintReview": "A moderator reviews it before it goes live.",
-    "invalidTag": "\"{tags}\" is not a valid tag. Use letters, numbers and hyphens, up to 30 characters.",
     "addTitle": "Add a title",
     "addTag": "Add at least one tag",
     "explainAppeal": "Explain why this post should be restored",
@@ -158,9 +157,8 @@
     "title": "Title",
     "titlePlaceholder": "What did you learn? e.g. Reading a PostgreSQL query plan",
     "tags": "Tags",
-    "removeTag": "Remove tag {tag}",
-    "addTagPlaceholder": "Add a tag",
-    "tagHelp": "Press Enter or comma to add. Up to {max} tags.",
+    "tagHelp": "Pick 1 to {max}. The first one is the post's main topic.",
+    "tagLimit": "You picked {max}. Remove one to pick another.",
     "write": "Write",
     "preview": "Preview",
     "addImage": "Add image",
@@ -220,5 +218,19 @@
       "noneNoImages": "No cover chosen.",
       "note": "Shown at the top of the post and on the Blog page"
     }
+  },
+  "majors": {
+    "frontend": "Frontend",
+    "backend": "Backend",
+    "mobile": "Mobile",
+    "devops": "DevOps",
+    "cloud": "Cloud",
+    "database": "Database",
+    "ai-ml": "AI/ML",
+    "data": "Data",
+    "security": "Security",
+    "testing": "Testing",
+    "algorithms": "Algorithms",
+    "career": "Career"
   }
 }

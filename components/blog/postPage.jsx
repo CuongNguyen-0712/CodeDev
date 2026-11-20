@@ -5,14 +5,13 @@ import BlogMarkdown from "@/components/blog/markdown";
 import PostActions from "@/components/blog/postActions";
 import PostComments from "@/components/blog/postComments";
 import PostCover from "@/components/blog/postCover";
-import PostGridCard, { TopicChip } from "@/components/blog/postGridCard";
+import { useMajorLabel } from "@/components/blog/majorLabel";
+import PostGridCard, { MajorBadge, TopicChip } from "@/components/blog/postGridCard";
 import { AuthorAvatar, PostMeta } from "@/components/blog/postMeta";
 import ReadingToc from "@/components/blog/readingToc";
-import { READING_PROSE, TAG_BADGE, formatPostDate } from "@/components/blog/shared";
+import { READING_PROSE, formatPostDate } from "@/components/blog/shared";
 import { ShareLinks } from "@/components/blog/sharePostButton";
-import { Badge } from "@/components/shadcn/badge";
 
-import { blogHref } from "@/lib/blog/filters.mjs";
 import { blogPostingJsonLd } from "@/lib/blog/jsonLd.mjs";
 import { siteOrigin } from "@/lib/siteUrl";
 import { mediaOrigins } from "@/lib/media/mediaOrigins.mjs";
@@ -24,9 +23,7 @@ function Tags({ tags }) {
         <ul className="flex list-none flex-wrap gap-x-1.5 gap-y-3 p-0">
             {tags.map((tag) => (
                 <li key={tag}>
-                    <Badge asChild variant="outline" className={TAG_BADGE}>
-                        <Link href={blogHref({ tag })}>{tag}</Link>
-                    </Badge>
+                    <MajorBadge tag={tag} />
                 </li>
             ))}
         </ul>
@@ -46,6 +43,7 @@ function RailSection({ label, children }) {
 export default function PostPage({ post, headings = [], related = [] }) {
     const t = useTranslations("blog.page");
     const tf = useTranslations("blog.feed");
+    const label = useMajorLabel();
     const locale = useLocale();
     const jsonLd = blogPostingJsonLd(post, siteOrigin());
     const topic = post.tags?.[0];
@@ -119,7 +117,7 @@ export default function PostPage({ post, headings = [], related = [] }) {
             {related.length > 0 && (
                 <section aria-labelledby="related-heading" className="@container flex min-w-0 flex-col gap-4 pt-4">
                     <h2 id="related-heading" className="text-xl font-semibold tracking-tight text-foreground">
-                        {topic ? t("moreAbout", { topic }) : t("morePosts")}
+                        {topic ? t("moreAbout", { topic: label(topic) }) : t("morePosts")}
                     </h2>
                     {/* One post is a compact row on the page's measure, not half of an empty two-column row. */}
                     <div className={related.length > 1 ? "grid gap-3 sm:gap-6 @xl:grid-cols-2" : "grid max-w-3xl"}>

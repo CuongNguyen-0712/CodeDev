@@ -14,7 +14,7 @@ const messages = { blog: { mine: { status: { draft: "Draft" }, updated: "Updated
 const { default: MyPosts } = await import("@/components/blog/myPosts");
 
 afterEach(cleanup);
-const row = { id: "pst_a", slug: "a", title: "Hello", status: "draft", updatedAt: "2026-01-01T00:00:00Z", cover: null, tags: ["javascript"] };
+const row = { id: "pst_a", slug: "a", title: "Hello", status: "draft", updatedAt: "2026-01-01T00:00:00Z", cover: null, tags: ["frontend"] };
 const show = (p) => {
     mine = { data: { items: [{ ...row, ...p }] }, isPending: false, isError: false };
     return render(<NextIntlClientProvider locale="en" messages={messages}><MyPosts /></NextIntlClientProvider>);

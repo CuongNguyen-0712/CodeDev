@@ -7,10 +7,8 @@ import { Link } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useQuery } from "@tanstack/react-query";
 
-import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/shadcn/field";
-import { Input } from "@/components/shadcn/input";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { Textarea } from "@/components/shadcn/textarea";
 
@@ -18,6 +16,7 @@ import CoverPicker from "@/components/blog/coverPicker";
 import EditorPanel, { useEditorPanel } from "@/components/blog/editorPanel";
 import EditorToolbar from "@/components/blog/editorToolbar";
 import EditorTopBar from "@/components/blog/editorTopBar";
+import { useMajorLabel } from "@/components/blog/majorLabel";
 import ReadinessCard from "@/components/blog/readinessCard";
 import { EDITOR_FRAME, READING_PROSE } from "@/components/blog/shared";
 import { cn } from "@/lib/utils";
@@ -25,14 +24,14 @@ import { ErrorReload } from "@/components/ui/error";
 import { announceRewards } from "@/components/ui/level";
 import { useApp } from "@/contexts/appContext";
 import { readiness } from "@/lib/blog/readiness.mjs";
-import { addTags } from "@/lib/blog/tags.mjs";
-import { extractImageUrls } from "@/lib/blog/text.mjs";
+import { MAJOR_SLUGS, isMajor, majorClass, majorDot, toggleMajor } from "@/lib/blog/majors.mjs";
+import { BLOG_LIMITS, extractImageUrls } from "@/lib/blog/text.mjs";
 import { applyMarkdown } from "@/lib/blog/markdownInsert.mjs";
 import { retryTransient } from "@/lib/queryTimes";
 import { useCreatePost, useUpdatePost, useUploadBlogImage } from "@/mutations/blog.mutation";
 import { blogQueries } from "@/queries/blog.query";
 
-import { LuX } from "react-icons/lu";
+import { LuCheck } from "react-icons/lu";
 
 // Loaded on the Preview tab only, so the editor's first paint does not include the Markdown stack.
 const BlogMarkdown = dynamic(() => import("@/components/blog/markdown"), { loading: () => <Skeleton className="h-40 w-full" /> });
@@ -40,7 +39,9 @@ const BlogMarkdown = dynamic(() => import("@/components/blog/markdown"), { loadi
 // Inlined at build time by next.config.js, same as portableTextRenderer.
 const MEDIA_ORIGINS = (process.env.NEXT_PUBLIC_MEDIA_ORIGINS || "https://res.cloudinary.com").split(",");
 
-const MAX_TAGS = 5;
+const MAX_TAGS = BLOG_LIMITS.tags;
+// A topic toggle: 32px drawn, a 40px tap area; a picked one wears its major's colours and a check, not colour alone.
+const MAJOR_CHIP = "relative inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-sm font-medium outline-none transition-colors after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50";
 // The side column is a stack of cards, as in the reference layout.
 const CARD = "rounded-xl border bg-card p-4";
 const EDITOR_COLUMNS = "lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]";
@@ -65,9 +66,9 @@ function Form({ post, trusted }) {
     const uploadCount = useRef(0);
 
     const [title, setTitle] = useState(post?.title || "");
-    const [tags, setTags] = useState(post?.tags || []);
-    const [tagInput, setTagInput] = useState("");
-    const [tagError, setTagError] = useState("");
+    // A tag that is not a major (from before the majors) would only fail the save, so it is left out.
+    const [tags, setTags] = useState(() => (post?.tags || []).filter(isMajor));
+    const majorLabel = useMajorLabel();
     // A textarea hands back LF, so a stored CRLF body is normalised up front; otherwise the first edit would differ from `saved` for good.
     const [body, setBody] = useState(() => (post?.body || "").replace(/\r\n?/g, "\n"));
     const [coverUrl, setCoverUrl] = useState(post?.coverUrl ?? null);
@@ -101,30 +102,10 @@ function Form({ post, trusted }) {
             : trusted ? t("hintTrusted")
                 : t("hintReview");
 
-    // Every part is a tag; `rest` (the text after the last comma) stays in the input.
-    const takeTags = (parts, rest = "") => {
-        const result = addTags(tags, parts, MAX_TAGS);
-        setTags(result.tags);
-        if (result.tags.length) clearError("tags");
-        setTagError(result.invalid.length ? t("invalidTag", { tags: result.invalid.join('", "') }) : "");
-        setTagInput(rest);
-    };
-
-    // Splitting on change (not keydown) also covers paste and IME keyboards that report "Process" or "Unidentified".
-    const onTagChange = (event) => {
-        const parts = event.target.value.split(",");
-        const rest = parts.pop();
-        if (parts.length) takeTags(parts, rest);
-        else setTagInput(rest);
-    };
-
-    const onTagKeyDown = (event) => {
-        if (event.key === "Enter") {
-            event.preventDefault();
-            takeTags([tagInput]);
-        } else if (event.key === "Backspace" && !tagInput) {
-            setTags(tags.slice(0, -1));
-        }
+    const pickMajor = (slug) => {
+        const next = toggleMajor(tags, slug, MAX_TAGS);
+        setTags(next);
+        if (next.length) clearError("tags");
     };
 
     const uploadImage = async (file) => {
@@ -395,40 +376,40 @@ function Form({ post, trusted }) {
 
                         <ReadinessCard result={result} onFix={onFix} className={CARD} />
                         <Field className={CARD}>
-                            <FieldLabel htmlFor="post-tags">{t("tags")}</FieldLabel>
-                            <div className="flex flex-wrap items-center gap-2">
-                                {tags.map((tag) => (
-                                    <Badge key={tag} variant="primary" className="gap-1">
-                                        {tag}
+                            <FieldLabel id="post-tags-label">{t("tags")}</FieldLabel>
+                            {/* Focusable (not tabbable), so a missing-tag error can move focus to the group. */}
+                            <div
+                                id="post-tags"
+                                role="group"
+                                tabIndex={-1}
+                                aria-labelledby="post-tags-label"
+                                aria-describedby={errors.tags ? "post-tags-help post-tags-error" : "post-tags-help"}
+                                className="flex flex-wrap gap-2 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                            >
+                                {MAJOR_SLUGS.map((slug) => {
+                                    const on = tags.includes(slug);
+                                    return (
                                         <button
+                                            key={slug}
                                             type="button"
-                                            aria-label={t("removeTag", { tag })}
-                                            // A 20px target with its own focus ring: the Badge ring does not reach an inner button.
-                                            // The ring is inset, because the Badge clips anything drawn outside it.
-                                            className="-mr-1 inline-flex size-5 cursor-pointer items-center justify-center rounded-sm hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50"
-                                            disabled={locked}
-                                            onClick={() => setTags(tags.filter((item) => item !== tag))}
+                                            aria-pressed={on}
+                                            disabled={locked || (!on && tags.length >= MAX_TAGS)}
+                                            onClick={() => pickMajor(slug)}
+                                            className={cn(MAJOR_CHIP, on ? cn("border-transparent", majorClass(slug)) : "bg-card text-foreground hover:bg-muted")}
                                         >
-                                            <LuX className="size-3" aria-hidden="true" />
+                                            {on
+                                                ? <LuCheck aria-hidden="true" className="size-3.5" />
+                                                : <span aria-hidden="true" className={cn("size-2 rounded-full", majorDot(slug))} />}
+                                            {majorLabel(slug)}
                                         </button>
-                                    </Badge>
-                                ))}
-                                <Input
-                                    id="post-tags"
-                                    className="w-40 flex-1 bg-card dark:bg-card"
-                                    value={tagInput}
-                                    placeholder={t("addTagPlaceholder")}
-                                    disabled={locked || tags.length >= MAX_TAGS}
-                                    aria-invalid={tagError || errors.tags ? true : undefined}
-                                    aria-describedby={tagError || errors.tags ? "post-tags-help post-tags-error" : "post-tags-help"}
-                                    onChange={onTagChange}
-                                    onKeyDown={onTagKeyDown}
-                                    onBlur={() => tagInput.trim() && takeTags([tagInput])}
-                                />
+                                    );
+                                })}
                             </div>
-                            {/* Help first, so it does not move when an error appears under it. */}
-                            <FieldDescription id="post-tags-help">{t("tagHelp", { max: MAX_TAGS })}</FieldDescription>
-                            {(tagError || errors.tags) && <FieldError id="post-tags-error">{tagError || errors.tags}</FieldError>}
+                            {/* Help first, so it does not move when an error appears under it; at the limit it says how to pick another. */}
+                            <FieldDescription id="post-tags-help" aria-live="polite">
+                                {tags.length >= MAX_TAGS ? t("tagLimit", { max: MAX_TAGS }) : t("tagHelp", { max: MAX_TAGS })}
+                            </FieldDescription>
+                            {errors.tags && <FieldError id="post-tags-error">{errors.tags}</FieldError>}
                         </Field>
 
                         <div className={CARD}><CoverPicker value={coverUrl} bodyImages={bodyImages} onChange={setCoverUrl} onUpload={uploadCover} disabled={locked} uploading={coverUploading} /></div>

@@ -6,8 +6,9 @@ import { GET } from "@/app/api/blog/posts/route";
 const call = (qs) => GET(new Request(`http://localhost/api/blog/posts${qs}`));
 
 describe("GET /api/blog/posts", () => {
-    it("rejects a malformed tag", async () => {
+    it("rejects a malformed tag and one that is not a major", async () => {
         expect((await call("?tag=Bad%20Tag!")).status).toBe(400);
+        expect((await call("?tag=js")).status).toBe(400);
     });
 
     it("rejects a malformed cursor", async () => {

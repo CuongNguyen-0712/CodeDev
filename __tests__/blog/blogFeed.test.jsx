@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 vi.mock("next-auth/react", () => ({ useSession: () => ({ status: "unauthenticated", data: null }) }));
@@ -15,8 +15,9 @@ const { blogClient } = await import("@/clients/blog.client");
 
 afterEach(cleanup);
 
-const post = (id, extra) => ({ id, slug: id, title: `Title ${id}`, excerpt: "x", tags: ["react"], cover: null, readingMinutes: 3, likeCount: 0, commentCount: 0, author: { id: "usr_a", username: "ann", image: null }, ...extra });
-const topics = [{ name: "react", posts: 3 }, { name: "sql", posts: 1 }];
+const post = (id, extra) => ({ id, slug: id, title: `Title ${id}`, excerpt: "x", tags: ["frontend"], cover: null, readingMinutes: 3, likeCount: 0, commentCount: 0, author: { id: "usr_a", username: "ann", image: null }, ...extra });
+const MAJORS = ["frontend", "backend", "mobile", "devops", "cloud", "database", "ai-ml", "data", "security", "testing", "algorithms", "career"];
+const topics = MAJORS.map((name) => ({ name, posts: { frontend: 3, database: 1 }[name] ?? 0 }));
 const filters = { tag: null, sort: "new", q: null };
 const tree = (props) => (
     <QueryClientProvider client={new QueryClient()}>
@@ -51,17 +52,37 @@ describe("Blog feed", () => {
     });
 
     it("no results with a query offers a clear link that keeps tag and sort", () => {
-        show({ initial: { items: [], nextCursor: null }, filters: { tag: "react", sort: "top", q: "zzz" } });
+        show({ initial: { items: [], nextCursor: null }, filters: { tag: "frontend", sort: "top", q: "zzz" } });
         const clear = screen.getAllByRole("link", { name: "Clear search" });
-        expect(clear.some((a) => a.getAttribute("href") === "/blog?tag=react&sort=top")).toBe(true);
+        expect(clear.some((a) => a.getAttribute("href") === "/blog?tag=frontend&sort=top")).toBe(true);
         expect(screen.getByRole("heading", { level: 2, name: /zzz/ })).toBeTruthy();
     });
 
     it("the active topic is aria-current", () => {
-        show({ filters: { ...filters, tag: "sql" } });
+        show({ filters: { ...filters, tag: "database" } });
         const current = screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
         expect(current).toHaveLength(1);
-        expect(current[0].textContent).toContain("sql");
+        expect(current[0].textContent).toContain("Database");
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Posts about Database");
+    });
+
+    it("the topic filter lists all 12 majors in order, with a dot in their colour; empty ones stay, muted", () => {
+        show();
+        const nav = screen.getByRole("navigation", { name: "By topic" });
+        const links = within(nav).getAllByRole("link").slice(1);
+        expect(links.map((a) => a.getAttribute("href"))).toEqual(MAJORS.map((name) => `/blog?tag=${name}`));
+        expect(links[0].textContent).toBe("Frontend3 posts");
+        expect(links[0].querySelector("span[aria-hidden='true']").className).toContain("bg-sky-500");
+        expect(links[0].className).not.toContain("text-muted-foreground");
+        expect(links[11].textContent).toBe("Career0 posts");
+        expect(links[11].className).toContain("text-muted-foreground");
+    });
+
+    it("lists the majors without counts when the topic counts did not load", () => {
+        show({ topics: [] });
+        const links = within(screen.getByRole("navigation", { name: "By topic" })).getAllByRole("link");
+        expect(links).toHaveLength(13);
+        expect(links[1].textContent).toBe("Frontend");
     });
 
     it("the sort control shows Most liked for sort=top", () => {

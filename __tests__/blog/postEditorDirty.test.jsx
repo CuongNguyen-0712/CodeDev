@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render as rtlRender, screen } from "@testing-library/react";
 
 /** A loaded post is not dirty: the status stays quiet and no beforeunload guard is armed. */
-const post = { id: "pst_1", title: "Hello", tags: ["a"], body: "line one\r\nline two\r\n", coverUrl: undefined, status: "draft" };
+const post = { id: "pst_1", title: "Hello", tags: ["frontend"], body: "line one\r\nline two\r\n", coverUrl: undefined, status: "draft" };
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));

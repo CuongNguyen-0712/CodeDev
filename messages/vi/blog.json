@@ -143,7 +143,6 @@
     "hintLive": "Thay đổi hiện trên bài viết ngay khi bạn lưu.",
     "hintTrusted": "Bài viết được đăng ngay khi bạn bấm đăng.",
     "hintReview": "Người kiểm duyệt sẽ xem xét trước khi bài được đăng.",
-    "invalidTag": "\"{tags}\" không phải thẻ hợp lệ. Dùng chữ cái, chữ số và dấu gạch ngang, tối đa 30 ký tự.",
     "addTitle": "Hãy thêm tiêu đề",
     "addTag": "Hãy thêm ít nhất một thẻ",
     "explainAppeal": "Hãy giải thích vì sao nên khôi phục bài viết này",
@@ -158,9 +157,8 @@
     "title": "Tiêu đề",
     "titlePlaceholder": "Bạn đã học được gì? Ví dụ: Đọc kế hoạch truy vấn PostgreSQL",
     "tags": "Thẻ",
-    "removeTag": "Xóa thẻ {tag}",
-    "addTagPlaceholder": "Thêm thẻ",
-    "tagHelp": "Nhấn Enter hoặc dấu phẩy để thêm. Tối đa {max} thẻ.",
+    "tagHelp": "Chọn từ 1 đến {max}. Chủ đề chọn đầu tiên là chủ đề chính của bài.",
+    "tagLimit": "Bạn đã chọn {max}. Bỏ một chủ đề để chọn chủ đề khác.",
     "write": "Viết",
     "preview": "Xem trước",
     "addImage": "Thêm ảnh",
@@ -220,5 +218,19 @@
       "noneNoImages": "Chưa chọn ảnh bìa.",
       "note": "Hiện ở đầu bài và trên trang Blog"
     }
+  },
+  "majors": {
+    "frontend": "Frontend",
+    "backend": "Backend",
+    "mobile": "Mobile",
+    "devops": "DevOps",
+    "cloud": "Cloud",
+    "database": "Cơ sở dữ liệu",
+    "ai-ml": "AI/ML",
+    "data": "Dữ liệu",
+    "security": "Bảo mật",
+    "testing": "Kiểm thử",
+    "algorithms": "Thuật toán",
+    "career": "Nghề nghiệp"
   }
 }

@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render as rtlRender, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render as rtlRender, screen, within } from "@testing-library/react";
 
 /** The editor announces the publish reward instead of the plain alert; the hooks, router and level module are replaced. */
 const showAlert = vi.fn();
 const announceRewards = vi.fn();
 const router = { push: vi.fn(), replace: vi.fn() };
-const draft = { id: "pst_1", title: "Hello", tags: ["a"], body: "text", status: "draft" };
+const draft = { id: "pst_1", title: "Hello", tags: ["frontend"], body: "text", status: "draft" };
 // Each mutate resolves through the options it is given, like react-query does.
 let result;
 const mutation = { isPending: false, mutate: vi.fn((_, options) => options.onSuccess(result)) };
@@ -31,7 +31,7 @@ const rewards = { awardedExp: 20, level: 2, previousLevel: 1 };
 const publish = () => fireEvent.click(screen.getByRole("button", { name: "Publish" }));
 const fill = () => {
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Hello" } });
-    fireEvent.change(screen.getByLabelText("Tags"), { target: { value: "a," } });
+    fireEvent.click(screen.getByRole("button", { name: "Frontend" }));
 };
 
 describe("missing fields", () => {
@@ -50,8 +50,28 @@ describe("missing fields", () => {
         fireEvent.change(title, { target: { value: "Hello" } });
         expect(screen.queryByText("Add a title")).toBeNull();
         expect(screen.getByText("Add at least one tag")).toBeTruthy();
-        fireEvent.change(screen.getByLabelText("Tags"), { target: { value: "a," } });
+        fireEvent.click(screen.getByRole("button", { name: "Frontend" }));
         expect(screen.queryByText("Add at least one tag")).toBeNull();
+    });
+
+    it("tags are the majors as toggle chips, up to 3, with a hint at the limit", () => {
+        render(<PostEditor />);
+        const group = screen.getByRole("group", { name: "Tags" });
+        expect(group.id).toBe("post-tags");
+        const chips = within(group).getAllByRole("button");
+        expect(chips.map((chip) => chip.textContent)).toEqual(["Frontend", "Backend", "Mobile", "DevOps", "Cloud", "Database", "AI/ML", "Data", "Security", "Testing", "Algorithms", "Career"]);
+        expect(chips.every((chip) => chip.getAttribute("aria-pressed") === "false")).toBe(true);
+
+        for (const name of ["Database", "Frontend", "Career"]) fireEvent.click(within(group).getByRole("button", { name }));
+        expect(within(group).getByRole("button", { name: "Database" }).getAttribute("aria-pressed")).toBe("true");
+        expect(within(group).getByRole("button", { name: "Database" }).className).toContain("bg-amber-100");
+        expect(screen.getByText("You picked 3. Remove one to pick another.")).toBeTruthy();
+        expect(within(group).getByRole("button", { name: "Cloud" }).disabled).toBe(true);
+
+        // Unpicking one frees the others again.
+        fireEvent.click(within(group).getByRole("button", { name: "Frontend" }));
+        expect(within(group).getByRole("button", { name: "Frontend" }).getAttribute("aria-pressed")).toBe("false");
+        expect(within(group).getByRole("button", { name: "Cloud" }).disabled).toBe(false);
     });
 
     it("Add image is offered on the Write tab only", () => {

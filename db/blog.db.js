@@ -102,13 +102,13 @@ export const blogDb = {
         )).rows;
     },
 
-    /** The most used tags across published posts, most posts first (ties by name). */
-    topTags: async (limit) => (await sql(
+    /** Published post counts of `tags` (tags with none are left out), most posts first (ties by name). */
+    tagCounts: async (tags) => (await sql(
         `SELECT t.tag, COUNT(*)::int AS posts
          FROM community.post p CROSS JOIN LATERAL unnest(p.tags) AS t(tag)
-         WHERE p.status = 'published' AND p.deleted_at IS NULL
-         GROUP BY t.tag ORDER BY posts DESC, t.tag LIMIT $1`,
-        [limit]
+         WHERE p.status = 'published' AND p.deleted_at IS NULL AND t.tag = ANY($1::text[])
+         GROUP BY t.tag ORDER BY posts DESC, t.tag`,
+        [tags]
     )).rows,
 
     /** Published posts that may have an image (a live cover, or Markdown image syntax), ranked by likes of the last 7 days, then newest. */

@@ -3,6 +3,7 @@ import { ulid } from "ulid";
 import { blogDb } from "@/db/blog.db";
 import { userDb } from "@/db/user.db";
 import { BLOG_LIMITS, coverImage, extractImageUrls, makeExcerpt, postSlug, readingMinutes } from "@/lib/blog/text.mjs";
+import { MAJOR_SLUGS, majorTopics } from "@/lib/blog/majors.mjs";
 import { mediaOrigins } from "@/lib/media/mediaOrigins.mjs";
 import { nextStatus } from "@/lib/blog/status.mjs";
 import { withTransaction } from "@/lib/dbTransaction";
@@ -145,8 +146,8 @@ export const blogService = {
         return { items: items.map(publicPost), nextCursor };
     },
 
-    /** Topics for the feed's filter, most used first: { name, posts }. */
-    listTopTags: async ({ limit = 12 } = {}) => (await blogDb.topTags(limit)).map((row) => ({ name: row.tag, posts: row.posts })),
+    /** Topics for the feed's filter: every major in display order with its published post count, { name, posts }. */
+    listTopics: async () => majorTopics(await blogDb.tagCounts(MAJOR_SLUGS)),
 
     /** The post with an image that has the most likes this week (newest first on ties); null when no post has one. */
     // SQL keeps only posts that may have an image; publicPost decides (a body image must come from an allowed origin).

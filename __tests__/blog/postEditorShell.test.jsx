@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render as rtlRender, screen } from "@testing-librar
 
 /** The full-screen editor: leave guard on the close button, dirty state after a save, block-type select. */
 const router = { push: vi.fn(), replace: vi.fn() };
-const draft = { id: "pst_1", title: "Hello", tags: ["a"], body: "line", status: "draft" };
+const draft = { id: "pst_1", title: "Hello", tags: ["frontend"], body: "line", status: "draft" };
 const mutation = { isPending: false, mutate: vi.fn((_, options) => options.onSuccess({ id: "pst_1", status: "draft" })) };
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }));

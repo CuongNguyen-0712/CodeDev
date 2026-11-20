@@ -19,7 +19,7 @@ const { default: FeaturedPost } = await import("@/components/blog/featuredPost")
 afterEach(cleanup);
 const hero = "https://res.cloudinary.com/demo/hero.png";
 const author = { id: "usr_a", username: "ann", image: null, posts: 2 };
-const post = { id: "pst_a", slug: "hello", title: "Hello", excerpt: "x", tags: ["javascript"], cover: null, body: "Just text", publishedAt: "2026-11-01T00:00:00Z", readingMinutes: 3, likeCount: 2, commentCount: 1, author };
+const post = { id: "pst_a", slug: "hello", title: "Hello", excerpt: "x", tags: ["ai-ml", "database"], cover: null, body: "Just text", publishedAt: "2026-11-01T00:00:00Z", readingMinutes: 3, likeCount: 2, commentCount: 1, author };
 const wrap = (ui) => render(
     <QueryClientProvider client={new QueryClient()}>
         <NextIntlClientProvider locale="en" messages={{ blog }}>{ui}</NextIntlClientProvider>
@@ -53,6 +53,14 @@ describe("PostPage", () => {
         const card = screen.getByRole("heading", { level: 3, name: "Other" });
         expect(card.closest(".grid").className).not.toContain("grid-cols-2");
         expect(card.closest("article").className).not.toContain("sm:p-0");
+    });
+    it("shows topics by label in their major colours, and the related heading names the first", () => {
+        wrap(<PostPage post={post} related={[{ ...post, id: "pst_b", slug: "other", title: "Other" }]} />);
+        const chips = screen.getAllByRole("link", { name: "AI/ML" });
+        expect(chips.every((chip) => chip.getAttribute("href") === "/blog?tag=ai-ml")).toBe(true);
+        expect(chips.some((chip) => chip.className.includes("bg-fuchsia-100") && chip.className.includes("dark:text-fuchsia-300"))).toBe(true);
+        expect(screen.getAllByRole("link", { name: "Database" }).length).toBeGreaterThan(0);
+        expect(screen.getByRole("heading", { level: 2, name: "More about AI/ML" })).toBeTruthy();
     });
     it("takes the shell frame and puts a calendar icon on the date", () => {
         const { container } = wrap(<PostPage post={post} />);

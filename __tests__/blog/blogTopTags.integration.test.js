@@ -1,4 +1,4 @@
-// The feed's Topics list against real PostgreSQL; test users are deleted afterwards (posts cascade).
+// The feed's topic counts against real PostgreSQL; test users are deleted afterwards (posts cascade).
 import crypto from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -6,13 +6,14 @@ vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }));
 
 const hasDb = Boolean(process.env.DATABASE_URL);
 const TAG = `tt${Date.now().toString(36)}${crypto.randomBytes(2).toString("hex")}`;
-// Every tag of this run starts with TAG, so the posts already in the database stay out of the assertions.
 const t = (name) => `${TAG}-${name}`;
-const ALL = 100000;
 
-describe.skipIf(!hasDb)("blog top tags (PostgreSQL)", () => {
-    let sql, blogService, author;
-    const mine = async (limit = ALL) => (await blogService.listTopTags({ limit })).map((topic) => topic.name).filter((tag) => tag.startsWith(TAG));
+// The counts are asked for this run's tags only, so the posts already in the database stay out of the assertions.
+const NAMES = ["pending", "three", "two", "one-a", "one-b", "busy", "draft", "hidden", "deleted"].map(t);
+
+describe.skipIf(!hasDb)("blog tag counts (PostgreSQL)", () => {
+    let sql, blogService, blogDb, author;
+    const mine = async () => (await blogDb.tagCounts(NAMES)).map((row) => row.tag);
     const post = (tags, submit = true) => blogService.create({
         userId: author,
         input: { title: `Top tags ${crypto.randomBytes(3).toString("hex")}`, tags, body: "Hello world", submit },
@@ -21,6 +22,7 @@ describe.skipIf(!hasDb)("blog top tags (PostgreSQL)", () => {
     beforeAll(async () => {
         ({ sql } = await import("@/lib/db"));
         ({ blogService } = await import("@/services/blog.service"));
+        ({ blogDb } = await import("@/db/blog.db"));
         author = `${TAG}_a`;
         const id = String(970000000000000 + Math.floor(Math.random() * 1e9));
         await sql(`INSERT INTO identity.users (id, public_id, username, email, email_verified) VALUES ($1, $2, $2, $3, true)`, [id, author, `${author}@test.invalid`]);
@@ -54,8 +56,15 @@ describe.skipIf(!hasDb)("blog top tags (PostgreSQL)", () => {
         expect(await mine()).toEqual([t("three"), t("two"), t("busy"), t("one-a"), t("one-b")]);
     });
 
-    it("returns at most `limit` tags", async () => {
-        expect(await blogService.listTopTags({ limit: 3 })).toHaveLength(3);
-        expect((await blogService.listTopTags()).length).toBeLessThanOrEqual(12);
+    it("leaves out tags that were not asked for", async () => {
+        expect(await blogDb.tagCounts([t("three")])).toEqual([{ tag: t("three"), posts: 3 }]);
+        expect(await blogDb.tagCounts([])).toEqual([]);
+    });
+
+    it("the feed's topics are the 12 majors in display order, with counts", async () => {
+        const { MAJOR_SLUGS } = await import("@/lib/blog/majors.mjs");
+        const topics = await blogService.listTopics();
+        expect(topics.map((topic) => topic.name)).toEqual(MAJOR_SLUGS);
+        for (const topic of topics) expect(Number.isInteger(topic.posts) && topic.posts >= 0).toBe(true);
     });
 });

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render as rtlRender, screen, waitFor } from "@testi
 
 /** The editor panel: gauge, checklist focus, cover picker, and coverUrl on every save. */
 const router = { push: vi.fn(), replace: vi.fn() };
-let post = { id: "pst_1", title: "Hello", tags: ["a"], body: "text ![image](https://res.cloudinary.com/x/a.png)", status: "draft", coverUrl: "https://res.cloudinary.com/x/a.png" };
+let post = { id: "pst_1", title: "Hello", tags: ["frontend"], body: "text ![image](https://res.cloudinary.com/x/a.png)", status: "draft", coverUrl: "https://res.cloudinary.com/x/a.png" };
 const upload = { mutateAsync: vi.fn() };
 const mutation = { isPending: false, mutate: vi.fn((_, options) => options.onSuccess({ id: "pst_1", status: "draft" })) };
 
@@ -142,7 +142,7 @@ describe("closed panel", () => {
 
     it("shows a rejected notice on mount even when the panel was closed", () => {
         localStorage.setItem("blog.editor.panel", "closed");
-        post = { id: "pst_1", title: "Hello", tags: ["a"], body: "text", status: "rejected", rejectReason: "Off topic", coverUrl: null };
+        post = { id: "pst_1", title: "Hello", tags: ["frontend"], body: "text", status: "rejected", rejectReason: "Off topic", coverUrl: null };
         render(<PostEditor id="pst_1" />);
         expect(screen.getByRole("status").textContent).toContain("Off topic");
         localStorage.removeItem("blog.editor.panel");
@@ -166,7 +166,7 @@ describe("below lg", () => {
 
     it("closing the Sheet returns focus to the Check button", async () => {
         narrow();
-        post = { id: "pst_1", title: "Hello", tags: ["a"], body: "text", status: "draft", coverUrl: null };
+        post = { id: "pst_1", title: "Hello", tags: ["frontend"], body: "text", status: "draft", coverUrl: null };
         render(<PostEditor id="pst_1" />);
         const check = screen.getByRole("button", { name: /^Check/ });
         fireEvent.click(check);

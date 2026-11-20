@@ -7,13 +7,16 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/shadcn/input-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 
+import { useMajorLabel } from "@/components/blog/majorLabel";
 import { blogHref } from "@/lib/blog/filters.mjs";
+import { majorDot } from "@/lib/blog/majors.mjs";
 import { cn } from "@/lib/utils";
 
 import { LuSearch, LuX } from "react-icons/lu";
 
 // Below lg a topic is a pill in a sideways-scrolling row (32px drawn, a 40px tap area reaching into the row's padding);
-// from lg it is a row of a vertical list with a left rule.
+// from lg it is a row of a vertical list with a left rule. A major with no posts stays in its place, muted, so the
+// list never reorders or jumps; its page is the empty state that invites the first post.
 const ITEM = "relative flex h-8 items-center gap-1.5 rounded-full border bg-background px-3 text-sm whitespace-nowrap text-foreground hover:border-primary/40 hover:bg-primary-soft lg:h-auto lg:rounded-none lg:border-0 lg:border-l-2 lg:border-transparent lg:bg-transparent lg:py-1.5 lg:pr-0 lg:pl-3 lg:hover:border-primary/40 lg:hover:bg-transparent after:absolute after:inset-x-0 after:-inset-y-1.5 lg:after:hidden";
 const ITEM_ON = "border-primary bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground dark:text-white lg:border-primary lg:bg-transparent lg:font-semibold lg:text-foreground lg:hover:bg-transparent lg:hover:text-foreground dark:lg:text-foreground";
 
@@ -21,6 +24,7 @@ const ITEM_ON = "border-primary bg-primary text-primary-foreground hover:bg-prim
 export default function BlogFilters({ filters, topics }) {
     const t = useTranslations("blog.feed");
     const router = useRouter();
+    const label = useMajorLabel();
     const { tag, sort, q } = filters;
     const [text, setText] = useState(q || "");
     // The URL's q can change while this stays mounted (clear link, back/forward): follow it without a remount, which would drop focus.
@@ -94,8 +98,13 @@ export default function BlogFilters({ filters, topics }) {
                         </li>
                         {topics.map(({ name, posts }) => (
                             <li key={name}>
-                                <Link href={blogHref({ tag: name, sort, q })} aria-current={name === tag ? "page" : undefined} className={cn(ITEM, name === tag && ITEM_ON)}>
-                                    {name}
+                                <Link
+                                    href={blogHref({ tag: name, sort, q })}
+                                    aria-current={name === tag ? "page" : undefined}
+                                    className={cn(ITEM, posts === 0 && name !== tag && "text-muted-foreground", name === tag && ITEM_ON)}
+                                >
+                                    <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", majorDot(name), posts === 0 && name !== tag && "opacity-40")} />
+                                    {label(name)}
                                     {posts != null && (
                                         <span className="text-xs tabular-nums opacity-70 lg:ml-auto">
                                             {posts}<span className="sr-only"> {t("postsUnit", { count: posts })}</span>

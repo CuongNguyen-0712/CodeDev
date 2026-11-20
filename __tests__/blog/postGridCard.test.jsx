@@ -7,11 +7,11 @@ import { NextIntlClientProvider } from "next-intl";
 vi.mock("@/clients/blog.client", () => ({ blogClient: { getFeedState: vi.fn().mockResolvedValue({ ids: [], counts: {} }) } }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, ...p }) => <a href={href} {...p} /> }));
 
-const messages = { blog: { feed: { readTime: "{minutes} min", featured: "Featured", likes: "likes", comments: "comments" } } };
+const messages = { blog: { feed: { readTime: "{minutes} min", featured: "Featured", likes: "likes", comments: "comments" }, majors: { frontend: "Frontend" } } };
 const { default: PostGridCard } = await import("@/components/blog/postGridCard");
 
 afterEach(cleanup);
-const post = { id: "pst_a", slug: "hello", title: "Hello", excerpt: "x", tags: ["javascript"], cover: null, readingMinutes: 3, likeCount: 2, commentCount: 1, author: { id: "usr_a", username: "ann", image: null } };
+const post = { id: "pst_a", slug: "hello", title: "Hello", excerpt: "x", tags: ["frontend"], cover: null, readingMinutes: 3, likeCount: 2, commentCount: 1, author: { id: "usr_a", username: "ann", image: null } };
 const show = (p) => render(
     <QueryClientProvider client={new QueryClient()}>
         <NextIntlClientProvider locale="en" messages={messages}><PostGridCard post={{ ...post, ...p }} /></NextIntlClientProvider>
@@ -29,7 +29,7 @@ describe("PostGridCard", () => {
     });
     it("puts the topic eyebrow and read time before the title", () => {
         show();
-        const topic = screen.getByRole("link", { name: "javascript" });
+        const topic = screen.getByRole("link", { name: "Frontend" });
         const title = screen.getByRole("heading", { name: "Hello" });
         expect(topic.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(topic.closest("p").textContent).toContain("3 min");
@@ -92,6 +92,6 @@ describe("PostGridCard", () => {
     it("links the title and the topic", () => {
         show();
         expect(screen.getByRole("link", { name: "Hello" }).getAttribute("href")).toBe("/blog/hello");
-        expect(screen.getByRole("link", { name: "javascript" }).getAttribute("href")).toBe("/blog?tag=javascript");
+        expect(screen.getByRole("link", { name: "Frontend" }).getAttribute("href")).toBe("/blog?tag=frontend");
     });
 });

@@ -21,6 +21,12 @@
   "settings.account.email",
   "blog.meta.title",
   "blog.feed.title",
+  "blog.majors.frontend",
+  "blog.majors.backend",
+  "blog.majors.mobile",
+  "blog.majors.devops",
+  "blog.majors.cloud",
+  "blog.majors.ai-ml",
   "chat.meta.conversation",
   "chat.preview.code",
   "chat.bubble.reactionCount"
