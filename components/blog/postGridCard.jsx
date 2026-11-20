@@ -15,7 +15,11 @@ import { blogQueries } from "@/queries/blog.query";
 import { LuArrowUpRight, LuHeart, LuMessageCircle } from "react-icons/lu";
 
 export const CARD_FOCUS = "has-[[data-card-link]:focus-visible]:ring-[3px] has-[[data-card-link]:focus-visible]:ring-ring/50";
+// The feed's card surface (grid card and featured post): border and shadow change on hover, no lift.
+export const CARD_SURFACE = "group/card relative overflow-hidden rounded-xl border bg-card transition-[box-shadow,border-color] hover:border-primary-border hover:shadow-md";
+export const CARD_TITLE_LINK = "outline-none after:absolute after:inset-0";
 
+/** The post page's topic chip. */
 export function TopicChip({ tag }) {
     return (
         <Badge asChild variant="outline" className={cn(TAG_BADGE, "relative z-10 self-start")}>
@@ -24,44 +28,61 @@ export function TopicChip({ tag }) {
     );
 }
 
-/** Avatar, author, read time and live counts; `arrow` adds the decorative corner icon. */
+/** The quiet eyebrow above a card title: an optional lead, the topic (a filter link above the stretched title link), then the read time. */
+export function CardMeta({ post, lead }) {
+    const t = useTranslations("blog.feed");
+    const topic = post.tags?.[0];
+    return (
+        <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+            {lead}
+            {lead && <span aria-hidden="true">·</span>}
+            {topic && (
+                <>
+                    <Link href={blogHref({ tag: topic })} className="relative z-10 font-medium text-primary-ink underline-offset-4 hover:underline">{topic}</Link>
+                    <span aria-hidden="true">·</span>
+                </>
+            )}
+            <span className="tabular-nums">{t("readTime", { minutes: post.readingMinutes })}</span>
+        </p>
+    );
+}
+
+/** The card footer: avatar, author and live counts; `arrow` adds the decorative corner icon. */
 export function AuthorRow({ post, pageIds, arrow = false }) {
     const t = useTranslations("blog.feed");
     const { data } = useQuery(blogQueries.feedState(pageIds ?? [post.id]));
     const likes = data?.counts?.[post.id]?.likeCount ?? post.likeCount ?? 0;
     const comments = data?.counts?.[post.id]?.commentCount ?? post.commentCount ?? 0;
     return (
-        <div className="mt-auto flex items-center gap-2 pt-1 text-sm text-muted-foreground">
+        <div className="mt-auto flex items-center gap-2 border-t pt-3 text-sm text-muted-foreground">
             <AuthorAvatar author={post.author} />
-            <div className="flex min-w-0 flex-col">
-                <Link href={`/profile/${post.author.id}`} className="relative z-10 self-start max-w-full truncate font-medium text-foreground underline-offset-4 hover:underline">
-                    {post.author.username}
-                </Link>
-                <span className="flex items-center gap-1.5 text-xs whitespace-nowrap tabular-nums">
-                    {t("readTime", { minutes: post.readingMinutes })}
-                    <span aria-hidden="true">·</span>
-                    <LuHeart aria-hidden="true" className="size-3.5" />{likes}<span className="sr-only">{t("likes")}</span>
-                    <LuMessageCircle aria-hidden="true" className="size-3.5" />{comments}<span className="sr-only">{t("comments")}</span>
-                </span>
-            </div>
-            {arrow && <LuArrowUpRight aria-hidden="true" className="ml-auto size-4 shrink-0" />}
+            <Link href={`/profile/${post.author.id}`} className="relative z-10 min-w-0 truncate font-medium text-foreground underline-offset-4 hover:underline">
+                {post.author.username}
+            </Link>
+            <span className="ml-auto flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap tabular-nums">
+                <LuHeart aria-hidden="true" className="size-3.5" />{likes}<span className="sr-only">{t("likes")}</span>
+                <LuMessageCircle aria-hidden="true" className="ml-1 size-3.5" />{comments}<span className="sr-only">{t("comments")}</span>
+                {arrow && <LuArrowUpRight aria-hidden="true" className="ml-1 size-4 transition-colors group-hover/card:text-primary-ink" />}
+            </span>
         </div>
     );
 }
 
-/** A grid post: no frame, no action bar. The title link stretches over the card; author and topic sit above it. `as` is the title's heading tag. */
+/** A grid post: a card with the cover edge to edge on top. The title link stretches over the card; topic and author links sit above it. `as` is the title's heading tag. */
 export default function PostGridCard({ post, pageIds, as: Heading = "h2" }) {
     return (
-        <article className={cn("group/card relative flex flex-col gap-3 rounded-xl", CARD_FOCUS)}>
-            <PostCover post={post} sizes="(min-width: 768px) 50vw, 100vw" />
-            {post.tags?.[0] && <TopicChip tag={post.tags[0]} />}
-            <Heading className="line-clamp-2 text-lg leading-snug font-semibold tracking-tight text-balance text-foreground">
-                <Link href={`/blog/${post.slug}`} data-card-link="" className="underline-offset-4 outline-none after:absolute after:inset-0 hover:underline">
-                    {post.title}
-                </Link>
-            </Heading>
-            {post.excerpt && <p className="line-clamp-2 text-[0.9375rem] leading-relaxed text-muted-foreground">{post.excerpt}</p>}
-            <AuthorRow post={post} pageIds={pageIds} arrow />
+        <article className={cn(CARD_SURFACE, "flex h-full flex-col", CARD_FOCUS)}>
+            <PostCover post={post} className="rounded-none" sizes="(min-width: 768px) 50vw, 100vw" />
+            <div className="flex flex-1 flex-col gap-2 p-4 sm:p-5">
+                <CardMeta post={post} />
+                <Heading className="line-clamp-2 text-lg leading-snug font-semibold tracking-tight text-balance text-foreground transition-colors group-hover/card:text-primary-ink">
+                    <Link href={`/blog/${post.slug}`} data-card-link="" className={CARD_TITLE_LINK}>
+                        {post.title}
+                    </Link>
+                </Heading>
+                {post.excerpt && <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">{post.excerpt}</p>}
+                <AuthorRow post={post} pageIds={pageIds} arrow />
+            </div>
         </article>
     );
 }

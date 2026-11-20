@@ -21,16 +21,16 @@ const show = (p) => {
 };
 
 describe("MyPosts rows", () => {
-    it("without a cover shows the topic tile", () => {
+    it("without a cover shows the gradient tile", () => {
         const { container } = show();
-        expect(container.querySelector("[aria-hidden='true'].bg-primary-soft").textContent).toBe("javascript");
+        expect(container.querySelector("[data-cover-tile][aria-hidden='true'] svg")).not.toBeNull();
         expect(container.querySelector("img")).toBeNull();
     });
-    it("sizes the tile for the thumbnail", () => {
+    it("sizes the tile and its icon for the thumbnail", () => {
         const { container } = show();
-        const tile = container.querySelector("[aria-hidden='true'].bg-primary-soft");
-        expect(tile.classList.contains("text-xs")).toBe(true);
-        expect(tile.classList.contains("text-2xl")).toBe(false);
+        const tile = container.querySelector("[data-cover-tile]");
+        expect(tile.classList.contains("w-24")).toBe(true);
+        expect(tile.classList.contains("[&>svg]:size-5")).toBe(true);
     });
     it("with a cover shows the img", () => {
         const { container } = show({ cover: "https://x.test/a.png" });

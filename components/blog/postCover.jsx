@@ -1,18 +1,19 @@
 import { cn } from "@/lib/utils";
 
-/** A 16:9 cover: the post's image, or a tile with its first topic when it has none. */
+import { LuFileText } from "react-icons/lu";
+
+/** A 16:9 cover: the post's image, or a quiet gradient tile with a faint icon when it has none. */
 export default function PostCover({ post, className, priority = false, sizes }) {
     const base = "aspect-video overflow-hidden rounded-xl bg-muted";
-    const box = cn(base, className);
     if (!post.cover) {
         return (
-            <div aria-hidden="true" className={cn(base, "flex items-center justify-center bg-primary-soft p-4 text-center text-2xl font-bold break-words text-primary-ink", className)}>
-                {post.tags?.[0] ?? "CodeDev"}
+            <div aria-hidden="true" data-cover-tile="" className={cn(base, "flex items-center justify-center bg-linear-to-br from-primary-soft to-muted", className)}>
+                <LuFileText className="size-10 text-primary-ink/40" />
             </div>
         );
     }
     return (
-        <div className={box}>
+        <div className={cn(base, className)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
                 src={post.cover}
@@ -20,7 +21,7 @@ export default function PostCover({ post, className, priority = false, sizes }) 
                 sizes={sizes}
                 loading={priority ? undefined : "lazy"}
                 decoding="async"
-                className="size-full object-cover transition-opacity group-hover/card:opacity-90"
+                className="size-full object-cover transition-transform duration-300 motion-safe:group-hover/card:scale-[1.03]"
             />
         </div>
     );

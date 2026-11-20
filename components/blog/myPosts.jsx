@@ -106,7 +106,7 @@ export default function MyPosts() {
                         <li key={post.id} className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-start">
                             {/* The thumbnail sits with the text, so the actions keep their own line on a phone. */}
                             <div className="flex min-w-0 flex-1 gap-3">
-                                <PostCover post={post} className="w-24 shrink-0 self-start rounded-lg p-1 text-xs" sizes="96px" />
+                                <PostCover post={post} className="w-24 shrink-0 self-start rounded-lg [&>svg]:size-5" sizes="96px" />
                                 <div className="min-w-0 flex-1 space-y-1.5">
                                     <Link href={titleHref} className="block font-semibold break-words text-foreground underline-offset-4 hover:underline">{post.title}</Link>
                                     {/* Tells drafts with similar titles apart. */}

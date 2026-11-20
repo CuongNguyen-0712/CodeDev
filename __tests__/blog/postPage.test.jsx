@@ -56,10 +56,12 @@ describe("PostPage", () => {
 });
 
 describe("FeaturedPost", () => {
-    it("links the title, shows the featured chip and the author row", () => {
+    it("links the title, shows the featured label and the author row", () => {
         wrap(<FeaturedPost post={{ ...post, cover: hero }} />);
         expect(screen.getByRole("link", { name: "Hello" }).getAttribute("href")).toBe("/blog/hello");
-        expect(screen.getByText(blog.feed.featured)).toBeTruthy();
+        const label = screen.getByText(blog.feed.featured);
+        expect(label.closest("[data-slot='badge']")).toBeNull();
+        expect(label.querySelector("svg[aria-hidden='true']")).not.toBeNull();
         expect(screen.getByRole("link", { name: "ann" }).getAttribute("href")).toBe("/profile/usr_a");
     });
 });

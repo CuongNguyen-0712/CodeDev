@@ -19,16 +19,36 @@ const show = (p) => render(
 );
 
 describe("PostGridCard", () => {
-    it("without a cover shows the topic tile and no img", () => {
+    it("without a cover shows the gradient tile with an icon and no text", () => {
         const { container } = show();
-        expect(container.querySelector("[aria-hidden='true'].bg-primary-soft").textContent).toBe("javascript");
+        const tile = container.querySelector("[data-cover-tile][aria-hidden='true']");
+        expect(tile.classList.contains("from-primary-soft")).toBe(true);
+        expect(tile.querySelector("svg")).not.toBeNull();
+        expect(tile.textContent).toBe("");
         expect(container.querySelector("img")).toBeNull();
+    });
+    it("puts the topic eyebrow and read time before the title", () => {
+        show();
+        const topic = screen.getByRole("link", { name: "javascript" });
+        const title = screen.getByRole("heading", { name: "Hello" });
+        expect(topic.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(topic.closest("p").textContent).toContain("3 min");
+        expect(topic.closest("[data-slot='badge']")).toBeNull();
+        expect(topic.className).toContain("z-10");
+    });
+    it("is a framed card whose title has no hover underline", () => {
+        show();
+        const card = screen.getByRole("article");
+        expect(card.className).toContain("border");
+        expect(card.className).toContain("bg-card");
+        expect(card.className).not.toContain("translate");
+        expect(screen.getByRole("link", { name: "Hello" }).className).not.toContain("underline");
     });
     it("with a cover renders that img", () => {
         const { container } = show({ cover: "https://x.test/a.png" });
         expect(container.querySelector("img").getAttribute("src")).toBe("https://x.test/a.png");
     });
-    it("links the title and the chip", () => {
+    it("links the title and the topic", () => {
         show();
         expect(screen.getByRole("link", { name: "Hello" }).getAttribute("href")).toBe("/blog/hello");
         expect(screen.getByRole("link", { name: "javascript" }).getAttribute("href")).toBe("/blog?tag=javascript");

@@ -24,19 +24,21 @@ import { LuLibrary, LuNewspaper, LuPenLine, LuSearchX } from "react-icons/lu";
 // The page frame, shared by the feed and its loading state so the skeleton lines up with it.
 const FRAME = "mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10";
 const COLUMNS = "grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-10";
-const GRID = "grid list-none grid-cols-1 gap-x-6 gap-y-10 p-0 md:grid-cols-2";
+const GRID = "grid list-none grid-cols-1 gap-6 p-0 md:grid-cols-2";
 
 function GridCardSkeleton() {
     return (
-        <div className="flex flex-col gap-3">
-            <Skeleton className="aspect-video w-full rounded-xl" />
-            <Skeleton className="h-6 w-16" />
-            <Skeleton className="h-7 w-3/4" />
-            <div className="space-y-2 py-1">
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-2/3" />
+        <div className="flex flex-col overflow-hidden rounded-xl border bg-card">
+            <Skeleton className="aspect-video w-full rounded-none" />
+            <div className="flex flex-col gap-2 p-4 sm:p-5">
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="h-7 w-3/4" />
+                <div className="space-y-2 py-1">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-2/3" />
+                </div>
+                <div className="border-t pt-3"><Skeleton className="h-6 w-40" /></div>
             </div>
-            <Skeleton className="h-6 w-40" />
         </div>
     );
 }
