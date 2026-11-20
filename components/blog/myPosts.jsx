@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { useQuery } from "@tanstack/react-query";
 
 import ConfirmDialog from "@/components/blog/confirmDialog";
+import PostCover from "@/components/blog/postCover";
 import { formatPostDate } from "@/components/blog/shared";
 import { ErrorReload } from "@/components/ui/error";
 import { Badge } from "@/components/shadcn/badge";
@@ -49,11 +50,14 @@ export default function MyPosts() {
             <ul className="flex flex-col gap-3" aria-busy="true" aria-label={t("loading")}>
                 {Array.from({ length: 3 }, (_, index) => (
                     <li key={index} className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-start">
-                        <div className="min-w-0 flex-1 space-y-2">
-                            <Skeleton className="h-5 w-2/3" />
-                            <div className="flex items-center gap-2">
-                                <Skeleton className="h-5 w-16" />
-                                <Skeleton className="h-3.5 w-32" />
+                        <div className="flex min-w-0 flex-1 gap-3">
+                            <Skeleton className="aspect-video w-24 shrink-0 rounded-lg" />
+                            <div className="min-w-0 flex-1 space-y-2">
+                                <Skeleton className="h-5 w-2/3" />
+                                <div className="flex items-center gap-2">
+                                    <Skeleton className="h-5 w-16" />
+                                    <Skeleton className="h-3.5 w-32" />
+                                </div>
                             </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-1 self-end sm:self-start">
@@ -100,6 +104,9 @@ export default function MyPosts() {
                     const deleting = remove.isPending && remove.variables === post.id;
                     return (
                         <li key={post.id} className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-start">
+                            {/* The thumbnail sits with the text, so the actions keep their own line on a phone. */}
+                            <div className="flex min-w-0 flex-1 gap-3">
+                            <PostCover post={post} className="w-24 shrink-0 self-start rounded-lg p-1 text-xs" sizes="96px" />
                             <div className="min-w-0 flex-1 space-y-1.5">
                                 <Link href={titleHref} className="block font-semibold break-words text-foreground underline-offset-4 hover:underline">{post.title}</Link>
                                 {/* Tells drafts with similar titles apart. */}
@@ -133,6 +140,7 @@ export default function MyPosts() {
                                         {appealRejected && <p className="text-sm text-muted-foreground">{t("appealRejected")}</p>}
                                     </>
                                 )}
+                            </div>
                             </div>
                             <div className="flex shrink-0 items-center gap-1 self-end sm:self-start">
                                 <Button asChild variant="outline" size="sm" className="max-sm:h-9">
