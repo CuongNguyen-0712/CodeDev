@@ -210,7 +210,9 @@
       "image": "Có ảnh bìa hoặc ảnh trong bài",
       "headings": "Có từ hai tiêu đề trở lên",
       "words": "Ít nhất 300 từ",
-      "codeLang": "Mọi khối mã đều có ngôn ngữ"
+      "codeLang": "Mọi khối mã đều có ngôn ngữ",
+      "done": "đã đạt",
+      "missing": "chưa đạt"
     },
     "cover": {
       "label": "Ảnh bìa",
@@ -219,7 +221,9 @@
       "fromPost": "Ảnh trong bài",
       "use": "Dùng ảnh {n} làm ảnh bìa",
       "upload": "Tải lên",
-      "remove": "Xóa"
+      "remove": "Xóa",
+      "noneNoImages": "Chưa chọn ảnh bìa.",
+      "note": "Hiện ở đầu bài và trên trang Blog"
     }
   }
 }

@@ -25,7 +25,7 @@ const BLOCKS = [["paragraph", "paragraph"], ["h2", "heading2"], ["h3", "heading3
 
 // The second bar, sticky under the top bar. `disabled`: nothing to format (locked post).
 // `onTogglePanel` and `score` belong to the side panel: their buttons show only when the page passes them.
-export default function EditorToolbar({ onAction, onImage, tab, onTabChange, panelOpen, onTogglePanel, score, disabled, uploading }) {
+export default function EditorToolbar({ onAction, onImage, tab, onTabChange, panelOpen, onTogglePanel, checkRef, score, disabled, uploading }) {
     const t = useTranslations("blog.editor");
     const writing = tab === "write";
     return (
@@ -52,7 +52,7 @@ export default function EditorToolbar({ onAction, onImage, tab, onTabChange, pan
             )}
             <div className="ml-auto flex shrink-0 items-center gap-2 pl-2">
                 {typeof score === "number" && (
-                    <Button type="button" variant="outline" size="sm" className="lg:hidden" onClick={onTogglePanel}>{t("check", { n: score })}</Button>
+                    <Button ref={checkRef} type="button" variant="outline" size="sm" className="lg:hidden" onClick={onTogglePanel}>{t("check", { n: score })}</Button>
                 )}
                 <Tabs value={tab} onValueChange={onTabChange}>
                     <TabsList>

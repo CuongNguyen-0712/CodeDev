@@ -210,7 +210,9 @@
       "image": "A cover or an image in the post",
       "headings": "Two or more headings",
       "words": "At least 300 words",
-      "codeLang": "Every code block has a language"
+      "codeLang": "Every code block has a language",
+      "done": "done",
+      "missing": "missing"
     },
     "cover": {
       "label": "Cover image",
@@ -219,7 +221,9 @@
       "fromPost": "Images in this post",
       "use": "Use image {n} as cover",
       "upload": "Upload",
-      "remove": "Remove"
+      "remove": "Remove",
+      "noneNoImages": "No cover chosen.",
+      "note": "Shown at the top of the post and on the Blog page"
     }
   }
 }

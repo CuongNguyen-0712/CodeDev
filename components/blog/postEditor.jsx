@@ -62,7 +62,8 @@ function Form({ post, trusted }) {
     const [body, setBody] = useState(post?.body || "");
     const [coverUrl, setCoverUrl] = useState(post?.coverUrl ?? null);
     const [coverUploading, setCoverUploading] = useState(false);
-    const panel = useEditorPanel();
+    const noticed = !!post && ["rejected", "hidden"].includes(post.status) || (post?.status === "pending" && !!post.appealedAt);
+    const panel = useEditorPanel(noticed);
     const [appealReason, setAppealReason] = useState("");
     const [uploading, setUploading] = useState(0);
     const [created, setCreated] = useState(false);
@@ -145,13 +146,15 @@ function Form({ post, trusted }) {
 
     // readiness() parses the Markdown, so it follows a deferred body, not every keystroke.
     const deferredBody = useDeferredValue(body);
-    const result = useMemo(() => readiness({ title, tags, body: deferredBody, coverUrl }), [title, tags, deferredBody, coverUrl]);
+    const deferredTitle = useDeferredValue(title);
+    const result = useMemo(() => readiness({ title: deferredTitle, tags, body: deferredBody, coverUrl }), [deferredTitle, tags, deferredBody, coverUrl]);
     const bodyImages = useMemo(() => extractImageUrls(deferredBody), [deferredBody]);
 
     // Below lg the title and body sit behind the Sheet, so it closes first; tags and cover live in it and stay.
     const onFix = (id) => {
         const target = { title: "post-title", tags: "post-tags", image: "post-cover" }[id];
-        if (!panel.desktop && (id !== "tags" && id !== "image")) panel.setSheet(false);
+        panel.skipRestore();
+        if (!panel.desktop && id !== "tags" && id !== "image") panel.setSheet(false);
         requestAnimationFrame(() => (target ? document.getElementById(target) : textareaRef.current)?.focus());
     };
 
@@ -205,7 +208,13 @@ function Form({ post, trusted }) {
         };
         setErrors(missing);
         const first = missing.title ? "post-title" : missing.tags ? "post-tags" : missing.appeal ? "post-appeal" : null;
-        if (first) return document.getElementById(first)?.focus();
+        if (first) {
+            // Tags and appeal live in the panel, which may be closed.
+            if (first === "post-title") return document.getElementById(first)?.focus();
+            panel.skipRestore();
+            panel.show();
+            return requestAnimationFrame(() => document.getElementById(first)?.focus());
+        }
 
         const input = {
             title: title.trim(),
@@ -271,148 +280,146 @@ function Form({ post, trusted }) {
                 score={result.score}
                 panelOpen={panel.open}
                 onTogglePanel={panel.toggle}
+                checkRef={panel.triggerRef}
             />
             <input ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={onFile} />
 
             <main className="flex-1 bg-muted/40 px-4 py-8 sm:px-6">
                 <h1 className="sr-only">{post ? t("editTitle") : t("newPost")}</h1>
                 <div className="mx-auto flex w-full max-w-[64rem] items-start gap-8">
-                <div className="flex w-full max-w-[40rem] min-w-0 flex-col gap-5">
-                    <Field>
-                        <FieldLabel htmlFor="post-title" className="sr-only">{t("title")}</FieldLabel>
-                        <Textarea
-                            id="post-title"
-                            rows={1}
-                            className="min-h-0 resize-none rounded-none border-0 bg-transparent px-0 py-0 text-3xl leading-tight font-bold tracking-tight shadow-none focus-visible:ring-0 dark:bg-transparent"
-                            value={title}
-                            maxLength={150}
-                            placeholder={t("titlePlaceholder")}
-                            disabled={locked}
-                            aria-invalid={errors.title ? true : undefined}
-                            aria-describedby={errors.title ? "post-title-help post-title-error" : "post-title-help"}
-                            onChange={(event) => { setTitle(event.target.value.replace(/\n/g, " ")); clearError("title"); }}
-                            onKeyDown={(event) => {
-                                if (event.key !== "Enter") return;
-                                event.preventDefault();
-                                textareaRef.current?.focus();
-                            }}
-                        />
-                        {/* Help first, so it does not move when an error appears under it. */}
-                        <FieldDescription id="post-title-help" className="tabular-nums">{title.length}/150</FieldDescription>
-                        {errors.title && <FieldError id="post-title-error">{errors.title}</FieldError>}
-                    </Field>
-
-                    {tab === "write" ? (
-                        // Borderless and growing with its text (the base Textarea sizes to content): the page scrolls, not the box.
-                        <Textarea
-                            ref={textareaRef}
-                            aria-label={t("bodyLabel")}
-                            aria-describedby="post-body-help"
-                            className="min-h-[50dvh] resize-none rounded-none border-0 bg-transparent px-0 py-0 font-mono leading-relaxed shadow-none focus-visible:ring-0 dark:bg-transparent"
-                            value={body}
-                            placeholder={t("bodyPlaceholder")}
-                            disabled={locked}
-                            onChange={(event) => setBody(event.target.value)}
-                            onKeyDown={onKeyDown}
-                            onPaste={onPaste}
-                        />
-                    ) : (
-                        <div className="min-h-[50dvh]">
-                            {/* Same size and column as the post page, so the preview is what readers get. */}
-                            {body.trim() ? <BlogMarkdown body={body} origins={MEDIA_ORIGINS} className={READING_PROSE} /> : <p className="text-sm text-muted-foreground">{t("nothingToPreview")}</p>}
-                        </div>
-                    )}
-                    <p id="post-body-help" className="flex flex-wrap justify-between gap-x-4 text-xs text-muted-foreground tabular-nums">
-                        <span>{t("shortcuts")}</span>
-                        <span>{t("stats", { words: wordCount, minutes: Math.max(1, Math.ceil(wordCount / 200)) })}</span>
-                    </p>
-
-                    {locked ? (
-                        <div>
-                            <Button asChild variant="outline">
-                                <Link href="/blog/me">{t("backToMine")}</Link>
-                            </Button>
-                        </div>
-                    ) : (
-                        <p className="text-xs text-muted-foreground">{submitHint}</p>
-                    )}
-                </div>
-                <EditorPanel panel={panel}>
-                    {post?.status === "rejected" && post.rejectReason && (
-                        <p role="status" className="rounded-lg border border-warning/20 bg-warning-soft p-3 text-sm text-warning">
-                            {t("rejected", { reason: post.rejectReason })}
-                        </p>
-                    )}
-                    {post?.status === "hidden" && (
-                        <p role="status" className="rounded-lg border border-warning/20 bg-warning-soft p-3 text-sm text-warning">
-                            {t("hidden", { hasReason: post.hiddenReason ? "yes" : "no", reason: post.hiddenReason ?? "", used: locked ? "yes" : "no" })}
-                        </p>
-                    )}
-                    {underAppeal && (
-                        <p role="status" className="rounded-lg border border-warning/20 bg-warning-soft p-3 text-sm text-warning">
-                            {t("underAppeal")}
-                        </p>
-                    )}
-
-
-                    <ReadinessCard result={result} onFix={onFix} />
-                    <Field>
-                        <FieldLabel htmlFor="post-tags">{t("tags")}</FieldLabel>
-                        <div className="flex flex-wrap items-center gap-2">
-                            {tags.map((tag) => (
-                                <Badge key={tag} variant="primary" className="gap-1">
-                                    {tag}
-                                    <button
-                                        type="button"
-                                        aria-label={t("removeTag", { tag })}
-                                        // A 20px target with its own focus ring: the Badge ring does not reach an inner button.
-                                        // The ring is inset, because the Badge clips anything drawn outside it.
-                                        className="-mr-1 inline-flex size-5 cursor-pointer items-center justify-center rounded-sm hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50"
-                                        disabled={locked}
-                                        onClick={() => setTags(tags.filter((item) => item !== tag))}
-                                    >
-                                        <LuX className="size-3" aria-hidden="true" />
-                                    </button>
-                                </Badge>
-                            ))}
-                            <Input
-                                id="post-tags"
-                                className="w-40 flex-1 bg-card dark:bg-card"
-                                value={tagInput}
-                                placeholder={t("addTagPlaceholder")}
-                                disabled={locked || tags.length >= MAX_TAGS}
-                                aria-invalid={tagError || errors.tags ? true : undefined}
-                                aria-describedby={tagError || errors.tags ? "post-tags-help post-tags-error" : "post-tags-help"}
-                                onChange={onTagChange}
-                                onKeyDown={onTagKeyDown}
-                                onBlur={() => tagInput.trim() && takeTags([tagInput])}
-                            />
-                        </div>
-                        {/* Help first, so it does not move when an error appears under it. */}
-                        <FieldDescription id="post-tags-help">{t("tagHelp", { max: MAX_TAGS })}</FieldDescription>
-                        {(tagError || errors.tags) && <FieldError id="post-tags-error">{tagError || errors.tags}</FieldError>}
-                    </Field>
-
-
-                    <CoverPicker value={coverUrl} bodyImages={bodyImages} onChange={setCoverUrl} onUpload={uploadCover} disabled={locked} uploading={coverUploading} />
-                    {appealing && (
+                    <div className="flex w-full max-w-[40rem] min-w-0 flex-col gap-5">
                         <Field>
-                            <FieldLabel htmlFor="post-appeal">{t("appealReason")}</FieldLabel>
+                            <FieldLabel htmlFor="post-title" className="sr-only">{t("title")}</FieldLabel>
                             <Textarea
-                                id="post-appeal"
-                                value={appealReason}
-                                aria-invalid={errors.appeal ? true : undefined}
-                                aria-describedby={errors.appeal ? "post-appeal-help post-appeal-error" : "post-appeal-help"}
-                                onChange={(event) => { setAppealReason(event.target.value); clearError("appeal"); }}
-                                className="h-24 resize-none field-sizing-fixed"
+                                id="post-title"
+                                rows={1}
+                                className="min-h-0 resize-none rounded-none border-0 bg-transparent px-0 py-0 text-3xl leading-tight font-bold tracking-tight shadow-none focus-visible:ring-0 dark:bg-transparent"
+                                value={title}
+                                maxLength={150}
+                                placeholder={t("titlePlaceholder")}
+                                disabled={locked}
+                                aria-invalid={errors.title ? true : undefined}
+                                aria-describedby={errors.title ? "post-title-help post-title-error" : "post-title-help"}
+                                onChange={(event) => { setTitle(event.target.value.replace(/\n/g, " ")); clearError("title"); }}
+                                onKeyDown={(event) => {
+                                    if (event.key !== "Enter") return;
+                                    event.preventDefault();
+                                    textareaRef.current?.focus();
+                                }}
                             />
-                            <FieldDescription id="post-appeal-help">{t("appealHint")}</FieldDescription>
-                            {errors.appeal && <FieldError id="post-appeal-error">{errors.appeal}</FieldError>}
+                            {/* Help first, so it does not move when an error appears under it. */}
+                            <FieldDescription id="post-title-help" className="tabular-nums">{title.length}/150</FieldDescription>
+                            {errors.title && <FieldError id="post-title-error">{errors.title}</FieldError>}
                         </Field>
-                    )}
 
+                        {tab === "write" ? (
+                            // Borderless and growing with its text (the base Textarea sizes to content): the page scrolls, not the box.
+                            <Textarea
+                                ref={textareaRef}
+                                aria-label={t("bodyLabel")}
+                                aria-describedby="post-body-help"
+                                className="min-h-[50dvh] resize-none rounded-none border-0 bg-transparent px-0 py-0 font-mono leading-relaxed shadow-none focus-visible:ring-0 dark:bg-transparent"
+                                value={body}
+                                placeholder={t("bodyPlaceholder")}
+                                disabled={locked}
+                                onChange={(event) => setBody(event.target.value)}
+                                onKeyDown={onKeyDown}
+                                onPaste={onPaste}
+                            />
+                        ) : (
+                            <div className="min-h-[50dvh]">
+                                {/* Same size and column as the post page, so the preview is what readers get. */}
+                                {body.trim() ? <BlogMarkdown body={body} origins={MEDIA_ORIGINS} className={READING_PROSE} /> : <p className="text-sm text-muted-foreground">{t("nothingToPreview")}</p>}
+                            </div>
+                        )}
+                        <p id="post-body-help" className="flex flex-wrap justify-between gap-x-4 text-xs text-muted-foreground tabular-nums">
+                            <span>{t("shortcuts")}</span>
+                            <span>{t("stats", { words: wordCount, minutes: Math.max(1, Math.ceil(wordCount / 200)) })}</span>
+                        </p>
 
-                </EditorPanel>
+                        {locked ? (
+                            <div>
+                                <Button asChild variant="outline">
+                                    <Link href="/blog/me">{t("backToMine")}</Link>
+                                </Button>
+                            </div>
+                        ) : (
+                            <p className="text-xs text-muted-foreground">{submitHint}</p>
+                        )}
+                    </div>
+                    <EditorPanel panel={panel}>
+                        {post?.status === "rejected" && post.rejectReason && (
+                            <p role="status" className="rounded-lg border border-warning/20 bg-warning-soft p-3 text-sm text-warning">
+                                {t("rejected", { reason: post.rejectReason })}
+                            </p>
+                        )}
+                        {post?.status === "hidden" && (
+                            <p role="status" className="rounded-lg border border-warning/20 bg-warning-soft p-3 text-sm text-warning">
+                                {t("hidden", { hasReason: post.hiddenReason ? "yes" : "no", reason: post.hiddenReason ?? "", used: locked ? "yes" : "no" })}
+                            </p>
+                        )}
+                        {underAppeal && (
+                            <p role="status" className="rounded-lg border border-warning/20 bg-warning-soft p-3 text-sm text-warning">
+                                {t("underAppeal")}
+                            </p>
+                        )}
+
+                        <ReadinessCard result={result} onFix={onFix} />
+                        <Field>
+                            <FieldLabel htmlFor="post-tags">{t("tags")}</FieldLabel>
+                            <div className="flex flex-wrap items-center gap-2">
+                                {tags.map((tag) => (
+                                    <Badge key={tag} variant="primary" className="gap-1">
+                                        {tag}
+                                        <button
+                                            type="button"
+                                            aria-label={t("removeTag", { tag })}
+                                            // A 20px target with its own focus ring: the Badge ring does not reach an inner button.
+                                            // The ring is inset, because the Badge clips anything drawn outside it.
+                                            className="-mr-1 inline-flex size-5 cursor-pointer items-center justify-center rounded-sm hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50"
+                                            disabled={locked}
+                                            onClick={() => setTags(tags.filter((item) => item !== tag))}
+                                        >
+                                            <LuX className="size-3" aria-hidden="true" />
+                                        </button>
+                                    </Badge>
+                                ))}
+                                <Input
+                                    id="post-tags"
+                                    className="w-40 flex-1 bg-card dark:bg-card"
+                                    value={tagInput}
+                                    placeholder={t("addTagPlaceholder")}
+                                    disabled={locked || tags.length >= MAX_TAGS}
+                                    aria-invalid={tagError || errors.tags ? true : undefined}
+                                    aria-describedby={tagError || errors.tags ? "post-tags-help post-tags-error" : "post-tags-help"}
+                                    onChange={onTagChange}
+                                    onKeyDown={onTagKeyDown}
+                                    onBlur={() => tagInput.trim() && takeTags([tagInput])}
+                                />
+                            </div>
+                            {/* Help first, so it does not move when an error appears under it. */}
+                            <FieldDescription id="post-tags-help">{t("tagHelp", { max: MAX_TAGS })}</FieldDescription>
+                            {(tagError || errors.tags) && <FieldError id="post-tags-error">{tagError || errors.tags}</FieldError>}
+                        </Field>
+
+                        <CoverPicker value={coverUrl} bodyImages={bodyImages} onChange={setCoverUrl} onUpload={uploadCover} disabled={locked} uploading={coverUploading} />
+                        {appealing && (
+                            <Field>
+                                <FieldLabel htmlFor="post-appeal">{t("appealReason")}</FieldLabel>
+                                <Textarea
+                                    id="post-appeal"
+                                    value={appealReason}
+                                    aria-invalid={errors.appeal ? true : undefined}
+                                    aria-describedby={errors.appeal ? "post-appeal-help post-appeal-error" : "post-appeal-help"}
+                                    onChange={(event) => { setAppealReason(event.target.value); clearError("appeal"); }}
+                                    className="h-24 resize-none field-sizing-fixed"
+                                />
+                                <FieldDescription id="post-appeal-help">{t("appealHint")}</FieldDescription>
+                                {errors.appeal && <FieldError id="post-appeal-error">{errors.appeal}</FieldError>}
+                            </Field>
+                        )}
+
+                    </EditorPanel>
                 </div>
             </main>
         </form>

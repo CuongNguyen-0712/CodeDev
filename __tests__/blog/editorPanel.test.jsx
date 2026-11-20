@@ -79,3 +79,24 @@ describe("PostEditor panel", () => {
         expect(mutation.mutate.mock.calls[1][0].coverUrl).toBeNull();
     });
 });
+
+describe("closed panel", () => {
+    it("opens for a missing tag on publish and shows the error", async () => {
+        localStorage.setItem("blog.editor.panel", "closed");
+        post = { id: "pst_1", title: "Hello", tags: [], body: "text", status: "draft", coverUrl: null };
+        render(<PostEditor id="pst_1" />);
+        expect(screen.queryByLabelText("Tags")).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+        expect(screen.getByText("Add at least one tag")).toBeTruthy();
+        await waitFor(() => expect(document.activeElement).toBe(document.getElementById("post-tags")));
+        localStorage.removeItem("blog.editor.panel");
+    });
+
+    it("shows a rejected notice on mount even when the panel was closed", () => {
+        localStorage.setItem("blog.editor.panel", "closed");
+        post = { id: "pst_1", title: "Hello", tags: ["a"], body: "text", status: "rejected", rejectReason: "Off topic", coverUrl: null };
+        render(<PostEditor id="pst_1" />);
+        expect(screen.getByRole("status").textContent).toContain("Off topic");
+        localStorage.removeItem("blog.editor.panel");
+    });
+});

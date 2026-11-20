@@ -15,9 +15,9 @@ export default function CoverPicker({ value, bodyImages, onChange, onUpload, dis
             <p className="text-sm font-medium">{t("cover.label")}</p>
             {value ? (
                 // eslint-disable-next-line @next/next/no-img-element -- the author's own upload, shown as is
-                <img src={value} alt={t("cover.current")} className="aspect-video w-full rounded-md border object-cover" />
+                <img src={value} alt={t("cover.current")} className="aspect-video w-full rounded-lg border bg-muted object-cover" />
             ) : (
-                <p className="text-xs text-muted-foreground">{t("cover.none")}</p>
+                <p className="text-xs text-muted-foreground">{bodyImages.length ? t("cover.none") : t("cover.noneNoImages")}</p>
             )}
             {bodyImages.length > 0 && (
                 <ul className="grid grid-cols-3 gap-1.5" aria-label={t("cover.fromPost")}>
@@ -45,6 +45,7 @@ export default function CoverPicker({ value, bodyImages, onChange, onUpload, dis
                 </Button>
                 {value && <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={() => onChange(null)}>{t("cover.remove")}</Button>}
             </div>
+            <p className="text-xs text-muted-foreground">{t("cover.note")}</p>
             <input
                 ref={fileRef}
                 type="file"

@@ -27,11 +27,13 @@ export default function ReadinessCard({ result, onFix }) {
                             <span className="flex items-center gap-2 px-2 py-1 text-muted-foreground">
                                 <LuCheck className="size-4 shrink-0 text-success" aria-hidden="true" />
                                 {t(`readiness.${check.id}`)}
+                                <span className="sr-only">{t("readiness.done")}</span>
                             </span>
                         ) : (
                             <button type="button" className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" onClick={() => onFix(check.id)}>
                                 <LuCircle className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                                 {t(`readiness.${check.id}`)}
+                                <span className="sr-only">{t("readiness.missing")}</span>
                             </button>
                         )}
                     </li>
