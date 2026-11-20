@@ -5,6 +5,8 @@ import { userDb } from "@/db/user.db";
 import { postSlug } from "@/lib/blog/text.mjs";
 import { withTransaction } from "@/lib/dbTransaction";
 import { ApiError } from "@/lib/error/apiError";
+import { draftInputSchema } from "@/lib/validation/blog";
+import { parseOrThrow } from "@/lib/validation/premium";
 
 const notFound = () => new ApiError("Post not found", 404);
 
@@ -14,7 +16,7 @@ async function requireVerified(userId) {
     if (!(await userDb.isEmailVerified({ userId }))) throw new ApiError("Verify your email to write on the blog", 403);
 }
 
-/** The author's live post (404 otherwise); a hidden post or one under appeal may not be edited (403). */
+/** The author's live post (404 otherwise). */
 async function ownPost(client, { userId, postId }) {
     const user = client ? await blogDb.userByPublicId(client, userId) : { id: await blogDb.userDbId(userId) };
     const post = user?.id && await blogDb.ownPostState(client, { authorDbId: user.id, publicId: postId });
@@ -22,8 +24,10 @@ async function ownPost(client, { userId, postId }) {
     return { user, post };
 }
 
+// Hidden: 403. Under appeal: 409 without details.draft, so it never reads as a version conflict.
 function assertEditable(post) {
-    if (post.status === "hidden" || (post.status === "pending" && post.appealed_at)) throw new ApiError("This post cannot be edited right now", 403);
+    if (post.status === "hidden") throw new ApiError("This post cannot be edited right now", 403);
+    if (post.status === "pending" && post.appealed_at) throw new ApiError("This post is waiting for its appeal review", 409, { code: "APPEAL_PENDING" });
 }
 
 /**
@@ -34,6 +38,7 @@ export async function snapshot(client, { postDbId, reason, authorDbId }) {
     const last = await blogDb.latestRevision(client, postDbId);
     if (last?.same) {
         if (reason === "commit" && last.reason !== "commit") await blogDb.setRevisionReason(client, { id: last.id, reason });
+        await blogDb.stampRevisionAt(client, postDbId);
         return false;
     }
     await blogDb.insertRevision(client, { postDbId, reason, authorDbId });
@@ -55,6 +60,7 @@ export const blogDraftService = {
 
     /** Autosave: writes only post_draft (never the public post, no revalidation); a revision only on checkpoint or when one is due. */
     saveDraft: async ({ userId, postId, expectedVersion, input, checkpoint = false }) => {
+        const data = parseOrThrow(draftInputSchema, input);
         await requireVerified(userId);
         return withTransaction(async (client) => {
             const { user, post } = await ownPost(client, { userId, postId });
@@ -63,7 +69,7 @@ export const blogDraftService = {
             if (revise) await blogDb.sharePost(client, post.id);
             const saved = await blogDb.updateDraft(client, {
                 postDbId: post.id, authorDbId: user.id, expectedVersion,
-                title: input.title, body: input.body, tags: input.tags, coverUrl: input.coverUrl ?? null,
+                title: data.title, body: data.body, tags: data.tags, coverUrl: data.coverUrl,
             });
             if (!saved) {
                 const draft = await blogDb.lockDraft(client, post.id);
@@ -85,7 +91,7 @@ export const blogDraftService = {
 
     getRevision: async ({ userId, postId, revisionId }) => {
         const { post } = await ownPost(null, { userId, postId });
-        const r = await blogDb.getRevision({ postDbId: post.id, revisionId });
+        const r = await blogDb.getRevision(null, { postDbId: post.id, revisionId });
         if (!r) throw new ApiError("Revision not found", 404);
         return { id: r.id, reason: r.reason, title: r.title, body: r.body, tags: r.tags, coverUrl: r.cover_url, createdAt: r.created_at };
     },
@@ -101,10 +107,10 @@ export const blogDraftService = {
         if (draft.version !== expectedVersion) {
             throw new ApiError("The draft was changed elsewhere", 409, { code: "DRAFT_CONFLICT", details: { draft: draftOut(draft) } });
         }
-        const revision = await blogDb.getRevision({ postDbId: post.id, revisionId });
+        const revision = await blogDb.getRevision(client, { postDbId: post.id, revisionId });
         if (!revision) throw new ApiError("Revision not found", 404);
         await snapshot(client, { postDbId: post.id, reason: "restore", authorDbId: user.id });
-        const saved = await blogDb.copyRevision(client, { postDbId: post.id, expectedVersion, revision });
-        return { ...draftOut(revision), version: saved.version, savedAt: saved.saved_at };
+        const saved = await blogDb.copyRevision(client, { postDbId: post.id, authorDbId: user.id, expectedVersion, revision });
+        return { ...draftOut(revision), version: saved.version, savedAt: saved.saved_at, coverUrl: saved.has_cover ? revision.cover_url : null };
     }),
 };

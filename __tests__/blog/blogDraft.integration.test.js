@@ -7,7 +7,7 @@ vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }));
 const hasDb = Boolean(process.env.DATABASE_URL);
 const TAG = `bdr${Date.now().toString(36)}${crypto.randomBytes(2).toString("hex")}`;
 const img = (n) => `https://res.cloudinary.com/demo/image/upload/${TAG}-${n}.png`;
-const content = (over = {}) => ({ title: "Draft title", body: "Some body", tags: ["js"], coverUrl: null, ...over });
+const content = (over = {}) => ({ title: "Draft title", body: "Some body", tags: ["frontend"], coverUrl: null, ...over });
 
 describe.skipIf(!hasDb)("blog drafts (PostgreSQL)", () => {
     let sql, blogService, blogDraftService;
@@ -78,7 +78,7 @@ describe.skipIf(!hasDb)("blog drafts (PostgreSQL)", () => {
         await blogDraftService.saveDraft({ userId: a, postId: id, expectedVersion: 1, input: content({ title: "Newest" }) });
         const error = await blogDraftService.saveDraft({ userId: a, postId: id, expectedVersion: 1, input: content({ title: "Stale" }) }).catch((e) => e);
         expect(error).toMatchObject({ status: 409 });
-        expect(error.details.draft).toMatchObject({ title: "Newest", version: 2, body: "Some body", tags: ["js"], coverUrl: null });
+        expect(error.details.draft).toMatchObject({ title: "Newest", version: 2, body: "Some body", tags: ["frontend"], coverUrl: null });
         expect(error.details.draft.savedAt).toBeTruthy();
     });
 
@@ -103,14 +103,23 @@ describe.skipIf(!hasDb)("blog drafts (PostgreSQL)", () => {
         expect((await sql(`SELECT title, body_md, updated_at FROM community.post WHERE public_id = $1`, [post.id])).rows[0]).toEqual(before);
     });
 
-    it("returns 404 for another user's post and 403 for a hidden post", async () => {
+    it("rejects bad input with 400", async () => {
+        const { id } = await blogDraftService.createDraft({ userId: a });
+        await expect(blogDraftService.saveDraft({ userId: a, postId: id, expectedVersion: 1, input: content({ tags: ["not-a-major"] }) })).rejects.toMatchObject({ status: 400 });
+        await expect(blogDraftService.saveDraft({ userId: a, postId: id, expectedVersion: 1, input: content({ title: "x".repeat(151) }) })).rejects.toMatchObject({ status: 400 });
+        await expect(blogDraftService.saveDraft({ userId: a, postId: id, expectedVersion: 1, input: { title: 5 } })).rejects.toMatchObject({ status: 400 });
+    });
+
+    it("returns 404 for another user's post, 403 for a hidden post and 409 without a draft while under appeal", async () => {
         const { id } = await blogDraftService.createDraft({ userId: a });
         await expect(blogDraftService.saveDraft({ userId: b, postId: id, expectedVersion: 1, input: content() })).rejects.toMatchObject({ status: 404 });
         await expect(blogDraftService.listRevisions({ userId: b, postId: id })).rejects.toMatchObject({ status: 404 });
         await sql(`UPDATE community.post SET status = 'hidden', hidden_at = now(), title = 'x', body_md = 'x', tags = '{js}' WHERE public_id = $1`, [id]);
         await expect(blogDraftService.saveDraft({ userId: a, postId: id, expectedVersion: 1, input: content() })).rejects.toMatchObject({ status: 403 });
         await sql(`UPDATE community.post SET status = 'pending', appealed_at = now() WHERE public_id = $1`, [id]);
-        await expect(blogDraftService.saveDraft({ userId: a, postId: id, expectedVersion: 1, input: content() })).rejects.toMatchObject({ status: 403 });
+        const appeal = await blogDraftService.saveDraft({ userId: a, postId: id, expectedVersion: 1, input: content() }).catch((e) => e);
+        expect(appeal).toMatchObject({ status: 409, errorCode: "APPEAL_PENDING" });
+        expect(appeal.details).toBeUndefined();
         await sql(`UPDATE community.post SET deleted_at = now() WHERE public_id = $1`, [id]);
         await expect(blogDraftService.saveDraft({ userId: a, postId: id, expectedVersion: 1, input: content() })).rejects.toMatchObject({ status: 404 });
     });
@@ -154,6 +163,17 @@ describe.skipIf(!hasDb)("blog drafts (PostgreSQL)", () => {
         expect(await revisions(id)).toEqual([{ reason: "manual", title: "Base" }, { reason: "periodic", title: "Later" }]);
     });
 
+    it("stamps the periodic clock when a due revision is a duplicate", async () => {
+        const { id } = await blogDraftService.createDraft({ userId: a });
+        const pk = await dbId(id);
+        await blogDraftService.saveDraft({ userId: a, postId: id, expectedVersion: 1, input: content({ title: "Dup" }), checkpoint: true });
+        await sql(`UPDATE community.post_draft SET last_revision_at = now() - interval '11 minutes' WHERE post_id = $1`, [pk]);
+        await blogDraftService.saveDraft({ userId: a, postId: id, expectedVersion: 2, input: content({ title: "Dup" }) });
+        expect(await revisions(id)).toHaveLength(1);
+        const { rows: [d] } = await sql(`SELECT last_revision_at > now() - interval '1 minute' AS fresh FROM community.post_draft WHERE post_id = $1`, [pk]);
+        expect(d.fresh).toBe(true);
+    });
+
     it("keeps 50 revisions but always the newest commit", async () => {
         const { id } = await blogDraftService.createDraft({ userId: a });
         const pk = await dbId(id);
@@ -169,10 +189,13 @@ describe.skipIf(!hasDb)("blog drafts (PostgreSQL)", () => {
         expect(rows.at(-1)).toEqual({ reason: "manual", title: "Fresh" });
         expect(rows.map((r) => r.title)).not.toContain("p6");
         expect(rows.map((r) => r.title)).toContain("p7");
+        // The list is capped at 50: the live commit replaces the oldest of the newest 50 (p7).
         const list = await blogDraftService.listRevisions({ userId: a, postId: id });
-        expect(list).toHaveLength(51);
+        expect(list).toHaveLength(50);
         expect(list[0].title).toBe("Fresh");
-        expect(list.filter((r) => r.live).map((r) => r.title)).toEqual(["Old commit"]);
+        expect(list.at(-1)).toMatchObject({ title: "Old commit", live: true });
+        expect(list.map((r) => r.title)).not.toContain("p7");
+        expect(list.filter((r) => r.live)).toHaveLength(1);
     });
 
     it("upgrades an identical newest revision to commit", async () => {
@@ -196,13 +219,19 @@ describe.skipIf(!hasDb)("blog drafts (PostgreSQL)", () => {
         await blogDraftService.saveDraft({ userId: a, postId: id, expectedVersion: 2, input: content({ title: "Current", body: "Current body" }) });
         const [old] = await blogDraftService.listRevisions({ userId: a, postId: id });
         const full = await blogDraftService.getRevision({ userId: a, postId: id, revisionId: old.id });
-        expect(full).toMatchObject({ id: old.id, reason: "manual", title: "Old", body: "Old body", tags: ["js"], coverUrl: img(9) });
+        expect(full).toMatchObject({ id: old.id, reason: "manual", title: "Old", body: "Old body", tags: ["frontend"], coverUrl: img(9) });
         await expect(blogDraftService.getRevision({ userId: b, postId: id, revisionId: old.id })).rejects.toMatchObject({ status: 404 });
         await expect(blogDraftService.restoreRevision({ userId: a, postId: id, revisionId: old.id, expectedVersion: 1 })).rejects.toMatchObject({ status: 409 });
         const restored = await blogDraftService.restoreRevision({ userId: a, postId: id, revisionId: old.id, expectedVersion: 3 });
-        expect(restored).toMatchObject({ version: 4, title: "Old", body: "Old body", tags: ["js"], coverUrl: img(9) });
+        expect(restored).toMatchObject({ version: 4, title: "Old", body: "Old body", tags: ["frontend"], coverUrl: img(9) });
         expect(restored.savedAt).toBeTruthy();
         expect(await revisions(id)).toEqual([{ reason: "manual", title: "Old" }, { reason: "restore", title: "Current" }]);
         expect((await blogService.getOwn({ userId: a, postId: id })).draft).toMatchObject({ title: "Old", version: 4, coverUrl: img(9) });
+        // The cover asset is soft-deleted later: restoring the same revision again drops it instead of copying a dead id.
+        await sql(`UPDATE storage.assets SET deleted_at = now() WHERE public_id = $1`, [`${TAG}_ast9`]);
+        const again = await blogDraftService.restoreRevision({ userId: a, postId: id, revisionId: old.id, expectedVersion: 4 });
+        expect(again).toMatchObject({ version: 5, coverUrl: null });
+        const { rows: [d] } = await sql(`SELECT cover_asset_id FROM community.post_draft WHERE post_id = $1`, [await dbId(id)]);
+        expect(d.cover_asset_id).toBeNull();
     });
 });

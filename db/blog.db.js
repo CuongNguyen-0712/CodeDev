@@ -109,11 +109,16 @@ export const blogDb = {
         [postDbId, expectedVersion, title, body, tags, authorDbId, coverUrl]
     )).rows[0] || null,
 
-    /** Writes a revision's content (already read, so trimming cannot lose it) into the working copy when the version matches; null otherwise. */
-    copyRevision: async (client, { postDbId, expectedVersion, revision }) => (await client.query(
-        `UPDATE community.post_draft SET title = $3, body_md = $4, tags = $5, cover_asset_id = $6, version = version + 1, saved_at = now()
-         WHERE post_id = $1 AND version = $2 RETURNING version, saved_at`,
-        [postDbId, expectedVersion, revision.title, revision.body, revision.tags, revision.cover_asset_id]
+    /**
+     * Writes a revision's content (already read, so trimming cannot lose it) into the working copy when the version matches; null otherwise.
+     * The cover is kept only while it is still the author's live blog asset.
+     */
+    copyRevision: async (client, { postDbId, authorDbId, expectedVersion, revision }) => (await client.query(
+        `UPDATE community.post_draft SET title = $3, body_md = $4, tags = $5, cover_asset_id = (
+                 SELECT a.id FROM storage.assets a WHERE a.id = $6 AND a.owner_id = $7 AND a.purpose = 'blog' AND a.deleted_at IS NULL),
+                version = version + 1, saved_at = now()
+         WHERE post_id = $1 AND version = $2 RETURNING version, saved_at, cover_asset_id IS NOT NULL AS has_cover`,
+        [postDbId, expectedVersion, revision.title, revision.body, revision.tags, revision.cover_asset_id, authorDbId]
     )).rows[0] || null,
 
     /** The newest revision, and whether its content equals the current working copy. */
@@ -121,10 +126,13 @@ export const blogDb = {
         `SELECT r.id::text AS id, r.reason,
                 (r.title = d.title AND r.body_md = d.body_md AND r.tags = d.tags AND r.cover_asset_id IS NOT DISTINCT FROM d.cover_asset_id) AS same
          FROM community.post_revision r JOIN community.post_draft d ON d.post_id = r.post_id
-         WHERE r.post_id = $1 ORDER BY r.created_at DESC, r.id DESC LIMIT 1`, [postDbId]
+         WHERE r.post_id = $1 ORDER BY r.id DESC LIMIT 1`, [postDbId]
     )).rows[0] || null,
 
     setRevisionReason: async (client, { id, reason }) => client.query(`UPDATE community.post_revision SET reason = $2 WHERE id = $1`, [id, reason]),
+
+    /** Restarts the periodic clock when a due snapshot was skipped as a duplicate. */
+    stampRevisionAt: async (client, postDbId) => client.query(`UPDATE community.post_draft SET last_revision_at = now() WHERE post_id = $1`, [postDbId]),
 
     /** Snapshots the working copy and stamps last_revision_at. */
     insertRevision: async (client, { postDbId, reason, authorDbId }) => client.query(
@@ -138,20 +146,25 @@ export const blogDb = {
     /** Keeps the newest `keep` revisions plus the newest commit. */
     trimRevisions: async (client, { postDbId, keep = 50 }) => client.query(
         `DELETE FROM community.post_revision WHERE post_id = $1
-           AND id NOT IN (SELECT id FROM community.post_revision WHERE post_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2)
-           AND id IS DISTINCT FROM (SELECT id FROM community.post_revision WHERE post_id = $1 AND reason = 'commit' ORDER BY created_at DESC, id DESC LIMIT 1)`,
+           AND id NOT IN (SELECT id FROM community.post_revision WHERE post_id = $1 ORDER BY id DESC LIMIT $2)
+           AND id IS DISTINCT FROM (SELECT id FROM community.post_revision WHERE post_id = $1 AND reason = 'commit' ORDER BY id DESC LIMIT 1)`,
         [postDbId, keep]
     ),
 
-    /** Revisions newest first, without bodies; live marks the newest commit. */
+    /** At most 50 revisions newest first, without bodies; live marks the newest commit, which replaces the 50th when it is older. */
     listRevisions: async (postDbId) => (await sql(
-        `SELECT r.id::text AS id, r.reason, r.draft_version, r.created_at, r.title,
+        `WITH live AS (SELECT id FROM community.post_revision WHERE post_id = $1 AND reason = 'commit' ORDER BY id DESC LIMIT 1),
+              ranked AS (SELECT r.*, row_number() OVER (ORDER BY r.id DESC) AS rn FROM community.post_revision r WHERE r.post_id = $1)
+         SELECT r.id::text AS id, r.reason, r.draft_version, r.created_at, r.title,
                 CASE WHEN btrim(r.body_md) = '' THEN 0 ELSE cardinality(regexp_split_to_array(btrim(r.body_md), '\\s+')) END AS words,
-                COALESCE(r.id = (SELECT id FROM community.post_revision WHERE post_id = $1 AND reason = 'commit' ORDER BY created_at DESC, id DESC LIMIT 1), false) AS live
-         FROM community.post_revision r WHERE r.post_id = $1 ORDER BY r.created_at DESC, r.id DESC`, [postDbId]
+                COALESCE(r.id = (SELECT id FROM live), false) AS live
+         FROM ranked r
+         WHERE r.rn < 50 OR r.id = (SELECT id FROM live)
+            OR (r.rn = 50 AND COALESCE((SELECT x.rn FROM ranked x WHERE x.id = (SELECT id FROM live)), 0) <= 50)
+         ORDER BY r.id DESC`, [postDbId]
     )).rows,
 
-    getRevision: async ({ postDbId, revisionId }) => (await sql(
+    getRevision: async (client, { postDbId, revisionId }) => (await (client ? client.query.bind(client) : sql)(
         `SELECT r.id::text AS id, r.reason, r.title, r.body_md AS body, r.tags, r.cover_asset_id, ca.external_url AS cover_url, r.created_at
          FROM community.post_revision r LEFT JOIN storage.assets ca ON ca.id = r.cover_asset_id AND ca.deleted_at IS NULL
          WHERE r.id = $2 AND r.post_id = $1`, [postDbId, revisionId]
