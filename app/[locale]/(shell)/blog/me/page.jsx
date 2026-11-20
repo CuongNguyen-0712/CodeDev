@@ -23,19 +23,22 @@ export default async function Page({ params }) {
     const t = await getTranslations({ locale, namespace: "blog.feed" });
 
     return (
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10 *:w-full *:max-w-3xl">
-            <header className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{t("myPosts")}</h1>
-                <div className="flex flex-wrap gap-2">
-                    <Button asChild variant="outline">
-                        <Link href="/blog"><LuNewspaper aria-hidden="true" />{t("title")}</Link>
-                    </Button>
-                    <Button asChild>
-                        <Link href="/blog/new"><LuPenLine aria-hidden="true" />{t("writeAPost")}</Link>
-                    </Button>
-                </div>
-            </header>
-            <MyPosts />
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10">
+            {/* The frame is the shell's; the reading width sits on this holder. */}
+            <div className="flex w-full max-w-3xl flex-col gap-6">
+                <header className="flex flex-wrap items-center justify-between gap-4">
+                    <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{t("myPosts")}</h1>
+                    <div className="flex flex-wrap gap-2">
+                        <Button asChild variant="outline">
+                            <Link href="/blog"><LuNewspaper aria-hidden="true" />{t("title")}</Link>
+                        </Button>
+                        <Button asChild>
+                            <Link href="/blog/new"><LuPenLine aria-hidden="true" />{t("writeAPost")}</Link>
+                        </Button>
+                    </div>
+                </header>
+                <MyPosts />
+            </div>
         </div>
     );
 }

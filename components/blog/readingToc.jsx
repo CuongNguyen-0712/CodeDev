@@ -3,6 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { Progress } from "@/components/shadcn/progress";
 import { cn } from "@/lib/utils";
 
 import { LuChevronDown } from "react-icons/lu";
@@ -64,19 +65,18 @@ export default function ReadingToc({ headings, variant = "rail" }) {
     const { percent, active } = useReadingProgress(headings, variant);
     if (!headings || headings.length < 2) return null;
 
-    const bar = (
-        <div aria-hidden="true" className="h-1 overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-primary transition-[width] duration-150 motion-reduce:transition-none" style={{ width: `${percent}%` }} />
-        </div>
-    );
+    const bar = <Progress value={percent} aria-label={t("progress")} className="h-1.5 motion-reduce:*:transition-none" />;
     const list = (
-        <ol className="flex list-none flex-col gap-1.5 p-0 text-sm">
+        <ol className="flex list-none flex-col gap-0.5 p-0 text-sm">
             {headings.map((heading) => (
                 <li key={heading.id} className={heading.depth === 3 ? "pl-3" : undefined}>
                     <a
                         href={`#${heading.id}`}
-                        aria-current={active === heading.id ? "true" : undefined}
-                        className={cn("block underline-offset-4 transition-colors hover:text-foreground hover:underline", active === heading.id ? "font-medium text-primary-ink" : "text-muted-foreground")}
+                        aria-current={active === heading.id ? "location" : undefined}
+                        className={cn(
+                            "block rounded-r-md border-l-2 py-1 pr-2 pl-3 underline-offset-4 transition-colors hover:underline motion-reduce:transition-none",
+                            active === heading.id ? "border-primary bg-primary-soft font-medium text-primary-ink" : "border-transparent text-muted-foreground hover:text-foreground",
+                        )}
                     >
                         {heading.text}
                     </a>

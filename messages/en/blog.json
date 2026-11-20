@@ -114,6 +114,7 @@
   },
   "page": {
     "toc": "Contents",
+    "progress": "Reading progress",
     "moreAbout": "More about {topic}",
     "morePosts": "More posts",
     "author": "Author",

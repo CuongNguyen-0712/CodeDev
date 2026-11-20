@@ -17,6 +17,8 @@ import { blogPostingJsonLd } from "@/lib/blog/jsonLd.mjs";
 import { siteOrigin } from "@/lib/siteUrl";
 import { mediaOrigins } from "@/lib/media/mediaOrigins.mjs";
 
+import { LuCalendar } from "react-icons/lu";
+
 function Tags({ tags }) {
     return (
         <ul className="flex list-none flex-wrap gap-1.5 p-0">
@@ -52,7 +54,7 @@ export default function PostPage({ post, headings = [], related = [] }) {
     const relatedIds = related.map((item) => item.id);
 
     return (
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pt-6 pb-16 sm:px-6 lg:pt-10">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 lg:pt-10">
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
             <article className="flex flex-col gap-8">
                 <header className="flex max-w-3xl flex-col items-start gap-4">
@@ -77,10 +79,11 @@ export default function PostPage({ post, headings = [], related = [] }) {
                             </div>
                         </RailSection>
                         <RailSection label={t("published")}>
-                            <p className="text-sm text-muted-foreground">
+                            <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
+                                <LuCalendar aria-hidden="true" className="size-4 shrink-0" />
                                 <time dateTime={new Date(post.publishedAt).toISOString()}>{formatPostDate(post.publishedAt, locale)}</time>
-                                <span aria-hidden="true"> · </span>
-                                {tf("readingTime", { minutes: post.readingMinutes })}
+                                <span aria-hidden="true">·</span>
+                                <span>{tf("readingTime", { minutes: post.readingMinutes })}</span>
                             </p>
                         </RailSection>
                         <ReadingToc headings={headings} variant="rail" />
@@ -118,7 +121,7 @@ export default function PostPage({ post, headings = [], related = [] }) {
                     <h2 id="related-heading" className="text-xl font-semibold tracking-tight text-foreground">
                         {topic ? t("moreAbout", { topic }) : t("morePosts")}
                     </h2>
-                    <div className="grid gap-6 sm:grid-cols-2">
+                    <div className="grid gap-6 md:grid-cols-2">
                         {related.map((item) => <PostGridCard key={item.id} post={item} pageIds={relatedIds} as="h3" />)}
                     </div>
                 </section>

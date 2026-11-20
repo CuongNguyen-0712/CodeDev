@@ -14,6 +14,8 @@ describe("ReadingToc", () => {
         const { container } = render(<ReadingToc headings={h(2)} variant="rail" />);
         expect(container.querySelectorAll("a[href^='#h']")).toHaveLength(2);
         expect(container.textContent).toContain("0%");
+        const bar = container.querySelector("[role=progressbar][data-slot=progress]");
+        expect(bar.getAttribute("aria-label")).toBe("Reading progress");
     });
     it("the collapsible variant is a details element", () => {
         expect(render(<ReadingToc headings={h(2)} variant="collapsible" />).container.querySelector("details")).not.toBeNull();
@@ -35,7 +37,12 @@ describe("ReadingToc live updates", () => {
     it("updates progress and marks the active heading when its media query matches", () => {
         const { container } = setup(true);
         expect(container.textContent).toContain("41%");
-        expect(container.querySelector("a[aria-current='true']").getAttribute("href")).toBe("#h0");
+        const current = container.querySelector("a[aria-current='location']");
+        expect(current.getAttribute("href")).toBe("#h0");
+        expect(current.className).toContain("bg-primary-soft");
+        expect(current.className).toContain("border-primary");
+        expect(current.className).toContain("text-primary-ink");
+        expect(container.querySelector("[role=progressbar]").getAttribute("aria-valuenow")).toBe("41");
     });
     it("follows a scroll event fired on an inner scroller, not the window", () => {
         const { container } = setup(true);
