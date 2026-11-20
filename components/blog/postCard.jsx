@@ -61,7 +61,7 @@ export default function PostCard({ post, pageIds, compact = false }) {
     const Title = compact ? "h3" : "h2";
     return (
         // No overflow-hidden: it would clip the focus rings of the bar buttons at the corners.
-        <article className="relative rounded-xl border bg-card transition-colors hover:border-primary-border has-[[data-card-link]:focus-visible]:ring-[3px] has-[[data-card-link]:focus-visible]:ring-ring/50">
+        <article className="relative rounded-xl border bg-card transition-[border-color,box-shadow,translate] duration-(--duration-fast) ease-spring hover:border-primary-border hover:shadow-sm motion-safe:hover:-translate-y-0.5 has-[[data-card-link]:focus-visible]:ring-[3px] has-[[data-card-link]:focus-visible]:ring-ring/50">
             <header className="flex items-center gap-3 px-4 pt-4">
                 <AuthorAvatar author={post.author} size="lg" />
                 <div className="flex min-w-0 flex-col">

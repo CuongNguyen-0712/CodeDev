@@ -17,6 +17,9 @@ const TOUCHED = [
     "components/learning/[id]/challenges/quizChallenge.jsx",
     "components/ui/level.jsx",
     "components/ui/navbar.jsx",
+    "components/blog/postActions.jsx",
+    "components/course/courseItem.jsx",
+    "components/blog/postCard.jsx",
 ];
 // Files whose motion is fully on tokens: no raw duration-<n>.
 const RAW_FREE = [
@@ -98,6 +101,15 @@ describe("learning workspace", () => {
         expect(file).toContain("--slide-from");
         // Only goToStep may set the step, or a change would skip its direction.
         expect(file.match(/setCurrentStep\(/g)).toHaveLength(1);
+    });
+});
+
+describe("grid cards", () => {
+    it.each(["components/course/courseItem.jsx", "components/blog/postCard.jsx"])("%s lifts on hover", (file) => {
+        const source = read(file);
+        expect(source).toContain("motion-safe:hover:-translate-y-0.5");
+        expect(source).toContain("hover:shadow-sm");
+        expect(source).toContain("transition-[border-color,box-shadow,translate]");
     });
 });
 
