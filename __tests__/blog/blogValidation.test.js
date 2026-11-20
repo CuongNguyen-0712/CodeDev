@@ -38,5 +38,11 @@ describe("postInputSchema", () => {
     });
     it("rejects 6 tags", () => expect(postInputSchema.safeParse({ ...base, tags: ["a", "b", "c", "d", "e", "f"] }).success).toBe(false));
     it("rejects a 2-character title", () => expect(postInputSchema.safeParse({ ...base, title: "ab" }).success).toBe(false));
+    it("accepts a cover URL or null, rejects other strings, defaults to null", () => {
+        expect(postInputSchema.parse({ ...base, coverUrl: "https://res.cloudinary.com/x/a.png" }).coverUrl).toBe("https://res.cloudinary.com/x/a.png");
+        expect(postInputSchema.parse({ ...base, coverUrl: null }).coverUrl).toBeNull();
+        expect(postInputSchema.safeParse({ ...base, coverUrl: "not a url" }).success).toBe(false);
+        expect(postInputSchema.parse(base).coverUrl).toBeNull();
+    });
     it("defaults submit to false", () => expect(postInputSchema.parse(base).submit).toBe(false));
 });

@@ -116,6 +116,57 @@ describe.skipIf(!hasDb)("blog service (PostgreSQL)", () => {
         expect(await count(post.id)).toBe(0);
     });
 
+    describe("chosen cover", () => {
+        const asset = (owner, n) => sql(
+            `INSERT INTO storage.assets (public_id, provider, external_url, resource_type, owner_id, purpose) VALUES ($1, 'cloudinary', $2, 'image', $3, 'blog')`,
+            [`${TAG}_cv${n}`, img(n), ids[owner]]
+        );
+        const publish = (id) => sql(`UPDATE community.post SET status = 'published', published_at = now() WHERE public_id = $1`, [id]);
+        const linked = async (id) => (await sql(`SELECT a.external_url FROM community.post_asset pa JOIN community.post p ON p.id = pa.post_id JOIN storage.assets a ON a.id = pa.asset_id WHERE p.public_id = $1`, [id])).rows.map((r) => r.external_url);
+
+        it("stores a chosen cover and reads it back", async () => {
+            await asset("a", 7);
+            const post = await blogService.create({ userId: a, input: input({ coverUrl: img(7) }) });
+            expect((await blogService.getOwn({ userId: a, postId: post.id })).coverUrl).toBe(img(7));
+            await publish(post.id);
+            expect((await blogService.getPublishedBySlug(post.slug)).cover).toBe(img(7));
+            expect(await linked(post.id)).toContain(img(7));
+        });
+
+        it("refuses a cover owned by another user", async () => {
+            await asset("b", 8);
+            await expect(blogService.create({ userId: a, input: input({ coverUrl: img(8) }) })).rejects.toMatchObject({ status: 400 });
+        });
+
+        it("clears the cover with null and falls back to the first body image", async () => {
+            await asset("a", 9);
+            await asset("a", 10);
+            const post = await blogService.create({ userId: a, input: input({ body: `![x](${img(10)})`, coverUrl: img(9) }) });
+            await publish(post.id);
+            await blogService.update({ userId: a, postId: post.id, input: input({ body: `![x](${img(10)})`, coverUrl: null }) });
+            expect((await blogService.getOwn({ userId: a, postId: post.id })).coverUrl).toBeNull();
+            expect((await blogService.getPublishedBySlug(post.slug)).cover).toBe(img(10));
+            expect((await blogService.listMine({ userId: a })).items.find((i) => i.id === post.id).cover).toBe(img(10));
+        });
+
+        it("falls back to the first body image when the cover asset is deleted", async () => {
+            await asset("a", 11);
+            await asset("a", 12);
+            const post = await blogService.create({ userId: a, input: input({ body: `![x](${img(12)})`, coverUrl: img(11) }) });
+            await publish(post.id);
+            await sql(`UPDATE storage.assets SET deleted_at = now() WHERE public_id = $1`, [`${TAG}_cv11`]);
+            expect((await blogService.getPublishedBySlug(post.slug)).cover).toBe(img(12));
+        });
+
+        it("keeps the cover when the same image is removed from the body", async () => {
+            await asset("a", 13);
+            const post = await blogService.create({ userId: a, input: input({ body: `![x](${img(13)})`, coverUrl: img(13) }) });
+            await blogService.update({ userId: a, postId: post.id, input: input({ body: "no images", coverUrl: img(13) }) });
+            expect((await blogService.getOwn({ userId: a, postId: post.id })).coverUrl).toBe(img(13));
+            expect(await linked(post.id)).toEqual([img(13)]);
+        });
+    });
+
     it("hidden post can be appealed once", async () => {
         const post = await blogService.create({ userId: a, input: input() });
         await setStatus(post.id, "hidden");

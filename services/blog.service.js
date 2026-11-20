@@ -26,7 +26,7 @@ const notFound = () => new ApiError("Post not found", 404);
 const author = (row) => ({ id: row.author_id, username: row.author_username, image: row.author_image });
 const publicPost = (row) => ({
     id: row.id, slug: row.slug, title: row.title, excerpt: row.excerpt, tags: row.tags, publishedAt: row.published_at,
-    likeCount: row.like_count, commentCount: row.comment_count, readingMinutes: readingMinutes(row.body), cover: coverImage(row.body, mediaOrigins()), author: author(row),
+    likeCount: row.like_count, commentCount: row.comment_count, readingMinutes: readingMinutes(row.body), cover: row.cover_url ?? coverImage(row.body, mediaOrigins()), author: author(row),
 });
 
 function checkImages(body) {
@@ -63,7 +63,9 @@ async function write({ userId, postId = null, input }) {
             slug = postSlug(input.title, publicId);
             ({ id: dbId } = await blogDb.insert(client, { publicId, authorDbId: user.id, slug, ...fields }));
         }
-        await linkImages(client, { postDbId: dbId, authorDbId: user.id, urls });
+        const coverUrl = input.coverUrl ?? null;
+        await linkImages(client, { postDbId: dbId, authorDbId: user.id, urls: [...new Set([...urls, coverUrl].filter(Boolean))] });
+        if (!(await blogDb.setCover(client, { postDbId: dbId, authorDbId: user.id, url: coverUrl }))) throw new ApiError("Cover must be uploaded to CodeDev", 400);
         const reward = status === "published" && current?.status !== "published"
             ? await blogDb.awardPublishExp(client, { authorDbId: user.id, postDbId: dbId }) : null;
         return { id: publicId, slug, status, wasPublished: current?.status === "published", reward };
@@ -107,6 +109,7 @@ export const blogService = {
                 id: row.id, slug: row.slug, title: row.title, excerpt: row.excerpt, status: row.status, rejectReason: row.reject_reason,
                 hiddenReason: row.hidden_reason, hiddenAt: row.hidden_at, appealedAt: row.appealed_at,
                 purgeAt: purgeAtOf(row.status, row.hidden_at),
+                tags: row.tags, cover: row.cover_url ?? coverImage(row.body, mediaOrigins()),
                 updatedAt: row.updated_at, likeCount: row.like_count, commentCount: row.comment_count,
             })),
         };
@@ -118,7 +121,7 @@ export const blogService = {
         if (!row) throw notFound();
         return {
             id: row.id, slug: row.slug, title: row.title, tags: row.tags, body: row.body, status: row.status,
-            rejectReason: row.reject_reason, hiddenReason: row.hidden_reason, appealedAt: row.appealed_at,
+            rejectReason: row.reject_reason, hiddenReason: row.hidden_reason, appealedAt: row.appealed_at, coverUrl: row.cover_url,
         };
     },
 

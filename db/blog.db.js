@@ -2,7 +2,8 @@ import { sql } from "@/lib/db";
 import { BLOG_PUBLISH_EXP_RULE } from "@/lib/blog/rewards.mjs";
 
 const AUTHOR = `JOIN identity.users u ON u.id = p.author_id LEFT JOIN profile.info i ON i.user_id = u.id`;
-const PUBLIC_COLS = `p.public_id AS id, p.slug, p.title, p.excerpt, p.tags, p.published_at, p.like_count, p.comment_count, u.public_id AS author_id, u.username AS author_username, i.image AS author_image`;
+const COVER = `LEFT JOIN storage.assets ca ON ca.id = p.cover_asset_id AND ca.deleted_at IS NULL`;
+const PUBLIC_COLS = `p.public_id AS id, p.slug, p.title, p.excerpt, p.tags, p.published_at, p.like_count, p.comment_count, u.public_id AS author_id, u.username AS author_username, i.image AS author_image, ca.external_url AS cover_url`;
 
 /** SQL for community.post and post_asset; ids that leave this file are public ids. */
 export const blogDb = {
@@ -53,23 +54,36 @@ export const blogDb = {
         return rows.map((row) => row.external_url);
     },
 
+    /** Sets the cover to the author's live blog asset with this delivery URL, or clears it for null; false when a URL matched no asset. */
+    setCover: async (client, { postDbId, authorDbId, url }) => {
+        const { rows } = await client.query(
+            `UPDATE community.post SET cover_asset_id = (
+                 SELECT a.id FROM storage.assets a
+                 WHERE a.owner_id = $2 AND a.purpose = 'blog' AND a.deleted_at IS NULL AND a.external_url = $3::text LIMIT 1)
+             WHERE id = $1 RETURNING cover_asset_id`,
+            [postDbId, authorDbId, url]
+        );
+        return url === null || rows[0].cover_asset_id !== null;
+    },
+
     softDelete: async (client, { id }) => client.query(`UPDATE community.post SET deleted_at = now(), updated_at = now() WHERE id = $1`, [id]),
 
     listMine: async (authorDbId) => (await sql(
-        `SELECT public_id AS id, slug, title, excerpt, status, reject_reason, hidden_reason, hidden_at, appealed_at, updated_at, like_count, comment_count
-         FROM community.post WHERE author_id = $1 AND deleted_at IS NULL ORDER BY updated_at DESC, id DESC`, [authorDbId]
+        `SELECT p.public_id AS id, p.slug, p.title, p.excerpt, p.tags, p.body_md AS body, p.status, p.reject_reason, p.hidden_reason, p.hidden_at, p.appealed_at, p.updated_at,
+                p.like_count, p.comment_count, ca.external_url AS cover_url
+         FROM community.post p ${COVER} WHERE p.author_id = $1 AND p.deleted_at IS NULL ORDER BY p.updated_at DESC, p.id DESC`, [authorDbId]
     )).rows,
 
     getOwn: async (authorDbId, publicId) => (await sql(
-        `SELECT public_id AS id, slug, title, tags, body_md AS body, status, reject_reason, hidden_reason, appealed_at
-         FROM community.post WHERE public_id = $1 AND author_id = $2 AND deleted_at IS NULL`, [publicId, authorDbId]
+        `SELECT p.public_id AS id, p.slug, p.title, p.tags, p.body_md AS body, p.status, p.reject_reason, p.hidden_reason, p.appealed_at, ca.external_url AS cover_url
+         FROM community.post p ${COVER} WHERE p.public_id = $1 AND p.author_id = $2 AND p.deleted_at IS NULL`, [publicId, authorDbId]
     )).rows[0] || null,
 
     userDbId: async (publicId) => (await sql(`SELECT id::text AS id FROM identity.users WHERE public_id = $1`, [publicId])).rows[0]?.id ?? null,
 
     listPublished: async ({ tag, cursor, limit }) => (await sql(
         `SELECT ${PUBLIC_COLS}, p.body_md AS body, p.published_at::text AS cursor_at, p.public_id AS cursor_id
-         FROM community.post p ${AUTHOR}
+         FROM community.post p ${AUTHOR} ${COVER}
          WHERE p.status = 'published' AND p.deleted_at IS NULL
            AND ($1::text IS NULL OR p.tags @> ARRAY[$1]::text[])
            AND ($2::timestamptz IS NULL OR (p.published_at <= $2::timestamptz AND (p.published_at, p.public_id) < ($2::timestamptz, $3::text)))
@@ -88,7 +102,7 @@ export const blogDb = {
 
     getPublishedBySlug: async (slug) => (await sql(
         `SELECT ${PUBLIC_COLS}, p.body_md AS body, p.updated_at
-         FROM community.post p ${AUTHOR}
+         FROM community.post p ${AUTHOR} ${COVER}
          WHERE p.slug = $1 AND p.status = 'published' AND p.deleted_at IS NULL`, [slug]
     )).rows[0] || null,
 

@@ -21,7 +21,7 @@ const { setPostLikeAction, createPostAction, updatePostAction, deletePostAction,
 const { uploadBlogImageAction } = await import("@/actions/upload.actions");
 const { rateLimiters } = await import("@/lib/rateLimit");
 const POST = `pst_${"a".repeat(26)}`;
-const draft = { title: "A long post", tags: ["js"], body: "Hello", submit: false };
+const draft = { title: "A long post", tags: ["js"], body: "Hello", coverUrl: null, submit: false };
 
 describe("setPostLikeAction", () => {
     beforeEach(() => {
