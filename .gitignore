@@ -64,6 +64,7 @@ sanity.config.js
 # Generated Sanity lesson documents: rebuilt from lesson.source.mjs + assets.json
 # by content/tools/build-lesson.mjs (build-course.mjs runs it for every lesson)
 /content/courses/*/*/lesson.sanity.json
+/content/courses/*/*/lesson.sanity.*.json
 
 # Claude Code local config & worktrees
 /.claude
@@ -80,3 +81,4 @@ future-plan.txt
 /content/courses/**/assets.local.json
 /content/courses/*/course.local.json
 /content/courses/*/*/lesson.payload.json
+/content/courses/*/*/lesson.payload.*.json
