@@ -1,0 +1,57 @@
+{
+  "title": "Kiểm thử API và contract bằng Python: pytest, schema và contract",
+  "concept": "Kiểm thử HTTP API của Rice Rocket theo đúng cách production làm hỏng nó, với pytest và httpx: ca kiểm thử suy ra từ contract OpenAPI, schema của response, status code và body lỗi, consumer-driven contract, factory và fixture tự dọn dẹp, idempotency và retry, chạy song song không bị flaky do state dùng chung, và báo cáo chỉ ra nguyên nhân. Các thử thách là chương trình Python được chấm trong trình chạy code.",
+  "description": "Kiểm thử HTTP API của Rice Rocket theo đúng cách production làm hỏng nó, với pytest và httpx: ca kiểm thử suy ra từ contract OpenAPI, schema của response, status code và body lỗi, consumer-driven contract, factory và fixture tự dọn dẹp, idempotency và retry, chạy song song không bị flaky do state dùng chung, và báo cáo chỉ ra nguyên nhân. 8 bài học trên một dự án, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Kiểm thử API",
+      "lessons": [
+        {
+          "sanityId": "lesson-pat-1-1",
+          "title": "Ca kiểm thử từ contract"
+        },
+        {
+          "sanityId": "lesson-pat-1-2",
+          "title": "Validate response theo schema"
+        },
+        {
+          "sanityId": "lesson-pat-1-3",
+          "title": "Status code, body lỗi và edge case"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Contract và dữ liệu",
+      "lessons": [
+        {
+          "sanityId": "lesson-pat-2-1",
+          "title": "Kiểm thử consumer-driven contract"
+        },
+        {
+          "sanityId": "lesson-pat-2-2",
+          "title": "Dữ liệu kiểm thử: factory, fixture và dọn dẹp"
+        },
+        {
+          "sanityId": "lesson-pat-2-3",
+          "title": "Kiểm thử idempotency và retry"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Trong CI",
+      "lessons": [
+        {
+          "sanityId": "lesson-pat-3-1",
+          "title": "Chạy song song và state dùng chung"
+        },
+        {
+          "sanityId": "lesson-pat-3-2",
+          "title": "Báo cáo chỉ ra nguyên nhân"
+        }
+      ]
+    }
+  ]
+}

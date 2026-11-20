@@ -1,0 +1,79 @@
+{
+  "title": "Xây dựng tính năng LLM với TypeScript: structured output, tool calling & streaming",
+  "concept": "Đặt một mô hình ngôn ngữ lớn phía sau API của bạn như với mọi dependency không đáng tin cậy: prompt là contract có phiên bản, output được validate theo schema, retry và fallback có giới hạn, tool call được code của bạn kiểm tra trước khi chạy, streaming chịu được kết nối bị đứt, ngân sách token theo từng người dùng, và kiểm thử chạy trên model giả và fixture đã ghi sẵn.",
+  "description": "Khóa học trình độ trung cấp cho lập trình viên backend được giao thêm một tính năng AI vào sản phẩm thật. Mỗi bài học bắt đầu từ một sự cố trên tính năng gợi ý AI của nền tảng học CodeDev - một câu trả lời JSON thiếu một field làm crash trang bài học, một vòng retry gửi cả repository cho model và làm hóa đơn tăng gấp nhiều lần, một tool call có tham số không ai validate, một stream dừng giữa chừng khiến người học nhìn vào nửa câu, một gợi ý dán nguyên lời giải mẫu - và sửa bằng code bạn kiểm thử được mà không cần gọi model thật: prompt template có phiên bản, structured output và validate schema, retry và sửa output có giới hạn, timeout, rate limit và chuyển sang provider dự phòng, tool calling an toàn, streaming qua SSE, ngân sách token, cache response và kiểm thử với LLM giả. 12 bài học với bài trắc nghiệm Đúng/Sai trên prompt, log và diff thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Prompt là contract",
+      "lessons": [
+        {
+          "sanityId": "lesson-nae-1-1",
+          "title": "Cách đặt LLM phía sau API của bạn: key trên server, gateway & model giả"
+        },
+        {
+          "sanityId": "lesson-nae-1-2",
+          "title": "Prompt là template có phiên bản"
+        },
+        {
+          "sanityId": "lesson-nae-1-3",
+          "title": "Structured output: JSON Schema & validate trước khi dùng"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Độ tin cậy & chi phí",
+      "lessons": [
+        {
+          "sanityId": "lesson-nae-2-1",
+          "title": "Retry, sửa & fallback khi output sai schema"
+        },
+        {
+          "sanityId": "lesson-nae-2-2",
+          "title": "Timeout, rate limit & chuyển sang provider dự phòng"
+        },
+        {
+          "sanityId": "lesson-nae-2-3",
+          "title": "Hóa đơn tăng vọt: retry không giới hạn & context không ai đo"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Tool, streaming & ngân sách",
+      "lessons": [
+        {
+          "sanityId": "lesson-nae-3-1",
+          "title": "Tool calling: để model yêu cầu, để code của bạn quyết định"
+        },
+        {
+          "sanityId": "lesson-nae-3-2",
+          "title": "Stream câu trả lời qua SSE & xử lý stream bị đứt"
+        },
+        {
+          "sanityId": "lesson-nae-3-3",
+          "title": "Ngân sách token & chi phí theo từng người dùng"
+        }
+      ]
+    },
+    {
+      "orderIndex": 4,
+      "title": "An toàn & kiểm thử",
+      "lessons": [
+        {
+          "sanityId": "lesson-nae-4-1",
+          "title": "Tìm lỗi của AI: gợi ý làm lộ lời giải"
+        },
+        {
+          "sanityId": "lesson-nae-4-2",
+          "title": "Cache response của LLM: khi nào an toàn và khi nào không"
+        },
+        {
+          "sanityId": "lesson-nae-4-3",
+          "title": "Kiểm thử tính năng LLM với model giả & fixture đã ghi sẵn"
+        }
+      ]
+    }
+  ]
+}

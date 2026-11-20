@@ -1,0 +1,79 @@
+{
+  "title": "Node.js hiệu năng cao: concurrency & tính nhất quán",
+  "concept": "Giữ backend Node.js đúng và nhanh dưới lưu lượng đồng thời: race condition, tính nguyên tử, distributed lock và idempotency.",
+  "description": "Khóa học thực hành cho lập trình viên backend chạy service Node.js với tiền thật và lưu lượng thật. Mỗi bài học bắt đầu từ một sự cố production, tái hiện nó và sửa bằng các pattern bạn triển khai được: cập nhật nguyên tử và distributed lock, API idempotent và messaging tin cậy, rate limiting và backpressure, và những điều cơ bản khi vận hành - tác vụ nặng CPU, graceful shutdown và observability.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Concurrency & tính nhất quán dữ liệu",
+      "lessons": [
+        {
+          "sanityId": "lesson-nodejs-hp-1-1",
+          "title": "Race condition khi thanh toán & distributed lock"
+        },
+        {
+          "sanityId": "lesson-nodejs-hp-1-2",
+          "title": "Event loop khi server chịu tải"
+        },
+        {
+          "sanityId": "lesson-nodejs-hp-1-3",
+          "title": "Optimistic concurrency: phiên bản & compare-and-swap"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Idempotency & phân phối tin cậy",
+      "lessons": [
+        {
+          "sanityId": "lesson-nodejs-hp-2-1",
+          "title": "API thanh toán idempotent với Idempotency-Key"
+        },
+        {
+          "sanityId": "lesson-nodejs-hp-2-2",
+          "title": "Timeout, ngân sách retry & circuit breaker"
+        },
+        {
+          "sanityId": "lesson-nodejs-hp-2-3",
+          "title": "Transactional outbox & consumer idempotent"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Thông lượng & backpressure",
+      "lessons": [
+        {
+          "sanityId": "lesson-nodejs-hp-3-1",
+          "title": "Rate limiting với token bucket"
+        },
+        {
+          "sanityId": "lesson-nodejs-hp-3-2",
+          "title": "Cache không bị stampede: single-flight & TTL jitter"
+        },
+        {
+          "sanityId": "lesson-nodejs-hp-3-3",
+          "title": "Stream & backpressure"
+        }
+      ]
+    },
+    {
+      "orderIndex": 4,
+      "title": "Chạy Node.js trong production",
+      "lessons": [
+        {
+          "sanityId": "lesson-nodejs-hp-4-1",
+          "title": "Tác vụ nặng CPU: worker thread, cluster & chia nhỏ tác vụ"
+        },
+        {
+          "sanityId": "lesson-nodejs-hp-4-2",
+          "title": "Graceful shutdown & health check"
+        },
+        {
+          "sanityId": "lesson-nodejs-hp-4-3",
+          "title": "Observability: độ trễ event loop, p99 & load shedding"
+        }
+      ]
+    }
+  ]
+}

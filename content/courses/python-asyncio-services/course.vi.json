@@ -1,0 +1,61 @@
+{
+  "title": "Python bất đồng bộ: asyncio, TaskGroup & service thông lượng cao",
+  "concept": "Viết service asyncio (worker FastAPI, consumer, crawler) luôn nhanh và dừng gọn gàng: event loop và lời gọi blocking, structured concurrency với TaskGroup, timeout và hủy tác vụ, fan-out có giới hạn, hàng đợi có backpressure, rate limit bằng token bucket, retry với jitter, thread cho code đồng bộ, và graceful shutdown. Các thử thách là chương trình Python được chấm trong trình chạy code.",
+  "description": "Viết service asyncio (worker FastAPI, consumer, crawler) luôn nhanh và dừng gọn gàng: event loop và lời gọi blocking, structured concurrency với TaskGroup, timeout và hủy tác vụ, fan-out có giới hạn, hàng đợi có backpressure, rate limit bằng token bucket, retry với jitter, thread cho code đồng bộ, và graceful shutdown. 9 bài học trên một dự án, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Event loop",
+      "lessons": [
+        {
+          "sanityId": "lesson-pas-1-1",
+          "title": "Coroutine và lời gọi blocking trong event loop"
+        },
+        {
+          "sanityId": "lesson-pas-1-2",
+          "title": "TaskGroup và structured concurrency"
+        },
+        {
+          "sanityId": "lesson-pas-1-3",
+          "title": "Timeout và hủy tác vụ"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Thông lượng",
+      "lessons": [
+        {
+          "sanityId": "lesson-pas-2-1",
+          "title": "Fan-out giới hạn bằng semaphore"
+        },
+        {
+          "sanityId": "lesson-pas-2-2",
+          "title": "Hàng đợi và backpressure"
+        },
+        {
+          "sanityId": "lesson-pas-2-3",
+          "title": "Rate limiting với token bucket"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Trong production",
+      "lessons": [
+        {
+          "sanityId": "lesson-pas-3-1",
+          "title": "Retry với backoff và jitter"
+        },
+        {
+          "sanityId": "lesson-pas-3-2",
+          "title": "Code đồng bộ trong ứng dụng bất đồng bộ: thread, executor và free-threading"
+        },
+        {
+          "sanityId": "lesson-pas-3-3",
+          "title": "Graceful shutdown và xử lý signal"
+        }
+      ]
+    }
+  ]
+}

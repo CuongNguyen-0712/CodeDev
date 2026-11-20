@@ -1,0 +1,63 @@
+{
+  "title": "PostgreSQL trong production: pool, migration, index và backup",
+  "concept": "Vận hành PostgreSQL phía sau một API thật: connection pooling và PgBouncer, migration không downtime, index được chọn từ các truy vấn bạn đang có, lock và transaction dài, backup bạn đã từng restore, và các metric báo trước cho bạn. Các thử thách chạy SQL trên SQLite và các công cụ Python mà một kỹ sư backend viết.",
+  "description": "Vận hành PostgreSQL phía sau một API thật: connection pooling và PgBouncer, migration không downtime, index được chọn từ các truy vấn bạn đang có, lock và transaction dài, backup bạn đã từng restore, và các metric báo trước cho bạn. Các thử thách chạy SQL trên SQLite và các công cụ Python mà một kỹ sư backend viết. 8 bài học, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Kết nối",
+      "lessons": [
+        {
+          "sanityId": "lesson-pgp-1-1",
+          "title": "Connection pool và các chế độ của PgBouncer"
+        },
+        {
+          "sanityId": "lesson-pgp-1-2",
+          "title": "Statement timeout và idle transaction"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Thay đổi schema",
+      "lessons": [
+        {
+          "sanityId": "lesson-pgp-2-1",
+          "title": "Migration expand và contract không có downtime"
+        },
+        {
+          "sanityId": "lesson-pgp-2-2",
+          "title": "Lock chặn thao tác ghi: ALTER TABLE trong production"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Truy vấn",
+      "lessons": [
+        {
+          "sanityId": "lesson-pgp-3-1",
+          "title": "Chọn index từ slow query log"
+        },
+        {
+          "sanityId": "lesson-pgp-3-2",
+          "title": "Phân trang bằng keyset cho bảng lớn"
+        }
+      ]
+    },
+    {
+      "orderIndex": 4,
+      "title": "Vận hành",
+      "lessons": [
+        {
+          "sanityId": "lesson-pgp-4-1",
+          "title": "Backup và một lần restore bạn đã kiểm tra"
+        },
+        {
+          "sanityId": "lesson-pgp-4-2",
+          "title": "Vacuum, bloat và các metric cần theo dõi"
+        }
+      ]
+    }
+  ]
+}

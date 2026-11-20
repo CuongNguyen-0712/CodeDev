@@ -1,0 +1,61 @@
+{
+  "title": "Data engineering với Python & SQL: batch pipeline, nạp dữ liệu idempotent & chất lượng dữ liệu",
+  "concept": "Xây các pipeline đơn hàng chạy hằng đêm của Rice Rocket để có thể chạy lại lúc 3 giờ sáng mà không lo lắng: trích xuất tăng dần với watermark, upsert idempotent, sai lệch schema, star schema, slowly changing dimension, event stream đã khử trùng lặp, kiểm tra chất lượng dữ liệu, backfill theo partition và điều phối theo khái niệm của Airflow / Dagster. Các thử thách chạy Python và SQL trên SQLite trong trình chạy code.",
+  "description": "Xây các pipeline đơn hàng chạy hằng đêm của Rice Rocket để có thể chạy lại lúc 3 giờ sáng mà không lo lắng: trích xuất tăng dần với watermark, upsert idempotent, sai lệch schema, star schema, slowly changing dimension, event stream đã khử trùng lặp, kiểm tra chất lượng dữ liệu, backfill theo partition và điều phối theo khái niệm của Airflow / Dagster. 9 bài học trên một dự án, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Trích xuất và nạp dữ liệu",
+      "lessons": [
+        {
+          "sanityId": "lesson-pdp-1-1",
+          "title": "Trích xuất tăng dần với watermark"
+        },
+        {
+          "sanityId": "lesson-pdp-1-2",
+          "title": "Nạp dữ liệu idempotent: upsert và natural key"
+        },
+        {
+          "sanityId": "lesson-pdp-1-3",
+          "title": "Sai lệch schema: cột mới và cột bị đổi tên"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Mô hình hóa",
+      "lessons": [
+        {
+          "sanityId": "lesson-pdp-2-1",
+          "title": "Star schema: fact và dimension"
+        },
+        {
+          "sanityId": "lesson-pdp-2-2",
+          "title": "Slowly changing dimension (loại 2)"
+        },
+        {
+          "sanityId": "lesson-pdp-2-3",
+          "title": "Khử trùng lặp event stream"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Vận hành",
+      "lessons": [
+        {
+          "sanityId": "lesson-pdp-3-1",
+          "title": "Kiểm tra chất lượng dữ liệu dưới dạng code"
+        },
+        {
+          "sanityId": "lesson-pdp-3-2",
+          "title": "Partition và backfill"
+        },
+        {
+          "sanityId": "lesson-pdp-3-3",
+          "title": "Điều phối: DAG, retry và SLA"
+        }
+      ]
+    }
+  ]
+}

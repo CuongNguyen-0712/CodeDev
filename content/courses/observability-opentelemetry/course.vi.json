@@ -1,0 +1,79 @@
+{
+  "title": "Observability với OpenTelemetry: log, trace, metric & cảnh báo SLO",
+  "concept": "Thấy production đang làm gì và cảnh báo theo những gì người dùng cảm nhận: log có cấu trúc kèm trace id, W3C trace context xuyên qua các service và hàng đợi, span cộng lại khớp tổng thời gian, percentile từ histogram, label của metric không bùng nổ, và cảnh báo SLO theo burn rate thay vì ngưỡng gây nhiễu.",
+  "description": "Khóa học trình độ nâng cao cho lập trình viên trực on-call cho service của mình. Mỗi bài học bắt đầu từ một sự cố trên nền tảng học CodeDev - 800 ms bị thiếu trong trace của endpoint nộp bài, hóa đơn metric tăng gấp ba sau khi ai đó gắn label user_id cho một counter, log không thể nối với request bị lỗi, một cảnh báo đánh thức cả nhóm 14 lần trong một tuần mà không có lý do - và sửa bằng instrumentation bạn kiểm thử được: log, metric và trace, log có cấu trúc, trace context và việc lan truyền nó qua code bất đồng bộ và hàng đợi, tình huống Tìm 800 ms bị thiếu, histogram và percentile, cardinality, SLO và cảnh báo burn rate nhiều cửa sổ. 12 bài học với bài trắc nghiệm Đúng/Sai trên trace, log và dashboard thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Tín hiệu",
+      "lessons": [
+        {
+          "sanityId": "lesson-otl-1-1",
+          "title": "Log, metric & trace: mỗi loại trả lời câu hỏi nào"
+        },
+        {
+          "sanityId": "lesson-otl-1-2",
+          "title": "Log có cấu trúc kèm trace id"
+        },
+        {
+          "sanityId": "lesson-otl-1-3",
+          "title": "W3C trace context: traceparent từ service này sang service khác"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Trace",
+      "lessons": [
+        {
+          "sanityId": "lesson-otl-2-1",
+          "title": "Giữ context qua async callback & hàng đợi"
+        },
+        {
+          "sanityId": "lesson-otl-2-2",
+          "title": "Tìm 800 ms bị thiếu: một trace có khoảng trống"
+        },
+        {
+          "sanityId": "lesson-otl-2-3",
+          "title": "Thiết kế span: tên, attribute & những gì không nên ghi lại"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Metric",
+      "lessons": [
+        {
+          "sanityId": "lesson-otl-3-1",
+          "title": "Percentile từ histogram"
+        },
+        {
+          "sanityId": "lesson-otl-3-2",
+          "title": "Cardinality: label không bùng nổ"
+        },
+        {
+          "sanityId": "lesson-otl-3-3",
+          "title": "Tìm lỗi của AI: user_id làm label của metric"
+        }
+      ]
+    },
+    {
+      "orderIndex": 4,
+      "title": "Cảnh báo",
+      "lessons": [
+        {
+          "sanityId": "lesson-otl-4-1",
+          "title": "SLO & error budget cho endpoint nộp bài"
+        },
+        {
+          "sanityId": "lesson-otl-4-2",
+          "title": "Cảnh báo burn rate nhiều cửa sổ"
+        },
+        {
+          "sanityId": "lesson-otl-4-3",
+          "title": "Sửa lỗi: cảnh báo đánh thức cả nhóm vô cớ"
+        }
+      ]
+    }
+  ]
+}

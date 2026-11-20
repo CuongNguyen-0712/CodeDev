@@ -1,0 +1,79 @@
+{
+  "title": "Thiết kế xác thực & session: cookie, refresh token rotation & phát hiện replay",
+  "concept": "Thiết kế luồng đăng nhập trụ vững trước lưu lượng thật và kẻ tấn công thật: session nằm ở đâu, những cookie flag quan trọng, access token có thời hạn ngắn, refresh token lưu dưới dạng hash và được rotate theo family, phát hiện replay, thu hồi theo từng thiết bị, CSRF và XSS, và hai request refresh đến cùng lúc.",
+  "description": "Khóa học trình độ nâng cao cho lập trình viên backend phụ trách luồng đăng nhập. Mỗi bài học bắt đầu từ một sự cố trên nền tảng học CodeDev - một refresh token sao chép từ bản backup database vẫn còn dùng được, một cookie mà trình duyệt gửi tới mọi subdomain, một người học bị đăng xuất trên mọi thiết bị khi một điện thoại refresh hai lần song song, một refresh token bị đánh cắp được dùng thêm một lần sau khi người dùng thật đã rotate nó, một helper cookie do AI viết cho phép mọi script đọc token - và sửa bằng một thiết kế bạn kiểm thử được: session và token, cookie flag, ký và xác minh access token với đồng hồ giả, hash và rotate refresh token, token family và phát hiện replay, thu hồi một thiết bị hoặc tất cả, CSRF và XSS, refresh đồng thời với compare-and-swap, và rà soát mối đe dọa. 12 bài học với bài trắc nghiệm Đúng/Sai trên header, log và code thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Session, cookie & access token",
+      "lessons": [
+        {
+          "sanityId": "lesson-nas-1-1",
+          "title": "Session hay token: trạng thái đăng nhập nằm ở đâu"
+        },
+        {
+          "sanityId": "lesson-nas-1-2",
+          "title": "Những cookie flag quan trọng: HttpOnly, Secure, SameSite & Path"
+        },
+        {
+          "sanityId": "lesson-nas-1-3",
+          "title": "Access token thời hạn ngắn: ký, hết hạn & lệch đồng hồ"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Refresh token",
+      "lessons": [
+        {
+          "sanityId": "lesson-nas-2-1",
+          "title": "Cách lưu refresh token dưới dạng hash"
+        },
+        {
+          "sanityId": "lesson-nas-2-2",
+          "title": "Sửa lỗi: refresh token lưu dưới dạng plain text"
+        },
+        {
+          "sanityId": "lesson-nas-2-3",
+          "title": "Refresh token rotation với token family"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Tấn công & race condition",
+      "lessons": [
+        {
+          "sanityId": "lesson-nas-3-1",
+          "title": "Phát hiện replay: refresh token cũ thu hồi cả family"
+        },
+        {
+          "sanityId": "lesson-nas-3-2",
+          "title": "Refresh đồng thời & token replay: hai request, một token"
+        },
+        {
+          "sanityId": "lesson-nas-3-3",
+          "title": "CSRF & XSS: cookie và token bảo vệ được gì và không bảo vệ được gì"
+        }
+      ]
+    },
+    {
+      "orderIndex": 4,
+      "title": "Vận hành đăng nhập",
+      "lessons": [
+        {
+          "sanityId": "lesson-nas-4-1",
+          "title": "Cách đăng xuất một thiết bị hoặc mọi thiết bị"
+        },
+        {
+          "sanityId": "lesson-nas-4-2",
+          "title": "Tìm lỗi của AI: cookie chứa token mà JavaScript đọc được"
+        },
+        {
+          "sanityId": "lesson-nas-4-3",
+          "title": "Rà soát mối đe dọa cho luồng đăng nhập"
+        }
+      ]
+    }
+  ]
+}
