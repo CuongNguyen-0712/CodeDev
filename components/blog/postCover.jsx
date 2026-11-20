@@ -2,10 +2,11 @@ import { cn } from "@/lib/utils";
 
 /** A 16:9 cover: the post's image, or a tile with its first topic when it has none. */
 export default function PostCover({ post, className, priority = false, sizes }) {
-    const box = cn("aspect-video overflow-hidden rounded-xl bg-muted", className);
+    const base = "aspect-video overflow-hidden rounded-xl bg-muted";
+    const box = cn(base, className);
     if (!post.cover) {
         return (
-            <div aria-hidden="true" className={cn(box, "flex items-center justify-center bg-primary-soft p-4 text-center text-2xl font-bold break-words text-primary-ink")}>
+            <div aria-hidden="true" className={cn(base, "flex items-center justify-center bg-primary-soft p-4 text-center text-2xl font-bold break-words text-primary-ink", className)}>
                 {post.tags?.[0] ?? "CodeDev"}
             </div>
         );

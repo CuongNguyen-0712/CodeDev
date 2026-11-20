@@ -106,41 +106,41 @@ export default function MyPosts() {
                         <li key={post.id} className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-start">
                             {/* The thumbnail sits with the text, so the actions keep their own line on a phone. */}
                             <div className="flex min-w-0 flex-1 gap-3">
-                            <PostCover post={post} className="w-24 shrink-0 self-start rounded-lg p-1 text-xs" sizes="96px" />
-                            <div className="min-w-0 flex-1 space-y-1.5">
-                                <Link href={titleHref} className="block font-semibold break-words text-foreground underline-offset-4 hover:underline">{post.title}</Link>
-                                {/* Tells drafts with similar titles apart. */}
-                                {post.excerpt && <p className="line-clamp-1 text-sm text-muted-foreground">{post.excerpt}</p>}
-                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                                    <Badge variant={statusVariant}>{STATUS[post.status] ? t(`status.${post.status}`) : post.status}</Badge>
-                                    <span>{t("updated", { date: formatPostDate(post.updatedAt, locale) })}</span>
-                                    {post.status === "published" && (
+                                <PostCover post={post} className="w-24 shrink-0 self-start rounded-lg p-1 text-xs" sizes="96px" />
+                                <div className="min-w-0 flex-1 space-y-1.5">
+                                    <Link href={titleHref} className="block font-semibold break-words text-foreground underline-offset-4 hover:underline">{post.title}</Link>
+                                    {/* Tells drafts with similar titles apart. */}
+                                    {post.excerpt && <p className="line-clamp-1 text-sm text-muted-foreground">{post.excerpt}</p>}
+                                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                                        <Badge variant={statusVariant}>{STATUS[post.status] ? t(`status.${post.status}`) : post.status}</Badge>
+                                        <span>{t("updated", { date: formatPostDate(post.updatedAt, locale) })}</span>
+                                        {post.status === "published" && (
+                                            <>
+                                                <span className="inline-flex items-center gap-1">
+                                                    <LuHeart className="size-3.5" aria-hidden="true" />
+                                                    <span className="tabular-nums">{post.likeCount ?? 0}</span>
+                                                    <span className="sr-only">{t("likesUnit", { count: post.likeCount ?? 0 })}</span>
+                                                </span>
+                                                <span className="inline-flex items-center gap-1">
+                                                    <LuMessageCircle className="size-3.5" aria-hidden="true" />
+                                                    <span className="tabular-nums">{post.commentCount ?? 0}</span>
+                                                    <span className="sr-only">{t("commentsUnit", { count: post.commentCount ?? 0 })}</span>
+                                                </span>
+                                            </>
+                                        )}
+                                    </div>
+                                    {post.status === "rejected" && post.rejectReason && (
+                                        <p className="text-sm break-words text-warning">{t("rejected", { reason: post.rejectReason })}</p>
+                                    )}
+                                    {post.status === "hidden" && (
                                         <>
-                                            <span className="inline-flex items-center gap-1">
-                                                <LuHeart className="size-3.5" aria-hidden="true" />
-                                                <span className="tabular-nums">{post.likeCount ?? 0}</span>
-                                                <span className="sr-only">{t("likesUnit", { count: post.likeCount ?? 0 })}</span>
-                                            </span>
-                                            <span className="inline-flex items-center gap-1">
-                                                <LuMessageCircle className="size-3.5" aria-hidden="true" />
-                                                <span className="tabular-nums">{post.commentCount ?? 0}</span>
-                                                <span className="sr-only">{t("commentsUnit", { count: post.commentCount ?? 0 })}</span>
-                                            </span>
+                                            {post.hiddenReason && <p className="text-sm break-words text-muted-foreground">{t("hidden", { reason: post.hiddenReason })}</p>}
+                                            {/* The one line with a deadline: it must not read like the rest of the meta. */}
+                                            {post.purgeAt && <p className="text-sm font-medium text-destructive">{t("deletesOn", { date: formatPostDate(post.purgeAt, locale) })}</p>}
+                                            {appealRejected && <p className="text-sm text-muted-foreground">{t("appealRejected")}</p>}
                                         </>
                                     )}
                                 </div>
-                                {post.status === "rejected" && post.rejectReason && (
-                                    <p className="text-sm break-words text-warning">{t("rejected", { reason: post.rejectReason })}</p>
-                                )}
-                                {post.status === "hidden" && (
-                                    <>
-                                        {post.hiddenReason && <p className="text-sm break-words text-muted-foreground">{t("hidden", { reason: post.hiddenReason })}</p>}
-                                        {/* The one line with a deadline: it must not read like the rest of the meta. */}
-                                        {post.purgeAt && <p className="text-sm font-medium text-destructive">{t("deletesOn", { date: formatPostDate(post.purgeAt, locale) })}</p>}
-                                        {appealRejected && <p className="text-sm text-muted-foreground">{t("appealRejected")}</p>}
-                                    </>
-                                )}
-                            </div>
                             </div>
                             <div className="flex shrink-0 items-center gap-1 self-end sm:self-start">
                                 <Button asChild variant="outline" size="sm" className="max-sm:h-9">

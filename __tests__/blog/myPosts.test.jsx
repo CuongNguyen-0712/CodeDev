@@ -26,6 +26,12 @@ describe("MyPosts rows", () => {
         expect(container.querySelector("[aria-hidden='true'].bg-primary-soft").textContent).toBe("javascript");
         expect(container.querySelector("img")).toBeNull();
     });
+    it("sizes the tile for the thumbnail", () => {
+        const { container } = show();
+        const tile = container.querySelector("[aria-hidden='true'].bg-primary-soft");
+        expect(tile.classList.contains("text-xs")).toBe(true);
+        expect(tile.classList.contains("text-2xl")).toBe(false);
+    });
     it("with a cover shows the img", () => {
         const { container } = show({ cover: "https://x.test/a.png" });
         expect(container.querySelector("img").getAttribute("src")).toBe("https://x.test/a.png");
