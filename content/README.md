@@ -75,7 +75,7 @@ Bản dịch khóa học là file nội dung, đi vào DB qua cùng seed với t
 
 - Trường nào thiếu thì không dịch trường đó (NULL, app dùng tiếng Anh). Chưa dịch thân bài học (`content_source`), chỉ tiêu đề.
 - Module khớp theo `orderIndex`, bài học theo `sanityId` trong `course.json`; giá trị không tồn tại thì `build-seed.mjs` báo lỗi.
-- `source_hash` là hash (`computeSourceHash`) của chữ tiếng Anh tương ứng lúc seed (course: title + concept + description; module/bài học: title). Sửa tiếng Anh rồi chạy lại seed thì hash đổi, bản dịch cũ nhận ra là lỗi thời.
+- `source_hash` được tính trong SQL (`sourceHashSql` trong `lib/localization/hash.utils.js`) từ các hàng tiếng Anh đang có trong DB lúc seed (course: title + concept + description; module/bài học: title). Kiểm tra "lỗi thời" ở admin tính lại bằng cùng hàm đó. Sửa tiếng Anh rồi chạy lại seed thì hash đổi, bản dịch cũ nhận ra là lỗi thời.
 - Hàng `course_translations` mới có `status = 'draft'`; seed không bao giờ đổi `status` của hàng đã có. Bản dịch chỉ hiển thị khi `status = 'published'`.
 - Khóa không có file dịch thì seed không đụng bảng dịch của khóa đó.
 
