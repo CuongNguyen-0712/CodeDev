@@ -64,7 +64,7 @@ export default function PostPage({ post, headings = [], related = [] }) {
                 </header>
 
                 <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[15rem_minmax(0,40rem)] lg:gap-x-12">
-                    <aside className="hidden self-start lg:sticky lg:top-20 lg:flex lg:flex-col lg:gap-6">
+                    <aside className="hidden self-start lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100dvh-6rem)] lg:flex-col lg:gap-6 lg:overflow-y-auto">
                         <RailSection label={t("author")}>
                             <div className="flex items-center gap-3">
                                 <AuthorAvatar author={post.author} size="lg" />

@@ -11,7 +11,8 @@ import { LuChevronDown } from "react-icons/lu";
 const LINE = 120;
 
 /** Percentage read of `[data-post-body]` and the heading currently at the top of the viewport. */
-function useReadingProgress(headings) {
+// Only the variant that is on screen listens: the other one is hidden by CSS but still mounted.
+function useReadingProgress(headings, variant) {
     const [state, setState] = useState({ percent: 0, active: null });
     useEffect(() => {
         const update = () => {
@@ -27,14 +28,31 @@ function useReadingProgress(headings) {
             }
             setState((prev) => (prev.percent === percent && prev.active === active ? prev : { percent, active }));
         };
-        update();
-        window.addEventListener("scroll", update, { passive: true });
-        window.addEventListener("resize", update);
-        return () => {
+        const detach = () => {
             window.removeEventListener("scroll", update);
             window.removeEventListener("resize", update);
         };
-    }, [headings]);
+        const sync = (on) => {
+            detach();
+            if (!on) return;
+            update();
+            window.addEventListener("scroll", update, { passive: true });
+            window.addEventListener("resize", update);
+        };
+        // No matchMedia (old browsers): listen always.
+        const mq = window.matchMedia?.(variant === "rail" ? "(min-width: 1024px)" : "(max-width: 1023.98px)");
+        if (!mq) {
+            sync(true);
+            return detach;
+        }
+        const onChange = (event) => sync(event.matches);
+        sync(mq.matches);
+        mq.addEventListener("change", onChange);
+        return () => {
+            mq.removeEventListener("change", onChange);
+            detach();
+        };
+    }, [headings, variant]);
     return state;
 }
 
@@ -42,7 +60,7 @@ function useReadingProgress(headings) {
 export default function ReadingToc({ headings, variant = "rail" }) {
     const t = useTranslations("blog.page");
     const labelId = useId();
-    const { percent, active } = useReadingProgress(headings);
+    const { percent, active } = useReadingProgress(headings, variant);
     if (!headings || headings.length < 2) return null;
 
     const bar = (

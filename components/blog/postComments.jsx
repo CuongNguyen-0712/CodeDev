@@ -162,7 +162,7 @@ export default function PostComments({ postId, slug, initialCount }) {
     const onDelete = (id) => remove.mutate(id, { onError: (error) => showAlert(error?.status || 500, errorText(error, t("somethingWrong"))) });
 
     return (
-        <section id="comments" aria-labelledby="comments-heading" className="flex min-w-0 scroll-mt-20 flex-col gap-6 border-t pt-8 xl:col-start-1">
+        <section id="comments" aria-labelledby="comments-heading" className="flex min-w-0 scroll-mt-20 flex-col gap-6 border-t pt-8">
             <h2 id="comments-heading" className="text-xl font-semibold tracking-tight text-foreground">{t("heading", { count })}</h2>
             <CommentForm postId={postId} slug={slug} />
             {query.isLoading && (

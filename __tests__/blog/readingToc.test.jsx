@@ -19,3 +19,27 @@ describe("ReadingToc", () => {
         expect(render(<ReadingToc headings={h(2)} variant="collapsible" />).container.querySelector("details")).not.toBeNull();
     });
 });
+
+describe("ReadingToc live updates", () => {
+    const setup = (matches) => {
+        document.body.innerHTML = '<div data-post-body></div><h2 id="h0"></h2><h2 id="h1"></h2>';
+        const rect = (top, height) => () => ({ top, height, bottom: top + height });
+        document.querySelector("[data-post-body]").getBoundingClientRect = rect(-500, 2000);
+        document.getElementById("h0").getBoundingClientRect = rect(-300, 10);
+        document.getElementById("h1").getBoundingClientRect = rect(900, 10);
+        window.matchMedia = () => ({ matches, addEventListener() {}, removeEventListener() {} });
+        return render(<ReadingToc headings={h(2)} variant="rail" />, { container: document.body.appendChild(document.createElement("div")) });
+    };
+    afterEach(() => { delete window.matchMedia; document.body.innerHTML = ""; });
+
+    it("updates progress and marks the active heading when its media query matches", () => {
+        const { container } = setup(true);
+        expect(container.textContent).toContain("41%");
+        expect(container.querySelector("a[aria-current='true']").getAttribute("href")).toBe("#h0");
+    });
+    it("stays idle when its media query does not match", () => {
+        const { container } = setup(false);
+        expect(container.textContent).toContain("0%");
+        expect(container.querySelector("[aria-current]")).toBeNull();
+    });
+});
