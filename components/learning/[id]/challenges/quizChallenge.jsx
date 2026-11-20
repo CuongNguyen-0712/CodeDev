@@ -89,6 +89,13 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
     // { [questionId]: optionId | optionId[] }
     const [draftAnswers, setAnswers] = useState({});
     const [currentStep, setCurrentStep] = useState(0);
+    // The side the question block arrives from; null until the first change, so load does not slide.
+    const [slideFrom, setSlideFrom] = useState(null); // "left" | "right" | null
+    const goToStep = (next) => {
+        if (next === currentStep) return;
+        setSlideFrom(next > currentStep ? "right" : "left");
+        setCurrentStep(next);
+    };
     // True while the learner is answering a new attempt after a failed one.
     const [retaking, setRetaking] = useState(false);
     // Why the last submit failed: { status, message, retryAt?, missingQuestionIds? }. The draft stays.
@@ -199,13 +206,13 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
 
     const handleNext = () => {
         if (currentStep < questions.length - 1) {
-            setCurrentStep((prev) => prev + 1);
+            goToStep(currentStep + 1);
         }
     };
 
     const handleBack = () => {
         if (currentStep > 0) {
-            setCurrentStep((prev) => prev - 1);
+            goToStep(currentStep - 1);
         }
     };
 
@@ -215,7 +222,7 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
 
         try {
             const res = await submitQuiz.mutateAsync({ challengeId: challenge.id, answers: draftAnswers });
-            setCurrentStep(0);
+            goToStep(0);
             setRetaking(false);
             setSubmitError(null);
             setAnswers({});
@@ -251,7 +258,7 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
                     setRetaking(false);
                     setSubmitError(null);
                     setAnswers({});
-                    setCurrentStep(0);
+                    goToStep(0);
                     return;
                 }
             }
@@ -265,7 +272,7 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
                 missingQuestionIds,
             });
             const firstMissing = questions.findIndex((q) => missingQuestionIds.includes(String(q.id)));
-            if (firstMissing >= 0) setCurrentStep(firstMissing);
+            if (firstMissing >= 0) goToStep(firstMissing);
         }
     };
 
@@ -274,7 +281,7 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
         setAnswers({});
         setSubmitError(null);
         // Start at the first question still to answer.
-        setCurrentStep(Math.max(0, questions.findIndex((q) => !lockedIds.has(String(q.id)))));
+        goToStep(Math.max(0, questions.findIndex((q) => !lockedIds.has(String(q.id)))));
         setRetaking(true);
     };
 
@@ -310,7 +317,7 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
                             <button
                                 key={q.id}
                                 type="button"
-                                onClick={() => setCurrentStep(idx)}
+                                onClick={() => goToStep(idx)}
                                 aria-label={t("quiz.questionAria", { n: idx + 1, state: graded ? (graded.isCorrect ? "correct" : "incorrect") : isAnswered(q) ? "answered" : isMissing(q) ? "missing" : "none" })}
                                 aria-current={isCurrent ? 'step' : undefined}
                                 className={cn(
@@ -339,7 +346,13 @@ export default function QuizChallenge({ challenge, onPassed, onExhausted }) {
             </div>
             <Progress value={progressPercent} className="h-0.5 rounded-none bg-transparent" aria-label={t("quiz.answeredBar")} />
 
-            <div className="space-y-4 p-4 sm:p-5">
+            {/* Keyed by question, so a step change re-mounts only this block and its slide plays once;
+                the header above and the footer below keep their elements, and so their focus. */}
+            <div
+                key={currentQuestion.id}
+                className={cn("space-y-4 p-4 sm:p-5", slideFrom && "animate-slide-in")}
+                style={{ "--slide-from": slideFrom === "left" ? "-16px" : "16px" }}
+            >
                 <div className="space-y-1">
                     {/* Not an <h3>: questions can hold code blocks. */}
                     <div role="heading" aria-level={3} className="text-base leading-snug font-medium text-foreground">

@@ -14,6 +14,7 @@ const TOUCHED = [
     "components/shadcn/skeleton.jsx",
     "components/ui/loading.jsx",
     "components/learning/[id]/challenges/codingChallenge.jsx",
+    "components/learning/[id]/challenges/quizChallenge.jsx",
 ];
 // Files whose motion is fully on tokens: no raw duration-<n>.
 const RAW_FREE = [
@@ -88,6 +89,13 @@ describe("learning workspace", () => {
         const file = read("components/learning/[id]/challenges/codingChallenge.jsx");
         expect(file).toContain("animate-pop");
         expect(file).toContain("animate-shake");
+    });
+    it("the quiz question slides in by direction, through one step setter", () => {
+        const file = read("components/learning/[id]/challenges/quizChallenge.jsx");
+        expect(file).toContain("animate-slide-in");
+        expect(file).toContain("--slide-from");
+        // Only goToStep may set the step, or a change would skip its direction.
+        expect(file.match(/setCurrentStep\(/g)).toHaveLength(1);
     });
 });
 
