@@ -1,6 +1,7 @@
 import { sql } from "@/lib/db";
 import { withTransaction } from "@/lib/dbTransaction";
 import { escapeLike } from "@/lib/listFilters";
+import { isSourceLocale, translatedCategory, translatedCourse, translatedLesson, translatedModule } from "@/db/localization.db";
 
 // Sessions and refresh tokens live in db/session.db.js.
 
@@ -328,14 +329,25 @@ export const userDb = {
     },
 
     getCourseProgress: async (data) => {
-        const { userId, search, levels, statuses, nextCursor } = data;
+        const { userId, search, levels, statuses, nextCursor, locale } = data;
         const params = []
         const conditions = []
 
         params.push(userId)
         conditions.push(`r.user_id = (select id from identity.users where public_id = $${params.length})`)
 
-        if (search) {
+        // Translated title, concept and category name ($2) for a locale other than English.
+        let tr = null;
+        if (!isSourceLocale(locale)) {
+            params.push(locale);
+            tr = { course: translatedCourse({ alias: "c", localeParam: 2 }), category: translatedCategory({ alias: "cat", localeParam: 2 }) };
+        }
+
+        if (search && tr) {
+            // shortcut: unaccent() on both sides rules out an index, fine for one learner's enrolments
+            params.push(`%${escapeLike(search)}%`);
+            conditions.push(`unaccent(${tr.course.field("title")}) ilike unaccent($${params.length}) escape '\\'`);
+        } else if (search) {
             params.push(`%${escapeLike(search)}%`);
             conditions.push(`c.title ilike $${params.length} escape '\\'`);
         }
@@ -379,14 +391,14 @@ export const userDb = {
         const query = `
             select 
                 c.public_id as id,
-                c.title,
+                ${tr ? `${tr.course.field("title")} as title` : "c.title"},
                 c.lessons,
                 c.level,
-                c.concept,
+                ${tr ? `${tr.course.field("concept")} as concept` : "c.concept"},
                 l.name as language_name,
                 l.logo as language_logo,
                 l.color as language_color,
-                cat.name as category_name,
+                ${tr ? tr.category.field("name") : "cat.name"} as category_name,
                 r.progress,
                 r.status,
                 r.course_id,
@@ -396,7 +408,9 @@ export const userDb = {
             join catalog.course c on r.course_id = c.id
             left join learning.favorite f on f.course_id = c.id and f.user_id = r.user_id
             join catalog.language l on c.language_id = l.id
-            join catalog.category cat on c.category_id = cat.id
+            join catalog.category cat on c.category_id = cat.id${tr ? `
+            ${tr.course.join}
+            ${tr.category.join}` : ""}
             ${whereSQL}
             ORDER BY
                 sort_time DESC,
@@ -407,12 +421,56 @@ export const userDb = {
         return await sql(query, params);
     },
 
+    /** Learning page outline; `locale` other than English overlays the published translation. */
     getLearningProgress: async (data) => {
-        const { userId, courseId } = data;
+        const { userId, courseId, locale } = data;
 
         const params = []
 
         params.push(userId, courseId)
+
+        if (!isSourceLocale(locale)) {
+            params.push(locale);
+            const course = translatedCourse({ alias: "c", localeParam: 3 });
+            const category = translatedCategory({ alias: "cat", localeParam: 3 });
+            const moduleTr = translatedModule({ alias: "m", courseTranslationAlias: course.translationAlias, localeParam: 3 });
+            const lesson = translatedLesson({ alias: "lesson", courseTranslationAlias: course.translationAlias, localeParam: 3 });
+            // learning_progress() writes (last_seen, unlocks): called once, then its JSON is
+            // rebuilt in the same order with the translated course, module and lesson fields.
+            const query = `
+                WITH p AS (SELECT learning_progress($1, $2) AS j)
+                SELECT p.j || jsonb_build_object(
+                    'title', ${course.field("title")},
+                    'concept', ${course.field("concept")},
+                    'description', ${course.field("description")},
+                    'category_name', ${category.field("name")},
+                    'modules', COALESCE((
+                        SELECT jsonb_agg(mj.item || jsonb_build_object(
+                            'title', ${moduleTr.field("title")},
+                            'lessons', COALESCE((
+                                SELECT jsonb_agg(lj.item || jsonb_build_object(
+                                    'title', ${lesson.field("title")},
+                                    'content_source', ${lesson.field("content_source")}
+                                ) ORDER BY lj.ord)
+                                FROM jsonb_array_elements(mj.item->'lessons') WITH ORDINALITY lj(item, ord)
+                                JOIN course.lesson lesson ON lesson.id = (lj.item->>'id')::bigint
+                                ${lesson.join}
+                            ), '[]'::jsonb)
+                        ) ORDER BY mj.ord)
+                        FROM jsonb_array_elements(p.j->'modules') WITH ORDINALITY mj(item, ord)
+                        JOIN course.module m ON m.id = (mj.item->>'id')::bigint
+                        ${moduleTr.join}
+                    ), '[]'::jsonb)
+                ) AS learning_progress
+                FROM p
+                JOIN catalog.course c ON c.public_id = $2
+                JOIN catalog.category cat ON cat.id = c.category_id
+                ${course.join}
+                ${category.join};
+            `;
+            return await sql(query, params);
+        }
+
         const query = `select * from learning_progress($${params.length - 1}, $${params.length});`;
 
         return await sql(query, params);

@@ -1,4 +1,5 @@
 import { sql } from "@/lib/db";
+import { isSourceLocale, translatedCategory, translatedCourse } from "@/db/localization.db";
 
 /**
  * Onboarding state, learning preferences and the data the recommendation engine ranks.
@@ -182,11 +183,14 @@ export const onboardingDb = {
     },
 
     /** Published courses with the metadata the recommendation rules use. Prices are not read. */
-    getRecommendationCandidates: async () => {
+    getRecommendationCandidates: async (locale) => {
+        // Translated title and category name ($1) for a locale other than English.
+        const tr = isSourceLocale(locale) ? null
+            : { course: translatedCourse({ alias: "c", localeParam: 1 }), category: translatedCategory({ alias: "cat", localeParam: 1 }) };
         const query = `
             SELECT
                 c.public_id AS id,
-                c.title,
+                ${tr ? `${tr.course.field("title")} AS title` : "c.title"},
                 c.image,
                 c.level,
                 c.recommended_min_level,
@@ -203,7 +207,7 @@ export const onboardingDb = {
                 l.name AS language_name,
                 l.logo AS language_logo,
                 l.color AS language_color,
-                cat.name AS category_name,
+                ${tr ? tr.category.field("name") : "cat.name"} AS category_name,
                 (SELECT COUNT(*)::int FROM challenge.challenges ch
                  WHERE ch.course_id = c.id AND ch.is_deleted = false AND ch.is_published) AS challenges,
                 COALESCE((SELECT json_agg(json_build_object('code', s.code, 'name', s.name, 'weight', cs.weight))
@@ -230,11 +234,13 @@ export const onboardingDb = {
                  WHERE rg.course_id = c.id AND rg.is_deleted = false AND rg.status = 'completed') AS completions
             FROM catalog.course c
             JOIN catalog.language l ON l.id = c.language_id
-            JOIN catalog.category cat ON cat.id = c.category_id
+            JOIN catalog.category cat ON cat.id = c.category_id${tr ? `
+            ${tr.course.join}
+            ${tr.category.join}` : ""}
             WHERE c.publish_status = 'published' AND c.is_deleted = false
             ORDER BY c.id;
         `;
-        return sql(query);
+        return tr ? sql(query, [locale]) : sql(query);
     },
 };
 

@@ -1,5 +1,6 @@
 import { sql } from "@/lib/db";
 import { escapeLike } from "@/lib/listFilters";
+import { isSourceLocale, translatedCategory, translatedCourse, translatedLesson, translatedModule } from "@/db/localization.db";
 
 // Catalog orders (lib/listFilters LIST_SORTS.course). `key` takes the table alias so the same
 // expression reads the cursor row. Unrated courses (rating NULL) sort as 0, after rated ones.
@@ -24,8 +25,9 @@ export const courseDb = {
         );
     },
 
+    /** `locale` other than English reads the published translation (`is_translated` says whether one exists). */
     getCourseDetails: async (data) => {
-        const { userId, courseId } = data;
+        const { userId, courseId, locale } = data;
 
         const conditions = []
         const params = []
@@ -45,15 +47,33 @@ export const courseDb = {
 
         const whereSQL = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
+        let tr = null;
+        if (!isSourceLocale(locale)) {
+            params.push(locale);
+            const localeParam = params.length;
+            const course = translatedCourse({ alias: "c", localeParam });
+            tr = {
+                course,
+                category: translatedCategory({ alias: "cat", localeParam }),
+                module: translatedModule({ alias: "m", courseTranslationAlias: course.translationAlias, localeParam }),
+                lesson: translatedLesson({ alias: "lesson", courseTranslationAlias: course.translationAlias, localeParam }),
+            };
+        }
+
         // Lesson content ids (Sanity) are not returned: lesson bodies are served only through the
         // access-checked /api/course/learning.
         const query = `
         SELECT
-            c.*,
+            c.*,${tr ? `
+            -- Same names as c.* columns: the row object keeps the later (translated) value.
+            ${tr.course.field("title")} AS title,
+            ${tr.course.field("concept")} AS concept,
+            ${tr.course.field("description")} AS description,
+            ${tr.course.isTranslated} AS is_translated,` : ""}
             lang.name  AS language_name,
             lang.logo  AS language_logo,
             lang.color AS language_color,
-            cat.name   AS category_name,
+            ${tr ? tr.category.field("name") : "cat.name"}   AS category_name,
             COALESCE(f.id, null) AS is_favorite,
             ${userId ? `COALESCE(r.status, null) AS status,` : ''}
             ${userId ? `COALESCE(r.progress, 0) AS progress,` : ''}
@@ -76,19 +96,19 @@ export const courseDb = {
             (
                 SELECT json_agg(
                     json_build_object(
-                        'title', m.title,
+                        'title', ${tr ? tr.module.field("title") : "m.title"},
                         'order_index', m.order_index,
                         'lessons',
                             (
                                 SELECT json_agg(
                                     json_build_object(
-                                        'title', lesson.title,
+                                        'title', ${tr ? tr.lesson.field("title") : "lesson.title"},
                                         'order_index', lesson.order_index,
                                         'content_type', lesson.content_type
                                     )
                                     ORDER BY lesson.order_index
                                 )
-                                FROM course.lesson lesson
+                                FROM course.lesson lesson${tr ? ` ${tr.lesson.join}` : ""}
                                 WHERE lesson.module_id = m.id
                                 AND lesson.is_deleted = false
                                 AND lesson.is_hidden = false
@@ -96,7 +116,7 @@ export const courseDb = {
                     )
                     ORDER BY m.order_index
                 )
-                FROM course.module m
+                FROM course.module m${tr ? ` ${tr.module.join}` : ""}
                 WHERE m.course_id = c.id
                 AND m.is_deleted = false
                 AND m.is_hidden = false
@@ -105,7 +125,9 @@ export const courseDb = {
         JOIN catalog.language lang
             ON lang.id = c.language_id
         JOIN catalog.category cat
-            ON cat.id = c.category_id
+            ON cat.id = c.category_id${tr ? `
+        ${tr.course.join}
+        ${tr.category.join}` : ""}
         LEFT JOIN learning.favorite f
             ON f.course_id = c.id
             AND f.user_id = (SELECT id FROM identity.users WHERE public_id = $1)
@@ -114,7 +136,9 @@ export const courseDb = {
         LIMIT 1;
     `
 
-        return await sql(query, params)
+        const result = await sql(query, params)
+        if (!tr) for (const row of result.rows) row.is_translated = false;
+        return result
     },
 
     /**
@@ -137,12 +161,25 @@ export const courseDb = {
             lastId = null,
             limit = 20,
             hideEnrolled = false,
+            locale,
         } = data;
 
         const params = [userId];
         const conditions = [`c.publish_status = 'published'`, `c.is_deleted = false`];
 
-        if (search) {
+        // Translated title and category name ($2) for a locale other than English.
+        let tr = null;
+        if (!isSourceLocale(locale)) {
+            params.push(locale);
+            tr = { course: (alias) => translatedCourse({ alias, localeParam: 2 }), category: translatedCategory({ alias: "cat", localeParam: 2 }) };
+        }
+
+        if (search && tr) {
+            // shortcut: unaccent() on both sides rules out an index (sequential scan), fine for a catalog of tens of courses; add an unaccent expression index when it reaches thousands
+            params.push(`%${escapeLike(search)}%`);
+            const pattern = `unaccent($${params.length})`;
+            conditions.push(`(unaccent(${tr.course("c").field("title")}) ILIKE ${pattern} ESCAPE '\\' OR unaccent(c.instructor) ILIKE ${pattern} ESCAPE '\\')`);
+        } else if (search) {
             params.push(`%${escapeLike(search)}%`);
             conditions.push(`(c.title ILIKE $${params.length} ESCAPE '\\' OR c.instructor ILIKE $${params.length} ESCAPE '\\')`);
         }
@@ -205,14 +242,18 @@ export const courseDb = {
         // order is total and a page boundary never repeats or skips a course. Keys come from
         // LIST_SORTS (lib/listFilters), never from the request.
         const order = COURSE_SORTS[sort] || null;
-        const orderBy = order ? `${order.key("c")} ${order.dir}, c.id DESC` : "c.id DESC";
+        // Translated title order: the cursor row is read through the same expression (and JOIN) as
+        // the ORDER BY, or a page boundary repeats / skips courses.
+        const byTranslatedTitle = Boolean(tr) && sort === "title";
+        const sortKey = (t) => (byTranslatedTitle ? tr.course(t).field("title") : order.key(t));
+        const orderBy = order ? `${sortKey("c")} ${order.dir}, c.id DESC` : "c.id DESC";
 
         if (lastId) {
             params.push(lastId);
-            const fromCursor = (expr) => `(SELECT ${expr} FROM catalog.course cur WHERE cur.public_id = $${params.length})`;
+            const fromCursor = (expr, join = "") => `(SELECT ${expr} FROM catalog.course cur${join} WHERE cur.public_id = $${params.length})`;
             if (order) {
-                const key = order.key("c");
-                const cursorKey = fromCursor(order.key("cur"));
+                const key = sortKey("c");
+                const cursorKey = fromCursor(sortKey("cur"), byTranslatedTitle ? ` ${tr.course("cur").join}` : "");
                 const after = order.dir === "DESC" ? "<" : ">";
                 conditions.push(`(${key} ${after} ${cursorKey} OR (${key} = ${cursorKey} AND c.id < ${fromCursor("cur.id")}))`);
             } else {
@@ -234,7 +275,7 @@ export const courseDb = {
             WITH me AS (SELECT id FROM identity.users WHERE public_id = $1)
             SELECT
                 c.public_id AS id,
-                c.title,
+                ${tr ? `${tr.course("c").field("title")} AS title` : "c.title"},
                 c.image,
                 c.rating,
                 c.modules,
@@ -267,11 +308,13 @@ export const courseDb = {
                 l.logo AS language_logo,
                 l.color AS language_color,
                 cat.id AS category_id,
-                cat.name AS category_name,
+                ${tr ? tr.category.field("name") : "cat.name"} AS category_name,
                 r.status AS is_registered
             FROM catalog.course c
             JOIN catalog.language l ON c.language_id = l.id
-            JOIN catalog.category cat ON c.category_id = cat.id
+            JOIN catalog.category cat ON c.category_id = cat.id${tr ? `
+            ${tr.course("c").join}
+            ${tr.category.join}` : ""}
             LEFT JOIN learning.register r ON r.course_id = c.id
                 AND r.user_id = (SELECT id FROM me)
                 AND r.is_deleted = false
@@ -305,7 +348,10 @@ export const courseDb = {
         return await sql(query);
     },
 
-    getCourseFilterOptions: async () => {
+    /** `locale` other than English translates the category names. */
+    getCourseFilterOptions: async (locale) => {
+        const category = isSourceLocale(locale) ? null : translatedCategory({ alias: "cat", localeParam: 1 });
+        const categoryName = category ? category.field("name") : "cat.name";
         const query = `
             WITH visible AS (
                 SELECT id, language_id, category_id FROM catalog.course
@@ -316,10 +362,10 @@ export const courseDb = {
             JOIN catalog.language l ON l.id = c.language_id
             GROUP BY l.id, l.name
             UNION ALL
-            SELECT 'category' AS kind, cat.id::text, cat.name, COUNT(*)::int AS courses
+            SELECT 'category' AS kind, cat.id::text, ${categoryName}, COUNT(*)::int AS courses
             FROM visible c
-            JOIN catalog.category cat ON cat.id = c.category_id
-            GROUP BY cat.id, cat.name
+            JOIN catalog.category cat ON cat.id = c.category_id${category ? ` ${category.join}` : ""}
+            GROUP BY cat.id, ${categoryName}
             UNION ALL
             SELECT 'role' AS kind, cr.code, cr.name, COUNT(*)::int AS courses
             FROM visible c
@@ -341,7 +387,7 @@ export const courseDb = {
             ORDER BY kind, courses DESC, name;
         `;
 
-        return await sql(query);
+        return category ? await sql(query, [locale]) : await sql(query);
     },
 
     postRegister: async (data) => {
@@ -386,11 +432,24 @@ export const courseDb = {
     },
 
     getLearning: async (data) => {
-        const { userId, lessonId } = data;
+        const { userId, lessonId, locale } = data;
 
         const params = [];
 
         params.push(userId, lessonId);
+
+        if (!isSourceLocale(locale)) {
+            params.push(locale);
+            const lesson = translatedLesson({ alias: "lesson", localeParam: params.length });
+            // learning_lesson()'s columns, with the translated body id when a published translation has one.
+            return await sql(
+                `SELECT ll.lesson_id, ll.module_id, ll.type, ${lesson.field("content_source")} AS source, ll.status
+                 FROM learning_lesson($1, $2) ll
+                 JOIN course.lesson lesson ON lesson.id = ll.lesson_id
+                 ${lesson.join};`,
+                params
+            );
+        }
 
         const query = `select * from learning_lesson($${params.length - 1}, $${params.length});`;
 
