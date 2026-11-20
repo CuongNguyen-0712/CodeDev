@@ -1,6 +1,6 @@
 # Motion layer
 
-Status: FOR REVIEW (2026-11-20). Written at the user's request ("update plan") from their pasted "Master plan: complete UI/UX redesign and motion experience optimization". The user chose the scope (motion layer only) and the approach (CSS-only). Choices marked *my call* were made for them and can be corrected.
+Status: BUILT (2026-11-20) on `feat/motion-layer`, tests green; "Done means" item 8 (the browser walk) is open for the signed-in flows: coding run and submit, quiz, rewards, like. Approved by the user 2026-11-20. Written at the user's request ("update plan") from their pasted "Master plan: complete UI/UX redesign and motion experience optimization". The user chose the scope (motion layer only) and the approach (CSS-only). Choices marked *my call* were made for them and can be corrected.
 
 ## Why
 
