@@ -32,7 +32,7 @@ describe.skipIf(!hasDb)("blog schema (PostgreSQL)", () => {
     });
 
     it("rejects an unknown status", async () => {
-        await expect(insertPost({ status: "archived" })).rejects.toMatchObject({ code: "23514" });
+        await expect(insertPost({ status: "bogus" })).rejects.toMatchObject({ code: "23514" });
     });
 
     it("rejects six tags", async () => {
