@@ -22,10 +22,19 @@ export default function BlogFilters({ filters, topics }) {
     const router = useRouter();
     const { tag, sort, q } = filters;
     const [text, setText] = useState(q || "");
+    // The URL's q can change while this stays mounted (clear link, back/forward): follow it without a remount, which would drop focus.
+    const [prevQ, setPrevQ] = useState(q);
+    if (q !== prevQ) {
+        setPrevQ(q);
+        setText(q || "");
+    }
 
     const submit = (event) => {
         event.preventDefault();
-        router.push(blogHref({ tag, sort, q: text.trim() || null }));
+        const value = text.trim();
+        // One character is ignored by the server; an empty box clears the search.
+        if (value.length === 1) return;
+        router.push(blogHref({ tag, sort, q: value || null }));
     };
 
     return (

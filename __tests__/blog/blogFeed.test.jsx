@@ -71,6 +71,20 @@ describe("search box", () => {
     });
 });
 
+describe("search focus", () => {
+    it("keeps the same focused input when q changes", () => {
+        const client = new QueryClient();
+        const ui = (q) => <QueryClientProvider client={client}><Blog initial={{ items: [post("a")], nextCursor: null }} filters={{ ...filters, q }} topics={topics} featured={null} /></QueryClientProvider>;
+        const { rerender } = render(ui("react"));
+        const input = screen.getByRole("searchbox");
+        input.focus();
+        rerender(ui("vue"));
+        expect(screen.getByRole("searchbox")).toBe(input);
+        expect(document.activeElement).toBe(input);
+        expect(input.value).toBe("vue");
+    });
+});
+
 describe("LoadMore", () => {
     it("skips ids already shown and ids repeated across pages", async () => {
         blogClient.getList.mockResolvedValueOnce({ items: [post("b"), post("c")], nextCursor: "n" });
