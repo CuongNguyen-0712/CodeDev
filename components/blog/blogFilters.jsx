@@ -47,6 +47,7 @@ export default function BlogFilters({ filters, topics }) {
                             placeholder={t("searchPlaceholder")}
                             aria-label={t("search")}
                             autoComplete="off"
+                            minLength={2}
                             maxLength={100}
                         />
                         {q && (

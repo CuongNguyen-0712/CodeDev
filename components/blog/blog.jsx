@@ -157,7 +157,7 @@ export default function Blog({ initial, filters, topics = [], featured: featured
             </header>
 
             <div className={COLUMNS}>
-                <BlogFilters filters={filters} topics={tags} />
+                <BlogFilters key={q || ""} filters={filters} topics={tags} />
 
                 <div className="flex min-w-0 flex-col gap-10">
                     {q && items.length > 0 && <p aria-live="polite" className="text-sm text-muted-foreground">{t("results", { q })}</p>}

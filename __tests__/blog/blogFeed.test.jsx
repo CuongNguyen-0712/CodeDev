@@ -18,11 +18,12 @@ afterEach(cleanup);
 const post = (id, extra) => ({ id, slug: id, title: `Title ${id}`, excerpt: "x", tags: ["react"], cover: null, readingMinutes: 3, likeCount: 0, commentCount: 0, author: { id: "usr_a", username: "ann", image: null }, ...extra });
 const topics = [{ name: "react", posts: 3 }, { name: "sql", posts: 1 }];
 const filters = { tag: null, sort: "new", q: null };
-const show = (props) => render(
+const tree = (props) => (
     <QueryClientProvider client={new QueryClient()}>
         <Blog initial={{ items: [post("a"), post("b")], nextCursor: null }} filters={filters} topics={topics} featured={null} {...props} />
-    </QueryClientProvider>,
+    </QueryClientProvider>
 );
+const show = (props) => render(tree(props));
 
 describe("Blog feed", () => {
     it("shows the featured post once and keeps it out of the grid", () => {
@@ -56,6 +57,17 @@ describe("Blog feed", () => {
     it("the sort control shows Most liked for sort=top", () => {
         show({ filters: { ...filters, sort: "top" } });
         expect(screen.getByRole("combobox").textContent).toBe("Most liked");
+    });
+});
+
+describe("search box", () => {
+    it("follows the URL query when q changes while mounted", () => {
+        const client = new QueryClient();
+        const ui = (q) => <QueryClientProvider client={client}><Blog initial={{ items: [post("a")], nextCursor: null }} filters={{ ...filters, q }} topics={topics} featured={null} /></QueryClientProvider>;
+        const { rerender } = render(ui("react"));
+        expect(screen.getByRole("searchbox").value).toBe("react");
+        rerender(ui(null));
+        expect(screen.getByRole("searchbox").value).toBe("");
     });
 });
 
