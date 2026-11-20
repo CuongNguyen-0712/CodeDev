@@ -26,13 +26,14 @@ const uploadBlogImageAction = vi.fn();
 vi.mock("@/actions/upload.actions", () => ({ uploadBlogImageAction: (...a) => uploadBlogImageAction(...a) }));
 
 const { CommentButton, LikeButton, default: PostActions } = await import("@/components/blog/postActions");
+const { TooltipProvider } = await import("@/components/shadcn/tooltip");
 const { useAddComment, useUploadBlogImage } = await import("@/mutations/blog.mutation");
 const { blogKeys } = await import("@/keys/blog.keys");
 
 afterEach(() => { cleanup(); Object.values(api).forEach((fn) => fn.mockReset()); setPostLikeAction.mockReset(); addCommentAction.mockReset(); uploadBlogImageAction.mockReset(); });
 
 const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui, client = newClient()) => render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+const wrap = (ui, client = newClient()) => render(<QueryClientProvider client={client}><TooltipProvider>{ui}</TooltipProvider></QueryClientProvider>);
 const like = () => screen.getByRole("button", { name: /Like/ });
 
 describe("feed actions", () => {
@@ -96,8 +97,25 @@ describe("feed actions", () => {
         wrap(<PostActions postId="pst_a" likeCount={2} commentCount={0} />);
         await waitFor(() => expect(screen.getByRole("button", { name: /Report/ })).toBeTruthy());
         expect(like().disabled).toBe(false);
-        // Share lives in the post page rail, not the bar.
-        expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
+    });
+
+    it("the bar is one row: Like and Comment, then Share (below lg only) and Report, Report even before the viewer read settles", () => {
+        api.getViewer.mockReturnValue(new Promise(() => { }));
+        wrap(<PostActions postId="pst_a" slug="hello" title="Hello" likeCount={2} commentCount={1} />);
+        const report = screen.getByRole("button", { name: /Report/ });
+        const share = screen.getByRole("button", { name: "Share" });
+        expect(share.className).toContain("lg:hidden");
+        expect(report.parentElement).toBe(share.parentElement);
+        const bar = report.parentElement.parentElement;
+        expect(bar.className).toContain("border-t");
+        expect(bar.className).not.toContain("border-b");
+        expect(bar.contains(like())).toBe(true);
+    });
+
+    it("hides Report on your own post", async () => {
+        api.getViewer.mockResolvedValue({ likeCount: 2, commentCount: 0, liked: false, reported: false, own: true });
+        wrap(<PostActions postId="pst_a" likeCount={2} commentCount={0} />);
+        await waitFor(() => expect(screen.queryByRole("button", { name: /Report/ })).toBeNull());
     });
 
     it("a post you already reported shows Reported as text", async () => {

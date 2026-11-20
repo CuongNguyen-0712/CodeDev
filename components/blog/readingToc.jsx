@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { RAIL_LABEL } from "@/components/blog/shared";
 import { Progress } from "@/components/shadcn/progress";
 import { cn } from "@/lib/utils";
 
@@ -58,14 +59,18 @@ function useReadingProgress(headings, variant) {
     return state;
 }
 
-/** Contents list with a progress bar. `rail` is the sticky column's list; `collapsible` is a <details> below lg. */
+/**
+ * Contents list with a progress bar. `rail` sits in the desktop rail; only its list scrolls, when long.
+ * `collapsible` is the bar below lg: sticky at the top of the page scroller while the body is on screen
+ * (its parent wraps only this bar and the body), opening a dropdown of the headings.
+ */
 export default function ReadingToc({ headings, variant = "rail" }) {
     const t = useTranslations("blog.page");
     const labelId = useId();
+    const detailsRef = useRef(null);
     const { percent, active } = useReadingProgress(headings, variant);
     if (!headings || headings.length < 2) return null;
 
-    const bar = <Progress value={percent} aria-label={t("progress")} className="h-1.5 motion-reduce:*:transition-none" />;
     const list = (
         <ol className="flex list-none flex-col gap-0.5 p-0 text-sm">
             {headings.map((heading) => (
@@ -86,31 +91,51 @@ export default function ReadingToc({ headings, variant = "rail" }) {
     );
 
     if (variant === "collapsible") {
+        const close = (focusSummary) => {
+            const details = detailsRef.current;
+            if (!details?.open) return;
+            details.open = false;
+            if (focusSummary) details.querySelector("summary").focus();
+        };
         return (
-            <details className="group rounded-xl border bg-card px-4">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-foreground">
-                    {t("toc")}
-                    <span className="flex items-center gap-2 font-normal text-muted-foreground tabular-nums">
-                        {percent}%
-                        <LuChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180" />
-                    </span>
-                </summary>
-                <div className="flex flex-col gap-3 pt-1 pb-3">
-                    {bar}
-                    {list}
-                </div>
-            </details>
+            // Negative margins take the bar to the page's edges. The page scroller starts below the app
+            // header, so top-0 is right under it.
+            <div
+                className="sticky top-0 z-20 -mx-4 border-b bg-background/95 backdrop-blur sm:-mx-6 lg:hidden"
+                onKeyDown={(event) => { if (event.key === "Escape") close(true); }}
+            >
+                <details ref={detailsRef} className="group">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 sm:px-6 [&::-webkit-details-marker]:hidden">
+                        <span className={RAIL_LABEL}>{t("toc")}</span>
+                        <span className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+                            {percent}%
+                            <LuChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+                        </span>
+                    </summary>
+                    {/* A heading link closes the dropdown, so the reader lands on the heading, not on the open list. */}
+                    <div
+                        className="absolute inset-x-0 top-full max-h-[60dvh] overflow-y-auto overscroll-contain border-b bg-background px-4 py-2 sm:px-6"
+                        onClick={(event) => { if (event.target.closest("a")) close(false); }}
+                    >
+                        {list}
+                    </div>
+                </details>
+                <Progress value={percent} aria-label={t("progress")} className="absolute inset-x-0 -bottom-px h-0.5 rounded-none bg-transparent motion-reduce:*:transition-none" />
+            </div>
         );
     }
 
     return (
-        <nav aria-labelledby={labelId} className="flex flex-col gap-3">
-            <div className="flex items-baseline justify-between text-sm">
-                <h2 id={labelId} className="font-semibold text-foreground">{t("toc")}</h2>
-                <span className="text-muted-foreground tabular-nums">{percent}%</span>
+        <nav aria-labelledby={labelId} className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between">
+                <h2 id={labelId} className={RAIL_LABEL}>{t("toc")}</h2>
+                <span className="text-xs text-muted-foreground tabular-nums">{percent}%</span>
             </div>
-            {bar}
-            {list}
+            <Progress value={percent} aria-label={t("progress")} className="h-1 motion-reduce:*:transition-none" />
+            {/* Only the list scrolls, and only when it is longer than what the rail leaves of the screen. */}
+            <div className="max-h-[max(8rem,calc(100dvh-30rem))] overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+                {list}
+            </div>
         </nav>
     );
 }

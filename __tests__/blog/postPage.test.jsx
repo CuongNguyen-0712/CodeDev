@@ -15,6 +15,7 @@ vi.mock("@/lib/media/mediaOrigins.mjs", async (orig) => ({ ...(await orig()), me
 
 const { default: PostPage } = await import("@/components/blog/postPage");
 const { default: FeaturedPost } = await import("@/components/blog/featuredPost");
+const { TooltipProvider } = await import("@/components/shadcn/tooltip");
 
 afterEach(cleanup);
 const hero = "https://res.cloudinary.com/demo/hero.png";
@@ -22,7 +23,7 @@ const author = { id: "usr_a", username: "ann", image: null, posts: 2 };
 const post = { id: "pst_a", slug: "hello", title: "Hello", excerpt: "x", tags: ["ai-ml", "database"], cover: null, body: "Just text", publishedAt: "2026-11-01T00:00:00Z", readingMinutes: 3, likeCount: 2, commentCount: 1, author };
 const wrap = (ui) => render(
     <QueryClientProvider client={new QueryClient()}>
-        <NextIntlClientProvider locale="en" messages={{ blog }}>{ui}</NextIntlClientProvider>
+        <NextIntlClientProvider locale="en" messages={{ blog }}><TooltipProvider>{ui}</TooltipProvider></NextIntlClientProvider>
     </QueryClientProvider>,
 );
 const heads = (n) => Array.from({ length: n }, (_, i) => ({ id: `h${i}`, depth: 2, text: `Heading ${i}` }));
@@ -61,6 +62,35 @@ describe("PostPage", () => {
         expect(chips.some((chip) => chip.className.includes("bg-fuchsia-100") && chip.className.includes("dark:text-fuchsia-300"))).toBe(true);
         expect(screen.getAllByRole("link", { name: "Database" }).length).toBeGreaterThan(0);
         expect(screen.getByRole("heading", { level: 2, name: "More about AI/ML" })).toBeTruthy();
+    });
+    it("renders the share row once, as ghost icons with labels: copy link, X, Facebook, LinkedIn", () => {
+        const { container } = wrap(<PostPage post={post} />);
+        for (const name of ["Share on X", "Share on Facebook", "Share on LinkedIn"]) expect(screen.getAllByRole("link", { name })).toHaveLength(1);
+        const copy = screen.getAllByRole("button", { name: "Copy link" });
+        expect(copy).toHaveLength(1);
+        expect(copy[0].dataset.variant).toBe("ghost");
+        expect(container.querySelector("aside").contains(copy[0])).toBe(true);
+    });
+    it("lists the topics after the first, which is already the chip above the title", () => {
+        const { container } = wrap(<PostPage post={post} />);
+        expect(container.querySelector("header").textContent).toContain("AI/ML");
+        expect(container.querySelector("aside").textContent).not.toContain("AI/ML");
+        expect(container.querySelector("aside").textContent).toContain("Database");
+    });
+    it("the rail has no scrollbar of its own and its labels share one style, the contents label included", () => {
+        const { container } = wrap(<PostPage post={post} headings={heads(2)} />);
+        const aside = container.querySelector("aside");
+        expect(aside.className).not.toContain("overflow-y-auto");
+        const labels = [...aside.querySelectorAll("h2")].map((h) => h.className);
+        expect(labels.length).toBeGreaterThan(2);
+        expect(new Set(labels).size).toBe(1);
+    });
+    it("puts the sticky contents bar and the body in one box, so the bar stops before the comments", () => {
+        const { container } = wrap(<PostPage post={post} headings={heads(2)} />);
+        const bar = container.querySelector("details").parentElement;
+        expect(bar.className).toContain("sticky");
+        expect(bar.parentElement.contains(container.querySelector("[data-post-body]"))).toBe(true);
+        expect(bar.parentElement.children).toHaveLength(2);
     });
     it("takes the shell frame and puts a calendar icon on the date", () => {
         const { container } = wrap(<PostPage post={post} />);

@@ -88,6 +88,7 @@
     "report": "Report",
     "share": "Share",
     "linkCopied": "Post link copied",
+    "copyPostLink": "Copy link",
     "copyLink": "Copy this link: {url}",
     "reportThanks": "Thanks, the post was reported",
     "reportTitle": "Report this post",

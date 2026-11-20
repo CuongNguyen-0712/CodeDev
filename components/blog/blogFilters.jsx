@@ -61,6 +61,8 @@ export default function BlogFilters({ filters, topics }) {
                             placeholder={t("searchPlaceholder")}
                             aria-label={t("search")}
                             autoComplete="off"
+                            // The clear link below is the only ×: the browser's own cancel button would be a second one.
+                            className="[&::-webkit-search-cancel-button]:appearance-none"
                             minLength={2}
                             maxLength={100}
                         />

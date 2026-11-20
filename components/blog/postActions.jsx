@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 
 import { BAR_BUTTON, BAR_COUNT_BUTTON } from "@/components/blog/shared";
+import SharePostButton from "@/components/blog/sharePostButton";
 import { Button } from "@/components/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/shadcn/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/components/shadcn/field";
@@ -170,12 +171,14 @@ function ReportDialog({ open, onOpenChange, postId, onReported }) {
     );
 }
 
-/** Like, comments and report for the post page, laid out like the feed bar; the counts are the cached values. */
-export default function PostActions({ postId, likeCount, commentCount }) {
+/**
+ * The post page's one-row bar: Like and Comment on the left; Share (below lg, where the rail with its
+ * share row is hidden) and Report on the right. The counts are the cached values.
+ */
+export default function PostActions({ postId, slug, title, likeCount, commentCount }) {
     const t = useTranslations("blog.actions");
     const { loading, signedIn, toSignIn } = useSignedIn();
-    const viewerQuery = useQuery(blogQueries.viewer(postId));
-    const viewer = viewerQuery.data;
+    const { data: viewer } = useQuery(blogQueries.viewer(postId));
     const [open, setOpen] = useState(false);
     const [reportedNow, setReportedNow] = useState(false);
     const reported = reportedNow || Boolean(viewer?.reported);
@@ -189,7 +192,7 @@ export default function PostActions({ postId, likeCount, commentCount }) {
     };
 
     return (
-        <div className="flex flex-wrap items-center justify-between gap-1 border-t pt-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-1 border-t py-1">
             <div className="flex items-center gap-1">
                 <LikeButton postId={postId} pageIds={[postId]} likeCount={likeCount} onPost className={BAR_COUNT_BUTTON} />
                 <Button asChild variant="ghost" className={BAR_COUNT_BUTTON}>
@@ -200,8 +203,9 @@ export default function PostActions({ postId, likeCount, commentCount }) {
                 </Button>
             </div>
             <div className="flex items-center gap-1">
-                {/* If the viewer read fails, Report still shows; the server rejects your own post with 400. */}
-                {(viewer ? !viewer.own : viewerQuery.isError) && (reported ? (
+                <SharePostButton slug={slug} title={title} className="lg:hidden" />
+                {/* Shown while the viewer read is pending or failed, hidden only on your own post (the server rejects that with 400). */}
+                {!viewer?.own && (reported ? (
                     <span className="inline-flex h-10 items-center gap-2 px-3 text-sm font-medium text-muted-foreground [&_svg]:size-5">
                         <LuCheck aria-hidden="true" />
                         {t("reported")}

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import ReadingToc from "@/components/blog/readingToc";
 
 afterEach(cleanup);
@@ -17,8 +17,30 @@ describe("ReadingToc", () => {
         const bar = container.querySelector("[role=progressbar][data-slot=progress]");
         expect(bar.getAttribute("aria-label")).toBe("Reading progress");
     });
-    it("the collapsible variant is a details element", () => {
-        expect(render(<ReadingToc headings={h(2)} variant="collapsible" />).container.querySelector("details")).not.toBeNull();
+    it("the collapsible variant is a sticky bar with a details dropdown and a thin progress line", () => {
+        const { container } = render(<ReadingToc headings={h(2)} variant="collapsible" />);
+        const bar = container.firstChild;
+        expect(bar.className).toContain("sticky");
+        expect(bar.className).toContain("lg:hidden");
+        expect(bar.querySelector("details")).not.toBeNull();
+        expect(bar.querySelector("[role=progressbar]").getAttribute("class")).toContain("h-0.5");
+    });
+    it("the mobile dropdown closes when a heading link is tapped, and on Escape", () => {
+        const { container } = render(<ReadingToc headings={h(2)} variant="collapsible" />);
+        const details = container.querySelector("details");
+        details.open = true;
+        fireEvent.click(container.querySelector("a[href='#h1']"));
+        expect(details.open).toBe(false);
+        details.open = true;
+        fireEvent.keyDown(container.querySelector("summary"), { key: "Escape" });
+        expect(details.open).toBe(false);
+        expect(document.activeElement).toBe(container.querySelector("summary"));
+    });
+    it("the rail uses a 4px bar and scrolls only its list", () => {
+        const { container } = render(<ReadingToc headings={h(2)} variant="rail" />);
+        expect(container.querySelector("[role=progressbar]").getAttribute("class")).toContain("h-1");
+        expect(container.querySelector("nav").className).not.toContain("overflow");
+        expect(container.querySelector("ol").parentElement.className).toContain("overflow-y-auto");
     });
 });
 

@@ -9,7 +9,7 @@ import { useMajorLabel } from "@/components/blog/majorLabel";
 import PostGridCard, { MajorBadge, TopicChip } from "@/components/blog/postGridCard";
 import { AuthorAvatar, PostMeta } from "@/components/blog/postMeta";
 import ReadingToc from "@/components/blog/readingToc";
-import { READING_PROSE, formatPostDate } from "@/components/blog/shared";
+import { RAIL_LABEL, READING_PROSE, formatPostDate } from "@/components/blog/shared";
 import { ShareLinks } from "@/components/blog/sharePostButton";
 
 import { blogPostingJsonLd } from "@/lib/blog/jsonLd.mjs";
@@ -33,7 +33,7 @@ function Tags({ tags }) {
 function RailSection({ label, children }) {
     return (
         <div className="flex flex-col gap-2">
-            <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{label}</h2>
+            <h2 className={RAIL_LABEL}>{label}</h2>
             {children}
         </div>
     );
@@ -47,7 +47,8 @@ export default function PostPage({ post, headings = [], related = [] }) {
     const locale = useLocale();
     const jsonLd = blogPostingJsonLd(post, siteOrigin());
     const topic = post.tags?.[0];
-    const tags = post.tags ?? [];
+    // The first tag is already the chip above the title; the topic lists show the rest.
+    const tags = post.tags?.slice(1) ?? [];
     const url = `${siteOrigin()}/blog/${post.slug}`;
     const relatedIds = related.map((item) => item.id);
 
@@ -64,7 +65,8 @@ export default function PostPage({ post, headings = [], related = [] }) {
                 </header>
 
                 <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[15rem_minmax(0,40rem)] lg:gap-x-12">
-                    <aside className="hidden self-start lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100dvh-6rem)] lg:flex-col lg:gap-6 lg:overflow-y-auto">
+                    {/* No scrollbar of its own: only a long contents list scrolls, inside ReadingToc. */}
+                    <aside className="hidden self-start lg:sticky lg:top-20 lg:flex lg:flex-col lg:gap-5">
                         <RailSection label={t("author")}>
                             <div className="flex items-center gap-3">
                                 <AuthorAvatar author={post.author} size="lg" />
@@ -98,17 +100,15 @@ export default function PostPage({ post, headings = [], related = [] }) {
                     <div className="flex min-w-0 flex-col gap-8">
                         <PostMeta post={post} linkAuthor className="lg:hidden" />
                         {post.cover && <PostCover post={post} priority sizes="(min-width: 1024px) 40rem, 100vw" />}
-                        <div className="lg:hidden">
+                        {/* The sticky contents bar (below lg) stays within this box: it leaves with the body, before the bar and comments. */}
+                        <div className="flex flex-col gap-6">
                             <ReadingToc headings={headings} variant="collapsible" />
+                            <div data-post-body="">
+                                <BlogMarkdown body={post.body} origins={mediaOrigins()} className={READING_PROSE} skipImage={post.cover} />
+                            </div>
                         </div>
-                        <div data-post-body="">
-                            <BlogMarkdown body={post.body} origins={mediaOrigins()} className={READING_PROSE} skipImage={post.cover} />
-                        </div>
-                        <div className="flex flex-col gap-4 lg:hidden">
-                            <ShareLinks slug={post.slug} title={post.title} url={url} />
-                            {tags.length > 0 && <Tags tags={tags} />}
-                        </div>
-                        <PostActions postId={post.id} likeCount={post.likeCount ?? 0} commentCount={post.commentCount ?? 0} />
+                        {tags.length > 0 && <div className="lg:hidden"><Tags tags={tags} /></div>}
+                        <PostActions postId={post.id} slug={post.slug} title={post.title} likeCount={post.likeCount ?? 0} commentCount={post.commentCount ?? 0} />
                         <PostComments postId={post.id} slug={post.slug} initialCount={post.commentCount ?? 0} />
                     </div>
                 </div>
