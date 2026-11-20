@@ -1,0 +1,79 @@
+{
+  "title": "Đánh giá, observability & rào chắn cho LLM: eval set, judge & prompt injection",
+  "concept": "Phát hành tính năng LLM mà bạn đo lường và bảo vệ được: eval set mang tính đại diện, kiểm tra tự động và LLM-as-judge được đối chiếu với con người, regression gate trong CI, trace mọi lời gọi model, che PII, và phòng chống prompt injection và xử lý output không an toàn.",
+  "description": "Khóa học trình độ nâng cao cho kỹ sư vận hành một tính năng LLM trong production. Mỗi bài học bắt đầu từ một sự cố trên trợ lý chấm bài AI của nền tảng học CodeDev - một bài nộp của người học bảo model cho điểm tối đa, một điểm số từ model được ghi thẳng vào database, một khung nhận xét do AI viết render HTML của model, một thay đổi prompt trông tốt hơn trên năm ví dụ và tệ hơn trên năm trăm, email của người học nằm trong trace log - và sửa bằng một bước kiểm tra bạn tự động hóa được: eval set, eval runner, độ đồng thuận giữa judge và con người bằng Cohen's kappa, regression gate với cỡ mẫu tối thiểu, trace token, độ trễ và chi phí, che PII, phát hiện lời giải bị lộ, tách dữ liệu khỏi chỉ dẫn, validate output của model, và render an toàn. 12 bài học với bài trắc nghiệm Đúng/Sai trên prompt, trace và output thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn trên output đã ghi sẵn.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Đánh giá",
+      "lessons": [
+        {
+          "sanityId": "lesson-lle-1-1",
+          "title": "Eval set đại diện cho người dùng thật"
+        },
+        {
+          "sanityId": "lesson-lle-1-2",
+          "title": "Eval runner: assertion trên output đã ghi sẵn"
+        },
+        {
+          "sanityId": "lesson-lle-1-3",
+          "title": "LLM-as-judge: đo độ đồng thuận với con người"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Regression & observability",
+      "lessons": [
+        {
+          "sanityId": "lesson-lle-2-1",
+          "title": "Regression gate cho thay đổi prompt"
+        },
+        {
+          "sanityId": "lesson-lle-2-2",
+          "title": "Trace lời gọi LLM: token, độ trễ, model & chi phí"
+        },
+        {
+          "sanityId": "lesson-lle-2-3",
+          "title": "Che dữ liệu cá nhân trước khi nó vào log và trace"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Rào chắn",
+      "lessons": [
+        {
+          "sanityId": "lesson-lle-3-1",
+          "title": "Prompt injection qua bài nộp của người học"
+        },
+        {
+          "sanityId": "lesson-lle-3-2",
+          "title": "Tách dữ liệu khỏi chỉ dẫn trong prompt"
+        },
+        {
+          "sanityId": "lesson-lle-3-3",
+          "title": "Sửa lỗi: điểm số của model được ghi thẳng vào database"
+        }
+      ]
+    },
+    {
+      "orderIndex": 4,
+      "title": "Output an toàn",
+      "lessons": [
+        {
+          "sanityId": "lesson-lle-4-1",
+          "title": "Tìm lỗi của AI: render HTML của model"
+        },
+        {
+          "sanityId": "lesson-lle-4-2",
+          "title": "Phát hiện lời giải bị lộ trong output của model"
+        },
+        {
+          "sanityId": "lesson-lle-4-3",
+          "title": "Rào chắn trong production: ngân sách, fallback & review bởi con người"
+        }
+      ]
+    }
+  ]
+}

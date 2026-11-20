@@ -1,0 +1,57 @@
+{
+  "title": "GitHub Actions CI/CD: từ pull request đến production",
+  "concept": "Xây pipeline mà một nhóm nhỏ thực sự dùng để release: workflow và trigger, cache dependency, test matrix, build và push image, environment có phê duyệt, secret và OIDC, và một job deploy có thể rollback. Các thử thách là file workflow được chấm bằng một trình mô phỏng lần chạy.",
+  "description": "Xây pipeline mà một nhóm nhỏ thực sự dùng để release: workflow và trigger, cache dependency, test matrix, build và push image, environment có phê duyệt, secret và OIDC, và một job deploy có thể rollback. Các thử thách là file workflow được chấm bằng một trình mô phỏng lần chạy. 8 bài học, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Tích hợp liên tục",
+      "lessons": [
+        {
+          "sanityId": "lesson-gha-1-1",
+          "title": "Workflow, trigger và job cho mọi pull request"
+        },
+        {
+          "sanityId": "lesson-gha-1-2",
+          "title": "Cache dependency mà không bị build cũ"
+        },
+        {
+          "sanityId": "lesson-gha-1-3",
+          "title": "Test matrix, fail-fast và một Postgres thật"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Chuyển giao",
+      "lessons": [
+        {
+          "sanityId": "lesson-gha-2-1",
+          "title": "Build và push một image truy vết được"
+        },
+        {
+          "sanityId": "lesson-gha-2-2",
+          "title": "Environment, phê duyệt và concurrency group"
+        },
+        {
+          "sanityId": "lesson-gha-2-3",
+          "title": "Secret, OIDC và token đặc quyền tối thiểu"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Phát hành",
+      "lessons": [
+        {
+          "sanityId": "lesson-gha-3-1",
+          "title": "Một job deploy có health gate và rollback"
+        },
+        {
+          "sanityId": "lesson-gha-3-2",
+          "title": "Reusable workflow cho nhiều repository"
+        }
+      ]
+    }
+  ]
+}

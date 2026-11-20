@@ -1,0 +1,61 @@
+{
+  "title": "Kubernetes thực tế: deploy, scale và debug một service",
+  "concept": "Đưa API đã container hóa từ khóa học Docker lên một cluster Kubernetes: Deployment và Service, config và secret, probe, rolling update, autoscaling, resource limit, định tuyến bằng Gateway API và những thói quen kubectl giúp tìm nhanh một pod hỏng. Các thử thách là manifest được chấm bằng một trình mô phỏng scheduler và rollout.",
+  "description": "Đưa API đã container hóa từ khóa học Docker lên một cluster Kubernetes: Deployment và Service, config và secret, probe, rolling update, autoscaling, resource limit và những thói quen kubectl giúp tìm nhanh một pod hỏng. Các thử thách là manifest được chấm bằng một trình mô phỏng scheduler và rollout. 9 bài học, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Chạy service",
+      "lessons": [
+        {
+          "sanityId": "lesson-k8s-1-1",
+          "title": "Deployment và Service cho một API"
+        },
+        {
+          "sanityId": "lesson-k8s-1-2",
+          "title": "ConfigMap, Secret và biến môi trường"
+        },
+        {
+          "sanityId": "lesson-k8s-1-3",
+          "title": "Readiness, liveness và startup probe báo đúng sự thật"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Thay đổi an toàn",
+      "lessons": [
+        {
+          "sanityId": "lesson-k8s-2-1",
+          "title": "Rolling update, maxSurge và rollback"
+        },
+        {
+          "sanityId": "lesson-k8s-2-2",
+          "title": "Request, limit và OOMKilled"
+        },
+        {
+          "sanityId": "lesson-k8s-2-3",
+          "title": "Horizontal Pod Autoscaler với tải thật"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Vận hành",
+      "lessons": [
+        {
+          "sanityId": "lesson-k8s-3-1",
+          "title": "Gateway API: TLS và định tuyến theo path"
+        },
+        {
+          "sanityId": "lesson-k8s-3-2",
+          "title": "Debug CrashLoopBackOff từ status, event và log"
+        },
+        {
+          "sanityId": "lesson-k8s-3-3",
+          "title": "Job, CronJob và migration database"
+        }
+      ]
+    }
+  ]
+}

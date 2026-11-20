@@ -1,0 +1,57 @@
+{
+  "title": "Go cloud-native: xây dựng API gateway",
+  "concept": "Xây phần lõi API gateway của Rice Rocket bằng net/http của Go: định tuyến theo method và path (ServeMux của Go 1.22+), chuỗi middleware, rate limit theo từng client, problem details theo RFC 9457, upstream chọn bằng consistent hash, health check và circuit breaking, TTL cache với single-flight, graceful shutdown phía sau Kubernetes probe, log/slog và histogram độ trễ. Các thử thách là chương trình Go được chấm trong trình chạy code.",
+  "description": "Xây phần lõi API gateway của Rice Rocket bằng net/http của Go: định tuyến theo method và path (ServeMux của Go 1.22+), chuỗi middleware, rate limit theo từng client, problem details theo RFC 9457, upstream chọn bằng consistent hash, health check và circuit breaking, TTL cache với single-flight, graceful shutdown phía sau Kubernetes probe, log/slog và histogram độ trễ. 8 bài học trên một dự án, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Gateway",
+      "lessons": [
+        {
+          "sanityId": "lesson-gcn-1-1",
+          "title": "Định tuyến và chuỗi middleware với net/http"
+        },
+        {
+          "sanityId": "lesson-gcn-1-2",
+          "title": "Rate limit theo từng client bằng token bucket"
+        },
+        {
+          "sanityId": "lesson-gcn-1-3",
+          "title": "Validate request và problem details"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Upstream",
+      "lessons": [
+        {
+          "sanityId": "lesson-gcn-2-1",
+          "title": "Consistent hashing để chọn upstream"
+        },
+        {
+          "sanityId": "lesson-gcn-2-2",
+          "title": "Health check và circuit breaking"
+        },
+        {
+          "sanityId": "lesson-gcn-2-3",
+          "title": "TTL cache với single-flight"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Chạy gateway",
+      "lessons": [
+        {
+          "sanityId": "lesson-gcn-3-1",
+          "title": "Graceful shutdown phía sau Kubernetes probe"
+        },
+        {
+          "sanityId": "lesson-gcn-3-2",
+          "title": "Log có cấu trúc với log/slog và histogram độ trễ"
+        }
+      ]
+    }
+  ]
+}

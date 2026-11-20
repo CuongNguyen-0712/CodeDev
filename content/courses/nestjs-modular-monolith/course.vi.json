@@ -1,0 +1,79 @@
+{
+  "title": "NestJS modular monolith: module, dependency injection & ranh giới rõ ràng",
+  "concept": "Xây một backend mà một nhóm có thể tiếp tục thay đổi trong nhiều năm: module chia theo domain, provider được nối bằng dependency injection, request DTO được validate, controller mỏng, quy tắc domain nằm trong service và ranh giới module không có phụ thuộc vòng, mỗi phần đều được kiểm tra bằng kiểm thử.",
+  "description": "Khóa học trình độ trung cấp cho lập trình viên đã viết được HTTP API và muốn cấu trúc của nó trụ vững qua mười tính năng tiếp theo. Mỗi bài học bắt đầu từ một sự cố trên API của nền tảng học CodeDev - một người học được đăng ký học hai lần vào cùng một khóa học, tiến độ từ 80% quay về 40%, một request ghi field isAdmin vào database, một lần deploy thất bại với lỗi \"Nest can't resolve dependencies\" vì hai module cần đến nhau - và sửa bằng một ranh giới bạn kiểm thử được: module theo domain, provider và constructor injection, export và import, validate DTO bằng whitelist, controller mỏng, ánh xạ lỗi domain sang HTTP, quy tắc đăng ký học và tiến độ, repository, phá vỡ phụ thuộc vòng và kiểm thử module bằng đối tượng giả. 12 bài học với bài trắc nghiệm Đúng/Sai trên code và bằng chứng thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Module & dependency injection",
+      "lessons": [
+        {
+          "sanityId": "lesson-nmm-1-1",
+          "title": "Cách chia một NestJS API thành các module theo domain"
+        },
+        {
+          "sanityId": "lesson-nmm-1-2",
+          "title": "Provider & dependency injection: constructor injection và đối tượng giả"
+        },
+        {
+          "sanityId": "lesson-nmm-1-3",
+          "title": "Export & import của module: module khác được dùng những gì"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Ranh giới request",
+      "lessons": [
+        {
+          "sanityId": "lesson-nmm-2-1",
+          "title": "Cách validate request DTO: whitelist, kiểu & enum"
+        },
+        {
+          "sanityId": "lesson-nmm-2-2",
+          "title": "Controller mỏng: ánh xạ request, gọi service, ánh xạ response"
+        },
+        {
+          "sanityId": "lesson-nmm-2-3",
+          "title": "Cách ánh xạ lỗi domain sang HTTP exception"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Quy tắc domain",
+      "lessons": [
+        {
+          "sanityId": "lesson-nmm-3-1",
+          "title": "Quy tắc đăng ký học: không trùng lặp, khóa tiên quyết trước"
+        },
+        {
+          "sanityId": "lesson-nmm-3-2",
+          "title": "Tiến độ không bao giờ đi lùi: cập nhật idempotent"
+        },
+        {
+          "sanityId": "lesson-nmm-3-3",
+          "title": "Repository & ranh giới persistence: khi nào một lớp trừu tượng đáng giá"
+        }
+      ]
+    },
+    {
+      "orderIndex": 4,
+      "title": "Ranh giới dưới áp lực",
+      "lessons": [
+        {
+          "sanityId": "lesson-nmm-4-1",
+          "title": "Phá vỡ phụ thuộc vòng giữa courses và enrollments"
+        },
+        {
+          "sanityId": "lesson-nmm-4-2",
+          "title": "Tìm lỗi của AI: một DTO để lọt field không xác định"
+        },
+        {
+          "sanityId": "lesson-nmm-4-3",
+          "title": "Kiểm thử module: unit test với đối tượng giả, integration test với testing module"
+        }
+      ]
+    }
+  ]
+}

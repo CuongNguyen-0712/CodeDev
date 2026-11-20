@@ -1,0 +1,53 @@
+{
+  "title": "Kafka event streaming: topic, consumer và exactly-once trong thực tế",
+  "concept": "Chuyển một service đơn hàng sang event với Kafka: topic và partition, key và thứ tự, consumer group và rebalancing, offset và retry, dead-letter topic, producer idempotent và pattern outbox. Các thử thách là consumer và producer TypeScript được chấm trên một broker in-memory.",
+  "description": "Chuyển một service đơn hàng sang event với Kafka: topic và partition, key và thứ tự, consumer group và rebalancing, offset và retry, dead-letter topic, producer idempotent và pattern outbox. Các thử thách là consumer và producer TypeScript được chấm trên một broker in-memory. 7 bài học, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Phía producer",
+      "lessons": [
+        {
+          "sanityId": "lesson-kfk-1-1",
+          "title": "Topic, partition và key của message"
+        },
+        {
+          "sanityId": "lesson-kfk-1-2",
+          "title": "Producer idempotent và acks"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Phía consumer",
+      "lessons": [
+        {
+          "sanityId": "lesson-kfk-2-1",
+          "title": "Consumer group và rebalancing"
+        },
+        {
+          "sanityId": "lesson-kfk-2-2",
+          "title": "Commit offset sau khi xử lý xong, không phải trước"
+        },
+        {
+          "sanityId": "lesson-kfk-2-3",
+          "title": "Retry và dead-letter topic"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Nhất quán",
+      "lessons": [
+        {
+          "sanityId": "lesson-kfk-3-1",
+          "title": "Pattern outbox từ database tới Kafka"
+        },
+        {
+          "sanityId": "lesson-kfk-3-2",
+          "title": "Schema và thay đổi event tương thích"
+        }
+      ]
+    }
+  ]
+}

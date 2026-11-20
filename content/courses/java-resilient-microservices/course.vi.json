@@ -1,0 +1,57 @@
+{
+  "title": "Microservice chịu lỗi bằng Java: Spring Boot, Resilience4j và outbox",
+  "concept": "Giữ các service Java của Rice Rocket hoạt động khi các dependency của chúng không hoạt động: timeout và ngân sách retry, circuit breaker và bulkhead của Resilience4j, idempotency key, transactional outbox, bù trừ trong saga, chống cache stampede và W3C trace context. Mỗi bài học trình bày cấu hình Spring Boot; các thử thách là Java 21 thuần được chấm trong trình chạy code.",
+  "description": "Giữ các service Java của Rice Rocket hoạt động khi các dependency của chúng không hoạt động: timeout và ngân sách retry, circuit breaker và bulkhead của Resilience4j, idempotency key, transactional outbox, bù trừ trong saga, chống cache stampede và W3C trace context. Mỗi bài học trình bày cấu hình Spring Boot; các thử thách là Java 21 thuần được chấm trong trình chạy code. 8 bài học trên một dự án, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Xử lý lỗi",
+      "lessons": [
+        {
+          "sanityId": "lesson-jrm-1-1",
+          "title": "Timeout và ngân sách retry"
+        },
+        {
+          "sanityId": "lesson-jrm-1-2",
+          "title": "Circuit breaker mở vì đúng lý do"
+        },
+        {
+          "sanityId": "lesson-jrm-1-3",
+          "title": "Bulkhead và virtual thread"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Nhất quán",
+      "lessons": [
+        {
+          "sanityId": "lesson-jrm-2-1",
+          "title": "Idempotency key cho callback thanh toán"
+        },
+        {
+          "sanityId": "lesson-jrm-2-2",
+          "title": "Transactional outbox và phân phối at-least-once"
+        },
+        {
+          "sanityId": "lesson-jrm-2-3",
+          "title": "Điều phối saga và bù trừ"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Vận hành",
+      "lessons": [
+        {
+          "sanityId": "lesson-jrm-3-1",
+          "title": "Cache-aside và chống stampede"
+        },
+        {
+          "sanityId": "lesson-jrm-3-2",
+          "title": "Trace context qua nhiều service"
+        }
+      ]
+    }
+  ]
+}

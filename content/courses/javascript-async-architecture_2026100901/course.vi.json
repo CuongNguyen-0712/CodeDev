@@ -1,0 +1,113 @@
+{
+  "title": "JavaScript: kiến trúc bất đồng bộ & pattern production",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Event loop, microtask & macrotask",
+      "lessons": [
+        {
+          "sanityId": "lesson-js-1-1",
+          "title": "Call stack, task queue & thứ tự thực thi"
+        },
+        {
+          "sanityId": "lesson-js-1-2",
+          "title": "Event loop bị chặn: tìm và chia nhỏ long task"
+        },
+        {
+          "sanityId": "lesson-js-1-3",
+          "title": "Sleep hủy được: timer dừng bằng AbortSignal"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Promise chuyên sâu & kiểm soát concurrency",
+      "lessons": [
+        {
+          "sanityId": "lesson-js-2-1",
+          "title": "Promise combinator trong thực tế"
+        },
+        {
+          "sanityId": "lesson-js-2-2",
+          "title": "Loại bỏ unhandled rejection & rò rỉ"
+        },
+        {
+          "sanityId": "lesson-js-2-3",
+          "title": "Xây bộ giới hạn concurrency (worker pool)"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Async/await, phục hồi lỗi & chiến lược retry",
+      "lessons": [
+        {
+          "sanityId": "lesson-js-3-1",
+          "title": "Cạm bẫy của async/await & các pattern return"
+        },
+        {
+          "sanityId": "lesson-js-3-2",
+          "title": "Race condition khi tìm kiếm & AbortController"
+        },
+        {
+          "sanityId": "lesson-js-3-3",
+          "title": "Exponential backoff, jitter & một retry engine"
+        }
+      ]
+    },
+    {
+      "orderIndex": 4,
+      "title": "Async iteration & dữ liệu streaming",
+      "lessons": [
+        {
+          "sanityId": "lesson-js-4-1",
+          "title": "Async generator & phân trang lazy"
+        },
+        {
+          "sanityId": "lesson-js-4-2",
+          "title": "Web Streams: parse dữ liệu ngay khi nhận được"
+        },
+        {
+          "sanityId": "lesson-js-4-3",
+          "title": "Producer/consumer với hàng đợi bất đồng bộ có giới hạn"
+        }
+      ]
+    },
+    {
+      "orderIndex": 5,
+      "title": "Sự kiện, lập lịch & khả năng phản hồi của UI",
+      "lessons": [
+        {
+          "sanityId": "lesson-js-5-1",
+          "title": "Debounce, throttle & điều tiết input của người dùng"
+        },
+        {
+          "sanityId": "lesson-js-5-2",
+          "title": "Lập lịch công việc: độ ưu tiên & time slicing"
+        },
+        {
+          "sanityId": "lesson-js-5-3",
+          "title": "Event listener, subscription & rò rỉ bộ nhớ"
+        }
+      ]
+    },
+    {
+      "orderIndex": 6,
+      "title": "Kiểm thử & kiến trúc hệ thống bất đồng bộ",
+      "lessons": [
+        {
+          "sanityId": "lesson-js-6-1",
+          "title": "Kiểm thử code bất đồng bộ một cách tất định"
+        },
+        {
+          "sanityId": "lesson-js-6-2",
+          "title": "Mô hình hóa luồng bất đồng bộ thành máy trạng thái"
+        },
+        {
+          "sanityId": "lesson-js-6-3",
+          "title": "Dự án cuối khóa: sync client offline-first chịu lỗi"
+        }
+      ]
+    }
+  ]
+}

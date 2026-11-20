@@ -1,0 +1,61 @@
+{
+  "title": "Kiến trúc ứng dụng mobile bằng Kotlin: ViewModel, StateFlow, Paging và logic dễ kiểm thử",
+  "concept": "Tổ chức ứng dụng shipper của Rice Rocket trên Android để các tính năng luôn dễ thay đổi: luồng dữ liệu một chiều với ViewModel và StateFlow, máy trạng thái cho màn hình, event một lần, repository với chính sách cache (Room), cursor kiểu Paging, optimistic update, dependency inversion, kiểm thử view model với đồng hồ giả, và feature flag. Các thử thách là chương trình Kotlin (với kotlinx.coroutines) được chấm trong trình chạy code.",
+  "description": "Tổ chức ứng dụng shipper của Rice Rocket trên Android để các tính năng luôn dễ thay đổi: luồng dữ liệu một chiều với ViewModel và StateFlow, máy trạng thái cho màn hình, event một lần, repository với chính sách cache (Room), cursor kiểu Paging, optimistic update, dependency inversion, kiểm thử view model với đồng hồ giả, và feature flag. 9 bài học trên một dự án, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Trạng thái",
+      "lessons": [
+        {
+          "sanityId": "lesson-kma-1-1",
+          "title": "Luồng dữ liệu một chiều và reducer"
+        },
+        {
+          "sanityId": "lesson-kma-1-2",
+          "title": "Máy trạng thái màn hình: đang tải, lỗi và trống"
+        },
+        {
+          "sanityId": "lesson-kma-1-3",
+          "title": "Event một lần so với trạng thái"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Dữ liệu",
+      "lessons": [
+        {
+          "sanityId": "lesson-kma-2-1",
+          "title": "Repository và chính sách cache"
+        },
+        {
+          "sanityId": "lesson-kma-2-2",
+          "title": "Phân trang bằng cursor"
+        },
+        {
+          "sanityId": "lesson-kma-2-3",
+          "title": "Optimistic update và rollback"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Chất lượng",
+      "lessons": [
+        {
+          "sanityId": "lesson-kma-3-1",
+          "title": "Dependency inversion cho tính năng dễ kiểm thử"
+        },
+        {
+          "sanityId": "lesson-kma-3-2",
+          "title": "Kiểm thử view model với đồng hồ giả"
+        },
+        {
+          "sanityId": "lesson-kma-3-3",
+          "title": "Feature flag và rollout an toàn"
+        }
+      ]
+    }
+  ]
+}
