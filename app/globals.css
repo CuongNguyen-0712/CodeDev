@@ -157,6 +157,19 @@
        void the whole font-family and drop the text to the browser serif. */
     --font-body: var(--font-plus-jakarta, 'Plus Jakarta Sans'), system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif;
     --font-code: var(--font-jetbrains-mono, 'JetBrains Mono'), ui-monospace, 'SFMono-Regular', 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace;
+
+    /* Motion (docs/ui-ux/DESIGN_SYSTEM_SPEC.md 5): the only durations and curves new motion uses.
+       The curves are mapped to ease-* utilities in @theme below, as the colours are. */
+    --duration-instant: 100ms;
+    --duration-fast: 160ms;
+    --duration-normal: 240ms;
+    --duration-slow: 360ms;
+    --duration-count: 600ms;
+    --curve-standard: cubic-bezier(0.2, 0, 0, 1);
+    --curve-enter: cubic-bezier(0, 0, 0.2, 1);
+    --curve-exit: cubic-bezier(0.4, 0, 1, 1);
+    --curve-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    --curve-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 /* ==========================================================
@@ -346,6 +359,18 @@
     --shadow-sm: 0 1px 3px 0 rgb(23 20 31 / 0.08), 0 1px 2px -1px rgb(23 20 31 / 0.06);
     --shadow-md: 0 4px 12px -2px rgb(23 20 31 / 0.10), 0 2px 4px -2px rgb(23 20 31 / 0.06);
     --shadow-lg: 0 12px 32px -8px rgb(23 20 31 / 0.18), 0 4px 8px -4px rgb(23 20 31 / 0.08);
+
+    --ease-standard: var(--curve-standard);
+    --ease-enter: var(--curve-enter);
+    --ease-exit: var(--curve-exit);
+    --ease-spring: var(--curve-spring);
+    --ease-bounce: var(--curve-bounce);
+
+    --animate-shake: cd-shake var(--duration-normal) var(--curve-standard) 1;
+    --animate-pop: cd-pop var(--duration-slow) var(--curve-bounce) 1;
+    --animate-shimmer: cd-shimmer 1.6s linear infinite;
+    --animate-sheen: cd-shimmer var(--duration-count) var(--curve-standard) 1;
+    --animate-slide-in: cd-slide-in var(--duration-normal) var(--curve-spring) 1;
 }
 
 @layer base {
@@ -557,6 +582,31 @@
     from {
         opacity: 0;
         transform: translateY(8px);
+    }
+}
+
+/* Feedback keyframes: each ends in the element's normal state, so nothing is left behind when the
+   reduced-motion rule above cuts them to one instant frame. */
+@keyframes cd-shake {
+    20%, 60% { translate: -4px 0; }
+    40%, 80% { translate: 4px 0; }
+}
+
+@keyframes cd-pop {
+    0% { scale: 0.8; }
+    60% { scale: 1.2; }
+}
+
+/* A band parked off the left edge crosses to the right; its box clips it. */
+@keyframes cd-shimmer {
+    from { translate: -100% 0; }
+    to { translate: 100% 0; }
+}
+
+@keyframes cd-slide-in {
+    from {
+        opacity: 0;
+        translate: var(--slide-from, 16px) 0;
     }
 }
 
