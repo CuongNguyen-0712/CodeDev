@@ -134,16 +134,17 @@ function Account({ username, rank }) {
 
     const signOut = () => {
         if (signingOut) return;
-        logout.mutate(null, {
-            onSuccess: ({ revoked }) => leaveSignedOut(queryClient, {
+        // mutateAsync: a callback passed to mutate is dropped if this shell unmounts when the session ends.
+        logout.mutateAsync().then(
+            ({ revoked }) => leaveSignedOut(queryClient, {
                 target: LANDING_PATH,
                 notice: revoked ? null : {
                     status: 503,
                     message: "Signed out on this device, but the server could not be reached. Use Settings > Active sessions on another device to end this session remotely.",
                 },
             }),
-            onError: (error) => alert(error.status || 500, error.message || "Could not sign out, please try again."),
-        });
+            (error) => alert(error.status || 500, error.message || "Could not sign out, please try again."),
+        );
     };
 
     return (

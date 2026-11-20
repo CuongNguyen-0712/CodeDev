@@ -173,8 +173,10 @@ function AccountMenu() {
     event.preventDefault();
     if (logoutMutation.isPending) return;
 
-    logoutMutation.mutate(null, {
-      onSuccess: ({ revoked }) => {
+    // mutateAsync, not mutate(…, { onSuccess }): signing out unmounts this menu (status flips to
+    // unauthenticated) before the mutation resolves, and React Query drops callbacks of an unmounted mutate.
+    logoutMutation.mutateAsync().then(
+      ({ revoked }) => {
         // Full page load to the landing page: drops React Query, the router cache (which still
         // holds /home and the signed-in `/` redirect) and this history entry.
         leaveSignedOut(queryClient, {
@@ -185,10 +187,10 @@ function AccountMenu() {
           },
         });
       },
-      onError: (error) => {
+      (error) => {
         alert(error.status || 500, error.message || t('shell.navbar.errors.signOutFailed'));
       }
-    });
+    );
   };
 
   const name = data?.username || data?.email || t('shell.navbar.menu.account');

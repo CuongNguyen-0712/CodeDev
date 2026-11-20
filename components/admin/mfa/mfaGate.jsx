@@ -101,7 +101,7 @@ function Enroll() {
     const signInAgain = () => {
         if (logout.isPending) return;
         const back = () => leaveSignedOut(queryClient, { target: "/auth?next=/admin" });
-        logout.mutate(null, { onSuccess: back, onError: back });
+        logout.mutateAsync().then(back, back);
     };
 
     const start = async () => {

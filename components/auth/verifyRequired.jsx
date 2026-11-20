@@ -127,9 +127,8 @@ export default function VerifyRequired() {
 
     const handleSignOut = () => {
         if (logoutMutation.isPending) return
-        logoutMutation.mutate(null, {
-            onSettled: () => leaveSignedOut(queryClient, { target: LANDING_PATH }),
-        })
+        // mutateAsync: a callback passed to mutate is dropped if this page unmounts when the session ends.
+        logoutMutation.mutateAsync().catch(() => { }).then(() => leaveSignedOut(queryClient, { target: LANDING_PATH }))
     }
 
     return (
