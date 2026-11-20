@@ -1,0 +1,49 @@
+{
+  "title": "Terraform: Infrastructure as Code cho một sản phẩm nhỏ",
+  "concept": "Mô tả hạ tầng của một sản phẩm nhỏ bằng Terraform: provider và resource, biến và output, state và locking, module, plan bạn review được, sai lệch và import. Các thử thách là cấu hình được chấm bởi trình mô phỏng plan.",
+  "description": "Mô tả hạ tầng của một sản phẩm nhỏ bằng Terraform: provider và resource, biến và output, state và locking, module, plan bạn review được, sai lệch và import. Các thử thách là cấu hình được chấm bởi trình mô phỏng plan. 6 bài học, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Cơ bản",
+      "lessons": [
+        {
+          "sanityId": "lesson-tf-1-1",
+          "title": "Resource, biến và output"
+        },
+        {
+          "sanityId": "lesson-tf-1-2",
+          "title": "Đọc plan trước khi apply"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Làm việc nhóm",
+      "lessons": [
+        {
+          "sanityId": "lesson-tf-2-1",
+          "title": "Remote state và locking"
+        },
+        {
+          "sanityId": "lesson-tf-2-2",
+          "title": "Module với input rõ ràng"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Thay đổi",
+      "lessons": [
+        {
+          "sanityId": "lesson-tf-3-1",
+          "title": "Sai lệch, import và refactor với khối moved"
+        },
+        {
+          "sanityId": "lesson-tf-3-2",
+          "title": "Nhiều môi trường mà không cần copy-paste"
+        }
+      ]
+    }
+  ]
+}

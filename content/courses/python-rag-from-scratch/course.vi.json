@@ -1,0 +1,57 @@
+{
+  "title": "Python cho AI engineering: xây RAG pipeline từ đầu",
+  "concept": "Xây từng giai đoạn của retrieval-augmented generation bằng Python 3.14 thuần: chunking, khử trùng lặp, BM25 và truy xuất hybrid, đóng gói context kèm trích dẫn, và đánh giá offline.",
+  "description": "Khóa học thực hành cho lập trình viên phát hành tính năng LLM và cần câu trả lời phải đúng. Mỗi bài học bắt đầu từ một sự cố production trên một trợ lý hỗ trợ - câu trả lời bị cắt giữa câu, ba bản sao của cùng một đoạn văn trong context, mã lỗi mà vector search không tìm được, prompt tràn context window - và sửa chỉ bằng thư viện chuẩn: chunk chồng lấp, khử trùng lặp dựa trên shingle, BM25, Reciprocal Rank Fusion, đóng gói context theo ngân sách token với template t-string, và recall@k / MRR để chứng minh một thay đổi có ích trước khi phát hành.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Chuẩn bị tài liệu",
+      "lessons": [
+        {
+          "sanityId": "lesson-py-rag-1-1",
+          "title": "Chunking tài liệu có chồng lấp"
+        },
+        {
+          "sanityId": "lesson-py-rag-1-2",
+          "title": "Phát hiện gần trùng lặp bằng shingle & Jaccard"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Truy xuất",
+      "lessons": [
+        {
+          "sanityId": "lesson-py-rag-2-1",
+          "title": "Xếp hạng bằng BM25"
+        },
+        {
+          "sanityId": "lesson-py-rag-2-2",
+          "title": "Hybrid search với Reciprocal Rank Fusion"
+        },
+        {
+          "sanityId": "lesson-py-rag-2-3",
+          "title": "Tìm lỗi của AI: cosine similarity không chuẩn hóa"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Câu trả lời & đánh giá",
+      "lessons": [
+        {
+          "sanityId": "lesson-py-rag-3-1",
+          "title": "Đóng gói context trong ngân sách token, kèm trích dẫn"
+        },
+        {
+          "sanityId": "lesson-py-rag-3-2",
+          "title": "Đo lường truy xuất: recall@k & MRR"
+        },
+        {
+          "sanityId": "lesson-py-rag-3-3",
+          "title": "Đúng tài liệu, sai câu trả lời? Truy xuất hay sinh câu trả lời"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "title": "Kiến trúc React + TypeScript: ranh giới tính năng, trạng thái & dữ liệu từ server",
+  "concept": "Tổ chức ứng dụng React để nó luôn đúng khi lớn dần: tính năng có ranh giới rõ ràng, props và trạng thái UI có kiểu, một chủ sở hữu duy nhất cho mỗi phần trạng thái, effect khai báo dependency trung thực, và dữ liệu server được xem như một cache, mỗi điều được kiểm tra bằng kiểm thử trên logic phía sau UI.",
+  "description": "Khóa học trình độ trung cấp cho lập trình viên đã viết được component React và muốn chúng trụ vững qua tính năng tiếp theo. Mỗi bài học bắt đầu từ một sự cố trên danh mục khóa học của CodeDev - một trang fetch mãi không dừng, một bộ lọc nhảy về danh mục cũ, một danh sách hiển thị dữ liệu của hôm qua sau khi chỉnh sửa, một form chấp nhận những gì API từ chối - và sửa bằng một quyết định bạn kiểm chứng được: thư mục theo tính năng và một lớp API, discriminated union cho đang tải, lỗi, trống và thành công, reducer cho tìm kiếm, bộ lọc và trang, derived state thay vì bản sao, controlled form, dependency và cleanup của effect, stale closure, một API client có kiểu, query key và invalidation, và tìm kiếm có debounce hủy các request cũ. 12 bài học với bài trắc nghiệm Đúng/Sai trên code và bằng chứng thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Ranh giới tính năng & kiểu",
+      "lessons": [
+        {
+          "sanityId": "lesson-trf-1-1",
+          "title": "Cách chia ứng dụng React theo tính năng: component, hook & lớp API"
+        },
+        {
+          "sanityId": "lesson-trf-1-2",
+          "title": "Cách định kiểu trạng thái UI bằng discriminated union: đang tải, lỗi, trống & thành công"
+        },
+        {
+          "sanityId": "lesson-trf-1-3",
+          "title": "Lọc, sắp xếp & phân trang danh mục bằng hàm thuần"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Quyền sở hữu trạng thái",
+      "lessons": [
+        {
+          "sanityId": "lesson-trf-2-1",
+          "title": "Cách quản lý tìm kiếm, bộ lọc & trang bằng reducer"
+        },
+        {
+          "sanityId": "lesson-trf-2-2",
+          "title": "Derived state: tính ra, đừng sao chép"
+        },
+        {
+          "sanityId": "lesson-trf-2-3",
+          "title": "Controlled form & validation mà kiểu kiểm tra được"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Effect",
+      "lessons": [
+        {
+          "sanityId": "lesson-trf-3-1",
+          "title": "Cách dependency của useEffect hoạt động, và khi nào bạn không cần effect"
+        },
+        {
+          "sanityId": "lesson-trf-3-2",
+          "title": "Tìm vòng lặp render: effect fetch mãi không dừng"
+        },
+        {
+          "sanityId": "lesson-trf-3-3",
+          "title": "Stale closure: khi effect giữ bộ lọc cũ"
+        }
+      ]
+    },
+    {
+      "orderIndex": 4,
+      "title": "Trạng thái server",
+      "lessons": [
+        {
+          "sanityId": "lesson-trf-4-1",
+          "title": "Lớp API có kiểu: kiểu response & lỗi dưới dạng union"
+        },
+        {
+          "sanityId": "lesson-trf-4-2",
+          "title": "Trạng thái server như một cache: query key & invalidation sau mutation"
+        },
+        {
+          "sanityId": "lesson-trf-4-3",
+          "title": "Tìm kiếm có debounce hủy request cũ, kiểm thử bằng timer giả"
+        }
+      ]
+    }
+  ]
+}

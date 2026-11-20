@@ -1,0 +1,61 @@
+{
+  "title": "Xây dựng ứng dụng mobile: dữ liệu offline-first, đồng bộ & hiệu năng với React Native",
+  "concept": "Xây ứng dụng shipper của Rice Rocket bằng React Native và Expo để nó vẫn hoạt động khi mạng kém: lưu trữ local-first với expo-sqlite và migration, optimistic update, hàng đợi đồng bộ dạng outbox, giải quyết xung đột, delta sync bằng cursor, danh sách mượt trên điện thoại cấu hình thấp, background task và phát hành theo giai đoạn. Các thử thách là module TypeScript được chấm trong trình chạy code.",
+  "description": "Xây ứng dụng shipper của Rice Rocket bằng React Native và Expo để nó vẫn hoạt động khi mạng kém: lưu trữ local-first với expo-sqlite và migration, optimistic update, hàng đợi đồng bộ dạng outbox, giải quyết xung đột, delta sync bằng cursor, danh sách mượt trên điện thoại cấu hình thấp, background task và phát hành theo giai đoạn. 9 bài học trên một dự án, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Dữ liệu local-first",
+      "lessons": [
+        {
+          "sanityId": "lesson-rno-1-1",
+          "title": "Vì sao offline-first: mạng là một lần cache miss"
+        },
+        {
+          "sanityId": "lesson-rno-1-2",
+          "title": "Schema lưu trữ cục bộ và migration"
+        },
+        {
+          "sanityId": "lesson-rno-1-3",
+          "title": "Optimistic update và rollback"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Đồng bộ",
+      "lessons": [
+        {
+          "sanityId": "lesson-rno-2-1",
+          "title": "Hàng đợi outbox với retry và backoff"
+        },
+        {
+          "sanityId": "lesson-rno-2-2",
+          "title": "Giải quyết xung đột: last-write-wins so với merge theo field"
+        },
+        {
+          "sanityId": "lesson-rno-2-3",
+          "title": "Delta sync bằng cursor"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Thực tế trên thiết bị",
+      "lessons": [
+        {
+          "sanityId": "lesson-rno-3-1",
+          "title": "Danh sách trên điện thoại cấu hình thấp"
+        },
+        {
+          "sanityId": "lesson-rno-3-2",
+          "title": "Background task và ngân sách pin"
+        },
+        {
+          "sanityId": "lesson-rno-3-3",
+          "title": "Feature flag và rollout theo giai đoạn"
+        }
+      ]
+    }
+  ]
+}

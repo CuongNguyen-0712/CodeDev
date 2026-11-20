@@ -1,0 +1,65 @@
+{
+  "title": "SQL & mô hình hóa dữ liệu: schema, ràng buộc & transaction",
+  "concept": "Thiết kế các bảng phía sau một ứng dụng thật và giữ cho dữ liệu luôn đúng: thực thể và quan hệ, khóa chính và khóa ngoại, chuẩn hóa, CRUD, join và hàm tổng hợp, ràng buộc, transaction và thay đổi schema an toàn, mỗi chủ đề được dạy từ một lỗi dữ liệu trên một nền tảng học. Truy vấn chạy trên SQLite.",
+  "description": "Khóa học trình độ cơ bản cho lập trình viên lưu dữ liệu trong cơ sở dữ liệu quan hệ và muốn dữ liệu luôn đúng. Mỗi bài học bắt đầu từ một sự cố dữ liệu trên nền tảng học CodeDev - một người học đăng ký học cùng một khóa học hai lần, một báo cáo tiến độ đếm bài học ba lần, một khóa học bị xóa trong khi người học vẫn đang đăng ký học, một lượt đăng ký học được lưu mà không có hàng tiến độ - và sửa bằng SQL: mô hình hóa thực thể và cardinality, chọn khóa, chuẩn hóa, viết CRUD, join và GROUP BY không đếm trùng, NOT NULL, UNIQUE, CHECK và khóa ngoại, transaction, chặn hàng trùng lặp từ các request đồng thời, và thay đổi schema đang chạy một cách an toàn. 10 bài học với bài trắc nghiệm trên dữ liệu thật và bài tập SQL thực hành.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Mô hình hóa",
+      "lessons": [
+        {
+          "sanityId": "lesson-sdm-1-1",
+          "title": "Cách mô hình hóa một domain: thực thể, quan hệ & cardinality"
+        },
+        {
+          "sanityId": "lesson-sdm-1-2",
+          "title": "Cách chọn khóa chính và khóa ngoại"
+        },
+        {
+          "sanityId": "lesson-sdm-1-3",
+          "title": "Chuẩn hóa: khi nào nên tách bảng và khi nào không"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Truy vấn",
+      "lessons": [
+        {
+          "sanityId": "lesson-sdm-2-1",
+          "title": "CRUD trong SQL: insert, select, update & delete an toàn"
+        },
+        {
+          "sanityId": "lesson-sdm-2-2",
+          "title": "Join: inner, left & những hàng bạn làm mất hoặc nhân đôi"
+        },
+        {
+          "sanityId": "lesson-sdm-2-3",
+          "title": "GROUP BY & hàm tổng hợp: tiến độ theo từng khóa học"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Tính toàn vẹn",
+      "lessons": [
+        {
+          "sanityId": "lesson-sdm-3-1",
+          "title": "Ràng buộc: NOT NULL, UNIQUE, CHECK & khóa ngoại"
+        },
+        {
+          "sanityId": "lesson-sdm-3-2",
+          "title": "Transaction: tất cả hoặc không gì cả"
+        },
+        {
+          "sanityId": "lesson-sdm-3-3",
+          "title": "Chặn đăng ký học trùng lặp: race condition & ràng buộc unique"
+        },
+        {
+          "sanityId": "lesson-sdm-3-4",
+          "title": "Cách thay đổi schema đang chạy một cách an toàn"
+        }
+      ]
+    }
+  ]
+}

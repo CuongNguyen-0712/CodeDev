@@ -1,0 +1,97 @@
+{
+  "title": "Dự án cuối khóa thiết kế hệ thống: thiết kế & xây dựng nền tảng học CodeDev",
+  "concept": "Thiết kế nền tảng học CodeDev từ đầu đến cuối và chứng minh nó hoạt động: yêu cầu và ước lượng, kiến trúc và luồng dữ liệu, một service tiến độ không bị mất cập nhật, một projection bảng xếp hạng, rate limit và backpressure, suy giảm có kiểm soát, phục hồi, một vertical slice idempotent từ đầu đến cuối, và một buổi review kiến trúc.",
+  "description": "Dự án cuối khóa trình độ chuyên gia, gắn kết toàn bộ lộ trình quanh một hệ thống: nền tảng học CodeDev. Mỗi bài học bắt đầu từ một câu hỏi thiết kế hoặc một sự cố - hai lần cập nhật tiến độ ghi đè lên nhau, một lần cache ngừng hoạt động làm sập toàn bộ API, một hàng đợi bài nộp phình to đến mức các trình chấm bài sập, một bảng xếp hạng bị mất cùng với cache của nó, một hội đồng review kiến trúc yêu cầu bằng chứng - và trả lời bằng code và con số: yêu cầu, ước lượng dung lượng, kiến trúc và luồng dữ liệu, service tiến độ, một lỗi mất cập nhật do AI viết, projection bảng xếp hạng, rate limit theo từng người dùng, backpressure, suy giảm có kiểm soát, một vertical slice từ API đến bảng xếp hạng, phục hồi, tình huống Hội đồng review kiến trúc, failure mode, đánh đổi chi phí và tài liệu thiết kế. 15 bài học với bài trắc nghiệm Đúng/Sai trên thiết kế và bằng chứng thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn trên các thành phần in-memory.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Yêu cầu",
+      "lessons": [
+        {
+          "sanityId": "lesson-sdc-1-1",
+          "title": "Yêu cầu chức năng & phi chức năng cho CodeDev"
+        },
+        {
+          "sanityId": "lesson-sdc-1-2",
+          "title": "Ước lượng dung lượng sơ bộ"
+        },
+        {
+          "sanityId": "lesson-sdc-1-3",
+          "title": "Chọn kiến trúc & luồng dữ liệu"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Service cốt lõi",
+      "lessons": [
+        {
+          "sanityId": "lesson-sdc-2-1",
+          "title": "Service tiến độ: validate & cập nhật đơn điệu"
+        },
+        {
+          "sanityId": "lesson-sdc-2-2",
+          "title": "Tìm lỗi của AI: hai lần cập nhật tiến độ ghi đè lên nhau"
+        },
+        {
+          "sanityId": "lesson-sdc-2-3",
+          "title": "Projection bảng xếp hạng từ event tiến độ"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Bảo vệ hệ thống",
+      "lessons": [
+        {
+          "sanityId": "lesson-sdc-3-1",
+          "title": "Rate limit theo từng người dùng cho bài nộp"
+        },
+        {
+          "sanityId": "lesson-sdc-3-2",
+          "title": "Backpressure: hàng đợi bài nộp có giới hạn"
+        },
+        {
+          "sanityId": "lesson-sdc-3-3",
+          "title": "Suy giảm có kiểm soát: tiến độ vẫn hoạt động khi bảng xếp hạng thì không"
+        }
+      ]
+    },
+    {
+      "orderIndex": 4,
+      "title": "Từ đầu đến cuối",
+      "lessons": [
+        {
+          "sanityId": "lesson-sdc-4-1",
+          "title": "Một vertical slice: từ API đến bảng xếp hạng, idempotent từ đầu đến cuối"
+        },
+        {
+          "sanityId": "lesson-sdc-4-2",
+          "title": "Phục hồi: dựng lại bảng xếp hạng sau khi mất cache"
+        },
+        {
+          "sanityId": "lesson-sdc-4-3",
+          "title": "Hội đồng review kiến trúc: cache ngừng hoạt động làm sập API"
+        }
+      ]
+    },
+    {
+      "orderIndex": 5,
+      "title": "Sẵn sàng cho production",
+      "lessons": [
+        {
+          "sanityId": "lesson-sdc-5-1",
+          "title": "Failure mode & điểm lỗi duy nhất"
+        },
+        {
+          "sanityId": "lesson-sdc-5-2",
+          "title": "Đánh đổi chi phí: mỗi thành phần tốn bao nhiêu"
+        },
+        {
+          "sanityId": "lesson-sdc-5-3",
+          "title": "Viết tài liệu thiết kế"
+        }
+      ]
+    }
+  ]
+}

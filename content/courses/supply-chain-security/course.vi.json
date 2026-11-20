@@ -1,0 +1,79 @@
+{
+  "title": "Bảo mật chuỗi cung ứng phần mềm & code do AI tạo: package, secret, SBOM & chữ ký",
+  "concept": "Bảo vệ dự án khỏi những gì nó cài đặt và những gì nó phát hành: lockfile và khoảng phiên bản, package do AI bịa ra, typosquatting và dependency confusion, install script, secret trong code và log, SBOM bạn diff được, và artifact được xác minh theo digest đã ký.",
+  "description": "Khóa học trình độ nâng cao cho lập trình viên và kỹ sư DevOps phụ trách một CI pipeline. Mỗi bài học bắt đầu từ một sự cố trên nền tảng học CodeDev - một package do trợ lý AI đề xuất vốn không tồn tại cho đến khi có người đăng ký nó, một scoped package bị công cụ kiểm tra bỏ qua, một postinstall script đọc biến môi trường trong lúc build, một API key bị config loader in ra log CI, một bản release mang theo một dependency mà không ai cố ý thêm vào - và sửa bằng một bước kiểm tra bạn tự động hóa được: lockfile và khoảng phiên bản, allowlist và tuổi của package, phát hiện typosquat và slopsquat, dependency confusion, install script, secret scanning, diff SBOM, digest và chữ ký, và quyền của CI token. 12 bài học với bài trắc nghiệm Đúng/Sai trên manifest, log và SBOM thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Dependency",
+      "lessons": [
+        {
+          "sanityId": "lesson-ssc-1-1",
+          "title": "Rủi ro chuỗi cung ứng: những gì có thể hỏng giữa npm install và production"
+        },
+        {
+          "sanityId": "lesson-ssc-1-2",
+          "title": "Lockfile & khoảng phiên bản: những gì bạn thực sự cài đặt"
+        },
+        {
+          "sanityId": "lesson-ssc-1-3",
+          "title": "Allowlist & tuổi của package: chặn những gì chưa ai phê duyệt"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Tên & script",
+      "lessons": [
+        {
+          "sanityId": "lesson-ssc-2-1",
+          "title": "Package không tồn tại: một scoped name bị công cụ kiểm tra bỏ qua"
+        },
+        {
+          "sanityId": "lesson-ssc-2-2",
+          "title": "Typosquatting & slopsquatting: những cái tên chỉ cách một lần sửa"
+        },
+        {
+          "sanityId": "lesson-ssc-2-3",
+          "title": "Tìm lỗi của AI: install script được cho phép theo mặc định"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Secret",
+      "lessons": [
+        {
+          "sanityId": "lesson-ssc-3-1",
+          "title": "Secret scanning: pattern & entropy trong một diff"
+        },
+        {
+          "sanityId": "lesson-ssc-3-2",
+          "title": "Sửa lỗi: config loader in ra secret"
+        },
+        {
+          "sanityId": "lesson-ssc-3-3",
+          "title": "Quyền của CI token & dependency confusion"
+        }
+      ]
+    },
+    {
+      "orderIndex": 4,
+      "title": "Nguồn gốc",
+      "lessons": [
+        {
+          "sanityId": "lesson-ssc-4-1",
+          "title": "SBOM: những gì thay đổi giữa hai bản release"
+        },
+        {
+          "sanityId": "lesson-ssc-4-2",
+          "title": "Xác minh artifact theo digest đã ký"
+        },
+        {
+          "sanityId": "lesson-ssc-4-3",
+          "title": "Review dependency do AI đề xuất trước khi đưa vào"
+        }
+      ]
+    }
+  ]
+}

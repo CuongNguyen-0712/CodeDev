@@ -1,0 +1,79 @@
+{
+  "title": "Các pattern Redis: cache, session, rate limit & bảng xếp hạng",
+  "concept": "Dùng Redis cho những việc nó làm tốt mà không giao cho nó những việc nó không làm tốt: cấu trúc dữ liệu chọn theo access pattern, cache-aside với TTL, session, rate limit và bảng xếp hạng bằng sorted set, với PostgreSQL là nguồn dữ liệu gốc, invalidation không bị sai lệch, và điểm số chịu được event trùng lặp và đến sai thứ tự.",
+  "description": "Khóa học trình độ nâng cao cho lập trình viên backend đã có Redis trong production và không muốn bị nó làm bất ngờ nữa. Mỗi bài học bắt đầu từ một sự cố trên nền tảng học CodeDev - giá của một khóa học vẫn sai suốt một giờ sau khi chỉnh sửa, một bảng xếp hạng mất toàn bộ điểm số khi Redis khởi động lại, một event đến muộn ghi đè lên điểm số mới hơn, một đợt đăng nhập ồ ạt làm sập API, một hot key làm cache quá tải khi nó hết hạn - và sửa bằng một pattern bạn kiểm thử được: chọn string, hash, sorted set và stream, cache-aside với TTL, session key, rate limit fixed window và sliding window, invalidation, nguồn dữ liệu gốc, top N và thứ hạng, cập nhật điểm số có phiên bản, dựng lại từ event log, stampede và hot key, và vận hành bộ nhớ, eviction và persistence. 12 bài học với bài trắc nghiệm Đúng/Sai trên lệnh, log và dòng thời gian thật, cùng bài tập lập trình TypeScript chấm bằng ca kiểm thử ẩn trên một model Redis in-memory.",
+  "modules": [
+    {
+      "orderIndex": 1,
+      "title": "Redis làm cache",
+      "lessons": [
+        {
+          "sanityId": "lesson-rdp-1-1",
+          "title": "Cách chọn cấu trúc dữ liệu Redis theo access pattern"
+        },
+        {
+          "sanityId": "lesson-rdp-1-2",
+          "title": "Cache-aside với TTL: đọc, miss, nạp, lưu"
+        },
+        {
+          "sanityId": "lesson-rdp-1-3",
+          "title": "Session key với TTL: tạo, gia hạn & xóa"
+        }
+      ]
+    },
+    {
+      "orderIndex": 2,
+      "title": "Tính đúng đắn",
+      "lessons": [
+        {
+          "sanityId": "lesson-rdp-2-1",
+          "title": "Cache bị sai lệch: cập nhật database, invalidate cache"
+        },
+        {
+          "sanityId": "lesson-rdp-2-2",
+          "title": "Rate limit với Redis: fixed window & sliding window"
+        },
+        {
+          "sanityId": "lesson-rdp-2-3",
+          "title": "Tìm lỗi của AI: Redis làm nguồn dữ liệu gốc"
+        }
+      ]
+    },
+    {
+      "orderIndex": 3,
+      "title": "Bảng xếp hạng",
+      "lessons": [
+        {
+          "sanityId": "lesson-rdp-3-1",
+          "title": "Bảng xếp hạng với sorted set: top N & thứ hạng của một người học"
+        },
+        {
+          "sanityId": "lesson-rdp-3-2",
+          "title": "Chỉ áp dụng event mới hơn: cập nhật điểm số có phiên bản"
+        },
+        {
+          "sanityId": "lesson-rdp-3-3",
+          "title": "Dựng lại bảng xếp hạng từ event log"
+        }
+      ]
+    },
+    {
+      "orderIndex": 4,
+      "title": "Sự cố & vận hành",
+      "lessons": [
+        {
+          "sanityId": "lesson-rdp-4-1",
+          "title": "Cache bị sai lệch & event trùng lặp: khi event đến muộn ghi đè điểm số mới"
+        },
+        {
+          "sanityId": "lesson-rdp-4-2",
+          "title": "Cache stampede & hot key"
+        },
+        {
+          "sanityId": "lesson-rdp-4-3",
+          "title": "Vận hành Redis: bộ nhớ, eviction & persistence"
+        }
+      ]
+    }
+  ]
+}
