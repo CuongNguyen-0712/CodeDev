@@ -61,6 +61,14 @@ describe("missing fields", () => {
         fireEvent.mouseDown(screen.getByRole("tab", { name: "Preview" }), { button: 0 });
         expect(screen.queryByRole("button", { name: "Add image" })).toBeNull();
     });
+
+    it("Preview shows the title as the post's heading, without the counter", () => {
+        render(<PostEditor />);
+        fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Hello" } });
+        fireEvent.mouseDown(screen.getByRole("tab", { name: "Preview" }), { button: 0 });
+        expect(screen.getByRole("heading", { level: 2, name: "Hello" })).toBeTruthy();
+        expect(screen.queryByText("5/150")).toBeNull();
+    });
 });
 
 describe("Markdown buttons", () => {

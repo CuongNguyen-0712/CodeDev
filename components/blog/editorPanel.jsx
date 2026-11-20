@@ -59,7 +59,8 @@ export default function EditorPanel({ panel, children }) {
     const t = useTranslations("blog.editor");
     if (panel.desktop) {
         return panel.open ? (
-            <aside aria-label={t("panelLabel")} className="flex w-64 shrink-0 flex-col gap-6 self-start border-l bg-card p-4 lg:sticky lg:top-[calc(3rem+2.75rem+1.5rem)] lg:max-h-[calc(100dvh-8rem)] overflow-x-hidden lg:overflow-y-auto">{children}</aside>
+            // A column of cards that scrolls with the page: a sticky one would cut off the cover card on short screens.
+            <aside aria-label={t("panelLabel")} className="flex min-w-0 flex-col gap-4">{children}</aside>
         ) : null;
     }
     return (
@@ -72,7 +73,7 @@ export default function EditorPanel({ panel, children }) {
                     <SheetTitle>{t("panelLabel")}</SheetTitle>
                     <SheetDescription className="sr-only">{t("panelHint")}</SheetDescription>
                 </SheetHeader>
-                <div className="flex flex-col gap-6 px-4 pb-6">{children}</div>
+                <div className="flex flex-col gap-4 px-4 pb-6">{children}</div>
             </SheetContent>
         </Sheet>
     );

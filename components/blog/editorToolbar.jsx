@@ -42,7 +42,9 @@ export default function EditorToolbar({ onAction, onImage, tab, onTabChange, pan
     const t = useTranslations("blog.editor");
     const writing = tab === "write";
     return (
-        <div role="toolbar" aria-label={t("formatting")} className="sticky top-12 z-10 flex h-11 shrink-0 items-center gap-1 overflow-x-auto border-b bg-background px-2 [scrollbar-width:none] sm:px-3">
+        <div role="toolbar" aria-label={t("formatting")} className="sticky top-12 z-10 flex h-11 shrink-0 overflow-x-auto border-b bg-background [scrollbar-width:none]">
+            {/* The page's content container, so these controls line up with the doc column. */}
+            <div className="mx-auto flex w-full max-w-6xl items-center gap-1 px-4 lg:px-8">
             {/* A controlled empty value: the select acts as a menu, so choosing the same block twice still fires. */}
             <Select value="" onValueChange={onAction} disabled={disabled || !writing}>
                 <SelectTrigger size="sm" className="shrink-0" aria-label={t("blockType")}>
@@ -78,6 +80,7 @@ export default function EditorToolbar({ onAction, onImage, tab, onTabChange, pan
                         <LuPanelRight aria-hidden="true" />
                     </IconButton>
                 )}
+            </div>
             </div>
         </div>
     );
