@@ -95,39 +95,27 @@ function Translations({ courseId }) {
             ) : query.isError ? (
                 <p className="p-4 text-sm">Couldn&apos;t load the translations. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p>
             ) : (
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                        <thead className="border-b border-border">
-                            <tr className="text-left text-xs text-muted-foreground">
-                                <th scope="col" className="px-4 py-2 font-normal">Language</th>
-                                <th scope="col" className="px-4 py-2 font-normal">Status</th>
-                                <th scope="col" className="px-4 py-2 text-right font-normal">Translated</th>
-                                <th scope="col" className="px-4 py-2"><span className="sr-only">Actions</span></th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
-                            {query.data.map((row) => (
-                                <tr key={row.locale}>
-                                    <td className="px-4 py-2">
-                                        <span className="block">{languageName(row.locale)}</span>
-                                        {row.status && <span className="block text-xs text-muted-foreground">Updated {formatRelative(row.updatedAt)}</span>}
-                                        {row.outdated && <Badge variant="warning">Outdated</Badge>}
-                                    </td>
-                                    <td className="px-4 py-2"><StatusDot status={row.status} label={row.status ? undefined : "None"} /></td>
-                                    <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">
-                                        <span className="block">{formatNumber(row.lessons.translated)} / {formatNumber(row.lessons.total)} lessons</span>
-                                        <span className="block text-xs text-muted-foreground">{formatNumber(row.modules.translated)} / {formatNumber(row.modules.total)} modules</span>
-                                    </td>
-                                    <td className="px-4 py-2 text-right whitespace-nowrap">
-                                        {row.status && (row.status === "published"
-                                            ? <RowAction icon={LuEyeOff} label="Unpublish" tone="warning" target={`the ${languageName(row.locale)} translation`} disabled={change.isPending} onClick={() => setPending({ locale: row.locale, status: "draft" })} />
-                                            : <RowAction icon={LuEye} label="Publish" tone="primary" target={`the ${languageName(row.locale)} translation`} disabled={change.isPending} onClick={() => setPending({ locale: row.locale, status: "published" })} />)}
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                // A list, like the checklist beside it: the aside is too narrow for a four-column table.
+                <ul className="divide-y divide-border">
+                    {query.data.map((row) => (
+                        <li key={row.locale} className="flex items-start justify-between gap-3 px-5 py-3 text-sm">
+                            <div className="min-w-0 space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className="font-medium">{languageName(row.locale)}</span>
+                                    <StatusDot status={row.status} label={row.status ? undefined : "None"} />
+                                    {row.outdated && <Badge variant="warning">Outdated</Badge>}
+                                </div>
+                                <p className="text-xs text-muted-foreground tabular-nums">
+                                    {formatNumber(row.lessons.translated)} / {formatNumber(row.lessons.total)} lessons · {formatNumber(row.modules.translated)} / {formatNumber(row.modules.total)} modules
+                                </p>
+                                {row.status && <p className="text-xs text-muted-foreground">Updated {formatRelative(row.updatedAt)}</p>}
+                            </div>
+                            {row.status && (row.status === "published"
+                                ? <RowAction icon={LuEyeOff} label="Unpublish" tone="warning" target={`the ${languageName(row.locale)} translation`} disabled={change.isPending} onClick={() => setPending({ locale: row.locale, status: "draft" })} />
+                                : <RowAction icon={LuEye} label="Publish" tone="primary" target={`the ${languageName(row.locale)} translation`} disabled={change.isPending} onClick={() => setPending({ locale: row.locale, status: "published" })} />)}
+                        </li>
+                    ))}
+                </ul>
             )}
 
             <ConfirmDialog
