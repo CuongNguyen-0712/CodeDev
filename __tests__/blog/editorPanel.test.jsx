@@ -34,7 +34,7 @@ const { TooltipProvider } = await import("@/components/shadcn/tooltip");
 // The app mounts one TooltipProvider for the whole tree (contexts/providers.jsx).
 const render = (ui) => rtlRender(<TooltipProvider>{ui}</TooltipProvider>);
 
-afterEach(() => { cleanup(); mutation.mutate.mockClear(); actions.saveDraftAction.mockClear(); });
+afterEach(() => { cleanup(); localStorage.clear(); mutation.mutate.mockClear(); actions.saveDraftAction.mockClear(); });
 
 const result = {
     score: 35,
@@ -108,10 +108,32 @@ describe("PostEditor panel", () => {
     it("a body fix from the Preview tab goes back to Write and focuses the body", async () => {
         post = { ...post, title: "Hello", coverUrl: null };
         render(<PostEditor id="pst_1" />);
-        fireEvent.mouseDown(screen.getByRole("tab", { name: "Preview" }), { button: 0 });
+        fireEvent.mouseDown(screen.getAllByRole("tab", { name: "Preview" })[0], { button: 0 });
         expect(screen.queryByLabelText("Post body in Markdown")).toBeNull();
         fireEvent.click(screen.getByRole("button", { name: /Two or more headings/ }));
         await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Post body in Markdown")));
+    });
+
+    it("the full-width Write/Preview row below md switches the tab like the toolbar's", () => {
+        post = { ...post, title: "Hello", coverUrl: null };
+        render(<PostEditor id="pst_1" />);
+        const previews = screen.getAllByRole("tab", { name: "Preview" });
+        expect(previews).toHaveLength(2);
+        fireEvent.mouseDown(previews[1], { button: 0 });
+        expect(screen.queryByLabelText("Post body in Markdown")).toBeNull();
+        // Both copies follow the one state.
+        for (const tab of screen.getAllByRole("tab", { name: "Preview" })) expect(tab.getAttribute("aria-selected")).toBe("true");
+    });
+
+    it("the readiness bar below lg shows the score and opens the panel Sheet", async () => {
+        post = { ...post, title: "Hello", coverUrl: null };
+        render(<PostEditor id="pst_1" />);
+        const bar = screen.getByRole("button", { name: /^Check \(\d+\)$/ });
+        expect(bar.textContent).toMatch(/\d+ of 100/);
+        // jsdom has no matchMedia, so the inline panel is assumed: the bar's click is the panel toggle, here closing it.
+        expect(screen.getByRole("complementary", { name: "Post checks" })).toBeTruthy();
+        fireEvent.click(bar);
+        await waitFor(() => expect(screen.queryByRole("complementary", { name: "Post checks" })).toBeNull());
     });
 
     it("saving waits for a cover upload", () => {

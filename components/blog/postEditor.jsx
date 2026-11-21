@@ -14,7 +14,8 @@ import { Textarea } from "@/components/shadcn/textarea";
 
 import CoverPicker from "@/components/blog/coverPicker";
 import EditorPanel, { useEditorPanel } from "@/components/blog/editorPanel";
-import EditorToolbar from "@/components/blog/editorToolbar";
+import EditorToolbar, { ModeTabs } from "@/components/blog/editorToolbar";
+import ReadinessBar from "@/components/blog/readinessBar";
 import EditorTopBar from "@/components/blog/editorTopBar";
 import { useMajorLabel } from "@/components/blog/majorLabel";
 import ConflictDialog from "@/components/blog/conflictDialog";
@@ -444,10 +445,8 @@ function Form({ post, trusted, handedOff = false }) {
                 onTabChange={setTab}
                 disabled={locked}
                 uploading={uploading > 0}
-                score={result.score}
                 panelOpen={panel.open}
                 onTogglePanel={panel.toggle}
-                checkRef={panel.triggerRef}
                 onHistory={autosave.id ? openHistory : undefined}
                 historyRef={historyButtonRef}
                 historyBusy={historyBusy}
@@ -470,6 +469,9 @@ function Form({ post, trusted, handedOff = false }) {
 
             <main className={PAGE}>
                 <h1 className="sr-only">{post ? t("editTitle") : t("newPost")}</h1>
+                <div className={cn(EDITOR_FRAME, "pt-3 pb-1 md:hidden")}>
+                    <ModeTabs tab={tab} onTabChange={setTab} full />
+                </div>
                 {/* Same container as the toolbar, so its controls and the doc column share a left edge. */}
                 <div className={cn(EDITOR_FRAME, "grid items-start gap-6", panel.desktop && panel.open && EDITOR_COLUMNS)}>
                     <div className={SHEET}>
@@ -622,6 +624,7 @@ function Form({ post, trusted, handedOff = false }) {
                     </EditorPanel>
                 </div>
             </main>
+            <ReadinessBar score={result.score} onOpen={panel.toggle} buttonRef={panel.triggerRef} />
         </form>
     );
 }

@@ -205,6 +205,10 @@
     "togglePanel": "Ẩn/hiện bảng bên",
     "moreActions": "Thêm thao tác",
     "check": "Kiểm tra ({n})",
+    "readinessBar": {
+        "title": "Kiểm tra trước khi đăng",
+        "score": "{n}/100 điểm"
+    },
     "shortcuts": "Markdown · Ctrl+B in đậm · Ctrl+K liên kết",
     "formatting": "Định dạng",
     "unsaved": "Chưa lưu",

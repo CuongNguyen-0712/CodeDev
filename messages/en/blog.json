@@ -205,6 +205,10 @@
     "togglePanel": "Toggle panel",
     "moreActions": "More actions",
     "check": "Check ({n})",
+    "readinessBar": {
+        "title": "Check before publishing",
+        "score": "{n} of 100"
+    },
     "shortcuts": "Markdown · Ctrl+B bold · Ctrl+K link",
     "formatting": "Formatting",
     "unsaved": "Unsaved changes",

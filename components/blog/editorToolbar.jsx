@@ -38,11 +38,24 @@ function IconButton({ label, children, ...props }) {
     );
 }
 
+// Write / Preview. Below `md` the page puts a full-width copy above the sheet and this one hides, so the bar keeps only formatting.
+export function ModeTabs({ tab, onTabChange, className, full = false }) {
+    const t = useTranslations("blog.editor");
+    return (
+        <Tabs value={tab} onValueChange={onTabChange} className={className}>
+            <TabsList className={cn(full && "h-10 w-full")}>
+                <TabsTrigger value="write" className={cn(full && "flex-1")}>{t("write")}</TabsTrigger>
+                <TabsTrigger value="preview" className={cn(full && "flex-1")}>{t("preview")}</TabsTrigger>
+            </TabsList>
+        </Tabs>
+    );
+}
+
 // The second bar, sticky under the top bar. `disabled`: nothing to format (locked post).
-// `onTogglePanel` and `score` belong to the side panel: their buttons show only when the page passes them.
+// `onTogglePanel` belongs to the side panel (from `lg`; below it the readiness bar opens the Sheet): its button shows only when the page passes it.
 // `onHistory` (with `historyRef`, where focus returns): opens the revision history; shown only when the page passes it.
 // `onUndo` / `onRedo` with `canUndo` / `canRedo`: the editor's own history (the shortcuts live in the fields).
-export default function EditorToolbar({ onAction, onImage, onUndo, onRedo, canUndo, canRedo, tab, onTabChange, panelOpen, onTogglePanel, checkRef, score, disabled, uploading, onHistory, historyRef, historyBusy }) {
+export default function EditorToolbar({ onAction, onImage, onUndo, onRedo, canUndo, canRedo, tab, onTabChange, panelOpen, onTogglePanel, disabled, uploading, onHistory, historyRef, historyBusy }) {
     const t = useTranslations("blog.editor");
     const writing = tab === "write";
     return (
@@ -77,15 +90,7 @@ export default function EditorToolbar({ onAction, onImage, onUndo, onRedo, canUn
                 </IconButton>
             )}
             <div className="ml-auto flex shrink-0 items-center gap-2 pl-2">
-                {typeof score === "number" && (
-                    <Button ref={checkRef} type="button" variant="outline" size="sm" className="max-sm:h-10 lg:hidden" onClick={onTogglePanel}>{t("check", { n: score })}</Button>
-                )}
-                <Tabs value={tab} onValueChange={onTabChange}>
-                    <TabsList>
-                        <TabsTrigger value="write">{t("write")}</TabsTrigger>
-                        <TabsTrigger value="preview">{t("preview")}</TabsTrigger>
-                    </TabsList>
-                </Tabs>
+                <ModeTabs tab={tab} onTabChange={onTabChange} className="max-md:hidden" />
                 {onHistory && (
                     <IconButton ref={historyRef} label={t("history")} disabled={historyBusy} onClick={onHistory}>
                         {historyBusy ? <Spinner /> : <LuHistory aria-hidden="true" />}

@@ -91,14 +91,14 @@ describe("missing fields", () => {
         render(<PostEditor />);
         expect(screen.getByRole("button", { name: "Add image" })).toBeTruthy();
         // Radix tabs switch on mouse down.
-        fireEvent.mouseDown(screen.getByRole("tab", { name: "Preview" }), { button: 0 });
+        fireEvent.mouseDown(screen.getAllByRole("tab", { name: "Preview" })[0], { button: 0 });
         expect(screen.queryByRole("button", { name: "Add image" })).toBeNull();
     });
 
     it("Preview shows the title as the post's heading, without the counter", () => {
         render(<PostEditor />);
         fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Hello" } });
-        fireEvent.mouseDown(screen.getByRole("tab", { name: "Preview" }), { button: 0 });
+        fireEvent.mouseDown(screen.getAllByRole("tab", { name: "Preview" })[0], { button: 0 });
         expect(screen.getByRole("heading", { level: 2, name: "Hello" })).toBeTruthy();
         expect(screen.queryByText("5/150")).toBeNull();
     });
@@ -124,7 +124,7 @@ describe("Markdown buttons", () => {
 
     it("are off on the Preview tab", () => {
         render(<PostEditor />);
-        fireEvent.mouseDown(screen.getByRole("tab", { name: "Preview" }), { button: 0 });
+        fireEvent.mouseDown(screen.getAllByRole("tab", { name: "Preview" })[0], { button: 0 });
         expect(screen.getByRole("button", { name: "Bold" }).disabled).toBe(true);
     });
 });
