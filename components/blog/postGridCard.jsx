@@ -27,7 +27,7 @@ const HIT_40 = "after:absolute after:-inset-x-1 after:-inset-y-3";
 export function MajorBadge({ tag, className }) {
     const label = useMajorLabel();
     return (
-        <Badge asChild variant="muted" className={cn(TAG_BADGE, "border-transparent underline-offset-4 hover:underline", majorClass(tag), className)}>
+        <Badge asChild variant="muted" className={cn(TAG_BADGE, "border-transparent", majorClass(tag), className)}>
             <Link href={blogHref({ tag })}>{label(tag)}</Link>
         </Badge>
     );
@@ -49,7 +49,7 @@ export function CardMeta({ post, lead }) {
             {lead && <span aria-hidden="true">·</span>}
             {topic && (
                 <>
-                    <Link href={blogHref({ tag: topic })} className={cn("relative z-10 rounded-sm px-1.5 py-0.5 font-medium underline-offset-4 hover:underline", majorClass(topic), HIT_40)}>{label(topic)}</Link>
+                    <Link href={blogHref({ tag: topic })} className={cn("relative z-10 rounded-sm px-1.5 py-0.5 font-medium", majorClass(topic), HIT_40)}>{label(topic)}</Link>
                     <span aria-hidden="true">·</span>
                 </>
             )}
