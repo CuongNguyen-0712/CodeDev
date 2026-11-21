@@ -52,7 +52,7 @@ export async function commitPostAction(arg) {
 export async function listRevisionsAction(arg) {
     return runAction(
         async ({ userId }) => blogDraftService.listRevisions({ userId, postId: postIdOf(arg?.id) }),
-        { limiter: rateLimiters.blogWrite, context: "listRevisionsAction" }
+        { limiter: rateLimiters.blogHistory, context: "listRevisionsAction" }
     );
 }
 
@@ -60,7 +60,7 @@ export async function getRevisionAction(arg) {
     return runAction(async ({ userId }) => {
         const postId = postIdOf(arg?.id);
         return blogDraftService.getRevision({ userId, postId, revisionId: positiveInt(arg?.revisionId, "revision id") });
-    }, { limiter: rateLimiters.blogWrite, context: "getRevisionAction" });
+    }, { limiter: rateLimiters.blogHistory, context: "getRevisionAction" });
 }
 
 export async function restoreRevisionAction(arg) {

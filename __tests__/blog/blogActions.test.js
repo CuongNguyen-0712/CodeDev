@@ -183,6 +183,14 @@ describe("draft, commit, revision, schedule and archive actions", () => {
         expect(drafts.getRevision).toHaveBeenCalledTimes(1);
     });
 
+    it("history reads use the blogHistory limiter, restore keeps blogWrite", async () => {
+        expect((await A.listRevisionsAction({ id: POST })).options.limiter).toBe(rateLimiters.blogHistory);
+        expect((await A.getRevisionAction({ id: POST, revisionId: 7 })).options.limiter).toBe(rateLimiters.blogHistory);
+        expect((await A.restoreRevisionAction({ id: POST, revisionId: 7, expectedVersion: 4 })).options.limiter).toBe(rateLimiters.blogWrite);
+        expect(rateLimiters.blogHistory).toBeDefined();
+        expect(rateLimiters.blogHistory).not.toBe(rateLimiters.blogWrite);
+    });
+
     it("cancel, archive and unarchive call the service with blogWrite", async () => {
         for (const [action, fn] of [[A.cancelScheduleAction, post.cancelSchedule], [A.archivePostAction, post.archive], [A.unarchivePostAction, post.unarchive]]) {
             const r = await action(POST);
