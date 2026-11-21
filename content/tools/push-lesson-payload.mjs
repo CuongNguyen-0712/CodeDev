@@ -14,7 +14,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
-import { lessonDocFiles } from "./translations.mjs";
+import { isExistingLesson, lessonDocFiles } from "./translations.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const require = createRequire(path.join(root, "package.json"));
@@ -52,8 +52,9 @@ async function api(method, pathname, body) {
 
 let failures = 0;
 for (const folder of folders) {
-    const files = lessonDocFiles(path.resolve(folder), "payload");
-    if (!files.includes("lesson.payload.json")) {
+    const translatedOnly = isExistingLesson(folder);
+    const files = lessonDocFiles(path.resolve(folder), "payload", { translatedOnly });
+    if (!translatedOnly && !files.includes("lesson.payload.json")) {
         console.error(`${folder}: no lesson.payload.json - run build-lesson.mjs --target payload first`);
         failures++;
         continue;

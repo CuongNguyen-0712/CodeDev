@@ -42,16 +42,21 @@ const run = (tool, ...toolArgs) => {
 };
 
 const lessons = (course.modules || []).flatMap((m) => m.lessons.map((l) => ({ ...l, module: m.orderIndex })))
-    .filter((l) => !l.existing && (!only || l.folder === only));
+    .filter((l) => !only || l.folder === only);
+const fresh = lessons.filter((l) => !l.existing); // "existing" lessons: only translated documents are built/pushed, never the English one
 
 if (flag("--storage-only")) {
     // Only (re)upload starter/harness files, e.g. to production storage with --storage-env .env.production.
-    for (const lesson of lessons) run("upload-storage.mjs", path.join(courseDir, lesson.folder), "--env", storageEnv);
+    for (const lesson of fresh) run("upload-storage.mjs", path.join(courseDir, lesson.folder), "--env", storageEnv);
     process.exit(0);
 }
 
 for (const lesson of lessons) {
     const dir = path.join(courseDir, lesson.folder);
+    if (lesson.existing) {
+        for (const l of lessonLocales(dir)) run("build-lesson.mjs", dir, "--locale", l);
+        continue;
+    }
     console.log(`\n=== ${lesson.module}.${lesson.orderIndex} ${lesson.title} (${lesson.folder})`);
     if (!fs.existsSync(path.join(dir, "lesson.source.mjs"))) throw new Error(`${lesson.folder}: lesson.source.mjs is missing`);
 
@@ -70,7 +75,7 @@ run("build-seed.mjs", courseDir);
 if (flag("--payload")) {
     for (const lesson of lessons) {
         const dir = path.join(courseDir, lesson.folder);
-        run("build-lesson.mjs", dir, "--target", "payload");
+        if (!lesson.existing) run("build-lesson.mjs", dir, "--target", "payload");
         for (const l of lessonLocales(dir)) run("build-lesson.mjs", dir, "--target", "payload", "--locale", l);
     }
     run("push-lesson-payload.mjs", ...lessons.map((lesson) => path.join(courseDir, lesson.folder)));

@@ -47,9 +47,18 @@ export function lessonLocales(lessonDir) {
 
 /** Built lesson documents of one lesson for a target ("sanity" | "payload"): the English one first, then
  *  lesson.<target>.<locale>.json, only while lesson.<locale>.mjs still exists (no stale pushes). */
-export function lessonDocFiles(lessonDir, target) {
-    const names = [`lesson.${target}.json`, ...lessonLocales(lessonDir).map((l) => `lesson.${target}.${l}.json`)];
+export function lessonDocFiles(lessonDir, target, { translatedOnly = false } = {}) {
+    const names = [...(translatedOnly ? [] : [`lesson.${target}.json`]), ...lessonLocales(lessonDir).map((l) => `lesson.${target}.${l}.json`)];
     return names.filter((n) => fs.existsSync(path.join(lessonDir, n)));
+}
+
+/** True when the lesson folder is marked "existing" in its course's course.json (English document and course.lesson row are not ours). */
+export function isExistingLesson(lessonDir) {
+    const file = path.join(lessonDir, "..", "course.json");
+    if (!fs.existsSync(file)) return false;
+    const folder = path.basename(path.resolve(lessonDir));
+    const course = JSON.parse(fs.readFileSync(file, "utf8"));
+    return (course.modules ?? []).some((m) => (m.lessons ?? []).some((l) => l.folder === folder && l.existing));
 }
 
 /** Upserts for each translation. `status` is 'draft' on first insert only; later runs never touch it.
