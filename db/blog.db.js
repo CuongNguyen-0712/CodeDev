@@ -216,7 +216,7 @@ export const blogDb = {
     listMine: async (authorDbId) => (await sql(
         `SELECT p.public_id AS id, p.slug, COALESCE(NULLIF(btrim(d.title), ''), p.title) AS title, p.excerpt, p.tags, p.body_md AS body, p.status, p.reject_reason,
                 p.hidden_reason, p.hidden_at, p.appealed_at, p.updated_at, p.scheduled_at, p.archived_at, p.like_count, p.comment_count, ca.external_url AS cover_url,
-                COALESCE(d.committed_version > 0 AND d.version > d.committed_version, false) AS has_unpublished_changes
+                COALESCE(p.published_at IS NOT NULL AND d.committed_version > 0 AND d.version > d.committed_version, false) AS has_unpublished_changes
          FROM community.post p ${COVER} LEFT JOIN community.post_draft d ON d.post_id = p.id
          WHERE p.author_id = $1 AND p.deleted_at IS NULL
            AND NOT (p.status = 'draft' AND p.published_at IS NULL AND COALESCE(d.committed_version, 0) = 0

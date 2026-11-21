@@ -111,3 +111,20 @@ describe("top bar and toolbar", () => {
         expect(document.querySelector("[title]")).toBeNull();
     });
 });
+
+describe("unpublished changes badge", () => {
+    const ahead = { title: "Hello", body: "line", tags: ["frontend"], coverUrl: null, version: 3, committedVersion: 2, savedAt: "2026-11-20T09:00:00.000Z" };
+    afterEach(() => { delete draft.draft; delete draft.publishedAt; });
+
+    it("shows when a published post's draft is ahead of the committed copy", () => {
+        Object.assign(draft, { draft: ahead, publishedAt: "2026-11-19T09:00:00.000Z" });
+        render(<PostEditor id="pst_1" />);
+        expect(screen.getByText("Unpublished changes")).toBeTruthy();
+    });
+
+    it("stays hidden on a post never published, even with a committed version behind the draft", () => {
+        Object.assign(draft, { draft: ahead });
+        render(<PostEditor id="pst_1" />);
+        expect(screen.queryByText("Unpublished changes")).toBeNull();
+    });
+});

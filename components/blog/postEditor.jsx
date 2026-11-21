@@ -401,7 +401,7 @@ function Form({ post, trusted, handedOff = false }) {
                     status: autosave.status, savedAt: autosave.savedAt, onRetry: () => flush(),
                     reason: autosave.status === "invalid" ? (body.length > BLOG_LIMITS.body ? t("tooLong") : errorText(autosave.error, t("notSaved"))) : null,
                 }}
-                unpublished={committedVersion > 0 && autosave.version > committedVersion}
+                unpublished={!!post?.publishedAt && committedVersion > 0 && autosave.version > committedVersion}
                 primaryLabel={submitLabel}
                 onPrimary={locked ? undefined : () => save(!live)}
                 onSaveDraft={locked || appealing || live ? undefined : () => saveNow({ checkpoint: true })}

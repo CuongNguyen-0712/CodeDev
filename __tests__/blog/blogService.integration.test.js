@@ -323,7 +323,7 @@ describe.skipIf(!hasDb)("blog service (PostgreSQL)", () => {
         expect((await blogService.listMine({ userId: e })).items.some((item) => item.id === post.id)).toBe(false);
     });
 
-    it("listMine reads the draft title, flags unpublished changes, carries the schedule, and hides empty drafts", async () => {
+    it("listMine reads the draft title, flags unpublished changes of published posts only, carries the schedule, and hides empty drafts", async () => {
         const { blogDraftService } = await import("@/services/blogDraft.service");
         const f = await newUser("f");
         const content = (over) => ({ title: "", body: "", tags: [], coverUrl: null, ...over });
@@ -335,6 +335,12 @@ describe.skipIf(!hasDb)("blog service (PostgreSQL)", () => {
         const { version } = await blogDraftService.saveDraft({ userId: f, postId: edited.id, expectedVersion: 1, input: content({ title: "Committed title", body: "Body", tags: ["frontend"] }) });
         await blogService.commit({ userId: f, postId: edited.id, expectedVersion: version, input: { submit: false } });
         await blogDraftService.saveDraft({ userId: f, postId: edited.id, expectedVersion: version, input: content({ title: "Newer draft title", body: "Body", tags: ["frontend"] }) });
+        // The same on a post that was published once: only that one flags unpublished changes.
+        const live = await blogDraftService.createDraft({ userId: f });
+        const liveSaved = await blogDraftService.saveDraft({ userId: f, postId: live.id, expectedVersion: 1, input: content({ title: "Live title", body: "Body", tags: ["frontend"] }) });
+        await blogService.commit({ userId: f, postId: live.id, expectedVersion: liveSaved.version, input: { submit: false } });
+        await sql(`UPDATE community.post SET status = 'published', published_at = now() WHERE public_id = $1`, [live.id]);
+        await blogDraftService.saveDraft({ userId: f, postId: live.id, expectedVersion: liveSaved.version, input: content({ title: "Live title, edited", body: "Body", tags: ["frontend"] }) });
         // An untrusted author's schedule waits for review with its time.
         const timed = await blogDraftService.createDraft({ userId: f });
         const saved = await blogDraftService.saveDraft({ userId: f, postId: timed.id, expectedVersion: 1, input: content({ title: "Timed post", body: "Body", tags: ["frontend"] }) });
@@ -344,14 +350,15 @@ describe.skipIf(!hasDb)("blog service (PostgreSQL)", () => {
         const items = (await blogService.listMine({ userId: f })).items;
         expect(items.some((item) => item.id === empty.id)).toBe(false);
         expect(items.find((item) => item.id === titled.id)).toMatchObject({ title: "Only a draft title", hasUnpublishedChanges: false });
-        expect(items.find((item) => item.id === edited.id)).toMatchObject({ title: "Newer draft title", hasUnpublishedChanges: true, scheduledAt: null, archivedAt: null });
+        expect(items.find((item) => item.id === edited.id)).toMatchObject({ title: "Newer draft title", hasUnpublishedChanges: false, scheduledAt: null, archivedAt: null });
+        expect(items.find((item) => item.id === live.id)).toMatchObject({ title: "Live title, edited", hasUnpublishedChanges: true });
         const timedItem = items.find((item) => item.id === timed.id);
         expect(timedItem).toMatchObject({ status: "pending", hasUnpublishedChanges: false });
         expect(new Date(timedItem.scheduledAt).toISOString()).toBe(at);
 
-        // A committed post stays listed (under its committed title) after its draft is blanked.
+        // A committed post stays listed (under its committed title) after its draft is blanked; never published, so no badge.
         await blogDraftService.saveDraft({ userId: f, postId: timed.id, expectedVersion: saved.version, input: content() });
         const blanked = (await blogService.listMine({ userId: f })).items.find((item) => item.id === timed.id);
-        expect(blanked).toMatchObject({ title: "Timed post", status: "pending", hasUnpublishedChanges: true });
+        expect(blanked).toMatchObject({ title: "Timed post", status: "pending", hasUnpublishedChanges: false });
     });
 });

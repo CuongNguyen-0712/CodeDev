@@ -22,7 +22,7 @@ const STATUS = { draft: "muted", pending: "info", published: "success", rejected
 
 // The page's own bar (the app header is not shown here): close, title, status, then Save draft and the primary action.
 // `dirty`: the server is behind, so closing asks first. `save`: the autosave { status, savedAt, onRetry }.
-// `unpublished`: a committed post whose draft has moved on. `onSaveDraft` / `onPrimary` are left out when the post is locked.
+// `unpublished`: a post published before whose draft has moved past the committed copy. `onSaveDraft` / `onPrimary` are left out when the post is locked.
 // `onSchedule` turns the primary into a split button: `nowLabel` / "Schedule…", or, with `scheduledAt`, "Change time" / "Cancel schedule".
 export default function EditorTopBar({
     title, status, save, unpublished, primaryLabel, onPrimary, onSaveDraft, busy, pending, dirty,
