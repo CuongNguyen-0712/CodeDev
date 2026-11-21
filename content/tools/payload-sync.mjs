@@ -20,7 +20,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { isExistingLesson, lessonDocFiles, lessonLocales } from "./translations.mjs";
+import { lessonDocFiles, lessonLocales } from "./translations.mjs";
 
 const tools = path.dirname(fileURLToPath(import.meta.url));
 const coursesRoot = path.resolve(tools, "..", "courses");
@@ -37,7 +37,7 @@ let failures = 0;
 let total = 0;
 for (const courseDir of courseDirs) {
     const course = JSON.parse(fs.readFileSync(path.join(courseDir, "course.json"), "utf8"));
-    const folders = (course.modules || []).flatMap((m) => m.lessons).map((l) => path.join(courseDir, l.folder));
+    const folders = (course.modules || []).flatMap((m) => m.lessons).filter((l) => !l.existing).map((l) => path.join(courseDir, l.folder));
     if (!folders.length) continue;
 
     try {
@@ -51,8 +51,7 @@ for (const courseDir of courseDirs) {
     const ready = [];
     for (const dir of folders) {
         // The English body, then one build per translated narrative (lesson.<locale>.mjs -> lesson.payload.<locale>.json).
-        // "existing" lessons: translated documents only, the English one belongs to the CMS already.
-        const builds = isExistingLesson(dir) ? [] : [{ source: "lesson.source.mjs", out: "lesson.payload.json", extra: [] }];
+        const builds = [{ source: "lesson.source.mjs", out: "lesson.payload.json", extra: [] }];
         for (const l of lessonLocales(dir)) builds.push({ source: `lesson.${l}.mjs`, out: `lesson.payload.${l}.json`, extra: ["--locale", l] });
         try {
             for (const b of builds) {
@@ -74,7 +73,7 @@ for (const courseDir of courseDirs) {
         const out = ready.length ? node("push-lesson-payload.mjs", [...ready, "--env", envFile]) : "";
         const written = out.split("\n").filter((l) => /^(created|updated) /.test(l)).length;
         total += written;
-        const expected = ready.reduce((n, d) => n + lessonDocFiles(d, "payload", { translatedOnly: isExistingLesson(d) }).length, 0) + (folders.length - ready.length);
+        const expected = ready.reduce((n, d) => n + lessonDocFiles(d, "payload").length, 0) + (folders.length - ready.length);
         console.log(`${course.publicId}: ${written}/${expected} lesson documents in Payload${built ? ` (${built} rebuilt)` : ""}`);
     } catch (error) {
         console.error(`${course.publicId}: push failed\n${String(error.stderr || error.stdout || error.message).trim()}`);

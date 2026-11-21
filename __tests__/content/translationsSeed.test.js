@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { categoryTranslationSql, isExistingLesson, lessonDocFiles, loadCategoryTranslations, loadTranslations, translationSql } from "../../content/tools/translations.mjs";
+import { categoryTranslationSql, lessonDocFiles, loadCategoryTranslations, loadTranslations, translationSql } from "../../content/tools/translations.mjs";
 import { sourceHashSql } from "../../lib/localization/hash.utils.js";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "translations-"));
@@ -104,13 +104,6 @@ describe("translationSql", () => {
             expect(() => translationSql(withFolder, [{ locale: "vi", data: noEntry }], dir)).toThrow(/01-one\/lesson\.vi\.mjs.*les-1.*course\.vi\.json/);
         });
 
-        it("existing lesson: content_source for its translation, nothing touching course.lesson", () => {
-            const exCourse = { ...withFolder, modules: [{ ...withFolder.modules[0], lessons: [{ ...withFolder.modules[0].lessons[0], existing: true }] }] };
-            const all = translationSql(exCourse, [{ locale: "vi", data: vi }], dir).join("\n");
-            expect(all).toContain("'les-1-vi'");
-            expect(all).not.toMatch(/(INSERT INTO|UPDATE|DELETE FROM) course.lesson(?!_)/);
-        });
-
         it("omits content_source for a lesson without the file", () => {
             const bare = make("bare", {});
             fs.mkdirSync(path.join(bare, "01-one"));
@@ -130,23 +123,6 @@ describe("lessonDocFiles", () => {
         expect(lessonDocFiles(fs.mkdtempSync(path.join(root, "empty-")), "sanity")).toEqual([]);
         fs.rmSync(path.join(d, "lesson.vi.mjs"));
         expect(lessonDocFiles(d, "sanity")).toEqual(["lesson.sanity.json"]);
-    });
-});
-
-describe("existing lessons push only translated documents", () => {
-    it("lessonDocFiles translatedOnly drops the English document; isExistingLesson reads the parent course.json", () => {
-        const c = path.join(root, "ex-course");
-        fs.mkdirSync(path.join(c, "01-a"), { recursive: true });
-        fs.mkdirSync(path.join(c, "02-b"));
-        fs.writeFileSync(path.join(c, "course.json"), JSON.stringify({ modules: [{ lessons: [{ folder: "01-a", existing: true }, { folder: "02-b" }] }] }));
-        for (const d of ["01-a", "02-b"]) {
-            fs.writeFileSync(path.join(c, d, "lesson.vi.mjs"), "");
-            for (const f of ["lesson.payload.json", "lesson.payload.vi.json"]) fs.writeFileSync(path.join(c, d, f), "{}");
-        }
-        expect(isExistingLesson(path.join(c, "01-a"))).toBe(true);
-        expect(isExistingLesson(path.join(c, "02-b"))).toBe(false);
-        expect(lessonDocFiles(path.join(c, "01-a"), "payload", { translatedOnly: true })).toEqual(["lesson.payload.vi.json"]);
-        expect(lessonDocFiles(path.join(c, "02-b"), "payload")).toEqual(["lesson.payload.json", "lesson.payload.vi.json"]);
     });
 });
 

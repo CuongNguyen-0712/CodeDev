@@ -30,13 +30,12 @@ if (!isDeployedEnv() && !args.includes("--force")) {
 }
 
 const { createClient } = require("@sanity/client");
-const { isExistingLesson, lessonDocFiles } = await import(new URL("./translations.mjs", import.meta.url).href);
+const { lessonDocFiles } = await import(new URL("./translations.mjs", import.meta.url).href);
 
 const lessonDir = path.resolve(args[0]);
 // Generated and git-ignored: build it first. Translated bodies (lesson.sanity.<locale>.json) are separate documents.
-const translatedOnly = isExistingLesson(lessonDir); // existing lesson: its English document is never re-pushed
-const files = lessonDocFiles(lessonDir, "sanity", { translatedOnly });
-if (!translatedOnly && !files.includes("lesson.sanity.json")) throw new Error(`${path.join(lessonDir, "lesson.sanity.json")} is missing - run content/tools/build-lesson.mjs ${args[0]} first`);
+const files = lessonDocFiles(lessonDir, "sanity");
+if (!files.includes("lesson.sanity.json")) throw new Error(`${path.join(lessonDir, "lesson.sanity.json")} is missing - run content/tools/build-lesson.mjs ${args[0]} first`);
 const docs = files.map((f) => {
     const doc = JSON.parse(fs.readFileSync(path.join(lessonDir, f), "utf8"));
     if (!doc._id || doc._type !== "lesson") throw new Error(`${f} needs _id and _type: 'lesson'`);
