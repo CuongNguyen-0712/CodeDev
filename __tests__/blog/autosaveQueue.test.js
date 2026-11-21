@@ -315,5 +315,21 @@ describe("autosaveQueue", () => {
         queue.change("next");
         await advance(1500);
         expect(calls[0]).toMatchObject({ content: "next", expectedVersion: 8 });
-    });
+    });
+
+    it("conflict(draft): a stale restore enters conflict with the server draft and stops saving", async () => {
+        const { queue, save, advance } = setup();
+        queue.change("typed");
+        queue.conflict({ version: 9 });
+        await advance(5000);
+        expect(save).not.toHaveBeenCalled();
+        expect(queue.status).toBe("conflict");
+        expect(queue.serverDraft).toEqual({ version: 9 });
+    });
+
+    it("adopt never lowers the version", () => {
+        const { queue } = setup({ version: 12 });
+        queue.adopt(8, "restored");
+        expect(queue.version).toBe(12);
+    });
 });

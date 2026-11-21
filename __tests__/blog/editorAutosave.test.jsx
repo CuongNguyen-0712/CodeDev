@@ -14,6 +14,9 @@ const actions = vi.hoisted(() => ({
     createDraftAction: vi.fn(),
     saveDraftAction: vi.fn(),
     commitPostAction: vi.fn(),
+    listRevisionsAction: vi.fn(),
+    getRevisionAction: vi.fn(),
+    restoreRevisionAction: vi.fn(),
 }));
 const local = vi.hoisted(() => new Map());
 const showAlert = vi.hoisted(() => vi.fn());
@@ -44,6 +47,7 @@ vi.mock("@tanstack/react-query", () => ({ useQuery: ({ queryKey }) => ({ isPendi
 Element.prototype.hasPointerCapture ??= () => false;
 Element.prototype.releasePointerCapture ??= () => {};
 Element.prototype.scrollIntoView ??= () => {};
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
 
 const { default: PostEditor } = await import("@/components/blog/postEditor");
 const { TooltipProvider } = await import("@/components/shadcn/tooltip");
@@ -251,5 +255,60 @@ describe("/blog/new", () => {
         await act(() => vi.advanceTimersByTimeAsync(0));
         expect(actions.createDraftAction).toHaveBeenCalledTimes(1);
         expect(router.replace).toHaveBeenCalledWith("/blog/edit/pst_new");
+    });
+});
+
+describe("revision history in the editor", () => {
+    const revision = { id: 2, reason: "manual", draftVersion: 4, createdAt: "2026-11-20T08:00:00.000Z", title: "Hello", words: 2, live: false };
+    const openAndPick = async () => {
+        actions.listRevisionsAction.mockResolvedValue(ok([revision]));
+        actions.getRevisionAction.mockResolvedValue(ok({ id: 2, reason: "manual", title: "Hello", body: "old body", tags: ["frontend"], coverUrl: null, createdAt: revision.createdAt }));
+        await render(<PostEditor id="pst_1" />);
+        fireEvent.click(screen.getByRole("button", { name: "History" }));
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        fireEvent.click(screen.getByRole("button", { name: /Saved by hand/ }));
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        fireEvent.click(screen.getByRole("button", { name: "Restore this version" }));
+        await act(() => vi.advanceTimersByTimeAsync(0));
+    };
+
+    it("restore loads the version, takes its version number and keeps the replaced text on the device", async () => {
+        actions.restoreRevisionAction.mockResolvedValue(ok({ version: 8, savedAt, title: "Hello", body: "old body", tags: ["frontend"], coverUrl: null }));
+        await openAndPick();
+        fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        expect(actions.restoreRevisionAction).toHaveBeenCalledWith({ id: "pst_1", revisionId: 2, expectedVersion: 3 });
+        expect(bodyField().value).toBe("old body");
+        expect(local.get("pst_1:conflict")).toMatchObject({ body: "line" });
+        // The next edit saves on the restored version, and the restore itself sent no save.
+        fireEvent.change(bodyField(), { target: { value: "old body!" } });
+        await act(() => vi.advanceTimersByTimeAsync(1600));
+        expect(actions.saveDraftAction).toHaveBeenCalledWith(expect.objectContaining({ expectedVersion: 8, body: "old body!" }));
+    });
+
+    it("a stale restore (409 with the server draft) opens the conflict dialog", async () => {
+        actions.restoreRevisionAction.mockResolvedValue({
+            success: false, status: 409, code: "DRAFT_CONFLICT",
+            details: { draft: { title: "Hello", body: "server body", tags: ["frontend"], coverUrl: null, version: 9, savedAt } },
+        });
+        await openAndPick();
+        fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        await act(() => vi.advanceTimersByTimeAsync(500)); // the sheet leaves, then the dialog opens
+        expect(screen.getByText(/changed somewhere else/)).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Use the server copy" }));
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        expect(bodyField().value).toBe("server body");
+    });
+
+    it("blocks a restore while the latest edit cannot be saved", async () => {
+        await openAndPick();
+        actions.saveDraftAction.mockResolvedValue({ success: false, status: 400, message: "bad" });
+        fireEvent.change(bodyField(), { target: { value: "unsaved text" } });
+        fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        expect(actions.restoreRevisionAction).not.toHaveBeenCalled();
+        expect(showAlert).toHaveBeenCalledWith(409, expect.stringContaining("not saved yet"));
+        expect(bodyField().value).toBe("unsaved text");
     });
 });

@@ -42,7 +42,7 @@ function IconButton({ label, children, ...props }) {
 // `onTogglePanel` and `score` belong to the side panel: their buttons show only when the page passes them.
 // `onHistory` (with `historyRef`, where focus returns): opens the revision history; shown only when the page passes it.
 // `onUndo` / `onRedo` with `canUndo` / `canRedo`: the editor's own history (the shortcuts live in the fields).
-export default function EditorToolbar({ onAction, onImage, onUndo, onRedo, canUndo, canRedo, tab, onTabChange, panelOpen, onTogglePanel, checkRef, score, disabled, uploading, onHistory, historyRef }) {
+export default function EditorToolbar({ onAction, onImage, onUndo, onRedo, canUndo, canRedo, tab, onTabChange, panelOpen, onTogglePanel, checkRef, score, disabled, uploading, onHistory, historyRef, historyBusy }) {
     const t = useTranslations("blog.editor");
     const writing = tab === "write";
     return (
@@ -87,8 +87,8 @@ export default function EditorToolbar({ onAction, onImage, onUndo, onRedo, canUn
                     </TabsList>
                 </Tabs>
                 {onHistory && (
-                    <IconButton ref={historyRef} label={t("history")} onClick={onHistory}>
-                        <LuHistory aria-hidden="true" />
+                    <IconButton ref={historyRef} label={t("history")} disabled={historyBusy} onClick={onHistory}>
+                        {historyBusy ? <Spinner /> : <LuHistory aria-hidden="true" />}
                     </IconButton>
                 )}
                 {onTogglePanel && (

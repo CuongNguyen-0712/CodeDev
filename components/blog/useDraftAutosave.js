@@ -159,10 +159,18 @@ export function useDraftAutosave({ postId, initialDraft, onCreated }) {
                 s.notify();
                 return stateOf(s);
             },
+            /** A restore found a newer server draft: the conflict dialog opens with it. */
+            enterConflict(draft) {
+                if (!s.queue) return;
+                s.queue.conflict(draft);
+                s.notify();
+            },
             /** The server just took `draft` ({ version, savedAt, ...content }) outside the queue, as a restore does: make it the base. */
             adopt(draft) {
                 if (!s.queue) return;
                 const content = contentOf({ ...draft, coverUrl: draft.coverUrl ?? null });
+                // The text being replaced stays on this device under the conflict key (the recovery banner offers it).
+                if (!same(s.content, content)) writeLocalDraft(`${s.id}:conflict`, { ...s.content, baseVersion: s.queue.version, updatedAt: new Date().toISOString() });
                 clearTimeout(s.localTimer);
                 s.localTimer = null;
                 deleteLocalDraft(s.id);

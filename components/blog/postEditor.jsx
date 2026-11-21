@@ -125,6 +125,7 @@ function Form({ post, trusted, handedOff = false }) {
     const [errors, setErrors] = useState({});
     const [tab, setTab] = useState("write");
     const [historyOpen, setHistoryOpen] = useState(false);
+    const [historyBusy, setHistoryBusy] = useState(false);
     const historyButtonRef = useRef(null);
     const [committedVersion, setCommittedVersion] = useState(post?.draft?.committedVersion ?? 0);
     const clearError = (key) => setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
@@ -299,9 +300,12 @@ function Form({ post, trusted, handedOff = false }) {
     };
     const openHistory = async () => {
         // The restore is checked against the server's version, so the draft catches up first.
-        await flush();
+        setHistoryBusy(true);
+        try { await flush(); } finally { setHistoryBusy(false); }
         setHistoryOpen(true);
     };
+    // Asked right before a restore: true only when the server holds everything typed (nothing to lose, no retry pending).
+    const beforeRestore = async () => !UNSAVED.has((await flush()).status);
     const onResolveConflict = (choice) => {
         const server = resolveConflict(choice);
         if (server) load(server);
@@ -391,6 +395,7 @@ function Form({ post, trusted, handedOff = false }) {
                 checkRef={panel.triggerRef}
                 onHistory={autosave.id ? openHistory : undefined}
                 historyRef={historyButtonRef}
+                historyBusy={historyBusy}
             />
             {autosave.id && (
                 <RevisionHistory
@@ -400,6 +405,8 @@ function Form({ post, trusted, handedOff = false }) {
                     currentBody={body}
                     expectedVersion={autosave.version}
                     onRestored={onRestored}
+                    onConflict={autosave.enterConflict}
+                    beforeRestore={beforeRestore}
                     readOnly={locked}
                     returnFocusRef={historyButtonRef}
                 />

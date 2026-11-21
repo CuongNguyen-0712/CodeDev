@@ -85,13 +85,27 @@ describe("RevisionHistory", () => {
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
-    it("keeps the sheet open and says why when the draft moved on", async () => {
-        actions.restoreRevisionAction.mockResolvedValue({ success: false, status: 409, message: "x", details: { draft: { version: 9 } } });
-        const { onRestored } = setup();
+    it("hands a stale restore (409 with the server draft) to the conflict flow and closes the sheet", async () => {
+        const draft = { version: 9 };
+        actions.restoreRevisionAction.mockResolvedValue({ success: false, status: 409, message: "x", details: { draft } });
+        const onConflict = vi.fn();
+        const onOpenChange = vi.fn();
+        const { onRestored } = setup({ onConflict, onOpenChange });
         await pickManual();
         fireEvent.click(screen.getByRole("button", { name: "Restore this version" }));
         fireEvent.click(await screen.findByRole("button", { name: "Restore" }));
-        await waitFor(() => expect(showAlert).toHaveBeenCalledWith(409, expect.stringContaining("changed somewhere else")));
+        await waitFor(() => expect(onConflict).toHaveBeenCalledWith(draft));
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+        expect(onRestored).not.toHaveBeenCalled();
+    });
+
+    it("does not restore while the editor still has unsaved text", async () => {
+        const { onRestored } = setup({ beforeRestore: async () => false });
+        await pickManual();
+        fireEvent.click(screen.getByRole("button", { name: "Restore this version" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Restore" }));
+        await waitFor(() => expect(showAlert).toHaveBeenCalledWith(409, expect.stringContaining("not saved yet")));
+        expect(actions.restoreRevisionAction).not.toHaveBeenCalled();
         expect(onRestored).not.toHaveBeenCalled();
     });
 });

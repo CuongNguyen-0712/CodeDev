@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -29,9 +29,11 @@ const REASONS = { manual: "reasonManual", commit: "reasonCommit", restore: "reas
 /**
  * The revision history Sheet: versions, a read view, a line diff against `currentBody`, and restore.
  * `expectedVersion`: the draft version the editor holds (the server refuses a restore on any other).
+ * `beforeRestore()` resolves false when the editor still holds unsaved text (the restore is then blocked).
+ * `onConflict(draft)`: the server draft a stale restore met (409), for the editor conflict flow.
  * `onRestored(draft)` gets { version, savedAt, title, body, tags, coverUrl }. `readOnly` hides restore.
  */
-export default function RevisionHistory({ postId, open, onOpenChange, currentBody, expectedVersion, onRestored, readOnly = false, returnFocusRef }) {
+export default function RevisionHistory({ postId, open, onOpenChange, currentBody, expectedVersion, onRestored, onConflict, beforeRestore, readOnly = false, returnFocusRef }) {
     const t = useTranslations("blog.editor");
     const locale = useLocale();
     const { showAlert } = useApp();
@@ -40,18 +42,26 @@ export default function RevisionHistory({ postId, open, onOpenChange, currentBod
     const [detail, setDetail] = useState({ id: null, status: "idle", data: null, error: null });
     const [confirming, setConfirming] = useState(false);
     const [restoring, setRestoring] = useState(false);
+    const [tab, setTab] = useState("content");
+    const listSeq = useRef(0);
 
-    const fetchList = useCallback(() => callAction(() => listRevisionsAction({ id: postId })).then(
-        (items) => setList({ status: "ok", items, error: null }),
-        (error) => setList({ status: "error", items: [], error }),
-    ), [postId]);
+    const fetchList = useCallback(() => {
+        const seq = ++listSeq.current; // an older answer arriving late is dropped
+        return callAction(() => listRevisionsAction({ id: postId })).then(
+            (items) => seq === listSeq.current && setList({ status: "ok", items, error: null }),
+            (error) => seq === listSeq.current && setList({ status: "error", items: [], error }),
+        );
+    }, [postId]);
     // Reloaded on every open, so a version saved since shows up; a pick does not outlive the Sheet (see `close`).
     useEffect(() => {
         if (open && postId) fetchList();
     }, [open, postId, fetchList]);
     const retry = () => { setList((s) => ({ ...s, status: "loading" })); fetchList(); };
     const close = (next) => {
-        if (!next) setSelected(null);
+        if (!next) {
+            setSelected(null);
+            setList({ status: "loading", items: [], error: null });
+        }
         onOpenChange(next);
     };
 
@@ -68,12 +78,16 @@ export default function RevisionHistory({ postId, open, onOpenChange, currentBod
     const restore = async () => {
         setRestoring(true);
         try {
+            if (beforeRestore && !(await beforeRestore())) return showAlert(409, t("restoreUnsaved"));
             const draft = await callAction(() => restoreRevisionAction({ id: postId, revisionId: selected, expectedVersion }));
             onRestored(draft);
             showAlert(200, t("restored"));
             close(false);
         } catch (error) {
-            showAlert(error?.status || 500, error?.status === 409 && error.details?.draft ? t("restoreConflict") : error?.message || t("restoreFailed"));
+            if (error?.status === 409 && error.details?.draft) {
+                close(false);
+                onConflict?.(error.details.draft);
+            } else showAlert(error?.status || 500, error?.message || t("restoreFailed"));
         } finally {
             setRestoring(false);
         }
@@ -139,7 +153,7 @@ export default function RevisionHistory({ postId, open, onOpenChange, currentBod
                         {picked && detail.status === "loading" && <Skeleton role="status" aria-label={t("loading")} className="h-40 w-full" />}
                         {picked && detail.status === "error" && <ErrorReload data={detail.error} refetch={() => pick(picked.id)} compact />}
                         {picked && detail.status === "ok" && (
-                            <Tabs defaultValue="content">
+                            <Tabs value={tab} onValueChange={setTab}>
                                 <TabsList>
                                     <TabsTrigger value="content">{t("historyContent")}</TabsTrigger>
                                     <TabsTrigger value="compare">{t("historyCompare")}</TabsTrigger>
