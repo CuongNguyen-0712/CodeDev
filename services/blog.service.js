@@ -5,7 +5,7 @@ import { userDb } from "@/db/user.db";
 import { BLOG_LIMITS, coverImage, extractImageUrls, makeExcerpt, postSlug, readingMinutes } from "@/lib/blog/text.mjs";
 import { MAJOR_SLUGS, majorTopics } from "@/lib/blog/majors.mjs";
 import { mediaOrigins } from "@/lib/media/mediaOrigins.mjs";
-import { checkScheduleAt } from "@/lib/blog/schedule.mjs";
+import { checkScheduleAt } from "@/lib/blog/scheduleCheck.mjs";
 import { nextStatus } from "@/lib/blog/status.mjs";
 import { withTransaction } from "@/lib/dbTransaction";
 import { ApiError } from "@/lib/error/apiError";

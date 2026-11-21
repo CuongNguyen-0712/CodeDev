@@ -212,14 +212,15 @@ export const blogDb = {
 
     softDelete: async (client, { id }) => client.query(`UPDATE community.post SET deleted_at = now(), updated_at = now() WHERE id = $1`, [id]),
 
-    // The row's title is the working draft's; a never-published post whose draft is blank is not listed.
+    // The row's title is the working draft's. Only a never-committed draft with nothing written (post and draft blank) is left out.
     listMine: async (authorDbId) => (await sql(
-        `SELECT p.public_id AS id, p.slug, COALESCE(NULLIF(d.title, ''), p.title) AS title, p.excerpt, p.tags, p.body_md AS body, p.status, p.reject_reason,
+        `SELECT p.public_id AS id, p.slug, COALESCE(NULLIF(btrim(d.title), ''), p.title) AS title, p.excerpt, p.tags, p.body_md AS body, p.status, p.reject_reason,
                 p.hidden_reason, p.hidden_at, p.appealed_at, p.updated_at, p.scheduled_at, p.archived_at, p.like_count, p.comment_count, ca.external_url AS cover_url,
                 COALESCE(d.committed_version > 0 AND d.version > d.committed_version, false) AS has_unpublished_changes
          FROM community.post p ${COVER} LEFT JOIN community.post_draft d ON d.post_id = p.id
          WHERE p.author_id = $1 AND p.deleted_at IS NULL
-           AND NOT (p.published_at IS NULL AND btrim(COALESCE(d.title, p.title)) = '' AND btrim(COALESCE(d.body_md, p.body_md)) = '')
+           AND NOT (p.status = 'draft' AND p.published_at IS NULL AND COALESCE(d.committed_version, 0) = 0
+                    AND btrim(p.title) = '' AND btrim(p.body_md) = '' AND btrim(COALESCE(d.title, '')) = '' AND btrim(COALESCE(d.body_md, '')) = '')
          ORDER BY p.updated_at DESC, p.id DESC`, [authorDbId]
     )).rows,
 

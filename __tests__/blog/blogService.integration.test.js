@@ -348,5 +348,10 @@ describe.skipIf(!hasDb)("blog service (PostgreSQL)", () => {
         const timedItem = items.find((item) => item.id === timed.id);
         expect(timedItem).toMatchObject({ status: "pending", hasUnpublishedChanges: false });
         expect(new Date(timedItem.scheduledAt).toISOString()).toBe(at);
+
+        // A committed post stays listed (under its committed title) after its draft is blanked.
+        await blogDraftService.saveDraft({ userId: f, postId: timed.id, expectedVersion: saved.version, input: content() });
+        const blanked = (await blogService.listMine({ userId: f })).items.find((item) => item.id === timed.id);
+        expect(blanked).toMatchObject({ title: "Timed post", status: "pending", hasUnpublishedChanges: true });
     });
 });

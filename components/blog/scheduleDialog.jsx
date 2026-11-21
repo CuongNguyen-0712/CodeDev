@@ -8,10 +8,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/shadcn/field";
 import { Input } from "@/components/shadcn/input";
 import { Spinner } from "@/components/shadcn/spinner";
-import { checkScheduleAt } from "@/lib/blog/schedule.mjs";
+import { SCHEDULE_MAX_MS, SCHEDULE_MIN_MS, scheduleProblem } from "@/lib/blog/schedule.mjs";
 
 const MINUTE = 60 * 1000;
-const YEAR = 365 * 24 * 60 * MINUTE;
 // datetime-local takes local "YYYY-MM-DDTHH:mm": shifting by the zone offset makes toISOString print local time.
 const toLocalInput = (ms) => new Date(ms - new Date(ms).getTimezoneOffset() * MINUTE).toISOString().slice(0, 16);
 
@@ -20,19 +19,14 @@ function ScheduleForm({ initial, needsReview, busy, onConfirm, onCancel }) {
     const t = useTranslations("blog.editor");
     const tMine = useTranslations("blog.mine");
     const [now] = useState(() => Date.now());
-    const [value, setValue] = useState(() => (initial && +new Date(initial) > now + 5 * MINUTE ? toLocalInput(+new Date(initial)) : ""));
+    const [value, setValue] = useState(() => (initial && !scheduleProblem(initial, new Date(now)) ? toLocalInput(+new Date(initial)) : ""));
     const [error, setError] = useState(null);
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
     // The server's own bounds (5 minutes to 1 year), checked against the clock at the time of the check.
     const check = (local) => {
-        if (!local) return null;
-        try {
-            checkScheduleAt(new Date(local), new Date());
-            return null;
-        } catch {
-            return +new Date(local) < Date.now() + 5 * MINUTE ? t("scheduleTooSoon") : t("scheduleTooLate");
-        }
+        const problem = local ? scheduleProblem(new Date(local), new Date()) : null;
+        return problem ? t(problem === "late" ? "scheduleTooLate" : "scheduleTooSoon") : null;
     };
     const confirm = () => {
         const problem = check(value);
@@ -52,8 +46,8 @@ function ScheduleForm({ initial, needsReview, busy, onConfirm, onCancel }) {
                     id="post-schedule-at"
                     type="datetime-local"
                     value={value}
-                    min={toLocalInput(now + 5 * MINUTE)}
-                    max={toLocalInput(now + YEAR)}
+                    min={toLocalInput(Math.ceil((now + SCHEDULE_MIN_MS) / MINUTE) * MINUTE)}
+                    max={toLocalInput(now + SCHEDULE_MAX_MS)}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? "post-schedule-help post-schedule-error" : "post-schedule-help"}
                     onChange={(event) => { setValue(event.target.value); setError(check(event.target.value)); }}

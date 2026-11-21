@@ -310,7 +310,8 @@
     "confirmPublishTitle": "Publish this post?",
     "confirmPublishBody": "Check the summary before it goes out.",
     "hintScheduled": "Changes are kept for the scheduled time.",
-    "hintArchived": "The post stays archived; your changes show once you restore it."
+    "hintArchived": "The post stays archived; your changes show once you restore it.",
+    "scheduledForReview": "Submitted for review; it goes live at {time} if approved."
   },
   "majors": {
     "frontend": "Frontend",

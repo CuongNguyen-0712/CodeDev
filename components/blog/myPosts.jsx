@@ -136,7 +136,7 @@ export default function MyPosts() {
                                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                                         <Badge variant={statusVariant}>
                                             {STATUS[post.status] ? t(`status.${post.status}`) : post.status}
-                                            {post.status === "scheduled" && post.scheduledAt && (
+                                            {(post.status === "scheduled" || post.status === "pending") && post.scheduledAt && (
                                                 <> · <time dateTime={new Date(post.scheduledAt).toISOString()} className="tabular-nums">{formatScheduleTime(post.scheduledAt, locale)}</time></>
                                             )}
                                         </Badge>

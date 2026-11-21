@@ -51,6 +51,10 @@ describe("MyPosts states", () => {
         expect(screen.getByText(/^Scheduled ·/)).toBeTruthy();
         expect(container.querySelector("time").getAttribute("dateTime")).toBe("2030-01-02T03:04:00.000Z");
     });
+    it("a pending post with a schedule shows the time too", () => {
+        const { container } = show({ status: "pending", scheduledAt: "2030-01-02T03:04:00.000Z" });
+        expect(container.querySelector("time").getAttribute("dateTime")).toBe("2030-01-02T03:04:00.000Z");
+    });
     it("a published post can be archived after a confirm", () => {
         show({ status: "published", title: "Live one" });
         fireEvent.click(screen.getAllByRole("button", { name: 'Archive "Live one"' })[0]);

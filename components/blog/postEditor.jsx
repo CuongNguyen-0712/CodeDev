@@ -2,7 +2,7 @@
 
 import { useDeferredValue, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -24,7 +24,7 @@ import ScheduleDialog from "@/components/blog/scheduleDialog";
 import RecoveryBanner from "@/components/blog/recoveryBanner";
 import RevisionHistory from "@/components/blog/revisionHistory";
 import { UNSAVED, draftHandoff, useDraftAutosave } from "@/components/blog/useDraftAutosave";
-import { EDITOR_FRAME, READING_PROSE } from "@/components/blog/shared";
+import { EDITOR_FRAME, READING_PROSE, formatScheduleTime } from "@/components/blog/shared";
 import { cn } from "@/lib/utils";
 import { ErrorReload } from "@/components/ui/error";
 import { announceRewards } from "@/components/ui/level";
@@ -102,6 +102,7 @@ function openingDraft(post) {
 // `handedOff`: the form opened from a draft just created on /blog/new.
 function Form({ post, trusted, handedOff = false }) {
     const t = useTranslations("blog.editor");
+    const locale = useLocale();
     const router = useRouter();
     const { showAlert } = useApp();
     const commit = useCommitPost();
@@ -376,6 +377,7 @@ function Form({ post, trusted, handedOff = false }) {
                 setScheduling(false);
                 setCommittedVersion(result?.version ?? draft.version);
                 announce(result, appealing ? t("appealSent") : scheduleAt && result?.status === "scheduled" ? t("scheduled")
+                    : scheduleAt && result?.status === "pending" ? t("scheduledForReview", { time: formatScheduleTime(scheduleAt, locale) })
                     : live ? t("changesSaved") : submit ? t("submitted") : t("draftSaved"));
                 if (submit || scheduleAt) router.push("/blog/me");
             },

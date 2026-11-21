@@ -59,7 +59,11 @@ export default function EditorTopBar({
                     <time dateTime={new Date(scheduledAt).toISOString()}>{t("scheduledBadge", { time: formatScheduleTime(scheduledAt, locale) })}</time>
                 </Badge>
             ) : (
-                <Badge variant={STATUS[status] || "muted"} className="shrink-0">{STATUS[status] ? tStatus(status) : status}</Badge>
+                <Badge variant={STATUS[status] || "muted"} className="shrink-0 tabular-nums">
+                    {STATUS[status] ? tStatus(status) : status}
+                    {/* An untrusted author's schedule waits for review with its time. */}
+                    {status === "pending" && scheduledAt && <> · <time dateTime={new Date(scheduledAt).toISOString()}>{formatScheduleTime(scheduledAt, locale)}</time></>}
+                </Badge>
             )}
             {unpublished && <Badge variant="info" className="shrink-0 max-sm:hidden">{t("unpublished")}</Badge>}
             <SaveStatus {...save} />
