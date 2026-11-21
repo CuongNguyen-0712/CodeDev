@@ -21,7 +21,7 @@ export default function PostCover({ post, className, priority = false, sizes }) 
                 sizes={sizes}
                 loading={priority ? undefined : "lazy"}
                 decoding="async"
-                className="size-full object-cover transition-transform duration-300 motion-safe:group-hover/card:scale-[1.03]"
+                className="size-full object-cover"
             />
         </div>
     );
