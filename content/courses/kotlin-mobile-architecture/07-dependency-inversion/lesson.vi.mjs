@@ -8,7 +8,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     scenario: {
         role: "Lập trình viên Android của ứng dụng shipper Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
         problem:
-            "Shipper được trả tiền theo ngày làm việc ở TP. Hồ Chí Minh. Thẻ Today tự tạo api client của riêng nó và đọc đồng hồ cùng múi giờ của điện thoại, nên nó sai trên một số điện thoại, không kiểm thử được nếu không có mạng, và chập chờn quanh nửa đêm.",
+            "Shipper được trả tiền theo ngày kinh doanh ở TP. Hồ Chí Minh. Thẻ Today tự tạo api client của riêng nó và đọc đồng hồ cùng múi giờ của điện thoại, nên nó sai trên một số điện thoại, không kiểm thử được nếu không có mạng, và chập chờn quanh nửa đêm.",
     },
 
     content: [
@@ -86,7 +86,7 @@ TZ=UTC ./gradlew :feature:earnings:testDebugUnitTest      # same result in any m
         bullets([
             "**Một `now()` bị ẩn.** Chỉ một `Instant.now()` hay `LocalDate.now()` không có đồng hồ cũng khiến bài kiểm thử lại phụ thuộc vào giờ. Hãy tìm trong module các lệnh gọi `now()` không có đối số.",
             "**Dùng múi giờ thiết bị cho quy tắc kinh doanh.** `ZoneId.systemDefault()` đúng khi hiển thị thời gian cho người dùng, sai khi quyết định một lần giao thuộc ngày trả tiền nào. Chạy các bài kiểm thử với `TZ=UTC` và `TZ=Asia/Ho_Chi_Minh`; kết quả phải khớp nhau.",
-            "**Fake quá nhiều.** Fake chính bộ tính toán trong một bài kiểm thử view model sẽ che mất logic bạn muốn kiểm tra. Hãy fake các rìa (mạng, đồng hồ, lưu trữ) và chạy logic thật.",
+            "**Fake quá nhiều.** Fake chính bộ tính toán trong một bài kiểm thử view model sẽ che mất logic bạn muốn kiểm tra. Hãy fake phần biên (mạng, đồng hồ, lưu trữ) và chạy logic thật.",
         ]),
 
         p("Giờ hãy sửa thẻ. Trình soạn thảo bắt đầu từ `EarningsCalculator.kt` với logic ngày tháng bị cắt ra, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh là code của tháng trước. Chạy code đưa vào một đồng hồ cố định theo UTC và một nguồn fake với các lần giao quanh nửa đêm, rồi in ra ngày, thời điểm bắt đầu của nó, số lần giao và tổng tiền."),

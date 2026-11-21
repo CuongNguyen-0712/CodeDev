@@ -3,12 +3,12 @@
 export default ({ h2, p, bullets, code, callout, challenge }) => ({
     title: "Phân trang bằng cursor",
     description:
-        "Lịch sử giao hàng của shipper dùng phân trang theo offset: đơn mới làm các trang bị dịch đi và hiện một lần giao hai lần, một cú vuốt nhanh tải một trang hai lần, và một trang đến muộn rơi vào một danh sách đã refresh. Học phân trang bằng cursor theo cách Paging 3 làm - key từ server, prefetch distance, mỗi lúc chỉ một lần tải, thế hệ (generation) qua các lần refresh - rồi dựng pager.",
+        "Lịch sử giao hàng của shipper dùng phân trang theo offset: đơn mới làm các trang bị dịch đi và khiến có lần giao hiện hai lần, một cú vuốt nhanh tải một trang hai lần, và một trang đến muộn rơi vào một danh sách đã refresh. Học phân trang bằng cursor theo cách Paging 3 làm - key từ server, prefetch distance, mỗi lúc chỉ một lần tải, thế hệ (generation) qua các lần refresh - rồi dựng pager.",
 
     scenario: {
         role: "Lập trình viên Android của ứng dụng shipper Rice Rocket",
         problem:
-            "Cuối tháng, shipper cuộn lịch sử giao hàng để đối chiếu tiền được trả với các lần giao. Shipper bận rộn có hơn 600 hàng; trong ca làm, các lần giao mới liên tục xuất hiện ở trên cùng. Ticket hỗ trợ: 'cùng một lần giao bị liệt kê hai lần' và 'danh sách của tôi nhảy ngược lại sau khi tôi refresh'.",
+            "Cuối tháng, shipper cuộn lịch sử giao hàng để đối chiếu tiền được trả với các lần giao. Shipper bận rộn có hơn 600 hàng trong danh sách; trong ca làm, các lần giao mới liên tục xuất hiện ở trên cùng. Ticket hỗ trợ: 'cùng một lần giao bị liệt kê hai lần' và 'danh sách của tôi nhảy ngược lại sau khi tôi refresh'.",
     },
 
     content: [
@@ -26,7 +26,7 @@ LaunchedEffect(listState) {
         bullets([
             "Ba lần giao mới tới trong lúc shipper đang đọc trang 1; offset 20 giờ bắt đầu sớm hơn ba hàng, nên các hàng 18-20 xuất hiện hai lần.",
             "Một cú vuốt vượt ngưỡng trên nhiều frame: `loadMore` chạy ba lần cho cùng một offset.",
-            "Một trang 2 chậm được yêu cầu trước một lần pull-to-refresh tới sau đó và bị nối vào dưới trang 1 mới.",
+            "Một trang 2 chậm, được yêu cầu trước một lần pull-to-refresh, lại tới sau lần refresh đó và bị nối vào dưới trang 1 mới.",
         ]),
 
         h2("Phần cốt lõi bạn cần"),
@@ -64,7 +64,7 @@ LazyColumn {
     }
 }`, "HistoryScreen.kt"),
         callout("info", "Vì sao thử thách dựng nó bằng tay",
-            "`Pager` của thử thách là phần mà Paging 3 che đi: bộ kích hoạt, phép chặn request đang chạy, cursor, cờ hết dữ liệu và phép kiểm tra thế hệ. Hiểu chúng giúp bạn biết cần tìm gì khi một danh sách phân trang bị trùng hoặc bỏ sót hàng."),
+            "`Pager` của thử thách là phần mà Paging 3 che đi: bộ kích hoạt, chốt chặn request đang chạy, cursor, cờ hết dữ liệu và phép kiểm tra thế hệ. Hiểu chúng giúp bạn biết cần tìm gì khi một danh sách phân trang bị trùng hoặc bỏ sót hàng."),
 
         h2("Kiểm chứng"),
         code("kotlin", `

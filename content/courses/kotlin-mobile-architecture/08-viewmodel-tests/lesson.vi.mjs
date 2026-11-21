@@ -31,7 +31,7 @@ BUILD FAILED in 7m 12s`, "CI log"),
             "**Thời gian ảo.** Trong bài kiểm thử, `delay(120_000)` không nên chờ hai phút; nó nên đăng ký \"chạy việc này tại t + 120000\" trên một scheduler mà bài kiểm thử đẩy tới. kotlinx-coroutines-test làm đúng như vậy: `runTest` dùng một `TestCoroutineScheduler` có đồng hồ chỉ chạy khi bài kiểm thử (hoặc lúc kết thúc bài kiểm thử) bảo nó chạy.",
             "**Đẩy đồng hồ tới.** `advanceTimeBy(ms)` chạy mọi task đến hạn trước thời điểm mới, theo thứ tự thời gian, mỗi task tại thời điểm của riêng nó; `runCurrent()` chạy những gì đến hạn ngay bây giờ; `advanceUntilIdle()` chạy mọi thứ còn lại. Các task do một task khác lên lịch cũng chạy nếu chúng rơi vào khoảng đó.",
             "**Cùng một dispatcher ở mọi nơi.** View model phải chạy trên scheduler của bài kiểm thử: inject dispatcher, hoặc gọi `Dispatchers.setMain(StandardTestDispatcher(testScheduler))` cho code chạy trên `viewModelScope`. `Thread.sleep` thật hay một dispatcher nền sẽ thoát khỏi thời gian ảo.",
-            "**Thứ tự là một phần của hợp đồng.** Hai task đến hạn cùng một thời điểm chạy theo thứ tự chúng được lên lịch, và một `Job` đã bị hủy không bao giờ chạy. Một view model hủy timer STALE khi có vị trí mới phụ thuộc vào cả hai điều này.",
+            "**Thứ tự là một phần của contract.** Hai task đến hạn cùng một thời điểm chạy theo thứ tự chúng được lên lịch, và một `Job` đã bị hủy không bao giờ chạy. Một view model hủy timer STALE khi có vị trí mới phụ thuộc vào cả hai điều này.",
             "**Flow.** Collect các giá trị `StateFlow` vào một danh sách hoặc dùng một helper như Turbine để assert chuỗi trạng thái, không chỉ trạng thái cuối cùng.",
         ]),
 
@@ -75,7 +75,7 @@ class CourierSignalViewModelTest {
         h2("Lỗi thường gặp"),
         bullets([
             "**Công việc thoát khỏi test dispatcher.** Một `Dispatchers.IO` được hard-code bên trong view model chạy trên các thread thật, nên `advanceTimeBy` không có tác dụng gì với nó và bài kiểm thử bị treo hoặc chập chờn. Hãy inject dispatcher.",
-            "**Assert đúng tại ranh giới.** Với `advanceTimeBy(120_000)`, một task đến hạn tại 120000 vẫn chưa chạy trong kotlinx-coroutines-test (chỉ các task trước hẳn thời điểm mới mới chạy); hãy đẩy thêm một mili giây hoặc gọi `runCurrent()`. Đọc tài liệu cho phiên bản của bạn để biết quy tắc chính xác.",
+            "**Assert đúng tại ranh giới.** Với `advanceTimeBy(120_000)`, một task đến hạn tại 120000 vẫn chưa chạy trong kotlinx-coroutines-test (chỉ các task trước hẳn thời điểm mới thì mới chạy); hãy đẩy thêm một mili giây hoặc gọi `runCurrent()`. Đọc tài liệu cho phiên bản của bạn để biết quy tắc chính xác.",
             "**Quên `resetMain`.** Một test dispatcher `Main` bị rò rỉ sẽ làm hỏng class kiểm thử tiếp theo. Dùng một JUnit rule hoặc `@After` để đặt lại nó.",
         ]),
 

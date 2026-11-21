@@ -13,7 +13,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
 
     content: [
         h2("Bối cảnh"),
-        p("ViewModel của Deliveries lớn dần thêm một field cho mỗi tính năng. Mỗi callback set những field mà nó nhớ ra:"),
+        p("ViewModel của Deliveries lớn dần thêm một field cho mỗi tính năng. Mỗi callback set những field mà nó nhớ tới:"),
         code("kotlin", `
 class DeliveriesViewModel(private val api: DeliveriesApi) : ViewModel() {
     val isLoading = MutableLiveData(false)
@@ -45,7 +45,7 @@ class DeliveriesViewModel(private val api: DeliveriesApi) : ViewModel() {
             "**Action và reducer.** Một `sealed interface Action` đặt tên cho mọi thứ có thể xảy ra (load, loaded, failed, refresh, filter, pickup). `reduce(state, action)` là một hàm thuần trả về trạng thái tiếp theo; `when` trên một kiểu sealed phải bao phủ mọi action, và compiler cho biết action nào còn thiếu.",
             "**StateFlow và `update`.** ViewModel giữ một `MutableStateFlow` private và cung cấp ra ngoài `asStateFlow()`. `_state.update { reduce(it, action) }` áp dụng hàm một cách nguyên tử (nó thử lại khi có thay đổi đồng thời), nên hai coroutine không thể ghi đè cập nhật của nhau.",
             "**Collect theo lifecycle.** Compose đọc nó bằng `collectAsStateWithLifecycle()`, hàm này ngừng collect khi ứng dụng ở nền.",
-            "**StateFlow không phải là gì.** Nó chỉ giữ giá trị mới nhất và bỏ qua các giá trị bằng nhau. Điều đó đúng cho thứ màn hình hiển thị; nó sai cho những việc phải xảy ra đúng một lần (bài 3).",
+            "**StateFlow không phải là gì.** Nó chỉ giữ giá trị mới nhất và bỏ qua các giá trị bằng nhau. Điều đó phù hợp với thứ màn hình hiển thị; nó không phù hợp với những việc phải xảy ra đúng một lần (bài 3).",
         ]),
 
         h2("Áp dụng vào dự án"),

@@ -23,7 +23,7 @@ class MenuRepository(private val api: MenuApi, private val dao: MenuDao) {
         dao.get(id) ?: api.menu(id).also { dao.insert(it) }      // cached once, never refreshed
 }`, "Repositories.kt"),
         bullets([
-            "Đơn hàng: 4-8 s spinner mỗi lần mở, và một lỗi toàn trang khi ở dưới hầm.",
+            "Đơn hàng: 4-8 s spinner mỗi lần mở, và một lỗi toàn màn hình khi ở dưới hầm.",
             "Thực đơn: nhanh, nhưng một thay đổi giá vào thứ Hai tới thứ Sáu vẫn chưa thấy.",
             "Số tiền được trả: chỉ hiển thị từ mạng, nên một shipper offline lúc cuối ca không thấy gì cả.",
         ]),
@@ -34,8 +34,8 @@ class MenuRepository(private val api: MenuApi, private val dao: MenuDao) {
             "**Độ tươi tính theo từng mục.** Lưu `fetchedAt` cạnh dữ liệu. Một mục còn tươi khi `now - fetchedAt < TTL`; TTL phụ thuộc vào tốc độ dữ liệu thay đổi và cái giá của một giá trị cũ.",
             "**Cache-first (thực đơn).** Mục còn tươi: trả về nó và bỏ qua mạng. Nếu không thì fetch; nếu fetch thất bại, trả về mục cũ kèm một lỗi mà UI có thể hiển thị như một notice.",
             "**Stale-while-revalidate (danh sách đơn hàng).** Emit mục trong cache ngay lập tức (đánh dấu stale nếu đã cũ), rồi chỉ khi nó cũ hoặc chưa có thì mới fetch và emit giá trị mới. Màn hình không bao giờ trống khi đã có dữ liệu.",
-            "**Network-first có giới hạn (tiền).** Hỏi mạng trước; khi offline, chỉ dùng lại một mục trẻ hơn mức độ cũ tối đa, vì một số tiền được trả đã cũ còn tệ hơn một thông báo 'offline' thành thật.",
-            "**Chỉ lần thành công mới cập nhật cache.** Một lần fetch thất bại không được ghi lại mục đó hay thời điểm của nó, nếu không dữ liệu cũ bắt đầu trông như còn tươi.",
+            "**Network-first có giới hạn (tiền).** Hỏi mạng trước; khi offline, chỉ dùng lại một mục chưa cũ quá giới hạn độ cũ tối đa, vì một số tiền được trả đã cũ còn tệ hơn một thông báo 'offline' thành thật.",
+            "**Chỉ lần thành công mới cập nhật cache.** Một lần fetch thất bại không được ghi đè mục đó hay thời điểm của nó, nếu không dữ liệu cũ bắt đầu trông như còn tươi.",
         ]),
 
         h2("Áp dụng vào dự án"),

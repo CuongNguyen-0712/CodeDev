@@ -50,7 +50,7 @@ class FlagRepository @Inject constructor(private val rc: FirebaseRemoteConfig) {
 // in the order screen's view model, read once per screen, not in a list item
 val showBatch = evaluate(flags.batchDelivery(), Courier(session.courierId, BuildConfig.VERSION_NAME, Build.VERSION.SDK_INT)).on`, "FlagRepository.kt"),
         callout("info", "Staged rollout vẫn quan trọng",
-            "Hãy dùng cả hai: một release theo giai đoạn giới hạn số điện thoại nhận code mới ngay từ đầu, và flag bên trong nó cho phép bạn tắt tính năng mà không phải chờ release tiếp theo."),
+            "Hãy dùng cả hai: một release theo giai đoạn giới hạn số điện thoại nhận được code mới, và flag bên trong nó cho phép bạn tắt tính năng mà không phải chờ release tiếp theo."),
 
         h2("Kiểm chứng"),
         code("bash", `

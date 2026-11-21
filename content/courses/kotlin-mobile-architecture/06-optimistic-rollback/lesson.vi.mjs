@@ -24,7 +24,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
 12:31:44  tap m-95 / tap m-96 order 5544 PICKED_UP   two requests sent`, "logcat (trimmed)"),
         bullets([
             "Một lần lấy hàng bị từ chối vẫn nằm trên màn hình cho tới khi ứng dụng khởi động lại; khách hàng được báo rằng shipper đã cầm đồ ăn.",
-            "Các push cho một đơn đang có thay đổi chờ khiến nó nhấp nháy ngược lại, và shipper bấm lại.",
+            "Các push cho một đơn có thay đổi đang chờ khiến nó nhấp nháy ngược lại, và shipper bấm lại.",
             "Một cú chạm đúp nhanh vẫn gửi hai request, vì phép kiểm tra lúc chạm đọc trạng thái server thay vì màn hình.",
         ]),
 
@@ -32,9 +32,9 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
         bullets([
             "**Hai thứ, không bao giờ là một.** Tách riêng trạng thái server gần nhất (một bảng Room được api refresh) và danh sách các thay đổi đang chờ (một bảng thứ hai, để chúng tồn tại qua process death). Không cái nào tự nó là màn hình.",
             "**Màn hình là thứ được suy ra.** `combine(serverOrders, pendingChanges)` áp lần lượt danh sách đang chờ, theo thứ tự, lên một bản sao của trạng thái server và cung cấp nó dưới dạng một `StateFlow`. Một dấu sao hoặc một spinner đánh dấu các đơn có thay đổi đang chờ.",
-            "**Chỉ chấp nhận bước tiếp theo của thứ shipper đang thấy.** Một lần chạm được kiểm tra với trạng thái suy ra: một Picked up thứ hai trong lúc cái đầu tiên đang chờ không phải bước tiếp theo, nên nó bị bỏ qua mà không cần race với việc vô hiệu hóa nút.",
+            "**Chỉ chấp nhận bước tiếp theo của thứ shipper đang thấy.** Một lần chạm được kiểm tra với trạng thái suy ra: một Picked up thứ hai trong lúc cái đầu tiên đang chờ không phải bước tiếp theo, nên nó bị bỏ qua mà không phải chạy đua để kịp vô hiệu hóa nút.",
             "**Mỗi thay đổi có một client mutation id.** Nó được sinh ra trên điện thoại và gửi đi làm idempotency key, nên một lần thử lại sau khi mất response không lấy hàng hai lần.",
-            "**Ba cách một thay đổi rời khỏi danh sách.** Được xác nhận: nó chuyển vào trạng thái server. Bị từ chối: nó bị xóa cùng với các thay đổi sau đó của cùng đơn hàng phụ thuộc vào nó, và shipper nhận một thông báo một lần. Một push hoặc refresh: chỉ thay thế trạng thái server; thay đổi đang chờ vẫn nằm trên cùng cho tới khi câu trả lời của chính nó tới (một lần rebase).",
+            "**Ba cách một thay đổi rời khỏi danh sách.** Được xác nhận: nó chuyển vào trạng thái server. Bị từ chối: nó bị xóa cùng với các thay đổi sau đó của cùng đơn hàng phụ thuộc vào nó, và shipper nhận một thông báo một lần. Một push hoặc refresh: chỉ thay thế trạng thái server; thay đổi đang chờ vẫn nằm chồng lên trên cho tới khi câu trả lời của chính nó tới (một lần rebase).",
         ]),
 
         h2("Áp dụng vào dự án"),
@@ -88,7 +88,7 @@ adb shell cmd connectivity airplane-mode disable   # WorkManager sends it with t
         h2("Lỗi thường gặp"),
         bullets([
             "**Ghi phỏng đoán vào bảng server.** Lưu trạng thái optimistic như thể server đã nói vậy khiến không còn gì để rollback về. Phát hiện nó bằng một bài kiểm thử từ chối một thay đổi: màn hình phải hiện lại trạng thái cũ.",
-            "**Xóa các thay đổi đang chờ ở mỗi lần push.** Push có trước thay đổi, nên đơn hàng nhấp nháy ngược lại. Phát hiện nó trong log: một push theo sau bởi lần thành công của cùng lần chạm đó trong vòng một giây.",
+            "**Xóa các thay đổi đang chờ ở mỗi lần push.** Push có trước thay đổi, nên đơn hàng nhấp nháy ngược lại. Phát hiện nó trong log: một push, rồi trong vòng một giây là phản hồi thành công của chính lần chạm đó.",
             "**Quên các thay đổi phụ thuộc.** Nếu Picked up bị từ chối, một Delivered đang trong hàng đợi của cùng đơn hàng trở nên vô nghĩa. Hãy bỏ các thay đổi sau đó của đơn hàng đó và cho biết đã bỏ bao nhiêu.",
         ]),
 

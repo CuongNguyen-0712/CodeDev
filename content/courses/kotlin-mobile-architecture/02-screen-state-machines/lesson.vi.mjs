@@ -8,7 +8,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     scenario: {
         role: "Lập trình viên Android của ứng dụng shipper Rice Rocket",
         problem:
-            "Shipper xem lịch sử đơn hàng để đối chiếu tiền được trả. Trên mạng 3G chậm, màn hình đầu tiên hiện hình minh họa 'No deliveries yet', rồi mới tới danh sách; một lần pull-to-refresh thất bại thay danh sách bằng một màn hình lỗi toàn trang; và hai lần danh sách nhảy ngược về dữ liệu cũ hơn vài giây sau khi refresh.",
+            "Shipper xem lịch sử đơn hàng để đối chiếu tiền được trả. Trên mạng 3G chậm, lúc đầu màn hình hiện hình minh họa 'No deliveries yet', rồi mới tới danh sách; một lần pull-to-refresh thất bại thay danh sách bằng một màn hình lỗi chiếm toàn màn hình; và hai lần danh sách nhảy ngược về dữ liệu cũ hơn vài giây sau khi refresh.",
     },
 
     content: [
@@ -39,7 +39,7 @@ fun HistoryContent(state: HistoryState) {
         bullets([
             "**Một màn hình ở đúng một trạng thái.** Đặt tên chúng bằng một `sealed interface`: `Loading`, `Content(items, refreshing, notice)`, `Empty`, `Error(message)`. Một `when` trên nó có một nhánh cho mỗi trạng thái, nên 'trống trong lúc đang tải' không thể biểu diễn được.",
             "**Chuyển trạng thái là một hàm.** `next(state, event)` quyết định trạng thái mới cho từng event ở từng trạng thái. Viết nó thành một bảng (trạng thái x event) cho thấy tổ hợp nào có nghĩa và tổ hợp nào phải bỏ qua, ví dụ Retry khi đang hiện một danh sách.",
-            "**Giữ nội dung khi refresh.** Refresh là một cờ trên `Content`; một lần refresh thất bại trở thành một `notice` trên `Content`, không phải một màn hình `Error`. Chỉ lần tải đầu thất bại mới hiện lỗi toàn trang.",
+            "**Giữ nội dung khi refresh.** Refresh là một cờ trên `Content`; một lần refresh thất bại trở thành một `notice` trên `Content`, không phải một màn hình `Error`. Chỉ lần tải đầu thất bại mới hiện lỗi toàn màn hình.",
             "**Đánh số mọi request.** ViewModel tăng một bộ đếm cho mỗi request và câu trả lời mang số đó trở về. Một câu trả lời có số không phải số mới nhất bị loại bỏ trước mọi thứ khác, ở mọi trạng thái. `collectLatest` hoặc hủy job trước đó cũng giúp ích, nhưng một câu trả lời vẫn có thể chạy đua với lần hủy, nên phép kiểm tra số vẫn phải giữ.",
             "**Trống là một trạng thái thật.** Một câu trả lời rỗng đi tới `Empty`, với hình minh họa riêng và một hành động refresh; nó không phải `Content` không có item nào.",
         ]),
@@ -104,7 +104,7 @@ fun HistoryContent(screen: Screen, onRefresh: () -> Unit, onRetry: () -> Unit) {
         h2("Lỗi thường gặp"),
         bullets([
             "**`else -> state` ở khắp nơi.** Một nhánh bắt tất cả cũng nuốt luôn những event bạn quên xử lý. Giữ các nhánh tường minh cho những event mà một trạng thái chấp nhận, và chỉ một `else` cho 'bỏ qua mọi thứ còn lại'.",
-            "**So sánh với nhầm số.** Phép chặn so số của câu trả lời với số mới nhất của trạng thái, không phải với 'request đang tải'. Chỉ kiểm tra khi đang `Loading` sẽ để một câu trả lời đến muộn ghi đè một danh sách đang refresh.",
+            "**So sánh với nhầm số.** Chốt chặn so số của câu trả lời với số mới nhất của trạng thái, không phải với 'request đang tải'. Chỉ kiểm tra khi đang `Loading` sẽ để một câu trả lời đến muộn ghi đè một danh sách đang refresh.",
             "**Process death.** Sau khi hệ thống kill ứng dụng, trạng thái khởi động lại thành `Loading`; hãy lưu những gì phải tồn tại qua đó bằng `SavedStateHandle`, không phải các cờ chuyển trạng thái.",
         ]),
 
