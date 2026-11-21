@@ -19,7 +19,6 @@ const TOUCHED = [
     "components/ui/navbar.jsx",
     "components/blog/postActions.jsx",
     "components/course/courseItem.jsx",
-    "components/blog/postCard.jsx",
 ];
 // Files whose motion is fully on tokens: no raw duration-<n>.
 const RAW_FREE = [
@@ -105,7 +104,8 @@ describe("learning workspace", () => {
 });
 
 describe("grid cards", () => {
-    it.each(["components/course/courseItem.jsx", "components/blog/postCard.jsx"])("%s lifts on hover", (file) => {
+    // The blog feed cards (postGridCard) deliberately do not lift or cast a shadow: only their border changes.
+    it.each(["components/course/courseItem.jsx"])("%s lifts on hover", (file) => {
         const source = read(file);
         expect(source).toContain("motion-safe:hover:-translate-y-0.5");
         expect(source).toContain("hover:shadow-sm");
