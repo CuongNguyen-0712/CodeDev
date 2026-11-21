@@ -3,17 +3,17 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Sửa lỗi: email chứng chỉ bị gửi hai lần",
     description:
-        "Từ khi các worker chuyển sang spot instance, học viên nhận email chứng chỉ khóa học hai hoặc ba lần. Hàng đợi đang làm đúng việc của nó - phân phối at-least-once - còn worker thì không: nó gửi email, rồi ghi \"đã gửi\", và bất cứ thứ gì làm nó dừng ở giữa đều khiến email bị gửi lại. Bạn sẽ học vì sao một transaction database không bao trùm được một email, cách một idempotency key và một claim được ghi trước side effect phối hợp với nhau, phải làm gì khi nhà cung cấp đã quên key, và cách chứng minh mỗi học viên nhận đúng một email.",
+        "Từ khi các worker chuyển sang spot instance, người học nhận email chứng chỉ khóa học hai hoặc ba lần. Hàng đợi đang làm đúng việc của nó - phân phối at-least-once - còn worker thì không: nó gửi email, rồi ghi \"đã gửi\", và bất cứ thứ gì làm nó dừng ở giữa đều khiến email bị gửi lại. Bạn sẽ học vì sao một transaction database không bao trùm được một email, cách một idempotency key và một claim được ghi trước side effect phối hợp với nhau, phải làm gì khi nhà cung cấp đã quên key, và cách chứng minh mỗi người học nhận đúng một email.",
 
     scenario: {
         role: "Lập trình viên backend, chứng chỉ và thông báo của CodeDev",
         problem:
-            "Bộ phận hỗ trợ chuyển tiếp ảnh chụp màn hình từ một học viên: ba email giống hệt nhau, \"Your certificate for TypeScript Foundations\", gửi lúc 10:14:02, 10:14:32 và 10:15:03. Một truy vấn trên log email tìm thấy 312 học viên nhận nhiều hơn một email chứng chỉ trong tuần trước, tất cả đều từ khi đội worker chuyển sang spot instance hôm thứ Hai. Không ai thay đổi code chứng chỉ.",
+            "Bộ phận hỗ trợ chuyển tiếp ảnh chụp màn hình từ một người học: ba email giống hệt nhau, \"Chứng chỉ của bạn cho TypeScript Foundations\", gửi lúc 10:14:02, 10:14:32 và 10:15:03. Một truy vấn trên log email tìm thấy 312 người học nhận nhiều hơn một email chứng chỉ trong tuần trước, tất cả đều từ khi đội worker chuyển sang spot instance hôm thứ Hai. Không ai thay đổi code chứng chỉ.",
     },
 
     content: [
         h2("1. Sự cố: email đã đi, còn \"đã gửi\" thì không"),
-        p("Khi một học viên hoàn thành khóa học, API cấp chứng chỉ và đưa vào hàng đợi một job `certificate-email`. Worker xử lý nó đã không thay đổi suốt một năm:"),
+        p("Khi một người học hoàn thành khóa học, API cấp chứng chỉ và đưa vào hàng đợi một job `certificate-email`. Worker xử lý nó đã không thay đổi suốt một năm:"),
         code("typescript", `
 // apps/worker/src/certificates/certificate-email.processor.ts
 async process(job: Job<{ certId: string }>) {
@@ -22,7 +22,7 @@ async process(job: Job<{ certId: string }>) {
   await this.mailer.send({ to: cert.email, template: "certificate-issued", data: { certId: cert.id } });
   await this.certificates.setEmailStatus(cert.id, "sent");
 }`, "certificate-email.processor.ts"),
-        p("Nó trông có vẻ idempotent: nó kiểm tra trạng thái trước khi làm bất cứ điều gì. Hôm thứ Hai, đội worker chuyển sang spot instance, loại mà nhà cung cấp cloud có thể thu hồi với thông báo trước hai phút, và giờ các worker bị dừng vài lần mỗi giờ. Đây là log của học viên trong ảnh chụp màn hình:"),
+        p("Nó trông có vẻ idempotent: nó kiểm tra trạng thái trước khi làm bất cứ điều gì. Hôm thứ Hai, đội worker chuyển sang spot instance, loại mà nhà cung cấp cloud có thể thu hồi với thông báo trước hai phút, và giờ các worker bị dừng vài lần mỗi giờ. Đây là log của người học trong ảnh chụp màn hình:"),
         code("text", `
 10:14:02.118 cert-worker-a91 job=cj_5531 cert=cert_7781 receiveCount=1 email accepted by provider id=msg_01HZQ4A
 10:14:02.240 cert-worker-a91 SIGTERM: spot instance reclaimed, exiting
@@ -33,7 +33,7 @@ async process(job: Job<{ certId: string }>) {
         p("Mỗi worker gửi email rồi chết 100 ms sau đó, trước `setEmailStatus`. Job không bao giờ bị xóa, nên sau visibility timeout 30 s (bài 2.2), hàng đợi phân phối lại nó, và worker tiếp theo thấy `pending` - đúng, theo góc nhìn của database - và gửi lần nữa. Hàng đợi đã làm chính xác điều nó hứa: **ít nhất một lần**."),
 
         h2("2. Tái hiện: liệt kê những chỗ worker có thể dừng"),
-        p("Một worker có thể dừng giữa hai dòng bất kỳ: bị thu hồi spot, bị kill do hết bộ nhớ, một lần deploy, một sự phân mảnh mạng khiến broker tưởng nó đã chết. Với một job có side effect, hãy liệt kê mọi khoảng hở và hỏi lần phân phối tiếp theo sẽ thấy gì:"),
+        p("Một worker có thể dừng giữa hai dòng bất kỳ: bị thu hồi spot, bị kill do hết bộ nhớ, một lần deploy, một sự cố phân vùng mạng khiến broker tưởng nó đã chết. Với một job có side effect, hãy liệt kê mọi khoảng hở và hỏi lần phân phối tiếp theo sẽ thấy gì:"),
         bullets([
             "**Dừng trước khi gửi.** Trạng thái là `pending`, lần phân phối tiếp theo gửi. Đúng: một email.",
             "**Dừng sau khi gửi, trước khi ghi \"đã gửi\".** Trạng thái vẫn là `pending`, lần phân phối tiếp theo gửi lần nữa. **Hai email.** Đây chính là sự cố.",
@@ -49,7 +49,7 @@ async process(job: Job<{ certId: string }>) {
             "**Một idempotency key mà bên nhận tôn trọng.** Nhiều API email và thanh toán nhận một key kèm request và, trong một window thời gian, trả lời một key lặp lại bằng kết quả đầu tiên thay vì hành động lần nữa. Key phải gọi tên **side effect**, không phải lần thử: `certificate-email/cert_7781` giống nhau cho mọi lần phân phối của job; bất cứ thứ gì chứa receive count, worker id hay một timestamp đều khác nhau mỗi lần và không loại trùng lặp được gì. Hãy xem tài liệu của nhà cung cấp để biết tên header và window: ở đây là 24 giờ.",
             "**Một dấu đánh dấu được ghi trước side effect.** Window rồi sẽ kết thúc. Một job chờ trong DLQ hai ngày (bài 3.2) rồi được redrive sẽ gửi lại với một key mà nhà cung cấp đã quên. Trước khi gửi, worker ghi lại \"có người đã bắt đầu gửi cái này\" kèm thời điểm: một **claim**. Bất kỳ lần phân phối nào sau đó thấy một claim đều biết email có thể đã đi rồi, và cách đây bao lâu.",
         ]),
-        p("Chỉ riêng claim cũng không đủ. Đánh dấu \"đã gửi\" trước khi gửi thì một lần crash ngay sau khi đánh dấu nghĩa là học viên không bao giờ nhận được email (at most once). Đánh dấu \"đang gửi\" rồi từ chối đụng vào bất cứ thứ gì ở trạng thái `sending`, thì cùng lần crash đó để chứng chỉ bị kẹt mãi mãi. Claim cho worker tiếp theo biết điều gì **có thể** đã xảy ra; key giúp việc hoàn thành job dù sao cũng an toàn, miễn là window còn mở."),
+        p("Chỉ riêng claim cũng không đủ. Đánh dấu \"đã gửi\" trước khi gửi thì một lần crash ngay sau khi đánh dấu nghĩa là người học không bao giờ nhận được email (at most once). Đánh dấu \"đang gửi\" rồi từ chối đụng vào bất cứ thứ gì ở trạng thái `sending`, thì cùng lần crash đó để chứng chỉ bị kẹt mãi mãi. Claim cho worker tiếp theo biết điều gì **có thể** đã xảy ra; key giúp việc hoàn thành job dù sao cũng an toàn, miễn là window còn mở."),
         h3("Giao thức, dưới dạng bảng"),
         code("text", `
 status found     claimed          action of this delivery
@@ -61,9 +61,9 @@ pending          -                claim: pending -> sending, claimedAt = now (co
                                   then read again and follow this table
 sending          < 24 h ago       send with key certificate-email/<certId>, then sending -> sent
 sending          >= 24 h ago      do not send; sending -> needs-review`, "certificate email protocol"),
-        p("Claim dùng **compare-and-set**: \"chỉ đặt `sending` nếu trạng thái vẫn là `pending`\". Khi hai worker đọc `pending` cùng lúc (trường hợp visibility timeout), chỉ một claim thành công; worker kia đọc lại hàng, thấy `sending` và tiếp tục theo bảng, gửi với cùng key - mà nhà cung cấp trả lời là bản trùng. Cả hai worker rốt cuộc thống nhất và học viên nhận một email."),
+        p("Claim dùng **compare-and-set**: \"chỉ đặt `sending` nếu trạng thái vẫn là `pending`\". Khi hai worker đọc `pending` cùng lúc (trường hợp visibility timeout), chỉ một claim thành công; worker kia đọc lại hàng, thấy `sending` và tiếp tục theo bảng, gửi với cùng key - mà nhà cung cấp trả lời là bản trùng. Cả hai worker rốt cuộc thống nhất và người học nhận một email."),
         callout("info", "Outbox và inbox, tóm tắt",
-            "Transactional outbox giải quyết nửa còn lại của vấn đề này, ở phía producer: API ghi chứng chỉ và một hàng outbox trong cùng một transaction, và một relay công bố outbox lên hàng đợi, nên một chứng chỉ không bao giờ tồn tại mà thiếu job của nó. Ở phía consumer, cùng ý tưởng đó xuất hiện dưới dạng một claim hoặc một bảng inbox chứa các message id đã xử lý. Cùng nhau chúng cho phân phối at-least-once từ database tới worker, và key cộng claim làm cho side effect chỉ xảy ra một lần."),
+            "Transactional outbox giải quyết nửa còn lại của vấn đề này, ở phía producer: API ghi chứng chỉ và một hàng outbox trong cùng một transaction, và một relay publish outbox lên hàng đợi, nên một chứng chỉ không bao giờ tồn tại mà thiếu job của nó. Ở phía consumer, cùng ý tưởng đó xuất hiện dưới dạng một claim hoặc một bảng inbox chứa các message id đã xử lý. Cùng nhau chúng cho phân phối at-least-once từ database tới worker, và key cộng claim làm cho side effect chỉ xảy ra một lần."),
         h3("Khi nào không nên xây dựng điều này"),
         bullets([
             "**Khi side effect vốn dĩ idempotent.** Đặt `progress = 100` hoặc upsert một hàng theo id cho cùng một kết quả dù chạy bao nhiêu lần. Claim và key ở đó thêm code mà không thêm an toàn.",
@@ -111,13 +111,13 @@ async process(job: Job<{ certId: string }>) {
         p("Một job định kỳ nhỏ khép lại vòng lặp: mỗi giờ nó chuyển các chứng chỉ bị kẹt ở `sending` quá 24 giờ sang `needs_review`, vì một job đã bị mất hẳn (bị purge khỏi DLQ chẳng hạn) sẽ không bao giờ quay lại để làm việc đó. Một người kiểm tra log message của nhà cung cấp cho những chứng chỉ đó và hoặc đánh dấu chúng là `sent`, hoặc gửi lại bằng tay."),
 
         h2("5. Thử thách: giúp worker sống sót qua chính các lần crash của nó"),
-        p("File thử thách có worker bị lỗi, một database giả với `update` dạng compare-and-set, và một nhà cung cấp email giả phân phối tối đa một lần cho mỗi key trong vòng 24 giờ. Trình chạy kiểm thử đóng vai broker và hạ tầng theo một kịch bản:"),
+        p("File thử thách có worker bị lỗi, một database giả với `update` dạng compare-and-set, và một nhà cung cấp email giả phân phối tối đa một lần cho mỗi key trong vòng 24 giờ. Test runner đóng vai broker và hạ tầng theo một kịch bản:"),
         bullets([
             "`{ at, deliver: \"A\", cert }` khởi động worker A trên một lần phân phối của job; đồng hồ ở `at` giây.",
             "`crashAfter: \"send\"` dừng hẳn worker A ngay sau khi lần `send` đầu tiên của nó có hiệu lực: email đã đi, tiến trình đã mất. `\"get\"` và `\"update\"` hoạt động theo cùng cách.",
-            "`pauseAfter: \"get\"` đóng băng worker A sau lần đọc đầu tiên cho tới `{ at, resume: \"A\" }` - đây là cách trình chạy làm cho hai worker chồng lên nhau, giống như visibility timeout.",
+            "`pauseAfter: \"get\"` đóng băng worker A sau lần đọc đầu tiên cho tới `{ at, resume: \"A\" }` - đây là cách runner làm cho hai worker chồng lên nhau, giống như visibility timeout.",
         ]),
-        p("Đầu ra đếm số email cho mỗi học viên, đúng là điều mà ticket hỗ trợ nói tới. Hãy chạy code khởi đầu: các kịch bản crash và chồng lấn đã cho thấy hai email. Sau đó cài đặt giao thức từ bảng ở mục 3."),
+        p("Đầu ra đếm số email cho mỗi người học, đúng là điều mà ticket hỗ trợ nói tới. Hãy chạy code khởi đầu: các kịch bản crash và chồng lấn đã cho thấy hai email. Sau đó cài đặt giao thức từ bảng ở mục 3."),
         challenge("chal_coding_bjm_332"),
 
         h2("6. Cách kiểm chứng"),
@@ -141,7 +141,7 @@ async process(job: Job<{ certId: string }>) {
         numbered([
             "Phân phối at-least-once nghĩa là mọi job có side effect đôi khi sẽ chạy hai lần; một transaction database không thể hoàn tác một email, nên bản thân tác động phải được làm cho idempotent.",
             "Claim trước side effect (compare-and-set, kèm thời điểm) và gửi với một idempotency key gọi tên tác động, để mọi lần phân phối của job hội tụ về một email trong khi nhà cung cấp còn nhớ key.",
-            "Khi claim cũ hơn window của nhà cung cấp, đừng đoán: đánh dấu nó để review. Kiểm chứng bằng cách đếm side effect theo từng học viên, với các lần crash và chạy đua được cố ý đưa vào.",
+            "Khi claim cũ hơn window của nhà cung cấp, đừng đoán: đánh dấu nó để review. Kiểm chứng bằng cách đếm side effect theo từng người học, với các lần crash và chạy đua được cố ý đưa vào.",
         ]),
 
         h2("Nguồn tham khảo"),

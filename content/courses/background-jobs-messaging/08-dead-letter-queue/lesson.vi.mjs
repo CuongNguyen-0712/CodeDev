@@ -3,12 +3,12 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Dead-letter queue & redrive",
     description:
-        "Dead-letter queue ngăn một message hỏng chặn các message khác, nhưng nó chỉ có ích nếu bạn có thể đưa các message ra lại một cách an toàn. Sau một bản sửa font, một kỹ sư đã bấm \"redrive all\" trên 1.189 job chứng chỉ chết: chứng chỉ mới phải chờ tới mười phút, 41 học viên nhận hai chứng chỉ và ba người nhận một chứng chỉ với tên trống. Bạn sẽ học một mục DLQ phải ghi lại những gì, cách redrive theo nguyên nhân sau khi sửa, ở tốc độ hàng đợi hấp thụ được, không tạo bản trùng và không phát lại những payload mà code không đọc được, và cách dọn các mục cũ mà không xóa mất bằng chứng.",
+        "Dead-letter queue ngăn một message hỏng chặn các message khác, nhưng nó chỉ có ích nếu bạn có thể đưa các message ra lại một cách an toàn. Sau một bản sửa font, một kỹ sư đã bấm \"redrive all\" trên 1.189 job chứng chỉ chết: chứng chỉ mới phải chờ tới mười phút, 41 người học nhận hai chứng chỉ và ba người nhận một chứng chỉ với tên trống. Bạn sẽ học một mục DLQ phải ghi lại những gì, cách redrive theo nguyên nhân sau khi sửa, ở tốc độ hàng đợi hấp thụ được, không tạo bản trùng và không phát lại những payload mà code không đọc được, và cách dọn các mục cũ mà không xóa mất bằng chứng.",
 
     scenario: {
-        role: "Lập trình viên backend, nhóm nền tảng CodeDev (hàng đợi và worker)",
+        role: "Lập trình viên backend, team nền tảng CodeDev (hàng đợi và worker)",
         problem:
-            "Thứ Hai 08:12, một bản release của renderer làm mất font Inter Display, và mọi PDF chứng chỉ đều thất bại với RenderError. Nhờ dead-letter queue từ bài 3.1, hàng đợi vẫn tiếp tục chạy, và 1.184 job chứng chỉ được đỗ lại. Lúc 09:52 bản sửa được deploy và lúc 09:55 một kỹ sư bấm \"Redrive all\" trong console hàng đợi. Tới 10:10, bộ phận hỗ trợ có ba loại ticket mới: chứng chỉ mất mười phút, học viên nhận hai email chứng chỉ, và một chứng chỉ có tên trống.",
+            "Thứ Hai 08:12, một bản release của renderer làm mất font Inter Display, và mọi PDF chứng chỉ đều thất bại với RenderError. Nhờ dead-letter queue từ bài 3.1, hàng đợi vẫn tiếp tục chạy, và 1.184 job chứng chỉ được đỗ lại. Lúc 09:52 bản sửa được deploy và lúc 09:55 một kỹ sư bấm \"Redrive all\" trong console hàng đợi. Tới 10:10, bộ phận hỗ trợ có ba loại ticket mới: chứng chỉ mất mười phút, người học nhận hai email chứng chỉ, và một chứng chỉ có tên trống.",
     },
 
     content: [
@@ -68,13 +68,13 @@ renderer 1.14.2 reads payload.learnerName (v2 field) -> undefined -> PDF line "T
             "**Chỉ sau khi nguyên nhân đã được sửa, và chỉ cho nguyên nhân đó.** Một message được redrive trước khi sửa chỉ thất bại thêm ba lần nữa. Hãy chọn theo `lastError` (hoặc theo các id từ nhóm đó), không bao giờ \"tất cả\". Bằng chứng A: chỉ nhóm RenderError có bản sửa.",
             "**Chỉ những payload mà code hiện tại đọc được.** Một message được ghi với schema v1 vào tháng Mười gặp code đọc các trường của v2. Nếu code từ chối nó, nó chỉ bị lãng phí; nếu code đọc nó với tên trường sai, nó tạo ra một kết quả sai mà không DLQ nào bắt được (bằng chứng D). Hãy kiểm tra phiên bản schema so với những gì consumer hỗ trợ trước khi chuyển bất cứ thứ gì, và để phần còn lại cho một migration hoặc một người xử lý.",
             "**Ở tốc độ hàng đợi hấp thụ được.** Renderer xử lý khoảng 120 mỗi phút với khoảng 40 message mới mỗi phút. Chuyển 1.189 message trong bảy giây đã đặt mọi chứng chỉ mới phía sau lượng tồn đọng, tới mười phút (bằng chứng B). Tốc độ 50 mỗi phút chừa chỗ cho lưu lượng thực và rút hết tồn đọng trong khoảng 24 phút.",
-            "**Không bao giờ thành bản trùng.** Trong lúc font bị hỏng, học viên bấm \"Resend certificate\" và API tạo job mới cho cùng certificate id. Những job đó thành công sau 09:52, rồi các bản sao được redrive cũng thành công (bằng chứng C). Trước khi chuyển một message, hãy kiểm tra rằng không có message nào cùng id đã đang chờ trong hàng đợi chính - và giữ consumer idempotent (bài 2.1, và bài 3.3 cho side effect), vì một phép kiểm tra trên hàng đợi không thấy được những gì đã được xử lý.",
+            "**Không bao giờ thành bản trùng.** Trong lúc font bị hỏng, người học bấm \"Resend certificate\" và API tạo job mới cho cùng certificate id. Những job đó thành công sau 09:52, rồi các bản sao được redrive cũng thành công (bằng chứng C). Trước khi chuyển một message, hãy kiểm tra rằng không có message nào cùng id đã đang chờ trong hàng đợi chính - và giữ consumer idempotent (bài 2.1, và bài 3.3 cho side effect), vì một phép kiểm tra trên hàng đợi không thấy được những gì đã được xử lý.",
         ]),
         callout("info", "Các broker cung cấp gì cho bạn",
-            "SQS thiết lập DLQ bằng một redrive policy (maxReceiveCount) và chuyển message trở lại bằng một message move task, nhận một số message tối đa mỗi giây. BullMQ không có DLQ riêng: job thất bại nằm lại trong failed set với failedReason và attemptsMade, và bạn thử lại chúng bằng job.retry() hoặc chuyển chúng sang một hàng đợi mà bạn gọi là DLQ. RabbitMQ dùng một dead-letter exchange với header x-death đếm số lần chết theo từng hàng đợi. Trong mọi trường hợp, việc chọn theo nguyên nhân, kiểm tra schema và kiểm tra bản trùng là code của bạn. Hãy xem tài liệu hiện hành của broker bạn dùng để biết API chính xác."),
+            "SQS thiết lập DLQ bằng một redrive policy (maxReceiveCount) và chuyển message trở lại bằng một message move task, cho phép đặt số message tối đa mỗi giây. BullMQ không có DLQ riêng: job thất bại nằm lại trong failed set với failedReason và attemptsMade, và bạn thử lại chúng bằng job.retry() hoặc chuyển chúng sang một hàng đợi mà bạn gọi là DLQ. RabbitMQ dùng một dead-letter exchange với header x-death đếm số lần chết theo từng hàng đợi. Trong mọi trường hợp, việc chọn theo nguyên nhân, kiểm tra schema và kiểm tra bản trùng là code của bạn. Hãy xem tài liệu hiện hành của broker bạn dùng để biết API chính xác."),
         h3("Khi DLQ không phải là công cụ phù hợp"),
         bullets([
-            "**Khi thứ tự theo từng thực thể là một phần của tính đúng đắn.** Nếu message 2 của một học viên chỉ có nghĩa sau message 1 (đăng ký học, rồi hoàn thành), việc đưa message 1 vào dead-letter để message 2 chạy trên trạng thái sai. Thay vào đó hãy tạm dừng group của thực thể đó và cảnh báo, hoặc cho handler kiểm tra trạng thái nó cần.",
+            "**Khi thứ tự theo từng thực thể là một phần của tính đúng đắn.** Nếu message 2 của một người học chỉ có nghĩa sau message 1 (đăng ký học, rồi hoàn thành), việc đưa message 1 vào dead-letter sẽ khiến message 2 chạy trên trạng thái sai. Thay vào đó hãy tạm dừng group của thực thể đó và cảnh báo, hoặc cho handler kiểm tra trạng thái nó cần.",
             "**Khi message đằng nào cũng đã hết hạn.** Một lời nhắc \"buổi học của bạn bắt đầu sau 10 phút\" đã thất bại suốt một giờ nên được bỏ đi kèm một dòng log, không phải đỗ lại rồi phát lại.",
             "**Như một thứ thay thế cho việc phân loại lỗi.** Một ValidationError sẽ nằm trong DLQ mãi mãi. Hãy sửa producer hoặc từ chối đầu vào ở API; DLQ là lưới an toàn, không phải kế hoạch.",
         ]),
@@ -82,7 +82,7 @@ renderer 1.14.2 reads payload.learnerName (v2 field) -> undefined -> PDF line "T
         challenge("chal_quiz_bjm_321"),
 
         h2("4. Ví dụ minh họa: một endpoint redrive bạn có thể tin cậy"),
-        p("Nhóm nền tảng đã thay nút bấm trên console bằng một endpoint quản trị thực hiện các phép kiểm tra. Một bản phác thảo bằng NestJS, dùng queue client mà worker đang dùng:"),
+        p("Team nền tảng đã thay nút bấm trên console bằng một endpoint quản trị thực hiện các phép kiểm tra. Một bản phác thảo bằng NestJS, dùng queue client mà worker đang dùng:"),
         code("typescript", `
 // apps/admin/src/queues/dlq.service.ts
 type RedriveRequest = { queue: string; lastError?: string; ids?: string[]; perMinute: number };
@@ -120,7 +120,7 @@ export class DlqService {
 }`, "dlq.service.ts"),
         p("Ba chi tiết gánh phần an toàn. `planRedrive` là một **dry run**: nó cho thấy cái gì sẽ được chuyển và cái gì bị từ chối, và không có gì thay đổi cho tới khi một người xác nhận. Lần redrive là một **quá trình**, không phải một lời gọi: một scheduler chuyển `perMinute` message mỗi phút, nên có thể theo dõi và dừng nó. Và một message được redrive bắt đầu với **số lần thử được đặt lại**: nó có một lượt thử mới dưới code mới, và nếu nó thất bại thêm ba lần nữa, nó quay về với thời điểm thất bại mới, cho thấy bản sửa không bao phủ nó."),
         h3("Purge: xóa các mục cũ, không bao giờ xóa bằng chứng của hôm nay"),
-        p("Một DLQ không thể phình mãi. Broker cũng tự làm hết hạn message: SQS giữ một message trong khoảng thời gian lưu giữ của hàng đợi, và với hàng đợi standard, đồng hồ bắt đầu từ thời điểm đưa vào hàng đợi **ban đầu**, không phải lúc chuyển sang DLQ, nên một message đã mất ba ngày để thử lại sẽ có ít hơn ba ngày trong DLQ (hãy xem tài liệu SQS cho loại hàng đợi của bạn). Đừng âm thầm dựa vào điều đó; hãy purge có chủ đích, theo tuổi của lần thất bại cuối, sau khi các mục đã được export hoặc tóm tắt trong nhật ký sự cố:"),
+        p("Một DLQ không thể phình mãi. Broker cũng tự làm hết hạn message: SQS giữ một message trong khoảng thời gian lưu giữ của hàng đợi, và với hàng đợi standard, đồng hồ bắt đầu từ thời điểm đưa vào hàng đợi **ban đầu**, không phải lúc chuyển sang DLQ, nên một message đã mất ba ngày để thử lại sẽ còn ít đi ba ngày trong DLQ (hãy xem tài liệu SQS cho loại hàng đợi của bạn). Đừng âm thầm dựa vào điều đó; hãy purge có chủ đích, theo tuổi của lần thất bại cuối, sau khi các mục đã được export hoặc tóm tắt trong nhật ký sự cố:"),
         code("typescript", `
 async purge(queue: string, olderThanDays: number): Promise<number> {
   if (!Number.isInteger(olderThanDays) || olderThanDays < 1) {
@@ -138,14 +138,14 @@ async purge(queue: string, olderThanDays: number): Promise<number> {
             "**`redrive`**: chọn theo id hoặc theo lỗi cuối, từ chối những gì không có trong DLQ hoặc có schema không được hỗ trợ, và xếp hàng phần còn lại. Ở đây không có gì được chuyển; `tick` làm việc chuyển, ở tốc độ có giới hạn.",
             "**`purge`**: validate tuổi, rồi xóa theo thời điểm thất bại cuối.",
         ]),
-        p("Phần mô tả liệt kê chính xác nội dung các sự kiện. Mỗi bài kiểm thử là một sự cố thu nhỏ: một bản sửa và một lần redrive, một lần gửi lại của học viên chạy đua với lần redrive, một payload v1, một lần purge ở đúng ranh giới."),
+        p("Phần mô tả liệt kê chính xác nội dung các sự kiện. Mỗi bài kiểm thử là một sự cố thu nhỏ: một bản sửa và một lần redrive, một lần gửi lại của người học chạy đua với lần redrive, một payload v1, một lần purge ở đúng ranh giới."),
         challenge("chal_coding_bjm_322"),
 
         h2("6. Cách kiểm chứng một lần redrive"),
         bullets([
             "**Trước: dry run.** Đếm những gì sẽ được chuyển theo từng nhóm lỗi và những gì bị từ chối, rồi so với danh sách DLQ. 1.184 được chuyển, 5 bị từ chối, khớp với bằng chứng A.",
             "**Trong khi chạy: hàng đợi chính.** Tuổi của message cũ nhất nên ở gần giá trị bình thường (vài giây), và tốc độ render nên ở dưới năng lực xử lý. Nếu tuổi tăng lên, hãy giảm tốc độ hoặc dừng lại.",
-            "**Sau: DLQ và các side effect.** Nhóm RenderError trống; không message được redrive nào quay lại với cùng lỗi. Một truy vấn như bằng chứng C trả về không hàng nào cho khoảng thời gian redrive: không học viên nào nhận cùng một chứng chỉ hai lần.",
+            "**Sau: DLQ và các side effect.** Nhóm RenderError trống; không message được redrive nào quay lại với cùng lỗi. Một truy vấn như bằng chứng C trả về không hàng nào cho khoảng thời gian redrive: không người học nào nhận cùng một chứng chỉ hai lần.",
             "**Trong bài kiểm thử:** một đồng hồ giả và một hàng đợi in-memory, như trong thử thách. Assert tốc độ mỗi phút, việc từ chối một schema không được hỗ trợ, việc bỏ qua một id đã có trong hàng đợi chính và việc đặt lại số lần thử.",
         ]),
 

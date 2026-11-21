@@ -8,12 +8,12 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend trực các worker chấm bài, nền tảng học CodeDev",
         problem:
-            "Thứ Tư, 12:02. Bộ phận hỗ trợ có 140 ticket cùng một nội dung: \"Tôi đã nộp bài từ sáng mà nó vẫn hiện Grading...\". Dashboard chấm bài cho thấy hàng đợi grade-submissions có 80.300 bài nộp đang chờ, tăng từ khoảng 200 lúc 09:00, và không có điểm nào được công bố kể từ 09:03. Autoscaler đã thêm bốn worker chấm bài lúc 10:15 mà không có gì thay đổi. Sáng nay không có lần deploy nào.",
+            "Thứ Tư, 12:02. Bộ phận hỗ trợ có 140 ticket cùng một nội dung: \"Tôi đã nộp bài từ sáng mà nó vẫn hiện Đang chấm...\". Dashboard chấm bài cho thấy hàng đợi grade-submissions có 80.300 bài nộp đang chờ, tăng từ khoảng 200 lúc 09:00, và không có điểm nào được công bố kể từ 09:03. Autoscaler đã thêm bốn worker chấm bài lúc 10:15 mà không có gì thay đổi. Sáng nay không có lần deploy nào.",
     },
 
     content: [
         h2("1. Sự cố"),
-        p("Đây là tình huống của khóa học. Khi một học viên bấm **Submit** tại https://app.codedev.test, `POST /submissions` trên https://api.codedev.test lưu code, chạy nó trong sandbox và đưa vào hàng đợi một message `grade-submissions` kèm báo cáo kiểm thử. Một worker NestJS đọc từng message, phân tích báo cáo, tính điểm và công bố điểm vào tiến độ của học viên và bảng xếp hạng. Chấm bài là một background job vì request phải trả lời nhanh (bài 1.1); kết quả phải được công bố theo thứ tự nộp bài vì bảng xếp hạng hiển thị \"người giải đầu tiên\"."),
+        p("Đây là tình huống của khóa học. Khi một người học bấm **Submit** tại https://app.codedev.test, `POST /submissions` trên https://api.codedev.test lưu code, chạy nó trong sandbox và đưa vào hàng đợi một message `grade-submissions` kèm báo cáo kiểm thử. Một worker NestJS đọc từng message, phân tích báo cáo, tính điểm và công bố điểm vào tiến độ của người học và bảng xếp hạng. Chấm bài là một background job vì request phải trả lời nhanh (bài 1.1); kết quả phải được công bố theo thứ tự nộp bài vì bảng xếp hạng hiển thị \"người giải đầu tiên\"."),
         p("Suốt nhiều tháng, hệ thống chạy ở khoảng 600 lượt chấm mỗi phút với hai worker và một hàng đợi hiếm khi chứa quá vài trăm message. Sáng nay nó dừng lại. Không ai deploy gì, database khỏe, sandbox vẫn chạy. Thứ duy nhất thay đổi là **một message**."),
         p("Trước khi sửa bất cứ thứ gì, hãy thu thập bằng chứng và đọc nó. Tình huống được dựng sao cho hai phản ứng đầu tiên phổ biến nhất - \"scale worker lên\" và \"chắc trình chấm chậm\" - đã nằm sẵn trong bằng chứng, và cả hai đều sai."),
 
@@ -73,7 +73,7 @@ grader duration p50 before 09:02: 80 ms; sandbox CPU since 09:02: 2%`, "queue br
 
         h2("4. Giả thuyết: một poison message không có lối ra"),
         p("Một **poison message** là một message thất bại mỗi lần được xử lý, vì vấn đề nằm trong message (hoặc trong cách code xử lý nó), không nằm trong môi trường. Một báo cáo bị cắt cụt, một payload có phiên bản schema mà code không biết, một tham chiếu tới một người dùng đã bị xóa, một đầu vào chạm vào bug trong parser. Thử lại nó không thay đổi gì: cùng những byte đó gặp cùng đoạn code đó."),
-        p("Bản thân một poison message là một vấn đề nhỏ: một học viên không nhận được điểm. Nó chỉ trở thành sự cố ngừng dịch vụ khi ba điều kiện gặp nhau, và C cho thấy cả ba:"),
+        p("Bản thân một poison message là một vấn đề nhỏ: một người học không nhận được điểm. Nó chỉ trở thành sự cố ngừng dịch vụ khi ba điều kiện gặp nhau, và C cho thấy cả ba:"),
         numbered([
             "**Nó không bao giờ thôi bị thử lại.** `attempts: 0` nghĩa là không giới hạn. Message không có cách nào rời hàng đợi ngoài thành công, và thành công là không thể.",
             "**Nó giữ chỗ ở đầu hàng.** `onFailure: requeue-head` đặt nó trở lại phía trước, nên nó luôn là message tiếp theo.",
@@ -159,18 +159,18 @@ export class GradingProcessor extends WorkerHost {
         h3("Khi nào không nên, và chọn gì thay thế"),
         bullets([
             "**Bao nhiêu lần thử?** Đủ để vượt qua những lỗi nhất thời bạn đã thấy, đủ ít để một group bị chặn hồi phục nhanh. Với độ trễ 30 s, 3 lần thử chặn một group FIFO khoảng một phút cho mỗi poison message. 50 lần thử sẽ chặn nó 25 phút mỗi lần.",
-            "**Bạn có cần một group cho mọi thứ không?** Thứ tự quan trọng ở đây là theo từng học viên (\"người giải đầu tiên\" so sánh thời điểm nộp bài, vốn nằm trong message). Với `messageGroupId = learnerId`, một poison message chỉ chặn group của chính học viên đó, và các học viên khác nhau được chấm song song. Chỉ giữ một group duy nhất nếu quy tắc nghiệp vụ thực sự cần một thứ tự toàn cục.",
+            "**Bạn có cần một group cho mọi thứ không?** Thứ tự quan trọng ở đây là theo từng người học (\"người giải đầu tiên\" so sánh thời điểm nộp bài, vốn nằm trong message). Với `messageGroupId = learnerId`, một poison message chỉ chặn group của chính người học đó, và các người học khác nhau được chấm song song. Chỉ giữ một group duy nhất nếu quy tắc nghiệp vụ thực sự cần một thứ tự toàn cục.",
             "**Những lỗi không bao giờ có thể thành công** (một `ParseError` trên body bị cắt cụt) hoàn toàn không cần ba lần thử; bài 2.3 gửi chúng vào DLQ ngay từ lần thất bại đầu tiên. Số lần thử tối đa là lưới an toàn cho mọi thứ bạn chưa phân loại.",
         ]),
 
         challenge("chal_quiz_bjm_311"),
 
         h2("6. Thử thách: phát lại sự cố trên một đồng hồ giả"),
-        p("Trình chạy code không có broker, nên thử thách mang theo một hàng đợi FIFO nhỏ chạy trên đồng hồ giả, tuân theo các quy tắc của bằng chứng C. Bạn thay đổi một hàm; phần còn lại là sân khấu:"),
+        p("Code runner không có broker, nên thử thách mang theo một hàng đợi FIFO nhỏ chạy trên đồng hồ giả, tuân theo các quy tắc của bằng chứng C. Bạn thay đổi một hàm; phần còn lại là sân khấu:"),
         bullets([
             "**`workOnce(worker, now)`** được gọi mỗi giây một lần. Nó chỉ được thử message ở đầu hàng, và chỉ khi đầu hàng không đang chờ thử lại (`notBefore > now`). Đó là concurrency 1 với thứ tự nghiêm ngặt.",
             "**Trình chấm** phân tích báo cáo và ném `ParseError`, `ValidationError` hoặc `GraderTimeout`. Một body có thể yêu cầu sandbox bị timeout ở N lần thử đầu tiên, để bạn thấy một lỗi nhất thời thành công ở một lần thử lại.",
-            "**Trình chạy** thêm các lượt đến mỗi giây, gọi `workOnce` và in ra những gì một kỹ sư trực sẽ xem: thứ tự đã xử lý kèm giây của mỗi lượt chấm, danh sách dead-letter, độ sâu hàng đợi theo thời gian và những gì còn lại ở đầu hàng.",
+            "**Runner** thêm các lượt đến mỗi giây, gọi `workOnce` và in ra những gì một kỹ sư trực sẽ xem: thứ tự đã xử lý kèm giây của mỗi lượt chấm, danh sách dead-letter, độ sâu hàng đợi theo thời gian và những gì còn lại ở đầu hàng.",
         ]),
         p("Hãy chạy code khởi đầu trước. Đầu hàng hiện cùng một message với bộ đếm lần thử tăng dần và độ sâu chỉ đi lên: dashboard từ bằng chứng A, trong vài dòng. Sau đó áp dụng chính sách thử lại từ mô tả và xem độ sâu giảm xuống."),
         challenge("chal_coding_bjm_312"),
@@ -197,7 +197,7 @@ it("parks a poison message after 3 attempts and grades the rest in order", () =>
         bullets([
             "**Scale một hàng đợi bị chặn.** Thêm worker giúp một hàng đợi chậm, không bao giờ giúp một hàng đợi bị chặn. Cách nhận ra: graded/min bằng không (không phải thấp), và các replica mới ghi log rằng chúng đang rảnh hoặc đang chờ một lock.",
             "**Thử lại không giới hạn \"cho chắc\".** Thử lại mãi mãi là cách một message biến thành 80.000 điểm bị trễ. Cách nhận ra: `attempts: 0`, `-1`, `Infinity` hoặc không có giới hạn nào trong cấu hình hàng đợi; bộ đếm lần thử trong log lên tới hàng trăm.",
-            "**Một DLQ không có cảnh báo hay chủ sở hữu.** Message đi vào và không ai xem: học viên âm thầm không bao giờ nhận được điểm. Cách nhận ra: độ sâu DLQ chỉ tăng, không quy tắc cảnh báo nào nhắc tới DLQ, không có runbook.",
+            "**Một DLQ không có cảnh báo hay chủ sở hữu.** Message đi vào và không ai xem: người học âm thầm không bao giờ nhận được điểm. Cách nhận ra: độ sâu DLQ chỉ tăng, không quy tắc cảnh báo nào nhắc tới DLQ, không có runbook.",
             "**Đưa vào dead-letter ngay lần thất bại đầu tiên với mọi loại lỗi.** Nó chấm dứt việc bị chặn nhưng cũng bỏ cuộc với mọi lần sandbox bị timeout. Cách nhận ra: các mục DLQ có lỗi cuối là timeout hoặc 503 và thành công khi được phát lại nguyên trạng.",
             "**Sửa một message rồi coi như xong.** Xóa `sub_8812` gỡ chặn cho hôm nay; báo cáo bị cắt cụt tiếp theo sẽ chặn vào ngày mai. Cách nhận ra: danh sách bản sửa trong postmortem có \"đã xóa message\" mà không có thay đổi cấu hình hay code nào.",
         ]),
@@ -216,6 +216,6 @@ it("parks a poison message after 3 attempts and grades the rest in order", () =>
             "Tài liệu BullMQ: retrying failing jobs (attempts, backoff) và worker events - docs.bullmq.io",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm): viết runbook để xả một DLQ",
-            "Viết runbook mà kỹ sư trực làm theo khi cảnh báo GradeSubmissionsDeadLetters kích hoạt, tối đa mười lăm dòng. Bao gồm: cách liệt kê các message chết và nhóm chúng theo lỗi cuối; cách quyết định, với từng nhóm, giữa sửa-rồi-redrive, phát lại sau khi sửa dữ liệu, và loại bỏ kèm một ghi chú gửi học viên; ai phải phê duyệt việc loại bỏ; redrive nhanh tới mức nào để hàng đợi chính không bị ngập; cách xác nhận mỗi message được redrive đã được xử lý; và ghi gì vào nhật ký sự cố. Bài 3.2 xây dựng công cụ redrive mà runbook này dựa vào."),
+            "Viết runbook mà kỹ sư trực làm theo khi cảnh báo GradeSubmissionsDeadLetters kích hoạt, tối đa mười lăm dòng. Bao gồm: cách liệt kê các message chết và nhóm chúng theo lỗi cuối; cách quyết định, với từng nhóm, giữa sửa-rồi-redrive, phát lại sau khi sửa dữ liệu, và loại bỏ kèm một ghi chú gửi người học; ai phải phê duyệt việc loại bỏ; redrive nhanh tới mức nào để hàng đợi chính không bị ngập; cách xác nhận mỗi message được redrive đã được xử lý; và ghi gì vào nhật ký sự cố. Bài 3.2 xây dựng công cụ redrive mà runbook này dựa vào."),
     ],
 });

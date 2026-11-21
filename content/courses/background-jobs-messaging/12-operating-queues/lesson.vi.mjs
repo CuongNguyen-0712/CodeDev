@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend, chủ sở hữu nền tảng worker của CodeDev",
         problem:
-            "Buổi review vận hành hằng tuần có ba mục, tất cả đều về hàng đợi. Tối thứ Năm, thông tin xác thực SMTP của worker email hết hạn lúc 01:10 và không ai nhận ra cho tới khi một học viên viết cho bộ phận hỗ trợ lúc 08:30 rằng email đặt lại mật khẩu của cô ấy chưa bao giờ tới; cảnh báo hàng đợi duy nhất, theo độ sâu trên 1.000, chưa bao giờ kích hoạt. Sáng thứ Sáu, một lần rolling deploy khởi động lại các worker chứng chỉ, và một số học viên nhận email chứng chỉ hai lần. Một giờ sau, bản release tiếp theo đổi tên một trường trong job chứng chỉ, và dead-letter queue đầy lên với những job mà worker cũ không đọc được. Mỗi sự cố có một nguyên nhân kích hoạt khác nhau; cả ba đều là lỗ hổng vận hành, không phải bug trong một job đơn lẻ.",
+            "Buổi review vận hành hằng tuần có ba mục, tất cả đều về hàng đợi. Tối thứ Năm, thông tin xác thực SMTP của worker email hết hạn lúc 01:10 và không ai nhận ra cho tới khi một người học viết cho bộ phận hỗ trợ lúc 08:30 rằng email đặt lại mật khẩu của cô ấy chưa bao giờ tới; cảnh báo hàng đợi duy nhất, theo độ sâu trên 1.000, chưa bao giờ kích hoạt. Sáng thứ Sáu, một lần rolling deploy khởi động lại các worker chứng chỉ, và một số người học nhận email chứng chỉ hai lần. Một giờ sau, bản release tiếp theo đổi tên một trường trong job chứng chỉ, và dead-letter queue đầy lên với những job mà worker cũ không đọc được. Mỗi sự cố có một nguyên nhân kích hoạt khác nhau; cả ba đều là lỗ hổng vận hành, không phải bug trong một job đơn lẻ.",
     },
 
     content: [
@@ -92,7 +92,7 @@ Done when
         p("Runbook được kiểm thử như code: đi qua nó trong một buổi game day trên staging, với một người không phải tác giả, và sửa mọi bước mà họ phải đặt câu hỏi."),
 
         h2("5. Backpressure: ngừng nhận việc bạn không thể làm kịp"),
-        p("Một hàng đợi hấp thụ các đợt tăng ngắn. Nó không tạo ra năng lực xử lý. Nếu producer cứ tiếp tục thêm job trong khi consumer đang ngừng hoặc tụt lại xa, lượng tồn đọng tăng cho tới khi các job trở nên vô dụng vào lúc cuối cùng chúng được chạy (một kết quả chấm bài cho một học viên đã rời đi từ một giờ trước) và việc hồi phục mất thêm nhiều giờ so với thời gian ngừng dịch vụ. Backpressure bảo producer chậm lại trong khi hàng đợi đang tụt lại quá xa:"),
+        p("Một hàng đợi hấp thụ các đợt tăng ngắn. Nó không tạo ra năng lực xử lý. Nếu producer cứ tiếp tục thêm job trong khi consumer đang ngừng hoặc tụt lại xa, lượng tồn đọng tăng cho tới khi các job trở nên vô dụng vào lúc cuối cùng chúng được chạy (một kết quả chấm bài cho một người học đã rời đi từ một giờ trước) và việc hồi phục mất thêm nhiều giờ so với thời gian ngừng dịch vụ. Backpressure bảo producer chậm lại trong khi hàng đợi đang tụt lại quá xa:"),
         code("typescript", `
 // api/routes/regrade.ts - bulk work is refused while its lane is too far behind
 const BULK_MAX_AGE_SEC = 900;
@@ -109,7 +109,7 @@ app.post("/courses/:id/regrade", async (req, res) => {
 });`, "api/routes/regrade.ts"),
         bullets([
             "**Từ chối sớm, trước khi việc được nhận.** Một khi API đã trả lời 202, job là một lời hứa. Từ chối ngay từ cửa với 429 hoặc 503 kèm `Retry-After` giữ cho mọi job đã nhận đều có ý nghĩa.",
-            "**Cắt bỏ việc ít quan trọng nhất trước.** Tạm dừng chấm lại, import và backfill từ rất lâu trước khi bạn đụng tới bài nộp của học viên. Với việc tương tác, hãy ưu tiên giảm chất lượng dịch vụ (\"việc chấm bài đang bị trễ, chúng tôi sẽ thông báo cho bạn\") hơn là từ chối.",
+            "**Cắt bỏ việc ít quan trọng nhất trước.** Tạm dừng chấm lại, import và backfill từ rất lâu trước khi bạn đụng tới bài nộp của người học. Với việc tương tác, hãy ưu tiên giảm chất lượng dịch vụ (\"việc chấm bài đang bị trễ, chúng tôi sẽ thông báo cho bạn\") hơn là từ chối.",
             "**Giới hạn hàng đợi, nhưng không bao giờ âm thầm bỏ đi.** Một độ sâu tối đa kèm một lỗi rõ ràng là backpressure. Một hàng đợi vứt bỏ các job cũ nhất khi đầy mà không báo cho ai là mất dữ liệu.",
         ]),
 
@@ -180,7 +180,7 @@ export function parseCertificateJob(raw: unknown): { learnerId: string; courseId
         bullets([
             "**Cố ý kích hoạt mọi cảnh báo.** Trên staging, dừng các worker email và xác nhận `QueueTooOld` gọi người trực sau SLO cộng 5 phút; gửi một job luôn thất bại và xác nhận `DeadLetterGrowing` kích hoạt khi nó rơi vào DLQ. Một cảnh báo chưa bao giờ kích hoạt chỉ là một giả định.",
             "**Giết một worker giữa chừng job.** Gửi `SIGTERM` tới một worker trong khi một job kiểm thử chậm đang chạy: job phải hoặc hoàn thành trước khi thoát, hoặc xuất hiện lại trong hàng đợi trong vài giây (kiểm tra receive count hoặc số lần thử của nó), và nó không được tạo ra side effect thứ hai.",
-            "**Đẩy tải producer vượt giới hạn.** Đẩy lane hàng loạt vượt giới hạn backpressure của nó và xác nhận API trả lời 429 kèm `Retry-After`, trong khi bài nộp của học viên vẫn được nhận.",
+            "**Đẩy tải producer vượt giới hạn.** Đẩy lane hàng loạt vượt giới hạn backpressure của nó và xác nhận API trả lời 429 kèm `Retry-After`, trong khi bài nộp của người học vẫn được nhận.",
             "**Trộn các phiên bản trong bài kiểm thử.** Chạy parser với một fixture gồm mọi phiên bản payload còn trên production (sao chép vài payload thật từ hàng đợi và DLQ) và trong CI với bản release tiếp theo trước khi nó được phát hành.",
         ]),
 

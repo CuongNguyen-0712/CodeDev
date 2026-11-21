@@ -3,26 +3,26 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Đo độ trễ & tuổi của hàng đợi",
     description:
-        "Hàng đợi chấm bài trông bình thường trên biểu đồ độ sâu trong khi học viên chờ sáu phút để có kết quả. Bạn sẽ học bốn con số mà mọi hàng đợi cần - độ sâu, tuổi của job chờ lâu nhất, thời gian chờ và thời gian xử lý - vì sao chỉ riêng độ sâu che giấu độ trễ, vì sao thời gian chờ ghi lại lúc dequeue trở nên mù khi hàng đợi bị kẹt, cách tính bách phân vị theo nearest-rank cho từng hàng đợi và từng phút từ một log sự kiện có dòng trùng lặp và dòng sai thứ tự, và cách đặt SLO về tuổi cho từng hàng đợi.",
+        "Hàng đợi chấm bài trông bình thường trên biểu đồ độ sâu trong khi người học chờ sáu phút để có kết quả. Bạn sẽ học bốn con số mà mọi hàng đợi cần - độ sâu, tuổi của job chờ lâu nhất, thời gian chờ và thời gian xử lý - vì sao chỉ riêng độ sâu che giấu độ trễ, vì sao thời gian chờ ghi lại lúc dequeue trở nên mù khi hàng đợi bị kẹt, cách tính bách phân vị theo nearest-rank cho từng hàng đợi và từng phút từ một log sự kiện có dòng trùng lặp và dòng sai thứ tự, và cách đặt SLO về tuổi cho từng hàng đợi.",
 
     scenario: {
         role: "Lập trình viên backend đang trực, nền tảng học CodeDev",
         problem:
-            "Thứ Hai lúc 18:40, bộ phận hỗ trợ chuyển tiếp mười một ticket trong mười phút: \"Bài nộp của tôi đã hiện Grading... suốt năm phút.\" Dashboard của người trực cho hàng đợi chấm bài cho thấy độ sâu khoảng 240 job, giống như lúc 17:40, và thấp hơn nhiều so với ngưỡng cảnh báo 1.000. Không có cảnh báo nào kích hoạt. Hai trong tám worker chấm bài đã bị crash-loop từ 18:05 và trình chạy code trả lời chậm, nên hàng đợi rút xuống chỉ bằng một phần mười tốc độ bình thường. Nhóm đã đo có bao nhiêu job đang chờ, nhưng chưa bao giờ đo chúng đã chờ bao lâu.",
+            "Thứ Hai lúc 18:40, bộ phận hỗ trợ chuyển tiếp mười một ticket trong mười phút: \"Bài nộp của tôi đã hiện Đang chấm... suốt năm phút.\" Dashboard của người trực cho hàng đợi chấm bài cho thấy độ sâu khoảng 240 job, giống như lúc 17:40, và thấp hơn nhiều so với ngưỡng cảnh báo 1.000. Không có cảnh báo nào kích hoạt. Hai trong tám worker chấm bài đã bị crash-loop từ 18:05 và code runner trả lời chậm, nên hàng đợi rút xuống chỉ bằng một phần mười tốc độ bình thường. Team đã đo có bao nhiêu job đang chờ, nhưng chưa bao giờ đo chúng đã chờ bao lâu.",
     },
 
     content: [
         h2("1. Sự cố: một hàng đợi trông bình thường và sáu phút chờ đợi"),
-        p("Mỗi bài nộp trên https://app.codedev.test trở thành một job trên hàng đợi `grading`. Một worker chấm bài nhận job, gửi code của học viên tới trình chạy code, lưu kết quả và đẩy nó tới trình duyệt của học viên. Vào một buổi tối bình thường, học viên thấy kết quả một hoặc hai giây sau khi bấm Submit."),
-        p("Đây là panel hàng đợi duy nhất mà nhóm trực có, cùng cảnh báo gắn với nó:"),
+        p("Mỗi bài nộp trên https://app.codedev.test trở thành một job trên hàng đợi `grading`. Một worker chấm bài nhận job, gửi code của người học tới code runner, lưu kết quả và đẩy nó tới trình duyệt của người học. Vào một buổi tối bình thường, người học thấy kết quả một hoặc hai giây sau khi bấm Submit."),
+        p("Đây là panel hàng đợi duy nhất mà team trực có, cùng cảnh báo gắn với nó:"),
         code("yaml", `
 # alerts/queues.yaml - the version in production on Monday
 - alert: GradingQueueBacklog
   expr: queue_depth{queue="grading"} > 1000
   for: 5m
   labels: { severity: page }`, "alerts/queues.yaml"),
-        p("Lúc 18:40 độ sâu là 238. Lúc 17:40 nó là 240. Cảnh báo vẫn xanh, và panel trông giống mọi buổi tối thứ Hai khác. Thế nhưng các học viên trong ticket đã đúng: bài nộp của họ đã chờ nhiều phút. Một con số đếm job đang chờ không thể cho bạn biết điều đó, vì nó không nói gì về **các job đó rời đi nhanh tới mức nào**."),
-        p("Bản sửa cho worker khá nhanh (rollback image bị crash-loop, nâng pool của trình chạy code về lại mức bình thường). Bản sửa mà bài học này nói tới là bản sửa giúp sự cố tiếp theo không phải do bộ phận hỗ trợ phát hiện: đo chính độ trễ."),
+        p("Lúc 18:40 độ sâu là 238. Lúc 17:40 nó là 240. Cảnh báo vẫn xanh, và panel trông giống mọi buổi tối thứ Hai khác. Thế nhưng các người học trong ticket đã đúng: bài nộp của họ đã chờ nhiều phút. Một con số đếm job đang chờ không thể cho bạn biết điều đó, vì nó không nói gì về **các job đó rời đi nhanh tới mức nào**."),
+        p("Bản sửa cho worker khá nhanh (rollback image bị crash-loop, nâng pool của code runner về lại mức bình thường). Bản sửa mà bài học này nói tới là bản sửa giúp sự cố tiếp theo không phải do bộ phận hỗ trợ phát hiện: đo chính độ trễ."),
 
         h2("2. Đọc bằng chứng: số lượng, tốc độ và tuổi"),
         p("Worker ghi một dòng cho mỗi sự kiện của job. Đây là các dòng của một bài nộp tối hôm đó, lấy bằng `grep sub-88412` từ log của worker:"),
@@ -30,12 +30,12 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
 2026-10-19T18:34:28Z enqueue  grading sub-88412
 2026-10-19T18:40:31Z dequeue  grading sub-88412
 2026-10-19T18:40:40Z complete grading sub-88412`, "worker-events.log"),
-        p("Ba timestamp cho hai khoảng thời gian: job đã **chờ** 6 phút 3 giây trong hàng đợi và được **xử lý** trong 9 giây. Thời gian xử lý chậm hơn thường lệ nhưng không đáng kể; thời gian chờ mới là vấn đề. Giờ hãy so sánh hai cách mô tả hàng đợi lúc 18:40:"),
+        p("Ba timestamp cho hai khoảng thời gian: job đã **chờ** 6 phút 3 giây trong hàng đợi và được **xử lý** trong 9 giây. Thời gian xử lý chậm hơn thường lệ nhưng chưa tới mức nghiêm trọng; thời gian chờ mới là vấn đề. Giờ hãy so sánh hai cách mô tả hàng đợi lúc 18:40:"),
         bullets([
             "**Độ sâu: khoảng 240 job.** Đúng, và tự nó thì vô dụng. 300 job được rút ở tốc độ 600 mỗi phút là 30 giây chờ; cùng 300 job đó được rút ở tốc độ 30 mỗi phút là mười phút chờ. Panel độ sâu vẽ cả hai thành cùng một đường.",
-            "**Tuổi của job chờ lâu nhất: khoảng 6 phút.** Chỉ một con số này nói lên điều học viên đang trải qua ngay lúc này, và nó không phụ thuộc vào việc biết thông lượng.",
+            "**Tuổi của job chờ lâu nhất: khoảng 6 phút.** Chỉ một con số này nói lên điều người học đang trải qua ngay lúc này, và nó không phụ thuộc vào việc biết thông lượng.",
         ]),
-        p("Mối quan hệ giữa hai con số đáng ghi nhớ như một quy tắc ước lượng: thời gian một job mới sẽ phải chờ xấp xỉ bằng **độ sâu chia cho thông lượng**. Biểu đồ độ sâu chỉ có ý nghĩa khi đặt cạnh biểu đồ thông lượng, và kể cả khi đó bạn vẫn phải tự làm phép chia trong đầu lúc 18:40 tối thứ Hai. Tuổi của job lâu nhất làm phép chia đó cho bạn."),
+        p("Mối quan hệ giữa hai con số đáng ghi nhớ như một quy tắc ước lượng: thời gian một job mới sẽ phải chờ xấp xỉ bằng **độ sâu chia cho thông lượng**. Biểu đồ độ sâu chỉ có ý nghĩa khi đặt cạnh biểu đồ thông lượng, và kể cả khi đó bạn vẫn phải tự làm phép chia trong đầu lúc 18:40 tối thứ Hai. Tuổi của job chờ lâu nhất làm phép chia đó cho bạn."),
 
         h2("3. Bốn con số cho mỗi hàng đợi, và mỗi con số che giấu điều gì"),
         p("Hãy đo từng hàng đợi riêng biệt (grading, emails, certificates có các giá trị bình thường rất khác nhau) và giữ bốn con số sau:"),
@@ -43,7 +43,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
             "**Độ sâu** - số job đang chờ được nhận. Hữu ích cho việc lập kế hoạch năng lực và cho giới hạn backpressure ở bài 12. Nó che giấu độ trễ: cùng một độ sâu có thể nghĩa là vài giây hoặc vài giờ.",
             "**Tuổi của job chờ lâu nhất** - `now - enqueuedAt` của job ở đầu hàng, lấy mẫu theo một bộ hẹn giờ. Tín hiệu đơn lẻ tốt nhất cho một hàng đợi bị kẹt hoặc chậm: khi không có gì được nhận, nó tăng đúng một phút mỗi phút. Nó che giấu có bao nhiêu job bị ảnh hưởng, đó là việc của độ sâu.",
             "**Thời gian chờ (queue time)** - `dequeuedAt - enqueuedAt` cho mỗi job, dưới dạng bách phân vị theo từng phút. Nó mô tả những gì các job đã bắt đầu thực sự trải qua. Nó che giấu các job vẫn đang chờ: nó chỉ được ghi lại khi một job rời hàng đợi.",
-            "**Thời gian xử lý (service time)** - `completedAt - dequeuedAt`. Nó cho bạn biết worker chậm đi (trình chạy code chậm) hay hàng đợi dài ra (nhiều lượt đến hơn, ít worker hơn). Đó là con số bạn cần để scale ở bài 11.",
+            "**Thời gian xử lý (service time)** - `completedAt - dequeuedAt`. Nó cho bạn biết worker chậm đi (code runner chậm) hay hàng đợi dài ra (nhiều lượt đến hơn, ít worker hơn). Đó là con số bạn cần để scale ở bài 11.",
         ]),
         p("Hãy giữ cả **in flight**: các job đã được worker nhận và chưa xong. Chúng không đang chờ, nên chúng không thuộc về độ sâu hay tuổi lâu nhất. SQS báo cáo chúng riêng dưới tên `ApproximateNumberOfMessagesNotVisible`, cạnh `ApproximateNumberOfMessagesVisible` (đang chờ) và `ApproximateAgeOfOldestMessage`."),
         h3("Vì sao tuổi lâu nhất, chứ không phải bách phân vị thời gian chờ, được dùng cho cảnh báo"),
@@ -108,7 +108,7 @@ export function sampleQueue(
             "**Dòng bị thiếu.** Một job đã dequeue nhưng chưa bao giờ complete là đang in flight (hoặc worker của nó đã chết); một job có dòng complete nhưng không có dòng dequeue đã mất một dòng log. Cả hai đều không đang chờ. Một job có lần enqueue xảy ra trước khi log bắt đầu thì không biết được thời gian chờ: hãy bỏ nó ra thay vì bịa ra một con số.",
             "**Ranh giới window.** Dùng window nửa mở `[start, end)` để một sự kiện rơi đúng vào đầu phút thuộc về đúng một window, và đo độ sâu cùng tuổi lâu nhất ở cuối window.",
         ]),
-        p("Đây là dạng của log trong bài tập. Báo cáo theo từng phút mà bài tập yêu cầu là thứ nhóm ước gì đã có lúc 18:40: một dòng cho mỗi hàng đợi và mỗi phút với độ sâu, tuổi lâu nhất, thời gian chờ p50/p95, thời gian xử lý p95, và một cờ khi tuổi lâu nhất vượt SLO của hàng đợi."),
+        p("Đây là dạng của log trong bài tập. Báo cáo theo từng phút mà bài tập yêu cầu là thứ team ước gì đã có lúc 18:40: một dòng cho mỗi hàng đợi và mỗi phút với độ sâu, tuổi lâu nhất, thời gian chờ p50/p95, thời gian xử lý p95, và một cờ khi tuổi lâu nhất vượt SLO của hàng đợi."),
         code("text", `
 2026-10-19T18:39:58Z enqueue grading sub-88530
 2026-10-19T18:40:02Z dequeue grading sub-88412
@@ -137,7 +137,7 @@ export function sampleQueue(
 
         h2("8. Tóm tắt"),
         bullets([
-            "Độ sâu đếm số job đang chờ; tuổi của job chờ lâu nhất đo độ trễ mà học viên cảm nhận. Thời gian chờ ≈ độ sâu / thông lượng, nên độ sâu không có nghĩa gì nếu thiếu tốc độ.",
+            "Độ sâu đếm số job đang chờ; tuổi của job chờ lâu nhất đo độ trễ mà người học cảm nhận. Thời gian chờ ≈ độ sâu / thông lượng, nên độ sâu không có nghĩa gì nếu thiếu tốc độ.",
             "Ghi lại thời điểm sẵn sàng, bắt đầu và kết thúc cho từng job, từng hàng đợi; quan sát thời gian chờ và thời gian xử lý dưới dạng bách phân vị (nearest-rank, từ mẫu thô, null cho window trống) và lấy mẫu tuổi lâu nhất bằng một bộ hẹn giờ độc lập.",
             "Log dùng để đo độ trễ thường sai thứ tự, trùng lặp và không đầy đủ: nhóm theo job, giữ timestamp sớm nhất, loại job in flight khỏi độ sâu, và đặt SLO về tuổi cho từng hàng đợi.",
         ]),
@@ -148,6 +148,6 @@ export function sampleQueue(
             "Tài liệu BullMQ: Job (timestamp, processedOn, finishedOn, delay), queue metrics và events - docs.bullmq.io (hãy kiểm tra phiên bản hiện hành)",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Lấy log worker của một trong các hàng đợi của chính bạn trong một giờ bận rộn và chạy báo cáo từ bài tập trên đó. Sau đó viết ra một SLO cho mỗi hàng đợi - mức tuổi lâu nhất mà tại đó một học viên hoặc đồng đội sẽ nhận ra - và so sánh nó với phút tệ nhất trong báo cáo. Hàng đợi nào lẽ ra đã gọi người trực, và vào lúc nào?"),
+            "Lấy log worker của một trong các hàng đợi của chính bạn trong một giờ bận rộn và chạy báo cáo từ bài tập trên đó. Sau đó viết ra một SLO cho mỗi hàng đợi - mức tuổi lâu nhất mà tại đó một người học hoặc đồng đội sẽ nhận ra - và so sánh nó với phút tệ nhất trong báo cáo. Hàng đợi nào lẽ ra đã gọi người trực, và vào lúc nào?"),
     ],
 });

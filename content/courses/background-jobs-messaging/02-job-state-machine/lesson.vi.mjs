@@ -70,7 +70,7 @@ failed is terminal unless the retry policy schedules a retry.`, "job-states.txt"
         bullets([
             "**Ai sở hữu lần thử?** `start` ghi lại worker. Chỉ worker đó được heartbeat, succeed hoặc fail job. Sau một `timeout` chủ sở hữu bị xóa, nên kết quả đến muộn của worker bị treo là **cũ (stale)** và bị từ chối, kể cả khi nó đến lúc một worker khác đang chạy job.",
             "**Job đã kết thúc chưa?** Một job đã bị hủy hoặc đã thành công thì không quay lại. Lệnh `succeed` của worker export sau một `cancel` bị từ chối, và email lẽ ra chỉ đi sau một chuyển trạng thái thành công cũng vậy.",
-            "**Lần thất bại có phải là cuối cùng không?** `fail` ghi lại điều đã xảy ra (`retryable`: host sandbox bị khởi động lại; `permanent`: bài nộp tham chiếu tới một thử thách đã bị xóa). Có thử lại hay không, và khi nào, là một quyết định riêng, `retry-scheduled`, do retry policy đưa ra (bài 3). Tách riêng chúng nghĩa là một lỗi vĩnh viễn không bao giờ bị thử lại do vô tình, và một job đã hết số lần thử vẫn ở `failed`.",
+            "**Lần thất bại có phải là cuối cùng không?** `fail` ghi lại điều đã xảy ra (`retryable`: host sandbox bị khởi động lại; `permanent`: bài nộp tham chiếu tới một thử thách đã bị xóa). Có thử lại hay không, và khi nào, là một quyết định riêng, `retry-scheduled`, do chính sách thử lại đưa ra (bài 3). Tách riêng chúng nghĩa là một lỗi vĩnh viễn không bao giờ bị thử lại do vô tình, và một job đã hết số lần thử vẫn ở `failed`.",
             "**Nó đã chạy bao nhiêu lần?** Đếm số lần thử tại `start`, thời điểm một worker thực sự bắt đầu. Đếm khi enqueue hoặc khi retry-scheduled cho ra con số sai với một job bị hủy trước khi bắt đầu, và quy tắc số lần thử tối đa dùng con số này.",
         ]),
         callout("info", "Trạng thái của bạn so với trạng thái của hàng đợi",
@@ -79,7 +79,7 @@ failed is terminal unless the retry policy schedules a retry.`, "job-states.txt"
         challenge("chal_quiz_bjm_121"),
 
         h2("4. Ví dụ minh họa: chuyển trạng thái bằng compare-and-set"),
-        p("Trong database, mọi chuyển trạng thái trở thành một lệnh `UPDATE` có mệnh đề `WHERE` là phía \"từ\" của bảng. Nếu dòng không ở trạng thái mong đợi, hoặc không thuộc sở hữu của worker này, lệnh update chạm tới không dòng nào và chuyển trạng thái bị từ chối. Không lock, không có race đọc-rồi-ghi giữa hai worker:"),
+        p("Trong database, mọi chuyển trạng thái trở thành một lệnh `UPDATE` có mệnh đề `WHERE` là phía \"từ\" của bảng. Nếu hàng không ở trạng thái mong đợi, hoặc không thuộc sở hữu của worker này, lệnh update chạm tới không hàng nào và chuyển trạng thái bị từ chối. Không lock, không có race đọc-rồi-ghi giữa hai worker:"),
         code("sql", `
 -- start: claim a queued or retrying job; returns the new attempt number
 UPDATE jobs
@@ -101,7 +101,7 @@ WHERE state = 'running' AND lease_until < now();
 -- cancel: anything not finished
 UPDATE jobs SET state = 'cancelled', worker_id = NULL
 WHERE id = $1 AND state IN ('queued', 'running', 'retrying');`, "jobs.sql"),
-        p("Worker coi `rowCount = 0` là \"bạn đã mất job này\" và không làm gì thêm. Các side effect thuộc về một kết quả thành công (XP, email) chỉ chạy sau một chuyển trạng thái trả về một dòng:"),
+        p("Worker coi `rowCount = 0` là \"bạn đã mất job này\" và không làm gì thêm. Các side effect thuộc về một kết quả thành công (XP, email) chỉ chạy sau một chuyển trạng thái trả về một hàng:"),
         code("typescript", `
 // grading.processor.ts - results only count from the owner of a running job
 async process(job: Job<{ submissionId: string }>) {
@@ -123,9 +123,9 @@ async process(job: Job<{ submissionId: string }>) {
     }
     if (result.ok && result.status === "passed") await this.progress.awardXp(claimed.userId, claimed.challengeId);
 }`, "grading.processor.ts"),
-        p("Chạy lại sự cố trên code này. w-3 nhận job với `worker_id = host-a:grade:s_88412:1`. Lần quét đánh timeout nó lúc 10:03:00 và xóa chủ sở hữu. w-7 nhận nó ở lần thử 2 và thành công. Khi w-3 tỉnh lại, lệnh `succeed` hoặc `fail` của nó gặp `state = 'succeeded'` và trả về không dòng nào: không ghi đè, không có XP lần hai. Bản export cũng vậy: sau lệnh hủy, lệnh `succeed` của worker không khớp gì cả, nên email không bao giờ được gửi."),
+        p("Chạy lại sự cố trên code này. w-3 nhận job với `worker_id = host-a:grade:s_88412:1`. Lần quét đánh timeout nó lúc 10:03:00 và xóa chủ sở hữu. w-7 nhận nó ở lần thử 2 và thành công. Khi w-3 tỉnh lại, lệnh `succeed` hoặc `fail` của nó gặp `state = 'succeeded'` và trả về không hàng nào: không ghi đè, không có XP lần hai. Bản export cũng vậy: sau lệnh hủy, lệnh `succeed` của worker không khớp gì cả, nên email không bao giờ được gửi."),
         h3("Hủy một job đang chạy"),
-        p("Một chuyển trạng thái sang `cancelled` ngăn kết quả được tính; nó không dừng CPU của worker. Với job dài, worker nên kiểm tra giữa các bước (trước khi upload một file 2 GB, trước mỗi bài học của một bản export) xem job của nó có còn `running` và thuộc sở hữu của nó không, và dừng sớm nếu không. Heartbeat là chỗ tự nhiên để làm việc này: khi lệnh `UPDATE` của heartbeat trả về không dòng nào, job đã bị hủy hoặc được giao lại, và worker có thể dừng."),
+        p("Một chuyển trạng thái sang `cancelled` ngăn kết quả được tính; nó không dừng CPU của worker. Với job dài, worker nên kiểm tra giữa các bước (trước khi upload một file 2 GB, trước mỗi bài học của một bản export) xem job của nó có còn `running` và thuộc sở hữu của nó không, và dừng sớm nếu không. Heartbeat là chỗ tự nhiên để làm việc này: khi lệnh `UPDATE` của heartbeat trả về không hàng nào, job đã bị hủy hoặc được giao lại, và worker có thể dừng."),
         callout("warning", "Worker id phải là duy nhất cho mỗi lần thử",
             "Nếu chủ sở hữu chỉ là tên host, một worker khởi động lại trên cùng host, hoặc hai lần thử của cùng một job trên một host, trông như cùng một chủ sở hữu, và phép kiểm tra stale vẫn qua. Hãy dùng thứ thay đổi theo mỗi lần thử: số lần thử do lệnh update start trả về, một token ngẫu nhiên, hoặc lock token riêng của hàng đợi. Giá trị này thường được gọi là fencing token."),
 
@@ -136,9 +136,9 @@ async process(job: Job<{ submissionId: string }>) {
         h2("6. Cách kiểm chứng"),
         bullets([
             "**Kiểm thử bảng, từng ô một.** Bảy trạng thái (kể cả \"không có job\") nhân tám sự kiện là 56 trường hợp. Một bài kiểm thử dạng bảng thử mọi cặp và kiểm tra chấp nhận hay từ chối, kèm lý do, sẽ bắt được chuyển trạng thái mà ai đó vô tình thêm vào.",
-            "**Cho hai worker đua nhau.** Trong một bài kiểm thử tích hợp, chạy lệnh update `start` cho cùng một job từ hai kết nối cùng lúc. Đúng một kết nối phải nhận lại một dòng.",
+            "**Cho hai worker đua nhau.** Trong một bài kiểm thử tích hợp, chạy lệnh update `start` cho cùng một job từ hai kết nối cùng lúc. Đúng một kết nối phải nhận lại một hàng.",
             "**Tạm dừng một worker quá lease của nó.** Trong staging, gửi `kill -STOP <pid>` tới một worker trong một job chấm bài dài, chờ quá lease, rồi `kill -CONT`. Job phải kết thúc với kết quả của worker kia và log phải hiện \"stale result discarded\" một lần.",
-            "**Hỏi database về các trạng thái bất khả.** `SELECT state, count(*) FROM jobs WHERE (state = 'running') <> (worker_id IS NOT NULL) GROUP BY state;` phải không trả về dòng nào. Một ràng buộc `CHECK` có thể áp đặt cùng quy tắc, và `CHECK (state IN (...))` chặn một lỗi gõ như `'succeded'` ngay lúc ghi.",
+            "**Hỏi database về các trạng thái bất khả.** `SELECT state, count(*) FROM jobs WHERE (state = 'running') <> (worker_id IS NOT NULL) GROUP BY state;` phải không trả về hàng nào. Một ràng buộc `CHECK` có thể áp đặt cùng quy tắc, và `CHECK (state IN (...))` chặn một lỗi gõ như `'succeded'` ngay lúc ghi.",
             "**Theo dõi metric từ chối.** `job_transition_rejected_total` theo lý do nên gần bằng không. Một dòng `stale_worker` đều đặn nghĩa là lease quá ngắn so với các job của bạn (bài 5).",
         ]),
 
@@ -154,7 +154,7 @@ async process(job: Job<{ submissionId: string }>) {
         h2("8. Tóm tắt"),
         bullets([
             "Viết các trạng thái của job và các sự kiện được phép thành một bảng; succeeded và cancelled là trạng thái kết thúc, và failed chỉ rời đi qua một lần thử lại mà policy cho phép.",
-            "Biến mọi chuyển trạng thái thành một phép compare-and-set trên trạng thái mong đợi và, với sự kiện của worker, trên một owner id duy nhất cho mỗi lần thử; không dòng nào được cập nhật nghĩa là worker đã mất job và không được làm gì thêm.",
+            "Biến mọi chuyển trạng thái thành một phép compare-and-set trên trạng thái mong đợi và, với sự kiện của worker, trên một owner id duy nhất cho mỗi lần thử; không hàng nào được cập nhật nghĩa là worker đã mất job và không được làm gì thêm.",
             "Đếm số lần thử khi một worker bắt đầu, ghi lại lỗi là retryable hoặc permanent, và để một quyết định thử lại riêng chuyển job từ failed sang retrying.",
         ]),
 

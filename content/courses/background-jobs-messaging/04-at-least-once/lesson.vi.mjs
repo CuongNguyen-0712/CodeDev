@@ -13,7 +13,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
 
     content: [
         h2("1. Sự cố: một chứng chỉ được cấp hai lần"),
-        p("Khi một người học hoàn thành bài cuối của một khóa học, `POST /enrollments/:id/complete` trên https://api.codedev.test enqueue một job `issue-certificate`. Một worker NestJS đọc nó, chèn một dòng vào `certificates` và publish một sự kiện `certificate.issued`. Hai consumer phản ứng với sự kiện đó: một gửi email, một cộng EXP thưởng khóa học. Đây là worker như nó đã chạy hôm thứ Năm:"),
+        p("Khi một người học hoàn thành bài cuối của một khóa học, `POST /enrollments/:id/complete` trên https://api.codedev.test enqueue một job `issue-certificate`. Một worker NestJS đọc nó, chèn một hàng vào `certificates` và publish một sự kiện `certificate.issued`. Hai consumer phản ứng với sự kiện đó: một gửi email, một cộng EXP thưởng khóa học. Đây là worker như nó đã chạy hôm thứ Năm:"),
         code("typescript", `
 // certificates/certificate.processor.ts (BullMQ via @nestjs/bullmq)
 @Processor("certificates")
@@ -66,11 +66,11 @@ HAVING count(*) > 1;
         h3("Trước tiên hãy hỏi: side effect đã idempotent sẵn chưa?"),
         p("Không phải job nào cũng cần thêm cơ chế. Một số side effect tự bản chất đã idempotent, và khi đó một lần phân phối trùng là vô hại:"),
         bullets([
-            "**Đặt một giá trị**: chạy `UPDATE submissions SET status = 'graded', score = 87 WHERE id = $1` hai lần vẫn để lại cùng một dòng.",
+            "**Đặt một giá trị**: chạy `UPDATE submissions SET status = 'graded', score = 87 WHERE id = $1` hai lần vẫn để lại cùng một hàng.",
             "**Tính lại từ nguồn**: dựng lại bản tóm tắt tiến độ của một khóa học từ bảng `progress` cho ra cùng bản tóm tắt mỗi lần.",
-            "**Thao tác ghi có unique key tự nhiên**: một lệnh upsert theo key `(user_id, lesson_id)` không thể tạo ra dòng thứ hai.",
+            "**Thao tác ghi có unique key tự nhiên**: một lệnh upsert theo key `(user_id, lesson_id)` không thể tạo ra hàng thứ hai.",
         ]),
-        p("Những thứ nguy hiểm là những thứ **thêm** vào: chèn một dòng với id mới, gửi một email, cộng điểm, trừ tiền, gọi một API bên ngoài tạo ra một tài nguyên. Cấp chứng chỉ làm ba trong số đó. Với những việc này, worker phải nhớ những gì nó đã làm."),
+        p("Những thứ nguy hiểm là những thứ **thêm** vào: chèn một hàng với id mới, gửi một email, cộng điểm, trừ tiền, gọi một API bên ngoài tạo ra một tài nguyên. Cấp chứng chỉ làm ba trong số đó. Với những việc này, worker phải nhớ những gì nó đã làm."),
         h3("Chọn idempotency key"),
         p("Worker nhớ các job đã xử lý theo một key. Key nào quyết định bạn bắt được những bản trùng nào:"),
         bullets([
@@ -96,7 +96,7 @@ CREATE TABLE processed_jobs (
 -- The backstop: even a bug in the worker cannot award a challenge twice.
 ALTER TABLE points_ledger
   ADD CONSTRAINT points_ledger_user_challenge_key UNIQUE (user_id, challenge_id);`, "migration"),
-        p("Sự kiện đi vào một bảng **outbox** trong cùng transaction thay vì đi thẳng tới event bus. Một relay riêng publish các dòng outbox sau khi chúng được commit. Event bus không thuộc transaction database của bạn, nên publish trực tiếp sẽ đưa khoảng hở quay lại: commit, crash, không có sự kiện - hoặc có sự kiện, crash, rollback. Bài 3.3 xem xét relay đó và consumer email phía sau nó."),
+        p("Sự kiện đi vào một bảng **outbox** trong cùng transaction thay vì đi thẳng tới event bus. Một relay riêng publish các hàng outbox sau khi chúng được commit. Event bus không thuộc transaction database của bạn, nên publish trực tiếp sẽ đưa khoảng hở quay lại: commit, crash, không có sự kiện - hoặc có sự kiện, crash, rollback. Bài 3.3 xem xét relay đó và consumer email phía sau nó."),
         code("typescript", `
 @Processor("points")
 export class PointsProcessor extends WorkerHost {
@@ -130,21 +130,21 @@ export class PointsProcessor extends WorkerHost {
     });   // COMMIT here; a throw or a crash before it rolls back all three inserts
   }
 }`, "points.processor.ts (idempotent)"),
-        p("Chạy lại lần crash ở mục 2 trên worker này. Nếu nó chết trước commit, PostgreSQL rollback key, dòng sổ điểm và dòng outbox cùng lúc: lần phân phối lại không thấy key và cộng điểm một lần. Nếu nó chết sau commit nhưng trước lần ack, lần phân phối lại thấy key, trả về `\"duplicate\"`, và job được ack mà không chạm vào thứ gì."),
+        p("Chạy lại lần crash ở mục 2 trên worker này. Nếu nó chết trước commit, PostgreSQL rollback key, hàng sổ điểm và hàng outbox cùng lúc: lần phân phối lại không thấy key và cộng điểm một lần. Nếu nó chết sau commit nhưng trước lần ack, lần phân phối lại thấy key, trả về `\"duplicate\"`, và job được ack mà không chạm vào thứ gì."),
         p("Ba chi tiết giúp cách này đứng vững trên production:"),
         bullets([
-            "**Nhận key bằng `INSERT ... ON CONFLICT`, không phải `SELECT` rồi `INSERT`.** Hai lần phân phối của cùng một job có thể chạy cùng lúc trên hai worker (bài 2.2 cho thấy cách điều đó xảy ra). Cả hai lệnh `SELECT` đều có thể thấy \"chưa xử lý\"; chỉ một lệnh `INSERT` với cùng primary key có thể thành công.",
+            "**Claim key bằng `INSERT ... ON CONFLICT`, không phải `SELECT` rồi `INSERT`.** Hai lần phân phối của cùng một job có thể chạy cùng lúc trên hai worker (bài 2.2 cho thấy cách điều đó xảy ra). Cả hai lệnh `SELECT` đều có thể thấy \"chưa xử lý\"; chỉ một lệnh `INSERT` với cùng primary key có thể thành công.",
             "**Trả về bình thường khi gặp bản trùng.** Một bản trùng là thành công. Ném lỗi sẽ khiến hàng đợi thử lại một job đã xong, mãi mãi.",
             "**Vẫn giữ ràng buộc unique.** Bảng processed-jobs bảo vệ job; ràng buộc bảo vệ dữ liệu khỏi mọi đường khác ghi vào sổ điểm, kể cả một bug trong tương lai.",
         ]),
         callout("info", "Giữ các key đã xử lý trong bao lâu",
-            "Một key chỉ cần sống chừng nào một bản trùng còn có thể đến. Với key là job id, đó là window phân phối lại dài nhất của hàng đợi (thời gian lưu giữ cộng các lần thử lại), nên các dòng cũ có thể bị xóa bởi một job chạy hằng đêm. Một quy tắc nghiệp vụ như một lần thưởng cho mỗi thử thách, hoặc một chứng chỉ cho mỗi khóa học, là vĩnh viễn, nên sự bảo vệ của nó cũng nên vĩnh viễn: đó là việc của ràng buộc unique. Một Redis set với TTL ngắn là chỗ hấp dẫn để chứa key, nhưng một key hết hạn trước lần phân phối lại cuối cùng thì chẳng bảo vệ được gì."),
+            "Một key chỉ cần sống chừng nào một bản trùng còn có thể đến. Với key là job id, đó là window phân phối lại dài nhất của hàng đợi (thời gian lưu giữ cộng các lần thử lại), nên các hàng cũ có thể bị xóa bởi một job chạy hằng đêm. Một quy tắc nghiệp vụ như một lần thưởng cho mỗi thử thách, hoặc một chứng chỉ cho mỗi khóa học, là vĩnh viễn, nên sự bảo vệ của nó cũng nên vĩnh viễn: đó là việc của ràng buộc unique. Một Redis set với TTL ngắn là chỗ hấp dẫn để chứa key, nhưng một key hết hạn trước lần phân phối lại cuối cùng thì chẳng bảo vệ được gì."),
 
         h2("5. Cách kiểm chứng"),
         bullets([
-            "**Một bài kiểm thử phân phối hai lần.** Chạy handler, rồi chạy lại với cùng job: một chứng chỉ, một dòng outbox, và lần gọi thứ hai trả về `\"duplicate\"`. Lặp lại với một job id khác và cùng người học, cùng khóa học.",
+            "**Một bài kiểm thử phân phối hai lần.** Chạy handler, rồi chạy lại với cùng job: một chứng chỉ, một hàng outbox, và lần gọi thứ hai trả về `\"duplicate\"`. Lặp lại với một job id khác và cùng người học, cùng khóa học.",
             "**Một bài kiểm thử crash giữa chừng.** Cho một fake ném lỗi ngay sau lệnh insert chứng chỉ, bên trong transaction: không được để lại gì, và lần phân phối tiếp theo phải cấp chứng chỉ đúng một lần.",
-            "**Câu truy vấn bản trùng ở mục 2** trả về không dòng nào sau khi sửa, và tiếp tục trả về không dòng nào trong một lần kiểm tra hằng ngày.",
+            "**Câu truy vấn bản trùng ở mục 2** trả về không hàng nào sau khi sửa, và tiếp tục trả về không hàng nào trong một lần kiểm tra hằng ngày.",
             "**Một lần chạy chaos trong staging.** Enqueue 1.000 job và kill worker bằng `kill -9` khi chúng đang chạy. Sau đó đếm số chứng chỉ cho mỗi người học và khóa học.",
             "**Một metric cho bản trùng.** Đếm số lần handler trả về `\"duplicate\"`. Một con số nhỏ khác không sau các lần deploy là sự bảo vệ đang hoạt động; một con số lớn chỉ ra một producer enqueue hai lần.",
         ]),
@@ -154,8 +154,8 @@ export class PointsProcessor extends WorkerHost {
         h2("6. Lỗi thường gặp"),
         bullets([
             "**Ack trước để \"tránh bản trùng\".** Nó biến bản trùng thành job bị mất, điều không ai nhận ra cho tới khi một người học hỏi chứng chỉ đâu. Cách nhận ra: lần ack (hoặc `job.moveToCompleted`, hoặc `DeleteMessage`) được gọi trước khi làm việc, hoặc hàng đợi được cấu hình tự động ack khi nhận.",
-            "**Kiểm tra, rồi hành động, trong hai bước.** `if (!(await processed.has(key)))` theo sau là side effect để lại một khoảng hở cho worker thứ hai và không sống sót qua một lần crash giữa side effect và `processed.add(key)`. Cách nhận ra: phép kiểm tra đã xử lý và side effect không nằm trong một transaction, hoặc lần nhận key là một `SELECT` thay vì một lệnh insert nguyên tử.",
-            "**Dùng job id làm key khi producer có thể enqueue hai lần.** Các lần phân phối lại bị bắt; một lần enqueue được gửi lại thì không. Cách nhận ra: các bản trùng trong dữ liệu có các dòng mang hai job id khác nhau.",
+            "**Kiểm tra, rồi hành động, trong hai bước.** `if (!(await processed.has(key)))` theo sau là side effect để lại một khoảng hở cho worker thứ hai và không sống sót qua một lần crash giữa side effect và `processed.add(key)`. Cách nhận ra: phép kiểm tra đã xử lý và side effect không nằm trong một transaction, hoặc lần claim key là một `SELECT` thay vì một lệnh insert nguyên tử.",
+            "**Dùng job id làm key khi producer có thể enqueue hai lần.** Các lần phân phối lại bị bắt; một lần enqueue được gửi lại thì không. Cách nhận ra: các bản trùng trong dữ liệu có các hàng mang hai job id khác nhau.",
             "**Bắt mọi lỗi rồi trả về.** Handler ghi log lỗi rồi trả về, nên hàng đợi đánh dấu job là xong dù không có gì được ghi. Cách nhận ra: một `try/catch` bao quanh toàn bộ handler mà không ném lại; các job \"completed\" kèm log lỗi.",
             "**Một kho loại trùng lặp quên quá sớm.** Key trong Redis với TTL một giờ, hoặc trong bộ nhớ của một tiến trình worker. Cách nhận ra: các bản trùng chỉ xuất hiện với những lần phân phối lại sau một khoảng trễ dài, hoặc chỉ khi một worker khác nhận job.",
         ]),
@@ -163,7 +163,7 @@ export class PointsProcessor extends WorkerHost {
         h2("7. Tóm tắt"),
         numbered([
             "Một hàng đợi có thể phân phối at-least-once hoặc at-most-once. Một worker có thể chết giữa side effect và lần ack của nó, nên một job bạn quan tâm đôi khi sẽ đến hai lần.",
-            "Làm cho tác động xảy ra một lần: ưu tiên các side effect tự bản chất idempotent; nếu không, ghi lại một key đã xử lý được chọn từ quy tắc nghiệp vụ, được nhận một cách nguyên tử trong cùng transaction với side effect và sự kiện outbox của nó.",
+            "Làm cho tác động xảy ra một lần: ưu tiên các side effect tự bản chất idempotent; nếu không, ghi lại một key đã xử lý được chọn từ quy tắc nghiệp vụ, được claim một cách nguyên tử trong cùng transaction với side effect và sự kiện outbox của nó.",
             "Chứng minh bằng các bài kiểm thử phân phối hai lần và crash giữa chừng, và giữ một ràng buộc unique cùng một câu truy vấn bản trùng làm tuyến phòng thủ cuối cùng.",
         ]),
 
@@ -174,6 +174,6 @@ export class PointsProcessor extends WorkerHost {
             "Tài liệu PostgreSQL: INSERT ... ON CONFLICT - postgresql.org/docs/current/sql-insert.html",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Liệt kê các consumer hàng đợi trong một service bạn biết. Với mỗi consumer, ghi ra các side effect của nó và đánh dấu từng cái là tự bản chất idempotent hay không. Với mỗi cái \"không\", viết quy tắc thành một câu (\"tối đa một X cho mỗi Y\"), suy ra idempotency key từ đó và kiểm tra xem code có nhận key đó trong cùng transaction với side effect không."),
+            "Liệt kê các consumer hàng đợi trong một service bạn biết. Với mỗi consumer, ghi ra các side effect của nó và đánh dấu từng cái là tự bản chất idempotent hay không. Với mỗi cái \"không\", viết quy tắc thành một câu (\"tối đa một X cho mỗi Y\"), suy ra idempotency key từ đó và kiểm tra xem code có claim key đó trong cùng transaction với side effect không."),
     ],
 });

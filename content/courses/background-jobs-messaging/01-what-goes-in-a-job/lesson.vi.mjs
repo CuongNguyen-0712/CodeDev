@@ -3,12 +3,12 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Việc gì nên đưa vào background job, việc gì không",
     description:
-        "POST /submissions chấm code, tính lại bảng xếp hạng và gửi email chứng chỉ trước khi trả lời, nên một buổi tối thi đấu biến thành hàng loạt lỗi 504, bài nộp bị trùng và một lỗi 500 cho người học đã vượt qua. Bạn sẽ học cách chia việc thành phần response cần ngay và phần có thể chạy sau, vì sao validation và thao tác ghi mà người dùng phải thấy vẫn nằm trong request, cách trả lời 202 Accepted kèm một status URL, cách không làm mất job giữa lần ghi database và lần enqueue, và một hàng đợi khiến bạn tốn những gì trước khi bạn thêm nó.",
+        "POST /submissions chấm code, tính lại bảng xếp hạng và gửi email chứng chỉ trước khi trả lời, nên một buổi tối thi đấu biến thành hàng loạt lỗi 504, bài nộp bị trùng và một lỗi 500 cho một người học đã đạt. Bạn sẽ học cách chia việc thành phần response cần ngay và phần có thể chạy sau, vì sao validation và thao tác ghi mà người dùng phải thấy vẫn nằm trong request, cách trả lời 202 Accepted kèm một status URL, cách không làm mất job giữa lần ghi database và lần enqueue, và một hàng đợi khiến bạn tốn những gì trước khi bạn thêm nó.",
 
     scenario: {
         role: "Lập trình viên backend, nền tảng học CodeDev",
         problem:
-            "Trong buổi thi tối thứ Sáu, POST /submissions trên https://api.codedev.test trả về 504 Gateway Timeout cho một trên năm request. Handler chạy code của người học trong sandbox, cập nhật tiến độ, tính lại bảng xếp hạng và, khi khóa học hoàn thành, gửi email chứng chỉ, tất cả trước khi trả lời. Gateway bỏ cuộc sau 30 giây. Những người học thấy lỗi 504 đã bấm Run lần nữa, và bảng submissions giờ có 1.847 dòng trùng lặp. Một người học đã hoàn thành khóa học nhận lỗi 500 \"Something went wrong\": phần chấm đã đạt và đã được lưu, nhưng nhà cung cấp email bị timeout và exception lan tới controller.",
+            "Trong buổi thi tối thứ Sáu, POST /submissions trên https://api.codedev.test trả về 504 Gateway Timeout cho một trên năm request. Handler chạy code của người học trong sandbox, cập nhật tiến độ, tính lại bảng xếp hạng và, khi khóa học hoàn thành, gửi email chứng chỉ, tất cả trước khi trả lời. Gateway bỏ cuộc sau 30 giây. Những người học thấy lỗi 504 đã bấm Run lần nữa, và bảng submissions giờ có 1.847 hàng trùng lặp. Một người học đã hoàn thành khóa học nhận lỗi 500 \"Something went wrong\": phần chấm đã đạt và đã được lưu, nhưng nhà cung cấp email bị timeout và exception lan tới controller.",
     },
 
     content: [
@@ -41,7 +41,7 @@ POST /submissions  trace 7f3c9e...   29.98 s   status 504 (gateway timeout, clie
   progress.recordAttempt           8 ms
   leaderboard.recompute         5,912 ms     SELECT ... ORDER BY score DESC on 48k rows
   mail.sendCertificate          2,240 ms     (span still open when the gateway gave up)`, "trace"),
-        p("Các bản trùng hiện rõ trong database. Mỗi người học đã thử lại đều có hai dòng cùng code trong vòng một phút:"),
+        p("Các bản trùng hiện rõ trong database. Mỗi người học đã thử lại đều có hai hàng cùng code trong vòng một phút:"),
         code("sql", `
 SELECT user_id, challenge_id, count(*) AS copies
 FROM submissions
@@ -82,8 +82,8 @@ LIMIT 5;
         h3("Những gì ở lại trong request"),
         p("Một số việc phải thành công hoặc thất bại khi người dùng vẫn đang ở đó, vì hành động tiếp theo của người dùng phụ thuộc vào nó:"),
         bullets([
-            "**Validation và ủy quyền.** Một bài nộp cho thử thách mà người học chưa ghi danh phải bị từ chối bằng `403` ngay, không phải được chấp nhận rồi thất bại sau đó trong một job không ai theo dõi. Job không phải là nơi để phát hiện rằng request không hợp lệ.",
-            "**Thao tác ghi mà người dùng phải thấy.** Lưu chính dòng bài nộp, ghi danh sau khi thanh toán bằng điểm, đổi mật khẩu, chấp nhận lời mời vào khóa học. Nếu trang tiếp theo đọc nó, nó phải được commit trước response. Một job \"sẽ ghi danh bạn trong một giây nữa\" thua cuộc đua với trình duyệt mở trang khóa học sau 200 ms.",
+            "**Validation và phân quyền.** Một bài nộp cho thử thách mà người học chưa đăng ký học phải bị từ chối bằng `403` ngay, không phải được chấp nhận rồi thất bại sau đó trong một job không ai theo dõi. Job không phải là nơi để phát hiện rằng request không hợp lệ.",
+            "**Thao tác ghi mà người dùng phải thấy.** Lưu chính hàng bài nộp, đăng ký học sau khi thanh toán bằng điểm, đổi mật khẩu, chấp nhận lời mời vào khóa học. Nếu trang tiếp theo đọc nó, nó phải được commit trước response. Một job \"sẽ đăng ký học cho bạn trong một giây nữa\" thua cuộc đua với trình duyệt mở trang khóa học sau 200 ms.",
             "**Việc nhanh, cục bộ.** Một lệnh `UPDATE` 10 ms không nhanh hơn khi vào hàng đợi; nó chậm hơn (enqueue, chờ, dequeue) và khó debug hơn.",
         ]),
         callout("info", "Quy tắc kinh nghiệm xoay quanh người dùng, không phải code",
@@ -133,10 +133,10 @@ export class GradingProcessor extends WorkerHost {
         h3("Đừng làm mất job giữa lệnh INSERT và lần enqueue"),
         p("Hãy nhìn hai thao tác ghi trong controller mới: một vào PostgreSQL, một vào Redis. Chúng không nằm trong một transaction. Nếu tiến trình API crash, hoặc không kết nối được Redis, sau lệnh `INSERT` và trước `queue.add`, bài nộp nằm ở `queued` mãi mãi và không ai chấm nó. Hai cách phòng vệ đơn giản, theo thứ tự công sức:"),
         bullets([
-            "**Ghi trước, enqueue sau, quét tìm bài mồ côi.** Dòng dữ liệu là nguồn dữ liệu gốc. Một job nhỏ chạy theo lịch tìm các bài nộp vẫn ở `queued` sau vài phút mà không có job nào trong hàng đợi và enqueue lại chúng. `jobId` ngăn việc đó tạo ra job thứ hai khi job đầu tiên đã tồn tại.",
-            "**Transactional outbox.** Chèn một dòng `outbox` trong cùng transaction với bài nộp, và để một tiến trình relay chuyển các dòng outbox sang hàng đợi. Nhiều bộ phận chuyển động hơn; đáng làm khi mất một job là đắt (thanh toán, chứng chỉ).",
+            "**Ghi trước, enqueue sau, quét tìm bài mồ côi.** Hàng dữ liệu là nguồn dữ liệu gốc. Một job nhỏ chạy theo lịch tìm các bài nộp vẫn ở `queued` sau vài phút mà không có job nào trong hàng đợi và enqueue lại chúng. `jobId` ngăn việc đó tạo ra job thứ hai khi job đầu tiên đã tồn tại.",
+            "**Transactional outbox.** Chèn một hàng `outbox` trong cùng transaction với bài nộp, và để một tiến trình relay chuyển các hàng outbox sang hàng đợi. Nhiều bộ phận chuyển động hơn; đáng làm khi mất một job là đắt (thanh toán, chứng chỉ).",
         ]),
-        p("Thứ tự quan trọng: enqueue trước rồi insert sau, và một worker có thể nhận job cho một bài nộp chưa tồn tại, hoặc sẽ không bao giờ tồn tại nếu lệnh `INSERT` thất bại."),
+        p("Thứ tự quan trọng: nếu enqueue trước rồi insert sau, một worker có thể nhận job cho một bài nộp chưa tồn tại, hoặc sẽ không bao giờ tồn tại nếu lệnh `INSERT` thất bại."),
 
         challenge("chal_quiz_bjm_111"),
 
@@ -162,21 +162,21 @@ export class GradingProcessor extends WorkerHost {
             "**Tắt dependency.** Trỏ mail client tới một cổng đóng trong staging và nộp một lời giải đạt cho thử thách cuối của một khóa học. Request vẫn phải trả về `202` và bài nộp phải kết thúc ở `passed`; chỉ job chứng chỉ thất bại và chờ thử lại.",
             "**Tắt worker giữa chừng job.** Dừng tiến trình worker khi một job chấm đang chạy. Sau khi nó khởi động lại, bài nộp vẫn phải tới được `passed` hoặc `failed`, không mắc kẹt ở `running` mãi mãi (bài 2 và 5).",
             "**Đếm bản trùng.** Chạy lại câu SQL ở mục 2 sau cuộc thi tiếp theo. Người học không còn lý do để bấm Run hai lần, vì API trả lời trong vài mili giây.",
-            "**Tắt Redis.** Dừng Redis trong staging rồi nộp bài. Hãy quyết định, và kiểm thử, điều gì xảy ra: một lỗi `503` rõ ràng mà client có thể thử lại, hoặc một dòng `queued` đã lưu mà lần quét bài mồ côi sẽ enqueue sau. Im lặng không phải là một lựa chọn.",
+            "**Tắt Redis.** Dừng Redis trong staging rồi nộp bài. Hãy quyết định, và kiểm thử, điều gì xảy ra: một lỗi `503` rõ ràng mà client có thể thử lại, hoặc một hàng `queued` đã lưu mà lần quét bài mồ côi sẽ enqueue sau. Im lặng không phải là một lựa chọn.",
         ]),
 
         h2("7. Lỗi thường gặp"),
         bullets([
             "**Chuyển validation vào job.** API trả `202` cho một bài nộp vào thử thách mà người học không có quyền truy cập, và job thất bại sau đó ở nơi không ai thấy. Cách nhận ra: các job thất bại với `403`, `404` hoặc lỗi validation trong log của worker. Hãy validate trong request.",
-            "**Chuyển thao tác ghi mà người dùng đọc ngay sau đó.** Ghi danh sau thanh toán trả về `202`, trình duyệt mở trang khóa học và nhận `403`. Cách nhận ra: các ticket hỗ trợ nói \"tải lại trang thì được\", và một job có kết quả được request tiếp theo đọc.",
-            "**Enqueue trước commit.** Worker nhận job cho một dòng chưa được commit và thất bại với \"submission not found\", hoặc transaction rollback và job chạy vô ích. Cách nhận ra: lỗi \"not found\" trong worker chỉ vài mili giây sau lần enqueue. Hãy enqueue sau commit.",
+            "**Chuyển thao tác ghi mà người dùng đọc ngay sau đó.** Đăng ký học sau thanh toán trả về `202`, trình duyệt mở trang khóa học và nhận `403`. Cách nhận ra: các ticket hỗ trợ nói \"tải lại trang thì được\", và một job có kết quả được request tiếp theo đọc.",
+            "**Enqueue trước commit.** Worker nhận job cho một hàng chưa được commit và thất bại với \"submission not found\", hoặc transaction rollback và job chạy vô ích. Cách nhận ra: lỗi \"not found\" trong worker chỉ vài mili giây sau lần enqueue. Hãy enqueue sau commit.",
             "**Không có status cho client.** API trả về `202` không kèm id và không có status URL, nên client không phân biệt được đang chờ với bị mất. Cách nhận ra: frontend poll một endpoint danh sách và đoán. Hãy trả về id và một `statusUrl`.",
             "**Fire and forget trong tiến trình API.** Một promise không được await không phải là job. Cách nhận ra: việc biến mất quanh các lần deploy và một `unhandledRejection` trong log.",
         ]),
 
         h2("8. Tóm tắt"),
         bullets([
-            "Chuyển một bước sang job khi response không cần kết quả của nó và bước đó chậm hoặc phụ thuộc vào người khác; giữ validation, ủy quyền và thao tác ghi mà người dùng đọc ngay sau đó trong request.",
+            "Chuyển một bước sang job khi response không cần kết quả của nó và bước đó chậm hoặc phụ thuộc vào người khác; giữ validation, phân quyền và thao tác ghi mà người dùng đọc ngay sau đó trong request.",
             "Trả lời `202 Accepted` kèm id của job và một status URL, giữ status trong database, và enqueue sau commit cùng một cách khôi phục những job chưa bao giờ được enqueue.",
             "Một hàng đợi thêm trạng thái, bản trùng, độ trễ và hạ tầng; hãy thêm nó khi bạn chỉ ra được bước nào cần nó, và kiểm thử điều gì xảy ra khi worker, dependency hoặc chính hàng đợi bị sập.",
         ]),

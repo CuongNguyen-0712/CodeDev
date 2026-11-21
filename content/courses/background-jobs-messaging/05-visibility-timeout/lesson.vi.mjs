@@ -131,7 +131,7 @@ async handle(message: Message): Promise<void> {
             "**Timeout chép từ giá trị mặc định.** 30 giây do tác giả của hàng đợi chọn, không phải từ các job của bạn. Cách nhận ra: timeout của hàng đợi là giá trị mặc định và không ai nói được p99 của job là bao nhiêu.",
             "**Tăng timeout lên hàng giờ để \"sửa\" bản trùng.** Giờ các job bị crash phải chờ hàng giờ để được thử lại. Cách nhận ra: timeout cao hơn rất nhiều so với job chậm nhất, và các phàn nàn về kết quả đến rất muộn sau một lần deploy.",
             "**Heartbeat trên một event loop bị chặn.** Việc nặng CPU trong cùng tiến trình bỏ đói bộ hẹn giờ, nên lease vẫn hết hạn. Cách nhận ra: không có dòng log heartbeat nào trong các lần chạy dài; các job BullMQ kết thúc với \"job stalled more than allowable limit\".",
-            "**Heartbeat không có mức trần.** Một job bị kẹt được gia hạn mãi mãi và không bao giờ tới đường retry hay dead-letter. Cách nhận ra: các message \"in flight\" hàng giờ với receive count bằng 1.",
+            "**Heartbeat không có mức trần.** Một job bị kẹt được gia hạn mãi mãi và không bao giờ tới đường thử lại hay dead-letter. Cách nhận ra: các message \"in flight\" hàng giờ với receive count bằng 1.",
             "**Hành động dựa trên receipt cũ.** Một lần phân phối cũ xóa, gia hạn hoặc thả message sau khi một lần phân phối mới hơn đã nhận nó. Cách nhận ra: hai lệnh xóa cho một message trong log, hoặc một message biến mất trong khi một worker vẫn đang xử lý nó.",
         ]),
 
