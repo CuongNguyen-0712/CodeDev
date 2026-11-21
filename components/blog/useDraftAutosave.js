@@ -9,7 +9,8 @@ import { deleteLocalDraft, moveLocalDraft, writeLocalDraft } from "@/lib/blog/dr
 
 const LOCAL_THROTTLE_MS = 500;
 // The states with something the server does not have yet: the leave guards ask in these.
-export const UNSAVED = new Set(["dirty", "saving", "error", "conflict", "invalid"]);
+// `blocked` too: the server refused the save, so the text exists only here.
+export const UNSAVED = new Set(["dirty", "saving", "error", "conflict", "invalid", "blocked"]);
 const schedule = (fn, ms) => {
     const timer = setTimeout(fn, ms);
     return () => clearTimeout(timer);
