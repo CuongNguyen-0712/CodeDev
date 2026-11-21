@@ -546,6 +546,13 @@
     .page-enter > :not(footer) > :nth-child(4) { animation-delay: 150ms; }
     .page-enter > :not(footer) > :nth-child(n + 5) { animation-delay: 200ms; }
 
+    /* Blog feed (components/blog/feedTransition.jsx): after a filter change the new posts rise in turn.
+       The first paint is left to .page-enter, so only a column marked fresh animates its items. */
+    [data-feed-fresh] [data-feed-item] {
+        animation: cd-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+        animation-delay: calc(min(var(--enter-index, 0), 8) * 45ms);
+    }
+
     /* Theme switch (contexts/themeContext.jsx): only the clip-path reveal of the new view animates. */
     ::view-transition-old(root),
     ::view-transition-new(root) {

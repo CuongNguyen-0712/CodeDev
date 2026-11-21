@@ -3,6 +3,7 @@ import { Link } from "@/i18n/navigation";
 
 import { SignedIn } from "@/components/auth/signedIn";
 import BlogFilters from "@/components/blog/blogFilters";
+import { FeedColumn, FeedTransition } from "@/components/blog/feedTransition";
 import FeaturedPost from "@/components/blog/featuredPost";
 import { useMajorLabel } from "@/components/blog/majorLabel";
 import { LoadMoreButton, LoadMoreItems } from "@/components/blog/loadMore";
@@ -166,19 +167,19 @@ export default function Blog({ initial, filters, topics = [], featured: featured
                 </SignedIn>
             </header>
 
-            <div className={COLUMNS}>
+            <FeedTransition className={COLUMNS}>
                 <BlogFilters filters={filters} topics={tags} />
 
-                <div className="@container flex min-w-0 flex-col gap-6 sm:gap-10">
+                <FeedColumn filterKey={moreKey} className="@container flex min-w-0 flex-col gap-6 sm:gap-10">
                     {q && items.length > 0 && <p aria-live="polite" className="text-sm text-muted-foreground">{t("results", { q })}</p>}
-                    {featured && <FeaturedPost post={featured} pageIds={pageIds} />}
+                    {featured && <div data-feed-item="" style={{ "--enter-index": 0 }}><FeaturedPost post={featured} pageIds={pageIds} /></div>}
                     {items.length === 0 && !featured ? (
                         <NoPosts filters={filters} />
                     ) : (
                         <>
                             {(items.length > 0 || initial?.nextCursor) && (
                                 <ul className={GRID}>
-                                    {items.map((post) => <li key={post.id}><PostGridCard post={post} pageIds={pageIds} /></li>)}
+                                    {items.map((post, index) => <li key={post.id} data-feed-item="" style={{ "--enter-index": index + 1 }}><PostGridCard post={post} pageIds={pageIds} /></li>)}
                                     {/* Loaded pages join this list; keyed by the filters so a change starts from a fresh page list. */}
                                     <LoadMoreItems key={moreKey} {...more} />
                                 </ul>
@@ -186,8 +187,8 @@ export default function Blog({ initial, filters, topics = [], featured: featured
                             <LoadMoreButton key={moreKey} {...more} />
                         </>
                     )}
-                </div>
-            </div>
+                </FeedColumn>
+            </FeedTransition>
         </div>
     );
 }
