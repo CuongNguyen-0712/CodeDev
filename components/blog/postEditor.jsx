@@ -55,7 +55,7 @@ const CARD = "rounded-xl border bg-card p-4";
 const EDITOR_COLUMNS = "lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]";
 // The writing column is a paper sheet on the muted page, so the doc reads apart from the background.
 // Below sm it goes edge to edge with no border: a phone has no width to spend on a frame around it.
-const SHEET = "flex min-h-[70vh] w-full min-w-0 flex-col bg-card p-4 max-sm:-mx-3 max-sm:w-auto sm:rounded-xl sm:border sm:p-8 lg:p-10";
+const SHEET = "flex min-h-[70vh] w-full min-w-0 flex-col bg-card p-4 max-sm:-mx-4 max-sm:w-auto sm:rounded-xl sm:border sm:p-8 lg:p-10";
 const PAGE = "flex-1 bg-card sm:bg-muted/60 sm:py-6 lg:py-8";
 const NOTICE = "rounded-xl border border-warning/20 bg-warning-soft p-4 text-sm text-warning";
 const placeholder = (n) => `![Uploading… ${n}]()`;   // i18n-ignore: transient Markdown token, replaced when the upload ends
@@ -645,7 +645,7 @@ export default function PostEditor({ id }) {
         // The page's shape: top bar, toolbar, then the title and a few lines in the writing column.
         return (
             <div className="flex min-h-dvh flex-col [&>*]:![animation:none]" role="status" aria-busy="true" aria-label={t("loading")}>
-                <div className="flex h-12 items-center gap-3 border-b px-3"><Skeleton className="size-8" /><Skeleton className="h-4 w-48" /><Skeleton className="ml-auto h-8 w-24" /></div>
+                <div className="flex h-12 items-center gap-3 border-b px-3 sm:px-4"><Skeleton className="size-8" /><Skeleton className="h-4 w-48" /><Skeleton className="ml-auto h-8 w-24" /></div>
                 <div className="flex h-11 items-center border-b"><div className={cn(EDITOR_FRAME, "flex items-center gap-2")}><Skeleton className="h-8 w-28" /><Skeleton className="h-8 w-64" /></div></div>
                 <div className={PAGE}>
                 <div className={cn(EDITOR_FRAME, "grid items-start gap-6", EDITOR_COLUMNS)}>

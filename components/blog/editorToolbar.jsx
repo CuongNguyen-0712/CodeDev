@@ -89,7 +89,7 @@ export default function EditorToolbar({ onAction, onImage, onUndo, onRedo, canUn
                     {uploading ? <Spinner /> : <LuImagePlus aria-hidden="true" />}
                 </IconButton>
             )}
-            <div className="ml-auto flex shrink-0 items-center gap-2 pl-2">
+            <div className="ml-auto flex shrink-0 items-center gap-2 pl-2 max-sm:pr-4">
                 <ModeTabs tab={tab} onTabChange={onTabChange} className="max-md:hidden" />
                 {onHistory && (
                     <IconButton ref={historyRef} label={t("history")} className="max-lg:hidden" disabled={historyBusy} onClick={onHistory}>

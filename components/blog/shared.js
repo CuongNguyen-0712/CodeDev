@@ -29,4 +29,4 @@ export const formatScheduleTime = (value, locale) =>
     new Date(value).toLocaleString(locale, { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
 
 // The editor's container, shared by its toolbar, page and skeleton so their left edges meet.
-export const EDITOR_FRAME = "mx-auto w-full max-w-[96rem] px-3 sm:px-4 lg:px-6";
+export const EDITOR_FRAME = "mx-auto w-full max-w-[96rem] px-4 sm:px-5 lg:px-6";
