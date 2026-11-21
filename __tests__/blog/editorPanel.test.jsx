@@ -2,17 +2,24 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
 
-/** The editor panel: gauge, checklist focus, cover picker, and coverUrl on every save. */
+/** The editor panel: gauge, checklist focus, cover picker, and coverUrl on every draft save. */
 const router = { push: vi.fn(), replace: vi.fn() };
 let post = { id: "pst_1", title: "Hello", tags: ["frontend"], body: "text ![image](https://res.cloudinary.com/x/a.png)", status: "draft", coverUrl: "https://res.cloudinary.com/x/a.png" };
 const upload = { mutateAsync: vi.fn() };
 const mutation = { isPending: false, mutate: vi.fn((_, options) => options.onSuccess({ id: "pst_1", status: "draft" })) };
+const actions = vi.hoisted(() => ({
+    createDraftAction: vi.fn(async () => ({ success: true, data: { id: "pst_1", version: 1 } })),
+    saveDraftAction: vi.fn(async () => ({ success: true, data: { version: 2, savedAt: "2026-11-20T09:00:00.000Z" } })),
+    commitPostAction: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("@/contexts/appContext", () => ({ useApp: () => ({ showAlert: vi.fn() }) }));
 vi.mock("@/components/ui/level", () => ({ announceRewards: vi.fn() }));
-vi.mock("@/mutations/blog.mutation", () => ({ useCreatePost: () => mutation, useUpdatePost: () => mutation, useUploadBlogImage: () => upload }));
+vi.mock("@/actions/blog.actions", () => actions);
+vi.mock("@/lib/blog/draftStore", () => ({ readLocalDraft: async () => null, writeLocalDraft: async () => {}, deleteLocalDraft: async () => {}, moveLocalDraft: async () => {} }));
+vi.mock("@/mutations/blog.mutation", () => ({ useCommitPost: () => mutation, useUploadBlogImage: () => upload }));
 vi.mock("@/queries/blog.query", () => ({ blogQueries: { mine: () => ({ queryKey: ["mine"] }), post: () => ({ queryKey: ["post"] }) } }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: ({ queryKey }) => ({ isPending: false, isError: false, data: queryKey[0] === "mine" ? { trusted: true } : post }) }));
 
@@ -27,7 +34,7 @@ const { TooltipProvider } = await import("@/components/shadcn/tooltip");
 // The app mounts one TooltipProvider for the whole tree (contexts/providers.jsx).
 const render = (ui) => rtlRender(<TooltipProvider>{ui}</TooltipProvider>);
 
-afterEach(() => { cleanup(); mutation.mutate.mockClear(); });
+afterEach(() => { cleanup(); mutation.mutate.mockClear(); actions.saveDraftAction.mockClear(); });
 
 const result = {
     score: 35,
@@ -117,14 +124,17 @@ describe("PostEditor panel", () => {
         expect(screen.getByRole("button", { name: "Publish" }).disabled).toBe(true);
     });
 
-    it("sends the loaded coverUrl on update, null once removed", () => {
+    it("sends the loaded coverUrl with a draft save, null once removed", async () => {
         post = { ...post, title: "Hello", coverUrl: "https://res.cloudinary.com/x/a.png" };
         render(<PostEditor id="pst_1" />);
         fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
-        expect(mutation.mutate.mock.calls[0][0]).toMatchObject({ id: "pst_1", coverUrl: "https://res.cloudinary.com/x/a.png" });
+        await waitFor(() => expect(actions.saveDraftAction).toHaveBeenCalledTimes(1));
+        expect(actions.saveDraftAction.mock.calls[0][0]).toMatchObject({ id: "pst_1", coverUrl: "https://res.cloudinary.com/x/a.png" });
+        await screen.findByText(/^Saved /);
         fireEvent.click(screen.getByRole("button", { name: "Remove" }));
         fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
-        expect(mutation.mutate.mock.calls[1][0].coverUrl).toBeNull();
+        await waitFor(() => expect(actions.saveDraftAction).toHaveBeenCalledTimes(2));
+        expect(actions.saveDraftAction.mock.calls[1][0].coverUrl).toBeNull();
     });
 });
 

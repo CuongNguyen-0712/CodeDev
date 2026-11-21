@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render as rtlRender, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render as rtlRender, screen, waitFor, within } from "@testing-library/react";
 
 /** The editor announces the publish reward instead of the plain alert; the hooks, router and level module are replaced. */
 const showAlert = vi.fn();
@@ -10,12 +10,19 @@ const draft = { id: "pst_1", title: "Hello", tags: ["frontend"], body: "text", s
 // Each mutate resolves through the options it is given, like react-query does.
 let result;
 const mutation = { isPending: false, mutate: vi.fn((_, options) => options.onSuccess(result)) };
+const actions = vi.hoisted(() => ({
+    createDraftAction: vi.fn(async () => ({ success: true, data: { id: "pst_1", version: 1 } })),
+    saveDraftAction: vi.fn(async () => ({ success: true, data: { version: 2, savedAt: "2026-11-20T09:00:00.000Z" } })),
+    commitPostAction: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("@/contexts/appContext", () => ({ useApp: () => ({ showAlert }) }));
 vi.mock("@/components/ui/level", () => ({ announceRewards }));
-vi.mock("@/mutations/blog.mutation", () => ({ useCreatePost: () => mutation, useUpdatePost: () => mutation, useUploadBlogImage: () => ({ mutateAsync: vi.fn() }) }));
+vi.mock("@/actions/blog.actions", () => actions);
+vi.mock("@/lib/blog/draftStore", () => ({ readLocalDraft: async () => null, writeLocalDraft: async () => {}, deleteLocalDraft: async () => {}, moveLocalDraft: async () => {} }));
+vi.mock("@/mutations/blog.mutation", () => ({ useCommitPost: () => mutation, useUploadBlogImage: () => ({ mutateAsync: vi.fn() }) }));
 vi.mock("@/queries/blog.query", () => ({ blogQueries: { mine: () => ({ queryKey: ["mine"] }), post: () => ({ queryKey: ["post"] }) } }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: ({ queryKey }) => ({ isPending: false, isError: false, data: queryKey[0] === "mine" ? { trusted: true } : draft }) }));
 
@@ -120,21 +127,24 @@ describe.each([
     ["create", undefined, () => fill()],
     ["update", "pst_1", () => {}],
 ])("%s", (_, id, prepare) => {
-    it("announces EXP when the publish paid", () => {
+    it("announces EXP when the publish paid", async () => {
         result = { id: "pst_1", slug: "hello", status: "published", rewards };
         render(<PostEditor id={id} />);
         prepare();
         publish();
-        expect(announceRewards).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(announceRewards).toHaveBeenCalledTimes(1));
+        // The draft is committed by id at the version the autosave reached.
+        expect(mutation.mutate.mock.calls[0][0]).toMatchObject({ id: "pst_1", submit: true, expectedVersion: expect.any(Number) });
         expect(announceRewards).toHaveBeenCalledWith(rewards, { title: "Post published", id: "blog-published:pst_1" });
         expect(showAlert).not.toHaveBeenCalledWith(200, expect.anything());
     });
 
-    it("keeps the plain alert without rewards", () => {
+    it("keeps the plain alert without rewards", async () => {
         result = { id: "pst_1", slug: "hello", status: "pending" };
         render(<PostEditor id={id} />);
         prepare();
         publish();
+        await waitFor(() => expect(mutation.mutate).toHaveBeenCalledTimes(1));
         expect(announceRewards).not.toHaveBeenCalled();
         expect(showAlert).toHaveBeenCalledWith(200, "Post submitted");
     });

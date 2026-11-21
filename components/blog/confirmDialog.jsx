@@ -7,8 +7,9 @@ import {
     AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/shadcn/alert-dialog";
 
-// The admin ConfirmDialog has an English Cancel button, so the blog keeps its own (a destructive confirm, no extra fields).
-export default function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, onConfirm }) {
+// The admin ConfirmDialog has an English Cancel button, so the blog keeps its own (no extra fields).
+// `variant`: "destructive" (the default) for deletes, "default" for confirms that lose nothing for good.
+export default function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, onConfirm, variant = "destructive" }) {
     const t = useTranslations("blog.mine");
     return (
         <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -19,7 +20,7 @@ export default function ConfirmDialog({ open, onOpenChange, title, description, 
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-                    <AlertDialogAction variant="destructive" onClick={onConfirm}>{confirmLabel}</AlertDialogAction>
+                    <AlertDialogAction variant={variant} onClick={onConfirm}>{confirmLabel}</AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>

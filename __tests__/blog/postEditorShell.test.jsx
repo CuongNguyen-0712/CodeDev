@@ -1,17 +1,24 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render as rtlRender, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
 
-/** The full-screen editor: leave guard on the close button, dirty state after a save, block-type select. */
+/** The full-screen editor: leave guard on the close button, unsaved state until a save, block-type select. */
 const router = { push: vi.fn(), replace: vi.fn() };
 const draft = { id: "pst_1", title: "Hello", tags: ["frontend"], body: "line", status: "draft" };
 const mutation = { isPending: false, mutate: vi.fn((_, options) => options.onSuccess({ id: "pst_1", status: "draft" })) };
+const actions = vi.hoisted(() => ({
+    createDraftAction: vi.fn(async () => ({ success: true, data: { id: "pst_1", version: 1 } })),
+    saveDraftAction: vi.fn(async () => ({ success: true, data: { version: 2, savedAt: "2026-11-20T09:00:00.000Z" } })),
+    commitPostAction: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("@/contexts/appContext", () => ({ useApp: () => ({ showAlert: vi.fn() }) }));
 vi.mock("@/components/ui/level", () => ({ announceRewards: vi.fn() }));
-vi.mock("@/mutations/blog.mutation", () => ({ useCreatePost: () => mutation, useUpdatePost: () => mutation, useUploadBlogImage: () => ({ mutateAsync: vi.fn() }) }));
+vi.mock("@/actions/blog.actions", () => actions);
+vi.mock("@/lib/blog/draftStore", () => ({ readLocalDraft: async () => null, writeLocalDraft: async () => {}, deleteLocalDraft: async () => {}, moveLocalDraft: async () => {} }));
+vi.mock("@/mutations/blog.mutation", () => ({ useCommitPost: () => mutation, useUploadBlogImage: () => ({ mutateAsync: vi.fn() }) }));
 vi.mock("@/queries/blog.query", () => ({ blogQueries: { mine: () => ({ queryKey: ["mine"] }), post: () => ({ queryKey: ["post"] }) } }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: ({ queryKey }) => ({ isPending: false, isError: false, data: queryKey[0] === "mine" ? { trusted: true } : draft }) }));
 
@@ -25,7 +32,7 @@ const { TooltipProvider } = await import("@/components/shadcn/tooltip");
 // The app mounts one TooltipProvider for the whole tree (contexts/providers.jsx).
 const render = (ui) => rtlRender(<TooltipProvider>{ui}</TooltipProvider>);
 
-afterEach(() => { cleanup(); router.push.mockClear(); mutation.mutate.mockClear(); });
+afterEach(() => { cleanup(); router.push.mockClear(); mutation.mutate.mockClear(); actions.saveDraftAction.mockClear(); });
 
 const edit = () => fireEvent.change(screen.getByLabelText("Post body in Markdown"), { target: { value: "line changed" } });
 
@@ -47,12 +54,15 @@ describe("close button", () => {
         expect(router.push).toHaveBeenCalledWith("/blog/me");
     });
 
-    it("stops asking once the draft is saved", () => {
+    it("stops asking once the draft is saved", async () => {
         render(<PostEditor id="pst_1" />);
         edit();
         fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
-        expect(mutation.mutate).toHaveBeenCalledTimes(1);
-        expect(screen.getByRole("link", { name: "Close" })).toBeTruthy();
+        // Save draft is a manual draft save (a checkpoint), not a commit.
+        await waitFor(() => expect(screen.getByRole("link", { name: "Close" })).toBeTruthy());
+        expect(actions.saveDraftAction).toHaveBeenCalledTimes(1);
+        expect(actions.saveDraftAction).toHaveBeenCalledWith(expect.objectContaining({ id: "pst_1", body: "line changed", checkpoint: true }));
+        expect(mutation.mutate).not.toHaveBeenCalled();
         expect(screen.queryByRole("alertdialog")).toBeNull();
     });
 });
@@ -77,18 +87,21 @@ describe("landmarks", () => {
 });
 
 describe("top bar and toolbar", () => {
-    it("keeps the save status in the accessibility tree at every width", () => {
+    it("keeps the save status in the accessibility tree at every width; only Saved hides below md", async () => {
         render(<PostEditor id="pst_1" />);
         edit();
-        const status = screen.getByText("Unsaved changes");
-        expect(status.className).toMatch(/(^| )sr-only( |$)/);
-        expect(status.className).toContain("md:not-sr-only");
-        expect(status.className).not.toMatch(/(^| )hidden( |$)/);
+        const unsaved = screen.getByText("Unsaved changes");
+        expect(unsaved.className).not.toMatch(/(^| )(sr-only|hidden)( |$)/);
+        fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+        const saved = await screen.findByText(/^Saved /);
+        expect(saved.className).toMatch(/(^| )sr-only( |$)/);
+        expect(saved.className).toContain("md:not-sr-only");
+        expect(saved.className).not.toMatch(/(^| )hidden( |$)/);
     });
 
     it("icon buttons are named by aria-label and carry a Tooltip, not a title", () => {
         render(<PostEditor id="pst_1" />);
-        for (const name of ["Close", "Bold", "Add image"]) {
+        for (const name of ["Close", "Bold", "Add image", "Undo (Ctrl+Z)", "Redo (Ctrl+Shift+Z)"]) {
             const control = screen.getAllByRole(name === "Close" ? "link" : "button", { name })[0];
             expect(control.hasAttribute("title")).toBe(false);
             expect(control.getAttribute("data-state")).toBe("closed"); // set by TooltipTrigger

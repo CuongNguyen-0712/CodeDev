@@ -11,7 +11,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/shadcn/too
 import { EDITOR_FRAME } from "@/components/blog/shared";
 import { cn } from "@/lib/utils";
 
-import { LuBold, LuCode, LuImagePlus, LuItalic, LuLink, LuList, LuListOrdered, LuPanelRight, LuQuote, LuSquareCode } from "react-icons/lu";
+import { LuBold, LuCode, LuImagePlus, LuItalic, LuLink, LuList, LuListOrdered, LuPanelRight, LuQuote, LuRedo2, LuSquareCode, LuUndo2 } from "react-icons/lu";
 
 // action -> icon and the key of its name under blog.editor.
 const BUTTONS = [
@@ -40,13 +40,21 @@ function IconButton({ label, children, ...props }) {
 
 // The second bar, sticky under the top bar. `disabled`: nothing to format (locked post).
 // `onTogglePanel` and `score` belong to the side panel: their buttons show only when the page passes them.
-export default function EditorToolbar({ onAction, onImage, tab, onTabChange, panelOpen, onTogglePanel, checkRef, score, disabled, uploading }) {
+// `onUndo` / `onRedo` with `canUndo` / `canRedo`: the editor's own history (the shortcuts live in the fields).
+export default function EditorToolbar({ onAction, onImage, onUndo, onRedo, canUndo, canRedo, tab, onTabChange, panelOpen, onTogglePanel, checkRef, score, disabled, uploading }) {
     const t = useTranslations("blog.editor");
     const writing = tab === "write";
     return (
         <div role="toolbar" aria-label={t("formatting")} className="sticky top-12 z-10 flex h-11 shrink-0 overflow-x-auto border-b bg-background [scrollbar-width:none]">
             {/* The page's content container, so these controls line up with the doc column. */}
             <div className={cn(EDITOR_FRAME, "flex items-center gap-1")}>
+            <IconButton label={t("undo")} className="shrink-0" disabled={disabled || !writing || !canUndo} onClick={onUndo}>
+                <LuUndo2 aria-hidden="true" />
+            </IconButton>
+            <IconButton label={t("redo")} className="shrink-0" disabled={disabled || !writing || !canRedo} onClick={onRedo}>
+                <LuRedo2 aria-hidden="true" />
+            </IconButton>
+            <Separator orientation="vertical" className="mx-1 shrink-0 data-[orientation=vertical]:h-4" />
             {/* A controlled empty value: the select acts as a menu, so choosing the same block twice still fires. */}
             <Select value="" onValueChange={onAction} disabled={disabled || !writing}>
                 <SelectTrigger size="sm" className="shrink-0 max-sm:data-[size=sm]:h-10" aria-label={t("blockType")}>

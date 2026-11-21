@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Link, useRouter } from "@/i18n/navigation";
 import { Badge } from "@/components/shadcn/badge";
@@ -11,6 +11,7 @@ import { Separator } from "@/components/shadcn/separator";
 import { Spinner } from "@/components/shadcn/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/shadcn/tooltip";
 import ConfirmDialog from "@/components/blog/confirmDialog";
+import SaveStatus from "@/components/blog/saveStatus";
 
 import { LuEllipsis, LuX } from "react-icons/lu";
 
@@ -18,14 +19,13 @@ import { LuEllipsis, LuX } from "react-icons/lu";
 const STATUS = { draft: "muted", pending: "info", published: "success", rejected: "warning", hidden: "destructive" };
 
 // The page's own bar (the app header is not shown here): close, title, status, then Save draft and the primary action.
-// `dirty`: closing asks first. `onSaveDraft` / `onPrimary` are left out when the post is locked or has nothing to save.
-export default function EditorTopBar({ title, status, savedAt, primaryLabel, onPrimary, onSaveDraft, busy, pending, dirty }) {
+// `dirty`: the server is behind, so closing asks first. `save`: the autosave { status, savedAt, onRetry }.
+// `unpublished`: a committed post whose draft has moved on. `onSaveDraft` / `onPrimary` are left out when the post is locked.
+export default function EditorTopBar({ title, status, save, unpublished, primaryLabel, onPrimary, onSaveDraft, busy, pending, dirty }) {
     const t = useTranslations("blog.editor");
     const tStatus = useTranslations("blog.mine.status");
-    const locale = useLocale();
     const router = useRouter();
     const [leaving, setLeaving] = useState(false);
-    const time = savedAt && savedAt.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 
     return (
         <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-1 border-b bg-background px-2 sm:gap-2 sm:px-3">
@@ -46,15 +46,18 @@ export default function EditorTopBar({ title, status, savedAt, primaryLabel, onP
             <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4 max-sm:hidden" />
             <p className="min-w-0 flex-1 truncate text-sm font-semibold">{title || t("newPost")}</p>
             <Badge variant={STATUS[status] || "muted"} className="shrink-0">{STATUS[status] ? tStatus(status) : status}</Badge>
-            {/* Read out at every width, shown from md where the bar has room. */}
-            <span className="sr-only shrink-0 text-xs text-muted-foreground tabular-nums md:not-sr-only" aria-live="polite">
-                {dirty ? t("unsaved") : time ? t("savedAt", { time }) : null}
-            </span>
+            {unpublished && <Badge variant="info" className="shrink-0 max-sm:hidden">{t("unpublished")}</Badge>}
+            <SaveStatus {...save} />
             {onSaveDraft && (
                 <>
-                    <Button type="button" variant="outline" size="sm" className="max-sm:hidden" disabled={busy} onClick={onSaveDraft}>
-                        {t("saveDraft")}
-                    </Button>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Button type="button" variant="outline" size="sm" className="max-sm:hidden" disabled={busy} onClick={onSaveDraft}>
+                                {t("saveDraft")}
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">{t("saveDraftHint")}</TooltipContent>
+                    </Tooltip>
                     <DropdownMenu>
                         <Tooltip>
                             <TooltipTrigger asChild>

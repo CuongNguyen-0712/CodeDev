@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { addCommentAction, createPostAction, deleteCommentAction, deletePostAction, reportPostAction, setPostLikeAction, updatePostAction } from "@/actions/blog.actions";
+import { addCommentAction, commitPostAction, createPostAction, deleteCommentAction, deletePostAction, reportPostAction, setPostLikeAction, updatePostAction } from "@/actions/blog.actions";
 import { uploadBlogImageAction } from "@/actions/upload.actions";
 import { blogKeys } from "@/keys/blog.keys";
 import { callAction } from "@/lib/actionResult";
@@ -19,6 +19,8 @@ function useBlogWrite(mutationFn) {
 
 export const useCreatePost = () => useBlogWrite((input) => callAction(() => createPostAction(input)));
 export const useUpdatePost = () => useBlogWrite((input) => callAction(() => updatePostAction(input)));
+// Publish, submit or schedule the working draft.
+export const useCommitPost = () => useBlogWrite((input) => callAction(() => commitPostAction(input)));
 export const useDeletePost = () => useBlogWrite((id) => callAction(() => deletePostAction(id)));
 // The button owns its optimistic state; this only syncs the server truth afterwards.
 export function useSetLike() {

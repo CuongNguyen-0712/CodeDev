@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -17,7 +17,10 @@ import EditorPanel, { useEditorPanel } from "@/components/blog/editorPanel";
 import EditorToolbar from "@/components/blog/editorToolbar";
 import EditorTopBar from "@/components/blog/editorTopBar";
 import { useMajorLabel } from "@/components/blog/majorLabel";
+import ConflictDialog from "@/components/blog/conflictDialog";
 import ReadinessCard from "@/components/blog/readinessCard";
+import RecoveryBanner from "@/components/blog/recoveryBanner";
+import { UNSAVED, draftHandoff, useDraftAutosave } from "@/components/blog/useDraftAutosave";
 import { EDITOR_FRAME, READING_PROSE } from "@/components/blog/shared";
 import { cn } from "@/lib/utils";
 import { ErrorReload } from "@/components/ui/error";
@@ -27,8 +30,9 @@ import { readiness } from "@/lib/blog/readiness.mjs";
 import { MAJOR_SLUGS, isMajor, majorClass, majorDot, toggleMajor } from "@/lib/blog/majors.mjs";
 import { BLOG_LIMITS, extractImageUrls } from "@/lib/blog/text.mjs";
 import { applyMarkdown } from "@/lib/blog/markdownInsert.mjs";
+import { canRedo, canUndo, historyReducer } from "@/lib/blog/editHistory.mjs";
 import { retryTransient } from "@/lib/queryTimes";
-import { useCreatePost, useUpdatePost, useUploadBlogImage } from "@/mutations/blog.mutation";
+import { useCommitPost, useUploadBlogImage } from "@/mutations/blog.mutation";
 import { blogQueries } from "@/queries/blog.query";
 
 import { LuCheck } from "react-icons/lu";
@@ -54,48 +58,73 @@ const placeholder = (n) => `![Uploading… ${n}]()`;   // i18n-ignore: transient
 // The server prefixes zod issues with their field path ("tags.0: Invalid tag"); the author only needs the message.
 const errorText = (error, fallback) => (error?.message || fallback).replace(/^(title|tags|body|submit|appealReason)(\.\d+)?: /, "");
 
+// The undo history plus "edit": a functional body change (an upload ending) applied to the newest text, as its own entry.
+function editReducer(state, action) {
+    if (action.type !== "edit") return historyReducer(state, action);
+    const body = action.fn(state.present.body);
+    return body === state.present.body ? state : historyReducer(state, { type: "commit", entry: { ...state.present, body, at: action.at } });
+}
+
+// The draft the editor opens with: the server's working draft (or a /blog/new handoff), else an empty one.
+function openingDraft(post) {
+    const source = post?.draft ?? post ?? {};
+    return {
+        title: source.title || "",
+        // A textarea hands back LF, so a stored CRLF body is normalised up front; otherwise loading would read as an edit.
+        body: (source.body || "").replace(/\r\n?/g, "\n"),
+        // A tag that is not a major (from before the majors) would only fail the save, so it is left out.
+        tags: (source.tags || []).filter(isMajor),
+        coverUrl: source.coverUrl ?? null,
+        version: post?.draft?.version ?? 0,
+        savedAt: post?.draft?.savedAt ?? null,
+    };
+}
+
 function Form({ post, trusted }) {
     const t = useTranslations("blog.editor");
     const router = useRouter();
     const { showAlert } = useApp();
-    const create = useCreatePost();
-    const update = useUpdatePost();
+    const commit = useCommitPost();
     const upload = useUploadBlogImage();
+    const titleRef = useRef(null);
     const textareaRef = useRef(null);
     const fileRef = useRef(null);
     const uploadCount = useRef(0);
 
-    const [title, setTitle] = useState(post?.title || "");
-    // A tag that is not a major (from before the majors) would only fail the save, so it is left out.
-    const [tags, setTags] = useState(() => (post?.tags || []).filter(isMajor));
+    const [initial] = useState(() => openingDraft(post));
+    const [history, dispatch] = useReducer(editReducer, initial, (draft) => ({
+        past: [], future: [], present: { title: draft.title, body: draft.body, selStart: 0, selEnd: 0, at: 0 },
+    }));
+    const { title, body } = history.present;
+    const [tags, setTags] = useState(initial.tags);
     const majorLabel = useMajorLabel();
-    // A textarea hands back LF, so a stored CRLF body is normalised up front; otherwise the first edit would differ from `saved` for good.
-    const [body, setBody] = useState(() => (post?.body || "").replace(/\r\n?/g, "\n"));
-    const [coverUrl, setCoverUrl] = useState(post?.coverUrl ?? null);
+    const [coverUrl, setCoverUrl] = useState(initial.coverUrl);
     const [coverUploading, setCoverUploading] = useState(false);
     const noticed = (!!post && ["rejected", "hidden"].includes(post.status)) || (post?.status === "pending" && !!post.appealedAt);
     const panel = useEditorPanel(noticed);
     const [appealReason, setAppealReason] = useState("");
     const [uploading, setUploading] = useState(0);
-    const [created, setCreated] = useState(false);
     const [errors, setErrors] = useState({});
     const [tab, setTab] = useState("write");
-    // What the server has: the loaded post, then the last save. `dirty` is any difference from it.
-    const snapshot = JSON.stringify([title, tags, body, appealReason, coverUrl]);
-    // Built from the initial state itself, so the two can never disagree on load.
-    const [saved, setSaved] = useState(snapshot);
-    const [savedAt, setSavedAt] = useState(null);
-    const dirty = snapshot !== saved;
+    const [committedVersion, setCommittedVersion] = useState(post?.draft?.committedVersion ?? 0);
     const clearError = (key) => setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
+
+    // The first keystroke on /blog/new creates the draft; the edit page then takes it over (useDraftAutosave hands it on).
+    const autosave = useDraftAutosave({ postId: post?.id ?? null, initialDraft: initial, onCreated: (id) => router.replace(`/blog/edit/${id}`) });
+    const { change, flush, saveNow, resolveConflict, blockedReason } = autosave;
+    useEffect(() => { change({ title, body, tags, coverUrl }); }, [change, title, body, tags, coverUrl]);
+    useEffect(() => {
+        if (blockedReason) showAlert(blockedReason.status || 500, errorText(blockedReason, t("notSaved")));
+    }, [blockedReason, showAlert, t]);
 
     const appealing = post?.status === "hidden" && !post.appealedAt;
     // A pending post with appealedAt is the appeal under review; the server answers 409 to any save on it.
     const underAppeal = post?.status === "pending" && !!post.appealedAt;
     const locked = (post?.status === "hidden" && !!post.appealedAt) || underAppeal;
     const live = post?.status === "published";
-    const pending = create.isPending || update.isPending;
-    // A save sent mid-upload would miss the new image or cover.
-    const busy = pending || created || uploading > 0 || coverUploading;
+    const pending = commit.isPending;
+    // A commit sent mid-upload would miss the new image or cover.
+    const busy = pending || uploading > 0 || coverUploading;
     const submitLabel = appealing ? t("sendAppeal") : live ? t("saveChanges") : trusted ? t("publish") : t("submitForReview");
     const submitHint = appealing ? t("hintAppeal")
         : live ? t("hintLive")
@@ -108,17 +137,19 @@ function Form({ post, trusted }) {
         if (next.length) clearError("tags");
     };
 
+    const editBody = (fn) => dispatch({ type: "edit", fn, at: Date.now() });
+
     const uploadImage = async (file) => {
         const area = textareaRef.current;
         const at = area ? area.selectionStart : body.length;
         const token = placeholder(++uploadCount.current);
-        setBody((current) => current.slice(0, at) + token + current.slice(at));
+        editBody((current) => current.slice(0, at) + token + current.slice(at));
         setUploading((n) => n + 1);
         try {
             const { url } = await upload.mutateAsync(file);
-            setBody((current) => current.replace(token, `![image](${url})`));
+            editBody((current) => current.replace(token, `![image](${url})`));
         } catch (error) {
-            setBody((current) => current.replace(token, ""));
+            editBody((current) => current.replace(token, ""));
             showAlert(error?.status || 500, error?.message || t("imageNotUploaded"));
         } finally {
             setUploading((n) => n - 1);
@@ -153,20 +184,51 @@ function Form({ post, trusted }) {
         requestAnimationFrame(() => (target ? document.getElementById(target) : textareaRef.current)?.focus());
     };
 
-    // The browser prompt on tab close or reload, only while there is something to lose.
+    // Ctrl/Cmd+S anywhere on the page is a manual save (a checkpoint revision), never the browser's Save page.
     useEffect(() => {
-        if (!dirty) return;
-        const warn = (event) => { event.preventDefault(); event.returnValue = ""; };
-        window.addEventListener("beforeunload", warn);
-        return () => window.removeEventListener("beforeunload", warn);
-    }, [dirty]);
+        if (locked) return;
+        const onSave = (event) => {
+            if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== "s") return;
+            event.preventDefault();
+            saveNow({ checkpoint: true });
+        };
+        window.addEventListener("keydown", onSave);
+        return () => window.removeEventListener("keydown", onSave);
+    }, [locked, saveNow]);
+
+    // Undo/redo, then the caret back where that text was edited, in whichever field changed.
+    const step = (type) => {
+        const target = type === "undo" ? history.past.at(-1) : history.future[0];
+        if (!target || locked) return;
+        dispatch({ type });
+        const field = target.title !== title ? titleRef.current : textareaRef.current;
+        requestAnimationFrame(() => {
+            field?.focus();
+            field?.setSelectionRange(target.selStart, target.selEnd);
+        });
+    };
+    // Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z and Ctrl+Y in the title and body: the editor's history replaces the browser's.
+    const onHistoryKey = (event) => {
+        if (!(event.ctrlKey || event.metaKey) || event.altKey) return false;
+        const key = event.key.toLowerCase();
+        const type = key === "z" ? (event.shiftKey ? "redo" : "undo") : key === "y" && event.ctrlKey ? "redo" : null;
+        if (!type) return false;
+        event.preventDefault();
+        step(type);
+        return true;
+    };
+    // selStart is the caret of the field being typed in, which is what the history coalesces on.
+    const typed = (event, next) => dispatch({
+        type: "type",
+        entry: { ...next, selStart: event.target.selectionStart, selEnd: event.target.selectionEnd, at: Date.now() },
+    });
 
     // A Markdown button: rewrite the body, then give the writer back the caret or the placeholder to type over.
     const format = (action) => {
         const area = textareaRef.current;
         if (!area || locked) return;
         const next = applyMarkdown(action, body, area.selectionStart, area.selectionEnd);
-        setBody(next.text);
+        dispatch({ type: "commit", entry: { title, body: next.text, selStart: next.start, selEnd: next.end, at: Date.now() } });
         requestAnimationFrame(() => {
             area.focus();
             area.setSelectionRange(next.start, next.end);
@@ -174,6 +236,7 @@ function Form({ post, trusted }) {
     };
 
     const onKeyDown = (event) => {
+        if (onHistoryKey(event)) return;
         if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
         const action = { b: "bold", k: "link" }[event.key.toLowerCase()];
         if (!action) return;
@@ -194,7 +257,18 @@ function Form({ post, trusted }) {
         if (file) uploadImage(file);
     };
 
-    const save = (submit) => {
+    // Restoring a local copy or taking the server's is one undo step; tags and cover follow, outside the history.
+    const load = (content) => {
+        dispatch({ type: "commit", entry: { title: content.title || "", body: content.body || "", selStart: 0, selEnd: 0, at: Date.now() } });
+        setTags((content.tags || []).filter(isMajor));
+        setCoverUrl(content.coverUrl ?? null);
+    };
+    const onResolveConflict = (choice) => {
+        const server = resolveConflict(choice);
+        if (server) load(server);
+    };
+
+    const save = async (submit) => {
         // Missing fields are reported on the field, and the first one takes focus; toasts are for server errors.
         const missing = {
             ...(!title.trim() && { title: t("addTitle") }),
@@ -215,43 +289,30 @@ function Form({ post, trusted }) {
             return requestAnimationFrame(() => document.getElementById(first)?.focus());
         }
 
-        const input = {
-            title: title.trim(),
-            tags,
-            body,
-            // Always sent: an update without it clears the cover.
-            coverUrl,
-            submit,
-            ...(appealing ? { appealReason: appealReason.trim() } : {}),
-        };
-        const sent = snapshot;
-        const onSaved = () => { setSaved(sent); setSavedAt(new Date()); };
-        const onError = (error) => showAlert(error?.status || 500, errorText(error, t("notSaved")));
+        // What gets committed is the server's draft, so it catches up first.
+        const draft = await flush();
+        if (draft.status !== "saved" && draft.status !== "idle") {
+            // A conflict has its own dialog and a blocked save its own alert.
+            if (draft.status === "error") showAlert(500, t("notSaved"));
+            return;
+        }
         // The publish toast replaces the plain alert when the server paid EXP.
         const announce = (result, alert) => result?.rewards
             ? announceRewards(result.rewards, { title: t("published"), id: `blog-published:${result.id}` })
             : showAlert(200, alert);
-
-        if (post) {
-            update.mutate({ id: post.id, ...input }, {
-                onSuccess: (result) => {
-                    onSaved();
-                    announce(result, appealing ? t("appealSent") : live ? t("changesSaved") : submit ? t("submitted") : t("draftSaved"));
-                    if (submit) router.push("/blog/me");
-                },
-                onError,
-            });
-        } else {
-            create.mutate(input, {
-                onSuccess: (result) => {
-                    onSaved();
-                    setCreated(true);
-                    announce(result, submit ? t("submitted") : t("draftSaved"));
-                    router.replace(submit ? "/blog/me" : `/blog/edit/${result.id}`);
-                },
-                onError,
-            });
-        }
+        commit.mutate({
+            id: draft.id,
+            expectedVersion: draft.version,
+            submit,
+            ...(appealing ? { appealReason: appealReason.trim() } : {}),
+        }, {
+            onSuccess: (result) => {
+                setCommittedVersion(result?.version ?? draft.version);
+                announce(result, appealing ? t("appealSent") : live ? t("changesSaved") : submit ? t("submitted") : t("draftSaved"));
+                if (submit) router.push("/blog/me");
+            },
+            onError: (error) => showAlert(error?.status || 500, errorText(error, t("notSaved"))),
+        });
     };
 
     const wordCount = body.split(/\s+/).filter(Boolean).length;
@@ -261,16 +322,22 @@ function Form({ post, trusted }) {
             <EditorTopBar
                 title={title}
                 status={post?.status || "draft"}
-                savedAt={savedAt}
+                save={{ status: autosave.status, savedAt: autosave.savedAt, onRetry: () => flush() }}
+                unpublished={committedVersion > 0 && autosave.version > committedVersion}
                 primaryLabel={submitLabel}
                 onPrimary={locked ? undefined : () => save(!live)}
-                onSaveDraft={locked || appealing || live ? undefined : () => save(false)}
+                onSaveDraft={locked || appealing || live ? undefined : () => saveNow({ checkpoint: true })}
                 busy={busy}
                 pending={pending}
-                dirty={dirty}
+                dirty={UNSAVED.has(autosave.status)}
             />
+            <ConflictDialog conflict={autosave.conflict} onResolve={onResolveConflict} />
             <EditorToolbar
                 onAction={format}
+                onUndo={() => step("undo")}
+                onRedo={() => step("redo")}
+                canUndo={canUndo(history)}
+                canRedo={canRedo(history)}
                 onImage={() => fileRef.current?.click()}
                 tab={tab}
                 onTabChange={setTab}
@@ -290,10 +357,12 @@ function Form({ post, trusted }) {
                     <div className={SHEET}>
                         {/* The sheet fills its column; the text inside keeps a readable measure. */}
                         <div className="mx-auto flex w-full max-w-[52rem] min-w-0 flex-1 flex-col gap-5 break-words">
+                            {!locked && <RecoveryBanner storageKey={post?.id ?? "new"} server={initial} onRestore={load} />}
                             {tab === "write" ? (
                                 <Field>
                                     <FieldLabel htmlFor="post-title" className="sr-only">{t("title")}</FieldLabel>
                                     <Textarea
+                                        ref={titleRef}
                                         id="post-title"
                                         rows={1}
                                         className="min-h-0 resize-none rounded-none border-0 bg-transparent px-0 py-0 text-2xl leading-tight font-bold tracking-tight shadow-none md:text-3xl focus-visible:ring-0 dark:bg-transparent"
@@ -303,9 +372,9 @@ function Form({ post, trusted }) {
                                         disabled={locked}
                                         aria-invalid={errors.title ? true : undefined}
                                         aria-describedby={errors.title ? "post-title-help post-title-error" : "post-title-help"}
-                                        onChange={(event) => { setTitle(event.target.value.replace(/\n/g, " ")); clearError("title"); }}
+                                        onChange={(event) => { typed(event, { title: event.target.value.replace(/\n/g, " "), body }); clearError("title"); }}
                                         onKeyDown={(event) => {
-                                            if (event.key !== "Enter") return;
+                                            if (onHistoryKey(event) || event.key !== "Enter") return;
                                             event.preventDefault();
                                             textareaRef.current?.focus();
                                         }}
@@ -329,7 +398,7 @@ function Form({ post, trusted }) {
                                     value={body}
                                     placeholder={t("bodyPlaceholder")}
                                     disabled={locked}
-                                    onChange={(event) => setBody(event.target.value)}
+                                    onChange={(event) => typed(event, { title, body: event.target.value })}
                                     onKeyDown={onKeyDown}
                                     onPaste={onPaste}
                                 />
@@ -441,8 +510,11 @@ export default function PostEditor({ id }) {
     const t = useTranslations("blog.editor");
     const mine = useQuery({ ...blogQueries.mine(), retry: retryTransient });
     const post = useQuery({ ...blogQueries.post(id), enabled: !!id, retry: retryTransient });
+    // A draft just created on /blog/new opens at once from what is on screen, while the server copy loads.
+    const [handoff] = useState(() => (id ? draftHandoff(id) : null));
+    const seeded = handoff && { id, status: "draft", draft: { ...handoff, committedVersion: 0 } };
 
-    if (mine.isPending || (id && post.isPending)) {
+    if (mine.isPending || (id && post.isPending && !seeded)) {
         // The page's shape: top bar, toolbar, then the title and a few lines in the writing column.
         return (
             <div className="flex min-h-dvh flex-col [&>*]:![animation:none]" role="status" aria-busy="true" aria-label={t("loading")}>
@@ -483,5 +555,6 @@ export default function PostEditor({ id }) {
             </div>
         );
     }
-    return <Form post={id ? post.data : null} trusted={mine.data?.trusted ?? false} />;
+    // Keyed by id: another post is another autosave queue.
+    return <Form key={id ?? "new"} post={id ? post.data ?? seeded : null} trusted={mine.data?.trusted ?? false} />;
 }
