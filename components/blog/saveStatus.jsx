@@ -7,8 +7,9 @@ import { Spinner } from "@/components/shadcn/spinner";
 import { cn } from "@/lib/utils";
 
 // The autosave state in the top bar, one string per state. Only "saved"/"idle" hide below md; the rest stay visible.
-// Only the states that need the author (error, conflict, blocked) are announced, not every save at each pause.
-export default function SaveStatus({ status, savedAt, onRetry }) {
+// Only the states that need the author (error, invalid, conflict, blocked) are announced, not every save at each pause.
+// `reason`: why the server refused this content ("invalid"); the next edit saves again, so there is no Retry.
+export default function SaveStatus({ status, savedAt, onRetry, reason }) {
     const t = useTranslations("blog.editor");
     const locale = useLocale();
     const time = savedAt && new Date(savedAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
@@ -16,11 +17,12 @@ export default function SaveStatus({ status, savedAt, onRetry }) {
     const text = status === "dirty" ? t("unsaved")
         : status === "saving" ? t("saving")
             : status === "error" ? t("saveError")
+                : status === "invalid" ? t("saveInvalid", { reason: reason || t("notSaved") })
                 : status === "conflict" ? t("conflict")
                     : status === "blocked" ? t("saveBlocked")
                         : time ? t("savedAt", { time }) : null;
 
-    const loud = status === "error" || status === "conflict" || status === "blocked";
+    const loud = ["error", "invalid", "conflict", "blocked"].includes(status);
 
     return (
         <>
@@ -29,7 +31,7 @@ export default function SaveStatus({ status, savedAt, onRetry }) {
                 className={cn(
                     "inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground tabular-nums",
                     quiet && "sr-only md:not-sr-only",
-                    (status === "error" || status === "blocked") && "text-destructive",
+                    ["error", "invalid", "blocked"].includes(status) && "text-destructive",
                     status === "conflict" && "text-warning",
                 )}
             >

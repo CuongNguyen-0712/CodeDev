@@ -62,7 +62,7 @@ export default function RecoveryBanner({ storageKey, server, onRestore, onDone }
             )}
         >
             <Icon aria-hidden="true" className="size-4 shrink-0" />
-            <p className="min-w-0 flex-1">{t(offer ? "recoveryOffer" : "recoveryStale", { time })}</p>
+            <p className="min-w-0 flex-1">{t(key.endsWith(":conflict") ? "recoveryConflict" : offer ? "recoveryOffer" : "recoveryStale", { time })}</p>
             <div className="flex shrink-0 gap-2">
                 {offer ? (
                     <Button type="button" variant="outline" size="sm" onClick={() => { onRestore(local); setFound(null); onDone?.(); }}>{t("restore")}</Button>

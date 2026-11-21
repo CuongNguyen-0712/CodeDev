@@ -241,7 +241,10 @@
     "discardBody": "Nội dung này chưa có trên server nên sẽ không lấy lại được.",
     "localCopyTitle": "Bản trên máy này",
     "localCopyHint": "Lưu lúc {time}. Chỉ xem.",
-    "imageAtCaret": "Chỗ giữ ảnh đã bị xoá nên ảnh được chèn tại con trỏ."
+    "imageAtCaret": "Chỗ giữ ảnh đã bị xoá nên ảnh được chèn tại con trỏ.",
+    "saveInvalid": "Lỗi lưu: {reason}",
+    "tooLong": "Bài quá dài",
+    "recoveryConflict": "Bản của bạn trước khi chọn bản trên server ({time}) vẫn còn trên máy này."
   },
   "majors": {
     "frontend": "Frontend",

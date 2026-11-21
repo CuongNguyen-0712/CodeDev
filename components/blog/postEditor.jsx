@@ -56,6 +56,8 @@ const PAGE = "flex-1 bg-card sm:bg-muted/60 sm:py-6 lg:py-8";
 const NOTICE = "rounded-xl border border-warning/20 bg-warning-soft p-4 text-sm text-warning";
 const placeholder = (n) => `![Uploading… ${n}]()`;   // i18n-ignore: transient Markdown token, replaced when the upload ends
 // The server prefixes zod issues with their field path ("tags.0: Invalid tag"); the author only needs the message.
+// One toast for a draft the server will not take, however many times it is reported.
+const BLOCKED_TOAST = { id: "blog-draft-blocked" };
 const errorText = (error, fallback) => (error?.message || fallback).replace(/^(title|tags|body|submit|appealReason)(\.\d+)?: /, "");
 
 // The undo history plus two upload steps:
@@ -69,7 +71,8 @@ function editReducer(state, action) {
     }
     if (action.type !== "upload") return historyReducer(state, action);
     const { token, text } = action;
-    const swap = (entry) => (entry.body.includes(token) ? { ...entry, body: entry.body.replace(token, text) } : entry);
+    // A function replacer: `$&` and friends in a URL must not be read as patterns.
+    const swap = (entry) => (entry.body.includes(token) ? { ...entry, body: entry.body.replace(token, () => text) } : entry);
     const next = { ...state, past: state.past.map(swap), future: state.future.map(swap) };
     const { body } = state.present;
     if (body.includes(token)) return { ...next, present: swap(state.present) };
@@ -128,7 +131,7 @@ function Form({ post, trusted, handedOff = false }) {
     const { change, flush, saveNow, resolveConflict, blockedReason } = autosave;
     useEffect(() => { change({ title, body, tags, coverUrl }); }, [change, title, body, tags, coverUrl]);
     useEffect(() => {
-        if (blockedReason) showAlert(blockedReason.status || 500, errorText(blockedReason, t("notSaved")));
+        if (blockedReason) showAlert(blockedReason.status || 500, errorText(blockedReason, t("notSaved")), undefined, BLOCKED_TOAST);
     }, [blockedReason, showAlert, t]);
 
     const appealing = post?.status === "hidden" && !post.appealedAt;
@@ -316,7 +319,7 @@ function Form({ post, trusted, handedOff = false }) {
         const draft = await flush();
         if (draft.status !== "saved" && draft.status !== "idle") {
             // A conflict has its own dialog; anything else says why nothing was sent.
-            if (draft.status !== "conflict") showAlert(draft.error?.status || 500, errorText(draft.error, t("notSaved")));
+            if (draft.status !== "conflict") showAlert(draft.error?.status || 500, errorText(draft.error, t("notSaved")), undefined, BLOCKED_TOAST);
             return;
         }
         // The publish toast replaces the plain alert when the server paid EXP.
@@ -345,7 +348,10 @@ function Form({ post, trusted, handedOff = false }) {
             <EditorTopBar
                 title={title}
                 status={post?.status || "draft"}
-                save={{ status: autosave.status, savedAt: autosave.savedAt, onRetry: () => flush() }}
+                save={{
+                    status: autosave.status, savedAt: autosave.savedAt, onRetry: () => flush(),
+                    reason: autosave.status === "invalid" ? (body.length > BLOG_LIMITS.body ? t("tooLong") : errorText(autosave.error, t("notSaved"))) : null,
+                }}
                 unpublished={committedVersion > 0 && autosave.version > committedVersion}
                 primaryLabel={submitLabel}
                 onPrimary={locked ? undefined : () => save(!live)}

@@ -103,8 +103,10 @@ describe("autosave", () => {
         await act(() => vi.advanceTimersByTimeAsync(0));
         expect(screen.queryByRole("alertdialog")).toBeNull();
         expect(bodyField().value).toBe("server body");
-        // The author's copy stays on the device under its own key.
+        // The author's copy stays on the device under its own key; the plain key no longer holds it.
         expect(local.get("pst_1:conflict")).toMatchObject({ body: "mine", baseVersion: 3 });
+        await act(() => vi.advanceTimersByTimeAsync(600));
+        expect(local.has("pst_1")).toBe(false);
     });
 
     it("a save that lands while the text moved on rewrites the local copy on the new version", async () => {
@@ -120,6 +122,38 @@ describe("autosave", () => {
         await act(() => vi.advanceTimersByTimeAsync(600));
         // A reload now would still offer "one two" (base 4 = server 4), not call it stale.
         expect(local.get("pst_1")).toMatchObject({ body: "one two", baseVersion: 4 });
+    });
+
+    it("a 400 shows the reason and guards the page, and the next edit saves again", async () => {
+        actions.saveDraftAction.mockResolvedValueOnce({ success: false, status: 400, message: "body: Too big" });
+        const add = vi.spyOn(window, "addEventListener");
+        await render(<PostEditor id="pst_1" />);
+        fireEvent.change(bodyField(), { target: { value: "too long" } });
+        await act(() => vi.advanceTimersByTimeAsync(1600));
+        expect(screen.getAllByText("Not saved: Too big").length).toBeGreaterThan(0);
+        expect(add.mock.calls.filter(([type]) => type === "beforeunload").length).toBeGreaterThan(0);
+        await act(() => vi.advanceTimersByTimeAsync(60000));
+        expect(actions.saveDraftAction).toHaveBeenCalledTimes(1);
+        fireEvent.change(bodyField(), { target: { value: "trimmed" } });
+        await act(() => vi.advanceTimersByTimeAsync(1600));
+        expect(actions.saveDraftAction).toHaveBeenCalledTimes(2);
+        expect(screen.getByText(/^Saved /)).toBeTruthy();
+        add.mockRestore();
+    });
+
+    it("leaving while a save is in flight still sends the newer text", async () => {
+        const save = pending();
+        actions.saveDraftAction.mockReturnValueOnce(save.promise);
+        const view = await render(<PostEditor id="pst_1" />);
+        fireEvent.change(bodyField(), { target: { value: "one" } });
+        await act(() => vi.advanceTimersByTimeAsync(1600));
+        fireEvent.change(bodyField(), { target: { value: "one two" } });
+        view.unmount();
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        await act(async () => { save.resolve(ok({ version: 4, savedAt: "2026-11-20T09:00:02.000Z" })); });
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        expect(actions.saveDraftAction).toHaveBeenCalledTimes(2);
+        expect(actions.saveDraftAction).toHaveBeenLastCalledWith(expect.objectContaining({ body: "one two", expectedVersion: 4 }));
     });
 
     it("leaving with unsaved text sends one last save", async () => {
@@ -139,7 +173,7 @@ describe("autosave", () => {
         showAlert.mockClear();
         fireEvent.click(screen.getByRole("button", { name: "Publish" }));
         await act(() => vi.advanceTimersByTimeAsync(0));
-        expect(showAlert).toHaveBeenCalledWith(403, "This post cannot be edited right now");
+        expect(showAlert).toHaveBeenCalledWith(403, "This post cannot be edited right now", undefined, { id: "blog-draft-blocked" });
     });
 });
 
@@ -151,6 +185,15 @@ describe("local recovery", () => {
         fireEvent.click(screen.getByRole("button", { name: "Restore" }));
         expect(bodyField().value).toBe("local body");
         expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
+    });
+});
+
+describe("conflict copy", () => {
+    it("is offered on the next open with its own wording", async () => {
+        local.set("pst_1:conflict", { title: "Hello", body: "mine", tags: ["frontend"], coverUrl: null, baseVersion: 2, updatedAt: "2026-11-20T08:30:00.000Z" });
+        await render(<PostEditor id="pst_1" />);
+        expect(screen.getByText(/^Your copy from before you chose the server copy/)).toBeTruthy();
+        expect(screen.getByRole("button", { name: "View" })).toBeTruthy();
     });
 });
 

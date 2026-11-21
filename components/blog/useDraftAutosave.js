@@ -9,7 +9,7 @@ import { deleteLocalDraft, moveLocalDraft, writeLocalDraft } from "@/lib/blog/dr
 
 const LOCAL_THROTTLE_MS = 500;
 // The states with something the server does not have yet: the leave guards ask in these.
-export const UNSAVED = new Set(["dirty", "saving", "error", "conflict"]);
+export const UNSAVED = new Set(["dirty", "saving", "error", "conflict", "invalid"]);
 const schedule = (fn, ms) => {
     const timer = setTimeout(fn, ms);
     return () => clearTimeout(timer);
@@ -87,8 +87,8 @@ function attach(s, notify) {
         s.disposer = setTimeout(() => {
             if (sessions.get(s.id) === s) sessions.delete(s.id);
             const queue = s.queue;
-            // Leaving with unsaved text: one last save before the queue stops.
-            if (queue && (queue.status === "dirty" || queue.status === "error")) queue.flush().finally(() => queue.dispose());
+            // Leaving with unsaved text: one last save before the queue stops (flush waits out a save in flight first).
+            if (queue && ["dirty", "error", "saving"].includes(queue.status)) queue.flush().finally(() => queue.dispose());
             else queue?.dispose();
         }, 0);
     };
@@ -169,8 +169,11 @@ export function useDraftAutosave({ postId, initialDraft, onCreated }) {
                     return null;
                 }
                 const content = contentOf({ ...server, coverUrl: server.coverUrl ?? null });
-                // Our copy stays on this device under its own key; the recovery banner shows it on the next open.
+                // Our copy moves to its own key (the recovery banner shows it on the next open); the plain key held the same text.
                 writeLocalDraft(`${s.id}:conflict`, { ...s.content, baseVersion: s.queue.version, updatedAt: new Date().toISOString() });
+                clearTimeout(s.localTimer);
+                s.localTimer = null;
+                deleteLocalDraft(s.id);
                 s.content = s.sent = content;
                 s.savedAt = server.savedAt;
                 s.queue.resolveConflict(server.version, { keepMine: false });
@@ -199,6 +202,7 @@ export function useDraftAutosave({ postId, initialDraft, onCreated }) {
         status,
         version,
         savedAt: s.savedAt,
+        error: s.error,
         conflict: status === "conflict" ? s.queue.serverDraft : null,
         blockedReason: status === "blocked" ? s.error : null,
     };

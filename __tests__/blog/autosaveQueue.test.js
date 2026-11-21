@@ -156,7 +156,7 @@ describe("autosaveQueue", () => {
         expect(queue.status).toBe("blocked");
     });
 
-    it.each([400, 403, 404, 422])("%i -> blocked, no more saves", async (status) => {
+    it.each([403, 404])("%i -> blocked, no more saves", async (status) => {
         const { queue, save, advance, settle } = setup();
         queue.change("a");
         await advance(1500);
@@ -164,6 +164,23 @@ describe("autosaveQueue", () => {
         expect(queue.status).toBe("blocked");
         await advance(60000);
         expect(save).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([400, 422])("%i -> invalid: no retry, but the next change saves again", async (status) => {
+        const { queue, save, calls, advance, settle } = setup();
+        queue.change("too long");
+        await advance(1500);
+        await settle(0, "reject", err(status));
+        expect(queue.status).toBe("invalid");
+        await advance(60000);
+        expect(save).toHaveBeenCalledTimes(1);
+        queue.change("trimmed");
+        expect(queue.status).toBe("dirty");
+        await advance(1500);
+        expect(save).toHaveBeenCalledTimes(2);
+        expect(calls[1].content).toBe("trimmed");
+        await settle(1, "resolve", { version: 2 });
+        expect(queue.status).toBe("saved");
     });
 
     it("429 waits retryAfter (seconds) or 30 s", async () => {
