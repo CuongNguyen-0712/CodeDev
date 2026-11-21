@@ -476,7 +476,7 @@ export const blogDb = {
     )).rows[0].updated_at,
 
     hide: async (client, { id, reason }) => (await client.query(
-        `UPDATE community.post SET status = 'hidden', hidden_at = now(), hidden_reason = $2, updated_at = now() WHERE id = $1 RETURNING updated_at`, [id, reason]
+        `UPDATE community.post SET status = 'hidden', hidden_at = now(), hidden_reason = $2, archived_at = NULL, updated_at = now() WHERE id = $1 RETURNING updated_at`, [id, reason]
     )).rows[0].updated_at,
 
     show: async (client, { id }) => (await client.query(

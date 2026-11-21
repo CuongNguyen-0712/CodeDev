@@ -83,6 +83,15 @@ describe.skipIf(!hasDb)("admin blog moderation (PostgreSQL)", () => {
         expect(await row(id)).toMatchObject({ status: "published", hidden_at: null, hidden_reason: null });
     });
 
+    it("hides an archived post, clears archived_at, and the author can no longer unarchive it", async () => {
+        const id = await post("archived", "published_at = now() - interval '2 days', archived_at = now()");
+        await expect(act(id, "hide", "Reported and archived")).resolves.toEqual({ changed: true, status: "hidden" });
+        const hidden = await row(id);
+        expect(hidden).toMatchObject({ status: "hidden", hidden_reason: "Reported and archived", archived_at: null });
+        expect(hidden.hidden_at).not.toBeNull();
+        await expect(blogService.unarchive({ userId: author.publicId, postId: id })).rejects.toMatchObject({ status: 409 });
+    });
+
     it("appeal approve clears hidden_at; appeal reject keeps it and returns to hidden", async () => {
         const approveId = await post("pending", APPEALED);
         await expect(act(approveId, "approve")).resolves.toEqual({ changed: true, status: "published" });

@@ -31,7 +31,8 @@ const TARGET = { approve: "published", reject: "rejected", hide: "hidden", show:
 // [from status, action] -> to status; a pending post with appealed_at set is the appeal queue.
 const ALLOWED = {
     "pending:approve": "published", "pending:reject": "rejected", "pending:appeal:approve": "published", "pending:appeal:reject": "hidden",
-    "published:hide": "hidden", "hidden:show": "published",
+    // An archived post can still be hidden, so archiving does not dodge a report.
+    "published:hide": "hidden", "archived:hide": "hidden", "hidden:show": "published",
 };
 
 const item = (row) => ({
