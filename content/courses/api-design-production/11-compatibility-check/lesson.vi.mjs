@@ -3,7 +3,7 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Tự động phát hiện breaking change",
     description:
-        "Một tuần sau sự cố course DTO, một pull request \"chỉ thêm vào\" - một giá trị enum mới và một rating có thể null - được duyệt là an toàn và lẽ ra đã làm Android 3.9 crash. Hãy học thay đổi schema nào làm hỏng client đọc response và thay đổi nào an toàn, vì sao câu trả lời đảo ngược với request, cách so sánh hai JSON Schema một cách máy móc bằng đường dẫn JSON Pointer, và cách làm cho phép kiểm tra chặn CI thay vì in ra một cảnh báo không ai đọc.",
+        "Một tuần sau sự cố course DTO, một pull request \"chỉ thêm vào\" - một giá trị enum mới và một rating có thể null - được phê duyệt là an toàn và lẽ ra đã làm Android 3.9 crash. Hãy học thay đổi schema nào làm hỏng client đọc response và thay đổi nào an toàn, vì sao câu trả lời đảo ngược với request, cách so sánh hai JSON Schema một cách máy móc bằng đường dẫn JSON Pointer, và cách làm cho phép kiểm tra chặn CI thay vì in ra một cảnh báo không ai đọc.",
 
     scenario: {
         role: "Lập trình viên backend, team CodeDev API",
@@ -90,7 +90,7 @@ npx ajv validate --spec=draft2020 -s /tmp/course.schema-main.json -d /tmp/course
         challenge("chal_coding_adp_422"),
 
         h2("6. Đưa vào CI để nó chặn"),
-        p("Bạn không cần chạy trình kiểm tra tự viết trong production; đã có các công cụ trưởng thành. Ví dụ oasdiff so sánh hai tài liệu OpenAPI, có chế độ chỉ báo breaking change và có thể đánh trượt build (hãy kiểm tra các flag của phiên bản bạn cài). Điều quan trọng là phần thiết lập xung quanh công cụ:"),
+        p("Bạn không cần chạy trình kiểm tra tự viết trong production; đã có các công cụ chín muồi. Ví dụ oasdiff so sánh hai tài liệu OpenAPI, có chế độ chỉ báo breaking change và có thể đánh trượt build (hãy kiểm tra các flag của phiên bản bạn cài). Điều quan trọng là phần thiết lập xung quanh công cụ:"),
         code("yaml", `
 # .github/workflows/api-contract.yml
 api-contract:

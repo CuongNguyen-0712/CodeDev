@@ -210,7 +210,7 @@ create(
 
         h2("8. Lỗi thường gặp"),
         bullets([
-            "**Tra cứu, rồi thu tiền, rồi insert.** Một `SELECT` trước khi làm việc không phải là lock: hai request cách nhau 40 ms đều không tìm thấy gì. Cách nhận ra: lệnh insert vào bảng key xảy ra sau tác dụng phụ. Hãy chiếm trước, với một unique key.",
+            "**Tra cứu, rồi thu tiền, rồi insert.** Một `SELECT` trước khi làm việc không phải là lock: hai request cách nhau 40 ms đều không tìm thấy gì. Cách nhận ra: lệnh insert vào bảng key xảy ra sau side effect. Hãy chiếm trước, với một unique key.",
             "**Key không giới hạn theo từng người dùng.** Một bảng chỉ dùng `idempotency_key` làm key cho phép hai client tình cờ gửi cùng giá trị thấy response của nhau - một lỗ rò dữ liệu, không chỉ là một bug. Cách nhận ra: primary key hoặc key của map không chứa user id.",
             "**So sánh chuỗi JSON thô.** `JSON.stringify(body)` phụ thuộc thứ tự key, nên cùng một lần mua từ hai phiên bản ứng dụng nhận `422`. Cách nhận ra: một bài kiểm thử gửi cùng payload với các key bị đổi thứ tự thì thất bại. Hãy hash một dạng chuẩn hóa thay vào đó.",
             "**Lưu response 5xx.** Một sự cố ngừng dịch vụ một giây của nhà cung cấp trở thành một `503` đã lưu mà mọi lần thử lại nhận trong cả ngày. Cách nhận ra: sau một 5xx, một lần thử lại với cùng key không bao giờ tới được handler.",

@@ -8,12 +8,12 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend, CodeDev API (bài nộp và danh mục khóa học)",
         problem:
-            "Hai ngày sau khi dịch vụ chấm bài chuyển ra sau một queue, bộ phận hỗ trợ nhận 300 ticket báo \"code của tôi hiện 0 of 0 tests passed\". POST /submissions trên https://api.codedev.test giờ lưu bài nộp, đưa nó vào queue chấm bài và trả về 200 OK với {\"id\":\"sub_88\",\"status\":\"queued\"}. Ứng dụng mobile 3.6 coi mọi 2xx từ endpoint đó là kết quả đã chấm và hiện danh sách test rỗng. Khi review endpoint, nhóm còn phát hiện người học nhận 403 cho các khóa học nháp (một chủ đề trên forum liệt kê tên các khóa học sắp ra mắt tìm được bằng cách thử id), một 429 từ bảng xếp hạng không mang Retry-After, và GET một khóa học đã xóa trả về 500.",
+            "Hai ngày sau khi dịch vụ chấm bài chuyển ra sau một queue, bộ phận hỗ trợ nhận 300 ticket báo \"code của tôi hiện 0 of 0 tests passed\". POST /submissions trên https://api.codedev.test giờ lưu bài nộp, đưa nó vào queue chấm bài và trả về 200 OK với {\"id\":\"sub_88\",\"status\":\"queued\"}. Ứng dụng mobile 3.6 coi mọi 2xx từ endpoint đó là kết quả đã chấm và hiện danh sách bài kiểm thử rỗng. Khi review endpoint, team còn phát hiện người học nhận 403 cho các khóa học nháp (một chủ đề trên forum liệt kê tên các khóa học sắp ra mắt tìm được bằng cách thử id), một 429 từ bảng xếp hạng không mang Retry-After, và GET một khóa học đã xóa trả về 500.",
     },
 
     content: [
         h2("1. Sự cố: 200 OK cho một bài nộp chưa ai chấm"),
-        p("Handler từng đúng khi việc chấm bài còn đồng bộ: nó chạy test và trả về kết quả, nên `200` với kết quả trong body là sự thật. Rồi việc chấm bài chuyển ra sau một queue để hấp thụ lúc cao điểm. Handler thay đổi; status code của nó thì không:"),
+        p("Handler từng đúng khi việc chấm bài còn đồng bộ: nó chạy các bài kiểm thử và trả về kết quả, nên `200` với kết quả trong body là sự thật. Rồi việc chấm bài chuyển ra sau một queue để hấp thụ lúc cao điểm. Handler thay đổi; status code của nó thì không:"),
         code("typescript", `
 // submissions.controller.ts - after the queue was added
 @Post()
@@ -29,7 +29,7 @@ async submit(@Body() dto: CreateSubmissionDto, @User() user: AuthUser) {
 const res = await api.post("/submissions", body);
 if (res.ok) showResult(await res.json());   // expects { passed, total, tests: [...] }
 else showError(res);`, "RunButton.tsx"),
-        p("`showResult` nhận `{ id, status: \"queued\" }`, không thấy test nào và hiện \"0 of 0 tests passed\". Status code nói với client \"đây là kết quả\" trong khi sự thật là \"tôi đã nhận, kết quả sẽ có sau\". Body thậm chí đã nói vậy; nhưng không client nào đọc body để biết mình có nhận được thứ đã yêu cầu hay không."),
+        p("`showResult` nhận `{ id, status: \"queued\" }`, không thấy bài kiểm thử nào và hiện \"0 of 0 tests passed\". Status code nói với client \"đây là kết quả\" trong khi sự thật là \"tôi đã nhận, kết quả sẽ có sau\". Body thậm chí đã nói vậy; nhưng không client nào đọc body để biết mình có nhận được thứ đã yêu cầu hay không."),
 
         h2("2. Tái hiện và đọc bằng chứng"),
         p("Hỏi API bằng `curl -i`, lệnh in ra dòng status và các header:"),
@@ -74,10 +74,10 @@ use another method                      405 + Allow`, "the CodeDev status table"
         bullets([
             "**201 Created** nghĩa là resource giờ đã tồn tại. Gửi `Location` với URL của nó để client không phải tự dựng. Với `PUT` tạo ra resource, URL của request đã chính là resource, nên `Location` không thêm được gì.",
             "**202 Accepted** nghĩa là \"đã nhận, chưa xong\". RFC 9110 gọi nó là cố ý không cam kết: công việc vẫn có thể thất bại. Trả về một `Location` trỏ tới một **status resource** (`/submissions/sub_88`) mà client có thể poll, hoặc một kênh push mà nó đã lắng nghe. Đây là code mà sự cố cần: bản ghi bài nộp đã tồn tại, nhưng thứ client yêu cầu, một lần chạy đã chấm, thì chưa xong. Một client chỉ cần bản ghi thì có thể được trả 201.",
-            "**200 cho một lần lặp lại không thay đổi gì.** \"Ghi danh\" cho một người học đã ghi danh, hay \"publish\" cho một khóa học đã xuất bản, có thể trả về `200` cùng resource hiện có: client muốn trạng thái đó và đã có nó. Chính điều này khiến một hành động như vậy an toàn khi thử lại.",
+            "**200 cho một lần lặp lại không thay đổi gì.** \"Đăng ký học\" cho một người học đã đăng ký, hay \"publish\" cho một khóa học đã xuất bản, có thể trả về `200` cùng resource hiện có: client muốn trạng thái đó và đã có nó. Chính điều này khiến một hành động như vậy an toàn khi thử lại.",
         ]),
         h3("400 hay 422: một chính sách, viết ra một lần"),
-        p("RFC 9110 định nghĩa `400` là một request mà server không thể hoặc sẽ không xử lý vì lỗi phía client, và `422 Unprocessable Content` là một request có content type và cú pháp ổn nhưng các chỉ dẫn của nó không xử lý được. Các API vạch ranh giới ở những chỗ khác nhau; điều quan trọng là vạch nó một lần. Quy tắc của CodeDev: **400 khi request không khớp schema** (thiếu field, sai kiểu, giá trị enum không xác định, kèm danh sách lỗi theo field), **422 khi request hợp lệ nhưng một quy tắc nghiệp vụ từ chối nó** (thiếu điều kiện tiên quyết, đã đóng ghi danh). Client sửa một 400 ngay trong form; còn một 422 thì nó giải thích cho người học."),
+        p("RFC 9110 định nghĩa `400` là một request mà server không thể hoặc sẽ không xử lý vì lỗi phía client, và `422 Unprocessable Content` là một request có content type và cú pháp ổn nhưng các chỉ dẫn của nó không xử lý được. Các API vạch ranh giới ở những chỗ khác nhau; điều quan trọng là vạch nó một lần. Quy tắc của CodeDev: **400 khi request không khớp schema** (thiếu field, sai kiểu, giá trị enum không xác định, kèm danh sách lỗi theo field), **422 khi request hợp lệ nhưng một quy tắc nghiệp vụ từ chối nó** (thiếu điều kiện tiên quyết, đã đóng đăng ký học). Client sửa một 400 ngay trong form; còn một 422 thì nó giải thích cho người học."),
         h3("401, 403 hay 404: ai đang hỏi, và họ có được phép biết không?"),
         bullets([
             "**401 Unauthorized** nghĩa là \"không có thông tin xác thực hợp lệ\": không gửi, hết hạn hoặc bị thu hồi. RFC 9110 yêu cầu mọi 401 có một header `WWW-Authenticate` nêu tên scheme (`Bearer realm=\"codedev\"`), để client biết cách xác thực.",
@@ -93,12 +93,12 @@ use another method                      405 + Allow`, "the CodeDev status table"
             "**405 Method Not Allowed** phải mang header `Allow` liệt kê các method mà resource hỗ trợ. Express, thứ NestJS dùng mặc định, trả lời một method không xác định trên một path đã biết bằng `404 Cannot PUT ...`, nên bạn chỉ có 405 đúng nếu tự thêm nó.",
         ]),
         callout("info", "Status code trước, error code sau",
-            "Status code thô có chủ đích: đó là bước tiếp theo của client. Quy tắc nào thất bại (điều kiện tiên quyết, đã đóng ghi danh, email không hợp lệ) thuộc về mã máy trong error body, nội dung của bài 1.3. Đừng nghĩ ra một status cho mỗi quy tắc, và không bao giờ trả 200 với {\"success\": false}: cơ chế thử lại, cache, giám sát và SDK được sinh ra đều tin dòng status."),
+            "Status code thô có chủ đích: đó là bước tiếp theo của client. Quy tắc nào thất bại (điều kiện tiên quyết, đã đóng đăng ký học, email không hợp lệ) thuộc về mã cho máy đọc trong error body, nội dung của bài 1.3. Đừng nghĩ ra một status cho mỗi quy tắc, và không bao giờ trả 200 với {\"success\": false}: cơ chế thử lại, cache, giám sát và SDK được sinh ra đều tin dòng status."),
         h3("Khi nào không nên"),
         bullets([
             "**Không dùng 202 cho công việc nhanh.** Nếu kết quả sẵn sàng trong ngân sách thời gian của request, hãy trả nó với 200 hoặc 201; poll thêm một round trip và một status resource phải bảo trì.",
             "**Không dùng 404 để ẩn cho resource công khai.** Ẩn một resource mà bên gọi được phép biết chỉ khiến việc hỗ trợ khó hơn; hãy trả 403 và nói lý do trong body.",
-            "**Không dùng code hiếm chỉ vì nó khớp.** `207 Multi-Status` hay `418` trông chính xác nhưng làm rối mọi client chung chung. Hãy ưu tiên code phổ biến cộng một error code chính xác trong body.",
+            "**Không dùng code hiếm chỉ vì nó khớp.** `207 Multi-Status` hay `418` trông chính xác nhưng làm rối mọi client tổng quát. Hãy ưu tiên code phổ biến cộng một error code chính xác trong body.",
         ]),
 
         challenge("chal_quiz_adp_121"),
@@ -185,7 +185,7 @@ function chooseResponse(method: string, outcome: Outcome): { status: number; hea
         bullets([
             "Chọn status code theo bước tiếp theo của client: xong (200, 201 với Location, 204), chờ và poll (202 với Location của một status resource), sửa request (400) hoặc giải thích một quy tắc (422), và dừng, trả tiền, nạp lại hoặc chậm lại.",
             "401 cần WWW-Authenticate, 429 và 503 cần Retry-After, 405 cần Allow; và trả 404 thay vì 403 bất cứ khi nào sự tồn tại của resource là riêng tư, như khóa học nháp và bài nộp của người học khác.",
-            "Giữ ánh xạ trong một bảng mà toàn bộ API dùng chung, ghi tài liệu mọi code trong OpenAPI, và để lý do chính xác cho mã máy trong error body thay vì nghĩ ra thêm status code.",
+            "Giữ ánh xạ trong một bảng mà toàn bộ API dùng chung, ghi tài liệu mọi code trong OpenAPI, và để lý do chính xác cho mã cho máy đọc trong error body thay vì nghĩ ra thêm status code.",
         ]),
 
         h2("Nguồn tham khảo"),

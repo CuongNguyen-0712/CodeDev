@@ -3,12 +3,12 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Một error contract: code, message, details & trace id",
     description:
-        "CodeDev API trả lỗi theo ba dạng - body validation mặc định của NestJS, problem+json từ filter của enrollment và một định dạng payments cũ - và ứng dụng mobile hiện \"undefined\" trong một nửa số banner lỗi. Bạn sẽ học cách định nghĩa một error contract dựa trên RFC 9457 với một mã máy ổn định, một message key mà client tự dịch, các field detail có thứ tự và giới hạn số lượng, và một trace id dẫn tới log, rồi tạo nó từ một formatter duy nhất không bao giờ để lộ thông điệp nội bộ cho lỗi 5xx.",
+        "CodeDev API trả lỗi theo ba dạng - body validation mặc định của NestJS, problem+json từ filter của enrollment và một định dạng payments cũ - và ứng dụng mobile hiện \"undefined\" trong một nửa số banner lỗi. Bạn sẽ học cách định nghĩa một error contract dựa trên RFC 9457 với một mã ổn định cho máy đọc, một message key mà client tự dịch, các field detail có thứ tự và giới hạn số lượng, và một trace id dẫn tới log, rồi tạo nó từ một formatter duy nhất không bao giờ để lộ thông điệp nội bộ cho lỗi 5xx.",
 
     scenario: {
-        role: "Lập trình viên backend, CodeDev API (nhóm nền tảng)",
+        role: "Lập trình viên backend, CodeDev API (team nền tảng)",
         problem:
-            "Số liệu analytics tuần trước của nhóm mobile cho thấy 2.380 banner lỗi, và 1.214 trong số đó chỉ ghi đúng \"undefined\". Bộ phận hỗ trợ không thể giúp những người học đó: ảnh chụp màn hình không có thông điệp nào và không có gì để tìm trong log. API tại https://api.codedev.test có ba định dạng lỗi: lỗi validation đến từ response mặc định của ValidationPipe trong NestJS, lỗi enrollment đến từ ProblemFilter được thêm vào quý trước (application/problem+json), còn lỗi thanh toán đến từ một filter cũ hơn trong module payments, bọc chúng trong {\"error\":{\"code\",\"msg\"}}. Ứng dụng đọc body.message, thứ chỉ một trong ba định dạng có.",
+            "Số liệu analytics tuần trước của team mobile cho thấy 2.380 banner lỗi, và 1.214 trong số đó chỉ ghi đúng \"undefined\". Bộ phận hỗ trợ không thể giúp những người học đó: ảnh chụp màn hình không có thông điệp nào và không có gì để tìm trong log. API tại https://api.codedev.test có ba định dạng lỗi: lỗi validation đến từ response mặc định của ValidationPipe trong NestJS, lỗi enrollment đến từ ProblemFilter được thêm vào quý trước (application/problem+json), còn lỗi thanh toán đến từ một filter cũ hơn trong module payments, bọc chúng trong {\"error\":{\"code\",\"msg\"}}. Ứng dụng đọc body.message, thứ chỉ một trong ba định dạng có.",
     },
 
     content: [
@@ -20,7 +20,7 @@ async function handleError(res: Response) {
   const body = await res.json();
   showBanner(String(body.message));
 }`, "errors.ts"),
-        p("Khi nó được viết, mọi lỗi đều đến từ cơ chế xử lý có sẵn của NestJS, với body có `message`. Từ đó hai nhóm đã cải thiện lỗi một cách độc lập: nhóm enrollment thêm một filter theo RFC 9457 với `title` và `detail`, còn module payments giữ định dạng riêng có từ trước khi chuyển sang NestJS. Mỗi định dạng tự nó đều hợp lý. Gộp lại, chúng có nghĩa là không client nào parse được một lỗi nếu không biết nhóm nào đã viết endpoint."),
+        p("Khi nó được viết, mọi lỗi đều đến từ cơ chế xử lý có sẵn của NestJS, với body có `message`. Từ đó hai team đã cải thiện lỗi một cách độc lập: team enrollment thêm một filter theo RFC 9457 với `title` và `detail`, còn module payments giữ định dạng riêng có từ trước khi chuyển sang NestJS. Mỗi định dạng tự nó đều hợp lý. Gộp lại, chúng có nghĩa là không client nào parse được một lỗi nếu không biết team nào đã viết endpoint."),
 
         h2("2. Tái hiện và đọc bằng chứng"),
         p("Kích hoạt mỗi loại một lỗi và so sánh các body:"),
@@ -43,7 +43,7 @@ grep -rn "@Catch(" src/
 src/enrollments/problem.filter.ts:12:@Catch(DomainError)
 src/payments/payment-error.filter.ts:8:@Catch(PaymentError)
 # ...and everything else falls through to Nest's built-in BaseExceptionFilter`, "terminal"),
-        p("Ba nơi tạo, ba dạng, và một bên dùng chỉ đọc được một trong số đó. Số liệu analytics khớp: khoảng một nửa số banner đến từ lỗi enrollment và lỗi thanh toán, và đó chính là những banner ghi \"undefined\". Cách sửa không phải là một ứng dụng thông minh hơn; client tiếp theo (web app, một tích hợp của đối tác) sẽ đụng cùng bức tường. Cách sửa là một contract, được thực thi ở một chỗ."),
+        p("Ba nơi tạo, ba dạng, và một bên dùng chỉ đọc được một trong số đó. Số liệu analytics khớp: khoảng một nửa số banner đến từ lỗi enrollment và lỗi thanh toán, và đó chính là những banner ghi \"undefined\". Cách sửa không phải là một ứng dụng thông minh hơn; client tiếp theo (web app, một tích hợp của đối tác) sẽ đụng cùng bức tường. Cách sửa là một contract, được cưỡng chế ở một chỗ."),
 
         h2("3. Ý tưởng cốt lõi: một contract, một formatter"),
         h3("Contract"),
@@ -63,12 +63,12 @@ src/payments/payment-error.filter.ts:8:@Catch(PaymentError)
   "instance": "/enrollments"
 }`, "the CodeDev error contract (Content-Type: application/problem+json)"),
         bullets([
-            "**`code`**: một mã máy ổn định dạng UPPER_SNAKE_CASE. Client rẽ nhánh theo nó (`switch (body.code)`), analytics gom nhóm theo nó. Một khi đã công bố, ý nghĩa của nó không bao giờ đổi, y như một status code. `type` mang cùng thông tin dưới dạng một URI có thể trỏ tới tài liệu; `code` là dạng dễ dùng trong switch.",
+            "**`code`**: một mã ổn định cho máy đọc, dạng UPPER_SNAKE_CASE. Client rẽ nhánh theo nó (`switch (body.code)`), analytics gom nhóm theo nó. Một khi đã công bố, ý nghĩa của nó không bao giờ đổi, y như một status code. `type` mang cùng thông tin dưới dạng một URI có thể trỏ tới tài liệu; `code` là dạng dễ dùng trong switch.",
             "**`message`**: một **message key** (`enrollment.already_enrolled`) mà client tra trong bản dịch của chính nó, tiếng Việt hay tiếng Anh. Server không biết màn hình đang hiện ngôn ngữ nào, và một câu tiếng Anh không thể được dịch đáng tin cậy trên thiết bị. Client hiện một văn bản chung cho key mà nó chưa biết.",
             "**`details`**: một danh sách `{ field, code, message }` cho các lỗi thuộc về một phần của request: field trong form cần tô sáng, dòng CSV bị lỗi. Rỗng, không bao giờ thiếu, để client luôn duyệt được.",
             "**`traceId`**: id của request này trong log và trace. Màn hình của người học hiện nó, bộ phận hỗ trợ dán nó vào ô tìm kiếm log và thấy toàn bộ câu chuyện, kể cả stack.",
         ]),
-        h3("Năm quy tắc mà formatter thực thi"),
+        h3("Năm quy tắc mà formatter cưỡng chế"),
         numbered([
             "**Một nơi tạo.** Mọi lỗi, từ mọi module và từ chính framework, đều đi qua một hàm. Filter thứ hai là contract thứ hai.",
             "**5xx không nói gì nội bộ.** Với mọi status từ 500 trở lên, message là một key chung và details rỗng. Thông điệp được throw và stack đi vào log dưới trace id, không bao giờ tới client: chúng chứa host, tên bảng, đường dẫn file và đôi khi cả dữ liệu. `code` riêng của một domain error thì giữ lại được (nó là của chúng ta và đã được ghi tài liệu).",
@@ -81,7 +81,7 @@ src/payments/payment-error.filter.ts:8:@Catch(PaymentError)
         h3("Khi nào không nên"),
         bullets([
             "**Không dùng một dạng cho body thành công.** Contract dành cho lỗi. Bọc mọi kết quả thành công trong `{ data, error: null }` không thêm được gì mà status code chưa nói.",
-            "**Không dùng details cho mọi thứ.** Một 409 \"đã ghi danh\" không có field nào để trỏ tới; `details` rỗng. Đừng chuyển lời giải thích của lỗi vào details để trông có vẻ kỹ lưỡng.",
+            "**Không dùng details cho mọi thứ.** Một 409 \"đã đăng ký học\" không có field nào để trỏ tới; `details` rỗng. Đừng chuyển lời giải thích của lỗi vào details để trông có vẻ kỹ lưỡng.",
             "**Không làm bảng dịch phía server trước.** Nếu bạn chỉ có một ngôn ngữ phía client, key vẫn tốn rất ít và để ngỏ cánh cửa; nhưng đừng xây một dịch vụ dịch trên API chỉ để điền `message`.",
         ]),
 

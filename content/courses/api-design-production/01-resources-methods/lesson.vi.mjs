@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend, CodeDev API (khóa học và enrollment)",
         problem:
-            "Sáng thứ Hai, bốn giảng viên báo rằng khóa học của họ đã mất điều kiện tiên quyết và cài đặt chứng chỉ trong dịp cuối tuần. Audit log của https://api.codedev.test cho thấy 14 lời gọi PUT /courses/{id} từ admin-app/2.3, mỗi lời gọi để lại một khóa học có \"prerequisites\": [] và \"certificate\": false. Admin app 2.3 được release trước khi API thêm hai field đó; trình chỉnh sửa khóa học của nó nạp một khóa học, cho giảng viên sửa tiêu đề, rồi gửi lại các field nó biết. Cùng tuần đó, nhóm mobile báo rằng deep link tới một khóa học đã đổi tên trả về 404, vì GET /courses/{slug} tìm khóa học theo slug và slug thay đổi theo tiêu đề.",
+            "Sáng thứ Hai, bốn giảng viên báo rằng khóa học của họ đã mất điều kiện tiên quyết và cài đặt chứng chỉ trong dịp cuối tuần. Audit log của https://api.codedev.test cho thấy 14 lời gọi PUT /courses/{id} từ admin-app/2.3, mỗi lời gọi để lại một khóa học có \"prerequisites\": [] và \"certificate\": false. Admin app 2.3 được release trước khi API thêm hai field đó; trình chỉnh sửa khóa học của nó nạp một khóa học, cho giảng viên sửa tiêu đề, rồi gửi lại các field nó biết. Cùng tuần đó, team mobile báo rằng deep link tới một khóa học đã đổi tên trả về 404, vì GET /courses/{slug} tìm khóa học theo slug và slug thay đổi theo tiêu đề.",
     },
 
     content: [
@@ -68,7 +68,7 @@ curl -s -X PUT https://api.codedev.test/courses/crs_42 -H "Authorization: Bearer
         h3("Hành động không phải CRUD: publish"),
         p("Xuất bản một khóa học không phải là \"đặt status thành published\". Nó kiểm tra khóa học có bài học, có giá và ảnh bìa, ghi `publishedAt`, đưa khóa học vào tìm kiếm và thông báo cho người học trong danh sách chờ. Có ba thiết kế phổ biến:"),
         bullets([
-            "**`PATCH /courses/{id}` với `{ \"status\": \"published\" }`.** Ổn khi thay đổi thực sự chỉ là một field không có quy tắc hay tác dụng phụ. Ở đây nó giấu một workflow bên trong một lần cập nhật: mọi handler `PATCH` giờ phải nhận ra thay đổi status và chạy các quy tắc xuất bản, và một form admin gửi lại `status` có thể vô tình kích hoạt chúng.",
+            "**`PATCH /courses/{id}` với `{ \"status\": \"published\" }`.** Ổn khi thay đổi thực sự chỉ là một field không có quy tắc hay side effect. Ở đây nó giấu một workflow bên trong một lần cập nhật: mọi handler `PATCH` giờ phải nhận ra thay đổi status và chạy các quy tắc xuất bản, và một form admin gửi lại `status` có thể vô tình kích hoạt chúng.",
             "**`POST /courses/{id}/publish`.** Một action sub-resource: một URL, một bộ quy tắc, một quyền (`course:publish`), và method nói rằng có điều gì đó xảy ra. Một hành động thực sự xứng đáng có động từ trong path. Đây là cách CodeDev dùng.",
             "**`POST /courses/{id}/publications`.** Mô hình hóa hành động thành resource khi bạn cần lịch sử của nó: ai đã xuất bản, khi nào, phiên bản nào. Phải làm nhiều hơn; đáng làm khi audit trail là yêu cầu bắt buộc.",
         ]),
@@ -209,14 +209,14 @@ for (const path of Object.keys(document.paths)) {
             "**`PUT` với body mà client dựng từ một form cũ.** Mọi field được thêm sau đó đều bị mọi client cũ âm thầm đặt lại. Cách nhận ra: tìm `put(` trong code client và so các field chúng gửi với schema hiện tại, hoặc xem audit log nơi các field thay đổi trong những lần cập nhật không hề nhắc tới chúng.",
             "**Natural key trong URL.** Slug, email và tiêu đề thay đổi; link chứa chúng sẽ hỏng. Cách nhận ra: route có `:slug`, `:email` hoặc `:name`, và các lỗi 404 có path khớp với một giá trị cũ trong database.",
             "**Động từ cho những gì method đã nói.** `POST /enrollments/{id}/delete`, `GET /getUserEnrollments`. Client không đoán được chúng và proxy không suy luận được về chúng. Cách nhận ra: dùng route lint ở trên.",
-            "**Tác dụng phụ trên `GET`.** `GET /lessons/{id}?markViewed=1` bị kích hoạt bởi prefetch, link preview và crawler. Cách nhận ra: service được gọi từ handler `@Get()` có ghi vào database, và các dòng tiến độ cho những bài học người học chưa từng mở.",
+            "**Side effect trên `GET`.** `GET /lessons/{id}?markViewed=1` bị kích hoạt bởi prefetch, link preview và crawler. Cách nhận ra: service được gọi từ handler `@Get()` có ghi vào database, và các hàng tiến độ cho những bài học người học chưa từng mở.",
             "**Coi mảng trong merge patch là phép merge.** `{ \"tags\": [\"http\"] }` thay thế toàn bộ tag. Cách nhận ra: một client chỉ gửi tag mới, và các báo lỗi kiểu \"các tag khác của tôi biến mất\".",
         ]),
 
         h2("7. Tóm tắt"),
         bullets([
             "URL là contract mà client giữ trong nhiều năm: định danh resource bằng id ổn định, dùng danh từ số nhiều, tìm theo các thuộc tính khác bằng query parameter, và chỉ lồng nhau khi có quyền sở hữu thực sự; enrollment, với hai parent và định danh riêng, là resource cấp cao nhất.",
-            "Method mang theo những lời hứa mà trình duyệt, proxy và cơ chế thử lại dựa vào: giữ `GET` không có tác dụng phụ, chỉ dùng động từ trong path cho một hành động thực sự như `publish`, và thiết kế hành động đó để lặp lại cũng vô hại.",
+            "Method mang theo những lời hứa mà trình duyệt, proxy và cơ chế thử lại dựa vào: giữ `GET` không có side effect, chỉ dùng động từ trong path cho một hành động thực sự như `publish`, và thiết kế hành động đó để lặp lại cũng vô hại.",
             "`PUT` thay thế toàn bộ resource và biến mọi client cũ thành client xóa field mới; các chỉnh sửa từ form thuộc về `PATCH` với JSON merge patch, được validate toàn bộ sau khi merge, và nhớ rằng `null` thì xóa còn mảng thì bị thay thế.",
         ]),
 

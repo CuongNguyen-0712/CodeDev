@@ -24,7 +24,7 @@ rejected 15:03-15:10: 3,912 requests, 1 ip, 42 users`, "edge access log"),
         p("Không người học riêng lẻ nào làm gì sai. Mỗi người nộp vài lần một phút, điều bình thường trong một bài tập; gộp lại họ là 42 người sau một địa chỉ. Giới hạn đó nhằm chặn một scraper, và nó được tính theo danh tính duy nhất mà nginx biết: IP. Rồi hai hành vi của client biến một lần chậm lại thành một sự cố ngừng dịch vụ:"),
         bullets([
             "**Web client thử lại 429 ngay lập tức.** Mỗi request bị từ chối quay lại 18 ms sau và lại bị từ chối, tiêu hết ngân sách mà người học kế tiếp cần.",
-            "**Ứng dụng mobile crash.** nginx gửi trang lỗi HTML của riêng nó cho 429, không có `Retry-After`. `ApiError.fromResponse` của ứng dụng gọi `res.json()` trên mọi response lỗi, và nó ném ra `SyntaxError: JSON Parse error: Unexpected character: '<'`.",
+            "**Ứng dụng mobile crash.** nginx gửi trang lỗi HTML của riêng nó cho 429, không có `Retry-After`. `ApiError.fromResponse` của ứng dụng gọi `res.json()` trên mọi response lỗi, và nó throw `SyntaxError: JSON Parse error: Unexpected character: '<'`.",
         ]),
         p("Rate limit là một phần của API contract, giống như status code hay body lỗi. Bài học này sửa ba thứ: **ai** được đếm, **429 nói gì**, và **client phản ứng thế nào** với nó."),
 
@@ -112,7 +112,7 @@ ThrottlerModule.forRoot([{ name: "default", ttl: 60_000, limit: 300 }]);
 create(@CurrentUser() user: User, @Body() dto: CreateSubmissionDto) {
     return this.submissions.create(user.id, dto);
 }`, "user-throttler.guard.ts"),
-        p("Thứ tự guard rất quan trọng: nếu throttler chạy như một guard toàn cục trước auth guard, `req.user` vẫn còn rỗng và mọi người học rơi về key IP - lại là sự cố. Khi chạm giới hạn, guard ném ra một `ThrottlerException` (status 429). Các phiên bản gần đây của `@nestjs/throttler` cũng đặt các header `Retry-After` và `X-RateLimit-*` trên response; tên header đã thay đổi giữa các phiên bản, nên hãy kiểm tra phiên bản bạn cài gửi gì bằng `curl -i`. Body của 429 đến từ exception filter toàn cục mà bạn đã xây ở bài 3, với một nhánh thêm:"),
+        p("Thứ tự guard rất quan trọng: nếu throttler chạy như một guard toàn cục trước auth guard, `req.user` vẫn còn rỗng và mọi người học rơi về key IP - lại là sự cố. Khi chạm giới hạn, guard throw một `ThrottlerException` (status 429). Các phiên bản gần đây của `@nestjs/throttler` cũng đặt các header `Retry-After` và `X-RateLimit-*` trên response; tên header đã thay đổi giữa các phiên bản, nên hãy kiểm tra phiên bản bạn cài gửi gì bằng `curl -i`. Body của 429 đến từ exception filter toàn cục mà bạn đã xây ở bài 3, với một nhánh thêm:"),
         code("typescript", `
 // errors/problem-details.filter.ts (excerpt)
 if (exception instanceof ThrottlerException) {

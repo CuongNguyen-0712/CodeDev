@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend, team CodeDev API",
         problem:
-            "Thứ Tư 4/11. Team tích hợp của một trường đại học đối tác, có LMS nhập danh mục CodeDev mỗi đêm, gửi email cho bộ phận hỗ trợ: \"Tài liệu của bạn ghi averageRating, nhưng bản nhập của chúng tôi đọc rating. rating có biến mất không? Khi nào? Chúng tôi chỉ thấy thay đổi vì log của chúng tôi bắt đầu hiện header Sunset.\" Trang tài liệu API, sinh từ code NestJS, liệt kê rating mà không có dấu deprecation nào. Changelog duy nhất là một thread trong chat của team. Tài liệu OpenAPI ghi \"version\": \"1.0.0\", không đổi từ tháng Ba. Không ai nói được những tích hợp nào khác đang đọc rating.",
+            "Thứ Tư 4/11. Team tích hợp của một trường đại học đối tác, có LMS nhập danh mục CodeDev mỗi đêm, gửi email cho bộ phận hỗ trợ: \"Tài liệu của các bạn ghi averageRating, nhưng bản nhập của chúng tôi đọc rating. rating có biến mất không? Khi nào? Chúng tôi chỉ thấy thay đổi vì log của chúng tôi bắt đầu hiện header Sunset.\" Trang tài liệu API, sinh từ code NestJS, liệt kê rating mà không có dấu deprecation nào. Changelog duy nhất là một thread trong chat của team. Tài liệu OpenAPI ghi \"version\": \"1.0.0\", không đổi từ tháng Ba. Không ai nói được những tích hợp nào khác đang đọc rating.",
     },
 
     content: [
