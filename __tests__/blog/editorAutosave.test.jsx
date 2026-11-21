@@ -16,10 +16,12 @@ const actions = vi.hoisted(() => ({
     commitPostAction: vi.fn(),
 }));
 const local = vi.hoisted(() => new Map());
+const showAlert = vi.hoisted(() => vi.fn());
+const upload = vi.hoisted(() => ({ mutateAsync: vi.fn() }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
-vi.mock("@/contexts/appContext", () => ({ useApp: () => ({ showAlert: vi.fn() }) }));
+vi.mock("@/contexts/appContext", () => ({ useApp: () => ({ showAlert }) }));
 vi.mock("@/components/ui/level", () => ({ announceRewards: vi.fn() }));
 vi.mock("@/actions/blog.actions", () => actions);
 vi.mock("@/lib/actionResult", () => ({
@@ -35,7 +37,7 @@ vi.mock("@/lib/blog/draftStore", () => ({
     deleteLocalDraft: async (key) => { local.delete(key); },
     moveLocalDraft: async (from, to) => { if (local.has(from)) local.set(to, local.get(from)); local.delete(from); },
 }));
-vi.mock("@/mutations/blog.mutation", () => ({ useCommitPost: () => ({ isPending: false, mutate: vi.fn() }), useUploadBlogImage: () => ({ mutateAsync: vi.fn() }) }));
+vi.mock("@/mutations/blog.mutation", () => ({ useCommitPost: () => ({ isPending: false, mutate: vi.fn() }), useUploadBlogImage: () => upload }));
 vi.mock("@/queries/blog.query", () => ({ blogQueries: { mine: () => ({ queryKey: ["mine"] }), post: () => ({ queryKey: ["post"] }) } }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: ({ queryKey }) => ({ isPending: false, isError: false, data: queryKey[0] === "mine" ? { trusted: true } : post }) }));
 
@@ -64,7 +66,14 @@ afterEach(() => {
     local.clear();
     Object.values(actions).forEach((fn) => fn.mockReset());
     router.replace.mockClear();
+    showAlert.mockClear();
+    upload.mutateAsync.mockReset();
 });
+const pending = () => {
+    let resolve;
+    const promise = new Promise((done) => { resolve = done; });
+    return { promise, resolve };
+};
 
 describe("autosave", () => {
     it("saves once, 1.5 s after typing stops, with the loaded version", async () => {
@@ -94,6 +103,43 @@ describe("autosave", () => {
         await act(() => vi.advanceTimersByTimeAsync(0));
         expect(screen.queryByRole("alertdialog")).toBeNull();
         expect(bodyField().value).toBe("server body");
+        // The author's copy stays on the device under its own key.
+        expect(local.get("pst_1:conflict")).toMatchObject({ body: "mine", baseVersion: 3 });
+    });
+
+    it("a save that lands while the text moved on rewrites the local copy on the new version", async () => {
+        const save = pending();
+        actions.saveDraftAction.mockReturnValueOnce(save.promise);
+        await render(<PostEditor id="pst_1" />);
+        fireEvent.change(bodyField(), { target: { value: "one" } });
+        await act(() => vi.advanceTimersByTimeAsync(1600)); // the save is in flight
+        fireEvent.change(bodyField(), { target: { value: "one two" } });
+        await act(() => vi.advanceTimersByTimeAsync(600));
+        expect(local.get("pst_1")).toMatchObject({ body: "one two", baseVersion: 3 });
+        await act(async () => { save.resolve(ok({ version: 4, savedAt: "2026-11-20T09:00:02.000Z" })); });
+        await act(() => vi.advanceTimersByTimeAsync(600));
+        // A reload now would still offer "one two" (base 4 = server 4), not call it stale.
+        expect(local.get("pst_1")).toMatchObject({ body: "one two", baseVersion: 4 });
+    });
+
+    it("leaving with unsaved text sends one last save", async () => {
+        const view = await render(<PostEditor id="pst_1" />);
+        fireEvent.change(bodyField(), { target: { value: "last words" } });
+        view.unmount();
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        expect(actions.saveDraftAction).toHaveBeenCalledTimes(1);
+        expect(actions.saveDraftAction).toHaveBeenCalledWith(expect.objectContaining({ body: "last words" }));
+    });
+
+    it("a blocked draft makes Publish say why instead of doing nothing", async () => {
+        actions.saveDraftAction.mockResolvedValue({ success: false, status: 403, message: "This post cannot be edited right now" });
+        await render(<PostEditor id="pst_1" />);
+        fireEvent.change(bodyField(), { target: { value: "x" } });
+        await act(() => vi.advanceTimersByTimeAsync(1600));
+        showAlert.mockClear();
+        fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        expect(showAlert).toHaveBeenCalledWith(403, "This post cannot be edited right now");
     });
 });
 
@@ -121,6 +167,36 @@ describe("undo", () => {
         expect(body.value).toBe("**line**");
         fireEvent.click(screen.getByRole("button", { name: "Undo (Ctrl+Z)" }));
         expect(body.value).toBe("line");
+    });
+
+    it("a paste is its own step, not merged into the typing before it", async () => {
+        await render(<PostEditor id="pst_1" />);
+        const body = bodyField();
+        fireEvent.change(body, { target: { value: "linex" } });
+        fireEvent.input(body, { target: { value: "linexPASTED" }, inputType: "insertFromPaste" });
+        expect(body.value).toBe("linexPASTED");
+        fireEvent.keyDown(body, { key: "z", ctrlKey: true });
+        expect(body.value).toBe("linex");
+    });
+
+    it("an upload that ends after its placeholder was undone goes in at the caret, and undo never brings the placeholder back", async () => {
+        const sent = pending();
+        upload.mutateAsync.mockReturnValueOnce(sent.promise);
+        await render(<PostEditor id="pst_1" />);
+        const body = bodyField();
+        body.setSelectionRange(4, 4);
+        fireEvent.paste(body, { clipboardData: { files: [new File(["x"], "a.png", { type: "image/png" })] } });
+        expect(body.value).toBe("line![Uploading… 1]()");
+        fireEvent.keyDown(body, { key: "z", ctrlKey: true });
+        expect(body.value).toBe("line");
+        body.setSelectionRange(0, 0);
+        await act(async () => { sent.resolve({ url: "https://res.cloudinary.com/x/a.png" }); });
+        expect(body.value).toBe("![image](https://res.cloudinary.com/x/a.png)line");
+        expect(showAlert).toHaveBeenCalledWith(200, "The image's placeholder was removed, so the image went in at the cursor.");
+        fireEvent.keyDown(body, { key: "z", ctrlKey: true });
+        fireEvent.keyDown(body, { key: "z", ctrlKey: true, shiftKey: true });
+        fireEvent.keyDown(body, { key: "z", ctrlKey: true, shiftKey: true });
+        expect(body.value).not.toContain("Uploading");
     });
 });
 

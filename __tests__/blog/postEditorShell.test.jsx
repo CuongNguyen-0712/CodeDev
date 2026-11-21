@@ -60,8 +60,10 @@ describe("close button", () => {
         fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
         // Save draft is a manual draft save (a checkpoint), not a commit.
         await waitFor(() => expect(screen.getByRole("link", { name: "Close" })).toBeTruthy());
-        expect(actions.saveDraftAction).toHaveBeenCalledTimes(1);
-        expect(actions.saveDraftAction).toHaveBeenCalledWith(expect.objectContaining({ id: "pst_1", body: "line changed", checkpoint: true }));
+        // Only the manual save counts: the previous test's editor sends its last save on unmount.
+        const manual = actions.saveDraftAction.mock.calls.filter(([input]) => input.checkpoint);
+        expect(manual).toHaveLength(1);
+        expect(manual[0][0]).toMatchObject({ id: "pst_1", body: "line changed" });
         expect(mutation.mutate).not.toHaveBeenCalled();
         expect(screen.queryByRole("alertdialog")).toBeNull();
     });

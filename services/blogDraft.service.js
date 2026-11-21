@@ -27,9 +27,10 @@ async function ownPost(client, { userId, postId }) {
 /** 409 carrying the server copy, so the editor can merge. */
 export const draftConflict = (draft) => new ApiError("The draft was changed elsewhere", 409, { code: "DRAFT_CONFLICT", details: { draft: draftOut(draft) } });
 
-// Hidden: 403. Under appeal: 409 without details.draft, so it never reads as a version conflict.
+// Hidden: 403 once its one appeal is used; before that the author may edit the draft the appeal sends.
+// Under appeal: 409 without details.draft, so it never reads as a version conflict.
 export function assertEditable(post) {
-    if (post.status === "hidden") throw new ApiError("This post cannot be edited right now", 403);
+    if (post.status === "hidden" && post.appealed_at) throw new ApiError("This post cannot be edited right now", 403);
     if (post.status === "pending" && post.appealed_at) throw new ApiError("This post is waiting for its appeal review", 409, { code: "APPEAL_PENDING" });
 }
 

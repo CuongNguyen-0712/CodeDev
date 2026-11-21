@@ -240,7 +240,8 @@
     "discardTitle": "Bỏ bản trên máy này?",
     "discardBody": "Nội dung này chưa có trên server nên sẽ không lấy lại được.",
     "localCopyTitle": "Bản trên máy này",
-    "localCopyHint": "Lưu lúc {time}. Chỉ xem."
+    "localCopyHint": "Lưu lúc {time}. Chỉ xem.",
+    "imageAtCaret": "Chỗ giữ ảnh đã bị xoá nên ảnh được chèn tại con trỏ."
   },
   "majors": {
     "frontend": "Frontend",

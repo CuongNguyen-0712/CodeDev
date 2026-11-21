@@ -18,7 +18,7 @@ const schedule = (fn, ms) => {
 const contentOf = ({ title = "", body = "", tags = [], coverUrl = null } = {}) => ({ title, body, tags, coverUrl });
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // Before /blog/new has a draft there is no queue: a failed create reads as "error" so Retry can run it again.
-const stateOf = (s) => ({ id: s.id, status: s.queue?.status ?? (s.error ? "error" : "idle"), version: s.queue?.version ?? s.version });
+const stateOf = (s) => ({ id: s.id, status: s.queue?.status ?? (s.error ? "error" : "idle"), version: s.queue?.version ?? s.version, error: s.error });
 
 // A draft created on /blog/new is handed to the /blog/edit/<id> page that replaces it: same queue, no reload.
 const sessions = new Map();
@@ -50,12 +50,13 @@ function openQueue(s) {
                 }));
                 s.error = null;
                 s.savedAt = result.savedAt;
-                // The local copy goes once the server holds exactly what it held.
+                // The local copy goes once the server holds exactly what it held; otherwise it is rewritten
+                // on the new server version, so a reload still offers it instead of calling it stale.
                 if (same(content, s.content)) {
                     clearTimeout(s.localTimer);
                     s.localTimer = null;
                     deleteLocalDraft(s.id);
-                }
+                } else writeLocal(s);
                 return result;
             } catch (error) {
                 s.error = error;
@@ -85,7 +86,10 @@ function attach(s, notify) {
         // The queue is disposed a tick later, so a Strict Mode re-run or the edit page adopting a new draft can keep it.
         s.disposer = setTimeout(() => {
             if (sessions.get(s.id) === s) sessions.delete(s.id);
-            s.queue?.dispose();
+            const queue = s.queue;
+            // Leaving with unsaved text: one last save before the queue stops.
+            if (queue && (queue.status === "dirty" || queue.status === "error")) queue.flush().finally(() => queue.dispose());
+            else queue?.dispose();
         }, 0);
     };
 }
@@ -165,7 +169,8 @@ export function useDraftAutosave({ postId, initialDraft, onCreated }) {
                     return null;
                 }
                 const content = contentOf({ ...server, coverUrl: server.coverUrl ?? null });
-                // Not written locally: the device keeps our copy until the next edit.
+                // Our copy stays on this device under its own key; the recovery banner shows it on the next open.
+                writeLocalDraft(`${s.id}:conflict`, { ...s.content, baseVersion: s.queue.version, updatedAt: new Date().toISOString() });
                 s.content = s.sent = content;
                 s.savedAt = server.savedAt;
                 s.queue.resolveConflict(server.version, { keepMine: false });

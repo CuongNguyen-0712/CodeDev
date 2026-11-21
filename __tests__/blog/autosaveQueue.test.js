@@ -156,7 +156,7 @@ describe("autosaveQueue", () => {
         expect(queue.status).toBe("blocked");
     });
 
-    it.each([403, 404])("%i -> blocked, no more saves", async (status) => {
+    it.each([400, 403, 404, 422])("%i -> blocked, no more saves", async (status) => {
         const { queue, save, advance, settle } = setup();
         queue.change("a");
         await advance(1500);

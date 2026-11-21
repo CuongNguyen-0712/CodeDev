@@ -110,18 +110,21 @@ describe.skipIf(!hasDb)("blog drafts (PostgreSQL)", () => {
         await expect(blogDraftService.saveDraft({ userId: a, postId: id, expectedVersion: 1, input: { title: 5 } })).rejects.toMatchObject({ status: 400 });
     });
 
-    it("returns 404 for another user's post, 403 for a hidden post and 409 without a draft while under appeal", async () => {
+    it("returns 404 for another user's post, saves a hidden post until its appeal is used, then 403, and 409 without a draft while under appeal", async () => {
         const { id } = await blogDraftService.createDraft({ userId: a });
         await expect(blogDraftService.saveDraft({ userId: b, postId: id, expectedVersion: 1, input: content() })).rejects.toMatchObject({ status: 404 });
         await expect(blogDraftService.listRevisions({ userId: b, postId: id })).rejects.toMatchObject({ status: 404 });
         await sql(`UPDATE community.post SET status = 'hidden', hidden_at = now(), title = 'x', body_md = 'x', tags = '{js}' WHERE public_id = $1`, [id]);
-        await expect(blogDraftService.saveDraft({ userId: a, postId: id, expectedVersion: 1, input: content() })).rejects.toMatchObject({ status: 403 });
-        await sql(`UPDATE community.post SET status = 'pending', appealed_at = now() WHERE public_id = $1`, [id]);
-        const appeal = await blogDraftService.saveDraft({ userId: a, postId: id, expectedVersion: 1, input: content() }).catch((e) => e);
+        // The appeal is not used yet: the author edits the draft the appeal will send.
+        expect(await blogDraftService.saveDraft({ userId: a, postId: id, expectedVersion: 1, input: content() })).toMatchObject({ version: 2 });
+        await sql(`UPDATE community.post SET appealed_at = now() WHERE public_id = $1`, [id]);
+        await expect(blogDraftService.saveDraft({ userId: a, postId: id, expectedVersion: 2, input: content() })).rejects.toMatchObject({ status: 403 });
+        await sql(`UPDATE community.post SET status = 'pending' WHERE public_id = $1`, [id]);
+        const appeal = await blogDraftService.saveDraft({ userId: a, postId: id, expectedVersion: 2, input: content() }).catch((e) => e);
         expect(appeal).toMatchObject({ status: 409, errorCode: "APPEAL_PENDING" });
         expect(appeal.details).toBeUndefined();
         await sql(`UPDATE community.post SET deleted_at = now() WHERE public_id = $1`, [id]);
-        await expect(blogDraftService.saveDraft({ userId: a, postId: id, expectedVersion: 1, input: content() })).rejects.toMatchObject({ status: 404 });
+        await expect(blogDraftService.saveDraft({ userId: a, postId: id, expectedVersion: 2, input: content() })).rejects.toMatchObject({ status: 404 });
     });
 
     it("resolves the cover to the author's own live asset", async () => {

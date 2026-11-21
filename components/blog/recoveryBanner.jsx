@@ -19,8 +19,9 @@ const BlogMarkdown = dynamic(() => import("@/components/blog/markdown"), { loadi
 const MEDIA_ORIGINS = (process.env.NEXT_PUBLIC_MEDIA_ORIGINS || "https://res.cloudinary.com").split(",");
 
 // The local copy found on open, read once: "offer" can be restored; "stale" (the server moved on since) can only be viewed.
-// `server` is the draft the editor opened with: { title, body, tags, coverUrl, version, savedAt }.
-export default function RecoveryBanner({ storageKey, server, onRestore }) {
+// After a conflict the author's copy waits under `<key>:conflict`, shown the same way when no plain copy is offered.
+// `server` is the draft the editor opened with: { title, body, tags, coverUrl, version, savedAt }. `onDone`: Restore or Discard ran.
+export default function RecoveryBanner({ storageKey, server, onRestore, onDone }) {
     const t = useTranslations("blog.editor");
     const locale = useLocale();
     const [found, setFound] = useState(null);
@@ -29,23 +30,27 @@ export default function RecoveryBanner({ storageKey, server, onRestore }) {
 
     useEffect(() => {
         let live = true;
-        readLocalDraft(storageKey).then((local) => {
-            const decision = recoveryDecision({ local, server });
-            if (live && decision !== "none") setFound({ local, decision });
-        });
+        (async () => {
+            for (const key of [storageKey, `${storageKey}:conflict`]) {
+                const local = await readLocalDraft(key);
+                const decision = recoveryDecision({ local, server });
+                if (decision !== "none") return live && setFound({ key, local, decision });
+            }
+        })();
         return () => { live = false; };
         // Read once on open: later local writes are this session's own.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [storageKey]);
 
     if (!found) return null;
-    const { local, decision } = found;
+    const { key, local, decision } = found;
     const time = new Date(local.updatedAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
     const offer = decision === "offer";
     const Icon = offer ? LuInfo : LuCircleAlert;
     const discard = () => {
-        deleteLocalDraft(storageKey);
+        deleteLocalDraft(key);
         setFound(null);
+        onDone?.();
     };
 
     return (
@@ -60,7 +65,7 @@ export default function RecoveryBanner({ storageKey, server, onRestore }) {
             <p className="min-w-0 flex-1">{t(offer ? "recoveryOffer" : "recoveryStale", { time })}</p>
             <div className="flex shrink-0 gap-2">
                 {offer ? (
-                    <Button type="button" variant="outline" size="sm" onClick={() => { onRestore(local); setFound(null); }}>{t("restore")}</Button>
+                    <Button type="button" variant="outline" size="sm" onClick={() => { onRestore(local); setFound(null); onDone?.(); }}>{t("restore")}</Button>
                 ) : (
                     <Button type="button" variant="outline" size="sm" onClick={() => setViewing(true)}>{t("view")}</Button>
                 )}

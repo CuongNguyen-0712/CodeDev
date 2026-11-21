@@ -58,11 +58,24 @@ const placeholder = (n) => `![Uploading… ${n}]()`;   // i18n-ignore: transient
 // The server prefixes zod issues with their field path ("tags.0: Invalid tag"); the author only needs the message.
 const errorText = (error, fallback) => (error?.message || fallback).replace(/^(title|tags|body|submit|appealReason)(\.\d+)?: /, "");
 
-// The undo history plus "edit": a functional body change (an upload ending) applied to the newest text, as its own entry.
+// The undo history plus two upload steps:
+// - "edit": a functional body change (the placeholder going in) applied to the newest text, as its own entry;
+// - "upload": the placeholder becomes `text` in every entry, so undo/redo never brings it back. When the text no
+//   longer has it (undone or deleted), `text` goes in at `caret` (or the end) as a new entry.
 function editReducer(state, action) {
-    if (action.type !== "edit") return historyReducer(state, action);
-    const body = action.fn(state.present.body);
-    return body === state.present.body ? state : historyReducer(state, { type: "commit", entry: { ...state.present, body, at: action.at } });
+    if (action.type === "edit") {
+        const body = action.fn(state.present.body);
+        return body === state.present.body ? state : historyReducer(state, { type: "commit", entry: { ...state.present, body, at: action.at } });
+    }
+    if (action.type !== "upload") return historyReducer(state, action);
+    const { token, text } = action;
+    const swap = (entry) => (entry.body.includes(token) ? { ...entry, body: entry.body.replace(token, text) } : entry);
+    const next = { ...state, past: state.past.map(swap), future: state.future.map(swap) };
+    const { body } = state.present;
+    if (body.includes(token)) return { ...next, present: swap(state.present) };
+    if (!text) return next;
+    const at = Math.min(action.caret ?? body.length, body.length);
+    return historyReducer(next, { type: "commit", entry: { ...state.present, body: body.slice(0, at) + text + body.slice(at), at: action.at } });
 }
 
 // The draft the editor opens with: the server's working draft (or a /blog/new handoff), else an empty one.
@@ -80,7 +93,8 @@ function openingDraft(post) {
     };
 }
 
-function Form({ post, trusted }) {
+// `handedOff`: the form opened from a draft just created on /blog/new.
+function Form({ post, trusted, handedOff = false }) {
     const t = useTranslations("blog.editor");
     const router = useRouter();
     const { showAlert } = useApp();
@@ -137,19 +151,27 @@ function Form({ post, trusted }) {
         if (next.length) clearError("tags");
     };
 
-    const editBody = (fn) => dispatch({ type: "edit", fn, at: Date.now() });
+    // The newest history, for code that runs after an await (an upload ending).
+    const historyRef = useRef(history);
+    useEffect(() => { historyRef.current = history; });
+    // An upload ends: its placeholder becomes `text`. True when the placeholder was gone and `text` went in at the caret.
+    const finishUpload = (token, text) => {
+        const lost = !historyRef.current.present.body.includes(token);
+        dispatch({ type: "upload", token, text, caret: textareaRef.current?.selectionStart ?? null, at: Date.now() });
+        return lost && !!text;
+    };
 
     const uploadImage = async (file) => {
         const area = textareaRef.current;
         const at = area ? area.selectionStart : body.length;
         const token = placeholder(++uploadCount.current);
-        editBody((current) => current.slice(0, at) + token + current.slice(at));
+        dispatch({ type: "edit", fn: (current) => current.slice(0, at) + token + current.slice(at), at: Date.now() });
         setUploading((n) => n + 1);
         try {
             const { url } = await upload.mutateAsync(file);
-            editBody((current) => current.replace(token, `![image](${url})`));
+            if (finishUpload(token, `![image](${url})`)) showAlert(200, t("imageAtCaret"));
         } catch (error) {
-            editBody((current) => current.replace(token, ""));
+            finishUpload(token, "");
             showAlert(error?.status || 500, error?.message || t("imageNotUploaded"));
         } finally {
             setUploading((n) => n - 1);
@@ -218,8 +240,9 @@ function Form({ post, trusted }) {
         return true;
     };
     // selStart is the caret of the field being typed in, which is what the history coalesces on.
+    // A paste or a drop is its own undo step, never merged into the typing around it.
     const typed = (event, next) => dispatch({
-        type: "type",
+        type: /^insertFrom(Paste|Drop)/.test(event.nativeEvent?.inputType ?? "") ? "commit" : "type",
         entry: { ...next, selStart: event.target.selectionStart, selEnd: event.target.selectionEnd, at: Date.now() },
     });
 
@@ -292,8 +315,8 @@ function Form({ post, trusted }) {
         // What gets committed is the server's draft, so it catches up first.
         const draft = await flush();
         if (draft.status !== "saved" && draft.status !== "idle") {
-            // A conflict has its own dialog and a blocked save its own alert.
-            if (draft.status === "error") showAlert(500, t("notSaved"));
+            // A conflict has its own dialog; anything else says why nothing was sent.
+            if (draft.status !== "conflict") showAlert(draft.error?.status || 500, errorText(draft.error, t("notSaved")));
             return;
         }
         // The publish toast replaces the plain alert when the server paid EXP.
@@ -357,7 +380,10 @@ function Form({ post, trusted }) {
                     <div className={SHEET}>
                         {/* The sheet fills its column; the text inside keeps a readable measure. */}
                         <div className="mx-auto flex w-full max-w-[52rem] min-w-0 flex-1 flex-col gap-5 break-words">
-                            {!locked && <RecoveryBanner storageKey={post?.id ?? "new"} server={initial} onRestore={load} />}
+                            {/* Not after the /blog/new handoff: the local copy is the text already on screen. */}
+                            {!locked && !handedOff && (
+                                <RecoveryBanner storageKey={post?.id ?? "new"} server={initial} onRestore={load} onDone={() => requestAnimationFrame(() => textareaRef.current?.focus())} />
+                            )}
                             {tab === "write" ? (
                                 <Field>
                                     <FieldLabel htmlFor="post-title" className="sr-only">{t("title")}</FieldLabel>
@@ -387,7 +413,7 @@ function Form({ post, trusted }) {
                                 // The post page's title style; an h2 because the page already has its h1.
                                 <h2 className="text-[1.75rem] leading-tight font-semibold tracking-tight text-balance text-foreground sm:text-4xl lg:text-[2.75rem]">{title}</h2>
                             )}
-    
+
                             {tab === "write" ? (
                                 // Borderless and growing with its text (the base Textarea sizes to content): the page scrolls, not the box.
                                 <Textarea
@@ -556,5 +582,5 @@ export default function PostEditor({ id }) {
         );
     }
     // Keyed by id: another post is another autosave queue.
-    return <Form key={id ?? "new"} post={id ? post.data ?? seeded : null} trusted={mine.data?.trusted ?? false} />;
+    return <Form key={id ?? "new"} post={id ? post.data ?? seeded : null} trusted={mine.data?.trusted ?? false} handedOff={!!handoff} />;
 }
