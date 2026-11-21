@@ -8,7 +8,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     scenario: {
         role: "Lập trình viên backend tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
         problem:
-            "api giờ chạy dưới dạng một Deployment trong namespace `rice-rocket`, với Postgres là một database được quản lý nằm ngoài cluster. Manifest đầu tiên của nó mang mọi setting và mọi secret dưới dạng các mục `value:` thuần, và ba chuyện đã hỏng chỉ trong một tuần.",
+            "api giờ chạy dưới dạng một Deployment trong namespace `rice-rocket`, với Postgres là một database được quản lý nằm ngoài cluster. Manifest đầu tiên của nó mang mọi thiết lập và mọi secret dưới dạng các mục `value:` thuần, và ba chuyện đã hỏng chỉ trong một tuần.",
     },
 
     content: [
@@ -33,7 +33,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
 
         h2("Phần cốt lõi bạn cần"),
         bullets([
-            "**ConfigMap cho setting, Secret cho secret.** Cả hai đều là map từ key tới chuỗi trong namespace. Giá trị trong `data` của ConfigMap phải là chuỗi: `PORT: 3000` bị từ chối, `PORT: \"3000\"` thì không.",
+            "**ConfigMap cho thiết lập, Secret cho secret.** Cả hai đều là map từ key tới chuỗi trong namespace. Giá trị trong `data` của ConfigMap phải là chuỗi: `PORT: 3000` bị từ chối, `PORT: \"3000\"` thì không.",
             "**Đưa vào biến môi trường.** `envFrom: [{ configMapRef: { name: api-config } }]` biến mọi key thành một biến; `env[].valueFrom.secretKeyRef` (hoặc `configMapKeyRef`) chọn một key. Thiếu object hoặc key sẽ để container ở `CreateContainerConfigError`, trừ khi tham chiếu ghi `optional: true`.",
             "**Đưa vào file.** Một volume `secret` (hoặc `configMap`) ghi mỗi key thành một file; `items` chọn key và đặt tên file. Khi mount tại `/run/secrets` với `readOnly: true`, key `jwt-secret` trở thành `/run/secrets/jwt_secret`, đúng đường dẫn mà api vốn đã đọc qua `JWT_SECRET_FILE` (khóa học Docker & Nginx, bài 3).",
             "**Khi nào pod thấy thay đổi.** Biến được đọc một lần, lúc container khởi động: một lần sửa ConfigMap chỉ tới được chúng qua pod mới (`kubectl rollout restart deployment/api`). File được mount thì kubelet cập nhật tại chỗ trong khoảng một phút, trừ khi mount bằng `subPath`, loại này không bao giờ cập nhật.",
@@ -47,7 +47,7 @@ kubectl -n rice-rocket create secret generic api-secrets \\
   --from-file=db-password=./db-password.txt \\
   --from-file=jwt-secret=./jwt-secret.txt
 shred -u ./db-password.txt ./jwt-secret.txt`, "terminal"),
-        p("Manifest giữ setting trong một ConfigMap và chỉ tham chiếu tới Secret. api dựng chuỗi kết nối từ `DATABASE_HOST`, `DATABASE_USER`, `DATABASE_NAME` và `DATABASE_PASSWORD`, nên không có URL chứa mật khẩu nào tồn tại ở đâu cả:"),
+        p("Manifest giữ các thiết lập trong một ConfigMap và chỉ tham chiếu tới Secret. api dựng chuỗi kết nối từ `DATABASE_HOST`, `DATABASE_USER`, `DATABASE_NAME` và `DATABASE_PASSWORD`, nên không có URL chứa mật khẩu nào tồn tại ở đâu cả:"),
         code("yaml", `
 apiVersion: v1
 kind: ConfigMap

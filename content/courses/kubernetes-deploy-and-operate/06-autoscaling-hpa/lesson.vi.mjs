@@ -58,7 +58,7 @@ spec:
             "**Utilization là phần trăm của request.** `type: Utilization, averageUtilization: 70` nghĩa là \"CPU sử dụng trung bình = 70% của `resources.requests.cpu`\". Một container không có CPU request thì không có mốc 100%, nên metric là `<unknown>` và không có gì được scale. `type: AverageValue` thì nhận một lượng cho mỗi pod (`averageValue: 175m`); một số `70` trần ở đó nghĩa là 70 core nguyên.",
             "**Công thức.** Mỗi 15 giây: `desired = ceil(current x currentMetric / target)`, bị kẹp trong các giới hạn. Trong phạm vi 10% quanh target (tỷ lệ từ 0,9 tới 1,1), nó giữ nguyên số lượng. 3 pod ở mức 240% request so với target 70% sẽ muốn `ceil(3 x 240 / 70) = 11` pod.",
             "**`behavior` điều chỉnh nhịp thay đổi.** `scaleUp.policies` đặt trần cho tốc độ thêm pod (`type: Percent, value: 100, periodSeconds: 60` = tối đa gấp đôi mỗi phút); `scaleDown.stabilizationWindowSeconds` khiến HPA dùng khuyến nghị cao nhất trong window đó trước khi bỏ pod (mặc định 300 giây). Window bằng 0 sẽ chạy theo mọi lần tải giảm nhẹ và dao động liên tục.",
-            "**Chỉ một chủ sở hữu cho số pod.** Khi một HPA đã scale một Deployment, `spec.replicas` trong manifest trở thành một cuộc giằng co: mỗi lần `kubectl apply` ghi lại nó, và HPA cần một lúc để sửa lại. Hãy bỏ `replicas` khỏi manifest và để HPA sở hữu nó.",
+            "**Chỉ một chủ sở hữu cho số pod.** Khi một HPA đã scale một Deployment, `spec.replicas` trong manifest trở thành một cuộc giằng co: mỗi lần `kubectl apply` ghi đè nó về giá trị trong file, và HPA cần một lúc để sửa lại. Hãy bỏ `replicas` khỏi manifest và để HPA sở hữu nó.",
         ]),
 
         h2("Áp dụng vào dự án"),

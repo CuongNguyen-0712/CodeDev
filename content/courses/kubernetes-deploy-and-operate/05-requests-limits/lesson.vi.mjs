@@ -8,7 +8,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     scenario: {
         role: "Lập trình viên backend tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
         problem:
-            "api và worker courier-matcher chạy trong namespace `rice-rocket` trên hai node, mỗi node 2 vCPU và 4 GiB (còn 1930m CPU và 3,3Gi memory allocatable sau phần dự trữ cho hệ thống). Các manifest từ bài 1 không đặt `resources:` nào cả. Vào ngày đầu tháng, lần xuất báo cáo chạy bên trong api, và đêm đó tệ theo ba cách.",
+            "api và worker courier-matcher chạy trong namespace `rice-rocket` trên hai node, mỗi node 2 vCPU và 4 GiB (còn 1930m CPU và 3.3Gi memory allocatable sau phần dự trữ cho hệ thống). Các manifest từ bài 1 không đặt `resources:` nào cả. Vào ngày đầu tháng, lần xuất báo cáo chạy bên trong api, và đêm đó tệ theo ba cách.",
     },
 
     content: [

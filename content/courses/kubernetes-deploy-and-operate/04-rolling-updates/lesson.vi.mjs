@@ -3,7 +3,7 @@
 export default ({ h2, p, bullets, code, callout, challenge }) => ({
     title: "Rolling update, maxSurge và rollback",
     description:
-        "Một lần release giờ ăn trưa đưa api của Rice Rocket từ 6 pod đang phục vụ xuống còn 5, một image bị crash được phát hành dưới tag `latest`, và một rollout bị kẹt làm treo pipeline 10 phút. Bạn sẽ học cách Deployment controller thay thế pod (maxSurge, maxUnavailable, minReadySeconds), cách nó báo một rollout bị kẹt, và cách rollback về một phiên bản bạn gọi được tên.",
+        "Một lần release giờ ăn trưa đưa api của Rice Rocket từ 6 pod đang phục vụ xuống còn 5, một image bị crash được release dưới tag `latest`, và một rollout bị kẹt làm treo pipeline 10 phút. Bạn sẽ học cách Deployment controller thay thế pod (maxSurge, maxUnavailable, minReadySeconds), cách nó báo một rollout bị kẹt, và cách rollback về một phiên bản bạn gọi được tên.",
 
     scenario: {
         role: "Lập trình viên backend tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
@@ -53,7 +53,7 @@ spec:
             "**Một rollout là hai ReplicaSet.** Thay đổi pod template (ở đây là image) tạo một ReplicaSet mới; Deployment controller scale nó lên và scale cái cũ xuống. ReplicaSet cũ ở lại với 0 replica như một revision bạn có thể quay về.",
             "**`maxSurge` và `maxUnavailable` quyết định nhịp độ.** `maxSurge` là số pod được phép tồn tại vượt quá `replicas`; `maxUnavailable` là số pod trong `replicas` được phép không khả dụng. Cả hai nhận một số hoặc một phần trăm; phần trăm của `maxSurge` làm tròn **lên**, của `maxUnavailable` làm tròn **xuống**. Mặc định là 25% và 25%: với 6 replica, tối đa 8 pod và có thể chỉ còn 5 pod khả dụng. `maxSurge: 1, maxUnavailable: 0` thêm một pod, chờ tới khi nó khả dụng, bỏ một pod cũ, rồi lặp lại. Cả hai bằng 0 sẽ bị từ chối, vì không có gì nhúc nhích được.",
             "**Khả dụng nghĩa là sẵn sàng đủ lâu.** Một pod sẵn sàng khi readiness probe của nó đạt; nó khả dụng khi đã sẵn sàng liên tục trong `minReadySeconds` (mặc định 0). Một pod crash 5 giây sau lần probe tốt đầu tiên sẽ không bao giờ được tính khi có `minReadySeconds: 10`.",
-            "**Rollout bị kẹt được báo, không được hoàn tác.** Nếu rollout không tiến triển trong `progressDeadlineSeconds` (mặc định 600), điều kiện `Progressing` chuyển thành `False` với lý do `ProgressDeadlineExceeded` và `kubectl rollout status` thoát với mã khác 0. Kubernetes không tự rollback; pipeline hoặc một người phải chạy `kubectl rollout undo`.",
+            "**Rollout bị kẹt được báo, không được hoàn tác.** Nếu rollout không tiến triển trong `progressDeadlineSeconds` (mặc định 600), điều kiện `Progressing` chuyển thành `False` với lý do `ProgressDeadlineExceeded` và `kubectl rollout status` thoát với exit code khác 0. Kubernetes không tự rollback; pipeline hoặc một người phải chạy `kubectl rollout undo`.",
             "**Lịch sử gọi được tên.** `revisionHistoryLimit` (mặc định 10) là số ReplicaSet cũ được giữ lại cho `kubectl rollout undo`. Mỗi revision chỉ hữu ích tới mức tag image của nó: `1.5.1` hoặc một digest chỉ đúng một build, `latest` chỉ bất cứ thứ gì được push sau cùng. Annotation `kubernetes.io/change-cause` hiện ra trong `kubectl rollout history`.",
         ]),
 
@@ -125,7 +125,7 @@ kubectl rollout undo deployment/api -n rice-rocket --to-revision=7   # back to a
         h2("Lỗi thường gặp"),
         bullets([
             "**`latest` và `imagePullPolicy`.** Với tag `latest`, apply lại cùng một manifest không thay đổi gì (template không đổi), và các node có thể chạy những build khác nhau được pull vào những thời điểm khác nhau. Phát hiện bằng `kubectl get pods -o jsonpath='{..imageID}'` cho thấy nhiều digest cho một tag; sửa bằng một tag phiên bản hoặc một digest.",
-            "**`kubectl apply` xóa bỏ một lần undo.** `kubectl rollout undo` thay đổi Deployment đang chạy, không phải file trong git. Lần `kubectl apply` file tiếp theo lại phát hành phiên bản lỗi. Sau một lần undo, hãy sửa cả dòng image trong repository.",
+            "**`kubectl apply` xóa bỏ một lần undo.** `kubectl rollout undo` thay đổi Deployment đang chạy, không phải file trong git. Lần `kubectl apply` file tiếp theo lại đưa phiên bản lỗi lên. Sau một lần undo, hãy sửa cả dòng image trong repository.",
             "**Không có readiness probe thì không có bảo vệ.** Không có readiness probe, một pod sẵn sàng ngay khi container của nó khởi động, nên `maxUnavailable: 0` vẫn vô tư bỏ pod cũ để lấy pod mới chưa phục vụ được. Hãy kiểm tra `kubectl describe pod` có liệt kê `Readiness:` cho container api (bài 3).",
         ]),
 

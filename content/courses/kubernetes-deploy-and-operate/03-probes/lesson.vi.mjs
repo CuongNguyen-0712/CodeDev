@@ -13,7 +13,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
 
     content: [
         h2("Bối cảnh"),
-        p("Đây là probe đi kèm api lúc phát hành, và những gì đã xảy ra:"),
+        p("Đây là probe đi kèm api lúc release, và những gì đã xảy ra:"),
         code("yaml", `
           livenessProbe:
             httpGet:
@@ -89,7 +89,7 @@ kubectl -n rice-rocket get endpointslices -l kubernetes.io/service-name=api
         ]),
 
         challenge("chal_quiz_k8s_131"),
-        p("Giờ hãy sửa các probe. Trình soạn thảo bắt đầu từ Deployment của api với ba probe bị thiếu, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh chính là những probe đã gây ra sự cố. Chạy code sẽ phát lại một lần khởi động chậm, một lần khởi động nguội, một lần failover Postgres và một process bị treo trên dòng thời gian của một pod."),
+        p("Giờ hãy sửa các probe. Trình soạn thảo bắt đầu từ Deployment của api với ba probe bị thiếu, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh chính là những probe đã gây ra sự cố. Chạy code sẽ chạy mô phỏng một lần khởi động chậm, một lần khởi động nguội, một lần failover Postgres và một process bị treo trên dòng thời gian của một pod."),
         challenge("chal_coding_k8s_132"),
     ],
 });

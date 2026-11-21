@@ -19,7 +19,7 @@ api-6f9c-2xk4p  migrate: applying 0042_add_courier_rating
 api-6f9c-8hq1z  migrate: applying 0042_add_courier_rating
 api-6f9c-k7d3m  error: deadlock detected (SQLSTATE 40P01)
 api-6f9c-k7d3m  Back-off restarting failed container`, "kubectl logs"),
-        p("Cách sửa đầu tiên là một Job với `restartPolicy: OnFailure` và không có setting nào khác. Khi migration 0043 có bug, Job khởi động lại cùng một container hết lần này tới lần khác với `backoffLimit` mặc định là 6; CI chờ gần nửa tiếng trước khi có người để ý, và log của lần thất bại đầu tiên đã mất. CronJob dọn giỏ hàng cũng có bất ngờ riêng:"),
+        p("Cách sửa đầu tiên là một Job với `restartPolicy: OnFailure` và không có thiết lập nào khác. Khi migration 0043 có bug, Job khởi động lại cùng một container hết lần này tới lần khác với `backoffLimit` mặc định là 6; CI chờ gần nửa tiếng trước khi có người để ý, và log của lần thất bại đầu tiên đã mất. CronJob dọn giỏ hàng cũng có bất ngờ riêng:"),
         code("yaml", `
 apiVersion: batch/v1
 kind: CronJob
@@ -52,7 +52,7 @@ spec:
         ]),
 
         h2("Áp dụng vào dự án"),
-        p("Release 1.5.0 phát hành `k8s/jobs.yaml` với một Job migration cho release này và CronJob đã sửa:"),
+        p("Release 1.5.0 đi kèm `k8s/jobs.yaml` với một Job migration cho release này và CronJob đã sửa:"),
         code("yaml", `
 apiVersion: batch/v1
 kind: Job
