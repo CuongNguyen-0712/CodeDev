@@ -101,18 +101,21 @@ export const blogDraftService = {
     },
 
     /** Snapshots the current draft as a `restore` revision, then copies the chosen revision in; the public post is untouched. */
-    restoreRevision: async ({ userId, postId, revisionId, expectedVersion }) => withTransaction(async (client) => {
-        const user = await blogDb.userByPublicId(client, userId);
-        const post = user && await blogDb.lockOwn(client, { authorDbId: user.id, publicId: postId });
-        if (!post || post.deleted_at) throw notFound();
-        assertEditable(post);
-        const draft = await blogDb.lockDraft(client, post.id);
-        if (!draft) throw notFound();
-        if (draft.version !== expectedVersion) throw draftConflict(draft);
-        const revision = await blogDb.getRevision(client, { postDbId: post.id, revisionId });
-        if (!revision) throw new ApiError("Revision not found", 404);
-        await snapshot(client, { postDbId: post.id, reason: "restore", authorDbId: user.id });
-        const saved = await blogDb.copyRevision(client, { postDbId: post.id, authorDbId: user.id, expectedVersion, revision });
-        return { ...draftOut(revision), version: saved.version, savedAt: saved.saved_at, coverUrl: saved.has_cover ? revision.cover_url : null };
-    }),
+    restoreRevision: async ({ userId, postId, revisionId, expectedVersion }) => {
+        await requireVerified(userId);
+        return withTransaction(async (client) => {
+            const user = await blogDb.userByPublicId(client, userId);
+            const post = user && await blogDb.lockOwn(client, { authorDbId: user.id, publicId: postId });
+            if (!post || post.deleted_at) throw notFound();
+            assertEditable(post);
+            const draft = await blogDb.lockDraft(client, post.id);
+            if (!draft) throw notFound();
+            if (draft.version !== expectedVersion) throw draftConflict(draft);
+            const revision = await blogDb.getRevision(client, { postDbId: post.id, revisionId });
+            if (!revision) throw new ApiError("Revision not found", 404);
+            await snapshot(client, { postDbId: post.id, reason: "restore", authorDbId: user.id });
+            const saved = await blogDb.copyRevision(client, { postDbId: post.id, authorDbId: user.id, expectedVersion, revision });
+            return { ...draftOut(revision), version: saved.version, savedAt: saved.saved_at, coverUrl: saved.has_cover ? revision.cover_url : null };
+        });
+    },
 };

@@ -59,6 +59,15 @@ describe.skipIf(!hasDb)("blog drafts (PostgreSQL)", () => {
         await expect(blogDraftService.saveDraft({ userId: u, postId: id, expectedVersion: 1, input: content() })).rejects.toMatchObject({ status: 403 });
     });
 
+    it("requires a verified email to restore a revision", async () => {
+        const u = await newUser("lapsed");
+        const { id } = await blogDraftService.createDraft({ userId: u });
+        await blogDraftService.saveDraft({ userId: u, postId: id, expectedVersion: 1, input: content({ title: "Kept" }), checkpoint: true });
+        const [revision] = await blogDraftService.listRevisions({ userId: u, postId: id });
+        await sql(`UPDATE identity.users SET email_verified = false WHERE public_id = $1`, [u]);
+        await expect(blogDraftService.restoreRevision({ userId: u, postId: id, revisionId: revision.id, expectedVersion: 2 })).rejects.toMatchObject({ status: 403 });
+    });
+
     it("saves with the expected version and bumps it", async () => {
         const { id } = await blogDraftService.createDraft({ userId: a });
         const versions = [];
