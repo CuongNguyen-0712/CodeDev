@@ -12,19 +12,29 @@
  * derived from block positions, so rebuilding an unchanged source gives the same JSON.
  * Answers and test cases never go here: they live in challenges.json -> Postgres.
  *
- * Usage: node content/tools/build-lesson.mjs <lesson folder> [--target sanity|payload]
+ * Usage: node content/tools/build-lesson.mjs <lesson folder> [--target sanity|payload] [--locale vi]
  *   sanity (default) -> <lesson>/lesson.sanity.json (reads assets.json)
  *   payload          -> <lesson>/lesson.payload.json (reads only assets.local.json)
+ *   --locale vi      -> reads lesson.vi.mjs (same signature, no _id) and writes lesson.<target>.vi.json with
+ *                       _id = localizedLessonId(<source _id>, "vi"); estimatedTime and environmentSetup come
+ *                       from the English source when the translation omits them, slug becomes <English slug>-vi.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
+import { localizedLessonId } from "../../lib/localization/lessonId.js";
 
 const argv = process.argv.slice(2);
 const lessonDir = path.resolve(argv[0]);
 const targetName = argv.includes("--target") ? argv[argv.indexOf("--target") + 1] : "sanity";
 if (!["sanity", "payload"].includes(targetName)) throw new Error(`--target must be sanity or payload, got "${targetName}"`);
+const locale = argv.includes("--locale") ? argv[argv.indexOf("--locale") + 1] : undefined;
+if (argv.includes("--locale") && (!locale || locale.startsWith("--"))) throw new Error("--locale needs a value, e.g. --locale vi");
+if (locale) {
+    localizedLessonId("", locale); // throws for en / unsupported
+    if (!fs.existsSync(path.join(lessonDir, `lesson.${locale}.mjs`))) throw new Error(`lesson.${locale}.mjs not found in ${lessonDir}`);
+}
 const manifestName = targetName === "payload" ? "assets.local.json" : "assets.json";
 const assetsPath = path.join(lessonDir, manifestName);
 // assets.json is the production (Cloudinary) manifest: build-course's default upload goes to the local CMS instead.
@@ -74,18 +84,32 @@ const helpers = {
     },
 };
 
-const { default: source } = await import(pathToFileURL(path.join(lessonDir, "lesson.source.mjs")).href);
-const doc = source(helpers, { images });
+async function render(file) {
+    const { default: source } = await import(pathToFileURL(path.join(lessonDir, file)).href);
+    const doc = source(helpers, { images });
+    // Flatten list helpers (they return arrays) and number setup steps.
+    doc.content = doc.content.flat();
+    if (doc.environmentSetup?.setupSteps) {
+        doc.environmentSetup.setupSteps = doc.environmentSetup.setupSteps.map((step) => ({ _type: "setupStep", _key: key(step.label), ...step }));
+    }
+    return doc;
+}
 
-// Flatten list helpers (they return arrays) and number setup steps.
-doc.content = doc.content.flat();
-if (doc.environmentSetup?.setupSteps) {
-    doc.environmentSetup.setupSteps = doc.environmentSetup.setupSteps.map((step) => ({ _type: "setupStep", _key: key(step.label), ...step }));
+let doc = await render(locale ? `lesson.${locale}.mjs` : "lesson.source.mjs");
+if (locale) {
+    const en = await render("lesson.source.mjs");
+    if (!en._id) throw new Error("lesson.source.mjs declares no _id");
+    if (doc._id) throw new Error(`lesson.${locale}.mjs must not declare _id (it is derived from lesson.source.mjs)`);
+    // environmentSetup merges per field so translated setup step labels keep the English starterAssetKey / dockerImage.
+    const environmentSetup = en.environmentSetup || doc.environmentSetup ? { ...en.environmentSetup, ...doc.environmentSetup } : undefined;
+    // Slugs are unique per document, so a translation without its own gets the English one plus the locale.
+    const slug = en.slug?.current ? { ...en.slug, current: `${en.slug.current}-${locale}` } : en.slug;
+    doc = { estimatedTime: en.estimatedTime, ...(slug && { slug }), ...doc, ...(environmentSetup && { environmentSetup }), _id: localizedLessonId(en._id, locale) };
 }
 
 const embedded = new Set(doc.content.filter((b) => b._type === "challengeEmbed").map((b) => b.challengePublicId));
 const missing = challenges.filter((c) => !embedded.has(c.publicId)).map((c) => c.publicId);
 
-const target = path.join(lessonDir, `lesson.${targetName}.json`);
+const target = path.join(lessonDir, `lesson.${targetName}${locale ? `.${locale}` : ""}.json`);
 fs.writeFileSync(target, JSON.stringify({ _type: "lesson", published: true, ...doc }, null, 2) + "\n");
 console.log(`wrote ${target} (${doc.content.length} blocks, ${embedded.size} embedded challenges${missing.length ? `; shown in Practice section: ${missing.join(", ")}` : ""})`);

@@ -13,6 +13,7 @@ import { rankUps } from "@/lib/ranking";
 import { readRankBaseline, writeRankBaseline } from "@/lib/rankBaseline";
 import { notify } from "@/components/ui/alert";
 import { useRewardsStore } from "@/stores/rewardsStore";
+import { useCountUp } from "@/hooks/useCountUp";
 import { Button } from "@/components/shadcn/button";
 import { Progress } from "@/components/shadcn/progress";
 import {
@@ -65,6 +66,43 @@ export function LevelBadge({ level, title, className }) {
     );
 }
 
+/**
+ * The EXP bar itself. When `percent` rises after the first render (a reward landed), one light
+ * band crosses the filled part; not on a fall (a new level starts lower) nor at max level.
+ */
+export function ExpBar({ percent, isMax = false, label, className }) {
+    const [seen, setSeen] = useState(percent);
+    const [sweeping, setSweeping] = useState(false);
+    // Adjusted during render, so the band mounts in the same commit as the wider fill.
+    // Object.is: a NaN percent (malformed /me) equals itself here, so it cannot loop.
+    if (!Object.is(percent, seen)) {
+        setSeen(percent);
+        setSweeping(percent > seen && !isMax);
+    }
+
+    return (
+        <div
+            role="progressbar"
+            aria-label={label}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            className={cn("h-1.5 w-full overflow-hidden rounded-full bg-xp-soft", className)}
+        >
+            <div className="relative h-full overflow-hidden rounded-full bg-xp transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${percent}%` }}>
+                {sweeping && (
+                    <span
+                        data-slot="exp-sheen"
+                        aria-hidden="true"
+                        className="absolute inset-0 -translate-x-full animate-sheen bg-linear-to-r from-transparent via-white/50 to-transparent"
+                        onAnimationEnd={() => setSweeping(false)}
+                    />
+                )}
+            </div>
+        </div>
+    );
+}
+
 /** Progress towards the next level. `compact` renders a thin bar without labels. */
 export function ExpProgress({ user, compact = false, className }) {
     const t = useTranslations("shell.level");
@@ -74,18 +112,7 @@ export function ExpProgress({ user, compact = false, className }) {
         ? t("ariaMax", { level: p.level })
         : t("ariaNext", { level: p.level, exp: p.toNext.toLocaleString(locale), next: p.nextLevel });
 
-    const bar = (
-        <div
-            role="progressbar"
-            aria-label={label}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={p.percent}
-            className={cn("h-1.5 w-full overflow-hidden rounded-full bg-xp-soft", compact && "h-1")}
-        >
-            <div className="h-full rounded-full bg-xp transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${p.percent}%` }} />
-        </div>
-    );
+    const bar = <ExpBar percent={p.percent} isMax={p.isMax} label={label} className={compact ? "h-1" : undefined} />;
 
     if (compact) return <div className={className}>{bar}</div>;
 
@@ -164,6 +191,8 @@ export function LevelPointsChip({ className }) {
     const locale = useLocale();
     const { status } = useSession();
     const { data } = useQuery(userQueries.me(status));
+    // null until /me answers, so the balance shows at once and only a later change counts.
+    const shownPoints = useCountUp(data ? Number(data.points) || 0 : null);
     if (status !== "authenticated" || !data) return null;
 
     const p = levelProgress(data);
@@ -180,7 +209,7 @@ export function LevelPointsChip({ className }) {
             <ExpProgress user={data} compact className="w-16 max-sm:hidden" />
             <span className="flex items-center gap-1 text-muted-foreground tabular">
                 <LuCoins className="size-3.5 text-warning" aria-hidden="true" />
-                {(Number(data.points) || 0).toLocaleString(locale)}
+                {(shownPoints ?? 0).toLocaleString(locale)}
             </span>
         </Link>
     );

@@ -8,6 +8,7 @@ import path from "node:path";
 
 import { sourceHashSql } from "../../lib/localization/hash.utils.js";
 import { SUPPORTED_LOCALES } from "../../lib/localization/locale.config.js";
+import { localizedLessonId } from "../../lib/localization/lessonId.js";
 
 export const lit = (value) => {
     if (value === null || value === undefined) return "NULL";
@@ -39,13 +40,36 @@ export function loadTranslations(courseDir) {
     return result;
 }
 
+/** Locales a lesson has a translated narrative for (lesson.<locale>.mjs present). */
+export function lessonLocales(lessonDir) {
+    return SUPPORTED_LOCALES.filter((l) => l !== "en" && fs.existsSync(path.join(lessonDir, `lesson.${l}.mjs`)));
+}
+
+/** Built lesson documents of one lesson for a target ("sanity" | "payload"): the English one first, then
+ *  lesson.<target>.<locale>.json, only while lesson.<locale>.mjs still exists (no stale pushes). */
+export function lessonDocFiles(lessonDir, target) {
+    const names = [`lesson.${target}.json`, ...lessonLocales(lessonDir).map((l) => `lesson.${target}.${l}.json`)];
+    return names.filter((n) => fs.existsSync(path.join(lessonDir, n)));
+}
+
 /** Upserts for each translation. `status` is 'draft' on first insert only; later runs never touch it.
- *  source_hash is computed in SQL from the English rows already in the DB (sourceHashSql). */
-export function translationSql(course, translations) {
+ *  source_hash is computed in SQL from the English rows already in the DB (sourceHashSql).
+ *  With courseDir, a lesson that has <folder>/lesson.<locale>.mjs also gets content_source = its translated document id;
+ *  such a lesson missing from course.<locale>.json is an error (its document would be orphaned). */
+export function translationSql(course, translations, courseDir) {
+    const folderOf = (sanityId) => (course.modules ?? []).flatMap((m) => m.lessons ?? []).find((x) => x.sanityId === sanityId)?.folder;
     const courseId = `(SELECT id FROM catalog.course WHERE public_id = ${lit(course.publicId)})`;
     const out = [];
     for (const { locale, data } of translations) {
         const loc = lit(locale);
+        if (courseDir) {
+            const listed = new Set((data.modules ?? []).flatMap((m) => (m.lessons ?? []).map((l) => l.sanityId)));
+            for (const l of (course.modules ?? []).flatMap((m) => m.lessons ?? [])) {
+                if (l.folder && !listed.has(l.sanityId) && lessonLocales(path.join(courseDir, l.folder)).includes(locale)) {
+                    throw new Error(`${l.folder}/lesson.${locale}.mjs exists but ${l.sanityId} is not in course.${locale}.json: add its title entry`);
+                }
+            }
+        }
         out.push(`INSERT INTO catalog.course_translations (course_id, locale, title, concept, description, status, source_hash)
 SELECT c.id, ${loc}, ${lit(data.title)}, ${lit(data.concept)}, ${lit(data.description)}, 'draft', ${sourceHashSql("c.title", "c.concept", "c.description")}
 FROM catalog.course c WHERE c.public_id = ${lit(course.publicId)}
@@ -61,12 +85,17 @@ ORDER BY m.id LIMIT 1
 ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();`);
 
             for (const l of m.lessons ?? []) {
-                out.push(`INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, ${loc}, ${lit(l.title)}, ${sourceHashSql("l.title")}
+                const folder = courseDir && folderOf(l.sanityId);
+                const body = folder && lessonLocales(path.join(courseDir, folder)).includes(locale);
+                const col = body ? "content_source, " : "";
+                const val = body ? `${lit(localizedLessonId(l.sanityId, locale))}, ` : "";
+                const set = body ? "content_source = EXCLUDED.content_source, " : "";
+                out.push(`INSERT INTO course.lesson_translations (lesson_id, locale, title, ${col}source_hash)
+SELECT l.id, ${loc}, ${lit(l.title)}, ${val}${sourceHashSql("l.title")}
 FROM course.lesson l WHERE l.content_source = ${lit(l.sanityId)} AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = ${courseId})
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();`);
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, ${set}source_hash = EXCLUDED.source_hash, updated_at = now();`);
             }
         }
     }

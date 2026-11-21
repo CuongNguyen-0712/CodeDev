@@ -249,6 +249,16 @@ describe.skipIf(!hasDb)("locale-aware course reads (PostgreSQL)", () => {
             expect((await courseDb.getLearning({ userId: user.publicId, lessonId: lessons.d1, locale: "vi" })).rows[0].source).toBe(`${TAG}-en-d`);
         });
 
+        it("keeps the English body of a lesson with no translated content_source", async () => {
+            // Lesson two is still locked, so blank the first lesson's translated body for this read.
+            await sql(`UPDATE course.lesson_translations SET content_source = NULL WHERE lesson_id = $1 AND locale = 'vi'`, [lessons.p1]);
+            try {
+                expect((await courseDb.getLearning({ userId: user.publicId, lessonId: lessons.p1, locale: "vi" })).rows[0].source).toBe(`${TAG}-en-1`);
+            } finally {
+                await sql(`UPDATE course.lesson_translations SET content_source = $2 WHERE lesson_id = $1 AND locale = 'vi'`, [lessons.p1, `${TAG}-vi-1`]);
+            }
+        });
+
         it("serves English with no translation JOIN by default", async () => {
             expect(outline(await player("published"))).toEqual([`Module One: Lesson One [${TAG}-en-1], Lesson Two [${TAG}-en-2]`]);
             expect((await courseDb.getLearning({ userId: user.publicId, lessonId: lessons.p1 })).rows[0].source).toBe(`${TAG}-en-1`);

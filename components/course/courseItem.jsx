@@ -112,7 +112,7 @@ export const CourseItem = ({ item, priority = false }) => {
     ];
 
     return (
-        <article className="group/course flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground transition-colors duration-200 hover:border-primary/50">
+        <article className="group/course flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground transition-[border-color,box-shadow,translate] duration-(--duration-fast) ease-spring hover:border-primary/50 hover:shadow-sm motion-safe:hover:-translate-y-0.5">
             {item.image && (
                 // Decorative duplicate of the title link below, so it stays out of the tab order and screen readers.
                 <Link href={`/course/${item.id}`} tabIndex={-1} aria-hidden="true" className="block aspect-video overflow-hidden border-b bg-muted">

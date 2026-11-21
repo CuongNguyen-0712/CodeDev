@@ -167,3 +167,35 @@ describe("useUploadBlogImage", () => {
         expect(uploadBlogImageAction.mock.calls[0][0].get("file")).toBeInstanceOf(File);
     });
 });
+
+describe("like pop", () => {
+    const heart = () => like().querySelector("svg");
+    const popping = (svg) => (svg.getAttribute("class") || "").split(/\s+/).includes("animate-pop");
+    // React binds the prefixed name in jsdom (its style has WebkitAnimation); browsers fire the plain event.
+    const endAnimation = (node) => fireEvent(node, new Event("webkitAnimationEnd", { bubbles: true }));
+
+    it("the heart pops once when a press turns the like on, not on load", async () => {
+        api.getFeedState.mockResolvedValue({ ids: [], counts: { pst_a: { likeCount: 2, commentCount: 0 } } });
+        setPostLikeAction.mockReturnValue(new Promise(() => { }));
+        wrap(<LikeButton postId="pst_a" pageIds={["pst_a"]} likeCount={0} authorId="usr_other" />);
+        await waitFor(() => expect(like().textContent).toBe("2"));
+        expect(popping(heart())).toBe(false);
+
+        fireEvent.click(like());
+        expect(popping(heart())).toBe(true);
+        endAnimation(heart());
+        expect(popping(heart())).toBe(false);
+    });
+
+    it("does not pop on unlike, nor for a like that was already on", async () => {
+        api.getFeedState.mockResolvedValue({ ids: ["pst_a"], counts: { pst_a: { likeCount: 5, commentCount: 0 } } });
+        setPostLikeAction.mockReturnValue(new Promise(() => { }));
+        wrap(<LikeButton postId="pst_a" pageIds={["pst_a"]} likeCount={0} authorId="usr_other" />);
+        await waitFor(() => expect(like().getAttribute("aria-pressed")).toBe("true"));
+        expect(popping(heart())).toBe(false);
+
+        fireEvent.click(like());
+        expect(like().getAttribute("aria-pressed")).toBe("false");
+        expect(popping(heart())).toBe(false);
+    });
+});

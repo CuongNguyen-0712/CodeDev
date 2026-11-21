@@ -2,8 +2,8 @@
 /**
  * Writes lesson bodies to the local Payload CMS (cms/, docs/payload-cms.md), the fallback the app
  * reads in local development when Sanity has no document for a lesson. Nothing leaves this machine.
- * Reads <lesson>/lesson.payload.json (run build-lesson.mjs --target payload first) and creates or updates the
- * `lessons` document whose sourceId is the Sanity _id.
+ * Reads <lesson>/lesson.payload.json and every lesson.payload.<locale>.json (run build-lesson.mjs --target payload first) and creates or updates the
+ * `lessons` document whose sourceId is the Sanity _id (<sanityId>-<locale> for a translated body).
  *
  * Usage:
  *   node content/tools/push-lesson-payload.mjs <lesson folder> [<lesson folder> ...]
@@ -13,6 +13,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+
+import { lessonDocFiles } from "./translations.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const require = createRequire(path.join(root, "package.json"));
@@ -50,32 +52,34 @@ async function api(method, pathname, body) {
 
 let failures = 0;
 for (const folder of folders) {
-    const file = path.resolve(folder, "lesson.payload.json");
-    if (!fs.existsSync(file)) {
+    const files = lessonDocFiles(path.resolve(folder), "payload");
+    if (!files.includes("lesson.payload.json")) {
         console.error(`${folder}: no lesson.payload.json - run build-lesson.mjs --target payload first`);
         failures++;
         continue;
     }
-    const doc = JSON.parse(fs.readFileSync(file, "utf8"));
-    const data = {
-        sourceId: doc._id,
-        title: doc.title,
-        slug: doc.slug?.current ?? null,
-        description: doc.description ?? null,
-        estimatedTime: doc.estimatedTime ?? null,
-        scenario: doc.scenario ?? null,
-        environmentSetup: doc.environmentSetup ?? null,
-        content: doc.content,
-    };
-    try {
-        const query = `/api/lessons?where[sourceId][equals]=${encodeURIComponent(doc._id)}&limit=1&depth=0`;
-        const existing = (await api("GET", query)).docs?.[0];
-        if (existing) await api("PATCH", `/api/lessons/${existing.id}`, data);
-        else await api("POST", "/api/lessons", data);
-        console.log(`${existing ? "updated" : "created"} ${doc._id} (${doc.content.length} blocks)`);
-    } catch (error) {
-        console.error(`${doc._id}: ${error.message}`);
-        failures++;
+    for (const name of files) {
+        const doc = JSON.parse(fs.readFileSync(path.resolve(folder, name), "utf8"));
+        const data = {
+            sourceId: doc._id,
+            title: doc.title,
+            slug: doc.slug?.current ?? null,
+            description: doc.description ?? null,
+            estimatedTime: doc.estimatedTime ?? null,
+            scenario: doc.scenario ?? null,
+            environmentSetup: doc.environmentSetup ?? null,
+            content: doc.content,
+        };
+        try {
+            const query = `/api/lessons?where[sourceId][equals]=${encodeURIComponent(doc._id)}&limit=1&depth=0`;
+            const existing = (await api("GET", query)).docs?.[0];
+            if (existing) await api("PATCH", `/api/lessons/${existing.id}`, data);
+            else await api("POST", "/api/lessons", data);
+            console.log(`${existing ? "updated" : "created"} ${doc._id} (${doc.content.length} blocks)`);
+        } catch (error) {
+            console.error(`${doc._id}: ${error.message}`);
+            failures++;
+        }
     }
 }
 process.exitCode = failures ? 1 : 0;

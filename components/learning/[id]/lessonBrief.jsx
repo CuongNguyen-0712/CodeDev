@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/shadcn/button";
 
@@ -9,6 +9,7 @@ import { LuBriefcase, LuContainer, LuDownload, LuTerminal } from "react-icons/lu
 // Lesson framing from Sanity: the real-world scenario and the local environment for the lab.
 export default function LessonBrief({ lessonId, scenario, environmentSetup }) {
     const t = useTranslations("learning.brief");
+    const locale = useLocale();
     const hasScenario = Boolean(scenario?.problem);
     const steps = (environmentSetup?.setupSteps || []).filter((step) => step?.command || step?.label);
     const hasSetup = Boolean(environmentSetup?.starterAssetKey || environmentSetup?.dockerImage || steps.length);
@@ -41,7 +42,7 @@ export default function LessonBrief({ lessonId, scenario, environmentSetup }) {
                         </h2>
                         {environmentSetup.starterAssetKey && (
                             <Button asChild size="sm" variant="outline">
-                                <a href={`/api/course/lesson-starter?lessonId=${encodeURIComponent(lessonId)}`} download>
+                                <a href={`/api/course/lesson-starter?lessonId=${encodeURIComponent(lessonId)}&locale=${encodeURIComponent(locale)}`} download>
                                     <LuDownload aria-hidden="true" />
                                     {t("download")}
                                 </a>

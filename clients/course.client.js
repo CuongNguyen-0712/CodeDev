@@ -22,6 +22,7 @@ export const courseClient = {
         return res.data;
     },
 
+    // params: { lessonId, locale }; the API reads an unknown locale as en.
     getLearning: async (params) => {
         const res = await apiClient.get('/course/learning', { params });
         return res.data;

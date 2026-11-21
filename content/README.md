@@ -19,6 +19,7 @@ courses/<course>/
   cover.svg                      course cover, 1600x900 (16:9); upload-media.mjs writes its URL to course.json "image" (course.local.json locally)
   <NN-lesson>/
     lesson.source.mjs            narrative (helpers: h2, p, code, callout, image, challenge ...)
+    lesson.<locale>.mjs          optional translated narrative (see "Bản dịch"), e.g. lesson.vi.mjs
     challenges.json              challenges, quiz questions, coding config and tests
     challenges/<id>/             solution.<ext> (with @piece blocks), starter.<ext> + pieces.json (written by build-pieces.mjs,
                                  commit them), distractors/*.<ext> (wrong pieces), variants/*.<ext> (known-wrong answers),
@@ -31,6 +32,7 @@ courses/<course>/
     storage-manifest.json        written by upload-storage.mjs (commit it)
     lesson.sanity.json           written by build-lesson.mjs (git-ignored)
     lesson.payload.json          written by build-lesson.mjs --target payload (git-ignored)
+    lesson.<target>.<locale>.json  translated document, written by build-lesson.mjs --locale <locale> (git-ignored)
   course.<locale>.json           optional translation (see "Bản dịch"), e.g. course.vi.json
   course.local.json              written by upload-media.mjs <course folder> outside production (git-ignored)
 ```
@@ -73,11 +75,16 @@ Bản dịch khóa học là file nội dung, đi vào DB qua cùng seed với t
 }
 ```
 
-- Trường nào thiếu thì không dịch trường đó (NULL, app dùng tiếng Anh). Chưa dịch thân bài học (`content_source`), chỉ tiêu đề.
+- Trường nào thiếu thì không dịch trường đó (NULL, app dùng tiếng Anh). Tiêu đề bài học luôn dịch được qua `course.<locale>.json`; thân bài học dịch riêng (xem bên dưới).
 - Module khớp theo `orderIndex`, bài học theo `sanityId` trong `course.json`; giá trị không tồn tại thì `build-seed.mjs` báo lỗi.
 - `source_hash` được tính trong SQL (`sourceHashSql` trong `lib/localization/hash.utils.js`) từ các hàng tiếng Anh đang có trong DB lúc seed (course: title + concept + description; module/bài học: title). Kiểm tra "lỗi thời" ở admin tính lại bằng cùng hàm đó. Sửa tiếng Anh rồi chạy lại seed thì hash đổi, bản dịch cũ nhận ra là lỗi thời.
 - Hàng `course_translations` mới có `status = 'draft'`; seed không bao giờ đổi `status` của hàng đã có. Bản dịch chỉ hiển thị khi `status = 'published'`.
 - Khóa không có file dịch thì seed không đụng bảng dịch của khóa đó.
+- Thân bài học dịch nằm ở `<lesson>/lesson.<locale>.mjs` (cùng chữ ký như `lesson.source.mjs`, không khai báo `_id`),
+  build bằng `build-lesson.mjs <lesson> [--target payload] --locale <locale>` thành tài liệu CMS riêng có `_id` =
+  `<sanityId>-<locale>` (`localizedLessonId`) và slug `<slug tiếng Anh>-<locale>` nếu file dịch không khai báo slug. Seed ghi id đó vào `lesson_translations.content_source` chỉ cho bài có
+  file `lesson.<locale>.mjs`; bài không có file thì cột này không bị ghi.
+  Bài có `lesson.<locale>.mjs` bắt buộc có mục tương ứng trong `course.<locale>.json` (có mục `sanityId`; thiếu `title` thì dùng tên tiếng Anh), nếu không `build-seed.mjs` báo lỗi.
 
 ## Pipeline
 
@@ -115,7 +122,12 @@ Step by step, per lesson (`tools/`):
 5. `build-seed.mjs <course>`: writes `db/seeds/<course>.sql` (idempotent; also gives learners who
    enrolled earlier the history rows for new lessons).
 6. `push-lesson.mjs <lesson> --env .env.production`: writes the Sanity draft; publish it in the Studio
-   (`/studio`). It refuses an env file that is not production or staging.
+   (`/studio`). It refuses an env file that is not production or staging. It writes every
+   `lesson.sanity.<locale>.json` present as its own document too; `build-course.mjs` and `payload-sync.mjs`
+   build and push those translated documents alongside the English ones. The project owner runs
+   `push-lesson.mjs <lesson> --env .env.production --publish` (translated documents included); agents never do.
+   Publish the translated lesson documents before publishing the course translation in admin: until they are
+   published, the lesson page and starter download fall back to the English document.
 
 Roadmaps: `content/roadmaps.json` (one roadmap per career role, ordered nodes, linked course public ids) ->
 `node content/tools/build-roadmaps.mjs` -> `db/seeds/roadmaps.sql`. Apply it after the course seeds; draft courses

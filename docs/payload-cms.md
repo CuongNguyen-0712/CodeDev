@@ -24,6 +24,9 @@ Answers, test cases and starter files live in Postgres and object storage in eve
   (`course.lesson.content_source`, the same `_id` Sanity uses). `content` is the Portable Text
   array from `lesson.sanity.json`, stored as JSON, so the app renders it with the same
   `PortableTextRenderer`.
+  A translated lesson body is its own document: `sourceId` is `<sanityId>-<locale>` (for example
+  `lesson-rdp-1-1-vi`), built from `lesson.<locale>.mjs` and pushed by the same tools; the seed stores that id in
+  `course.lesson_translations.content_source`.
 - **Access:** every read and write needs a signed-in user or an API key. The first start creates
   one admin user (`CMS_ADMIN_EMAIL`, `CMS_ADMIN_PASSWORD`) with the API key `CMS_API_KEY`.
 
