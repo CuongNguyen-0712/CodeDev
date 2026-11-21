@@ -68,6 +68,12 @@ describe.skipIf(!hasDb)("admin blog moderation (PostgreSQL)", () => {
         expect(await row(id)).toMatchObject({ status: "rejected", reject_reason: "Not on topic for the blog" });
     });
 
+    it("reject clears scheduled_at so a scheduled post is not left with a stale time", async () => {
+        const id = await post("pending", "scheduled_at = now() + interval '2 days'");
+        await act(id, "reject", "Not on topic for the blog");
+        expect(await row(id)).toMatchObject({ status: "rejected", scheduled_at: null });
+    });
+
     it("hide then show round-trips hidden_at", async () => {
         const id = await post("published", "published_at = now()");
         await expect(act(id, "hide", "Spam links inside")).resolves.toEqual({ changed: true, status: "hidden" });

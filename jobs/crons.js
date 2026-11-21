@@ -63,3 +63,32 @@ export const blogPurge = inngest.createFunction(
         return totals;
     }
 );
+
+/** Publishes scheduled blog posts at their time. concurrency 1 plus SKIP LOCKED keeps runs from overlapping. */
+export const blogScheduledPublish = inngest.createFunction(
+    { id: "blog-scheduled-publish", triggers: [{ cron: "* * * * *" }], concurrency: 1, retries: 2 },
+    async ({ step }) => {
+        let published = 0;
+        for (let batch = 0; batch < MAX_BATCHES; batch++) {
+            const report = await step.run(`batch-${batch}`, () => blogService.publishDue({ limit: 50 }));
+            published += report.published;
+            if (report.published === 0) break;
+        }
+        return { published };
+    }
+);
+
+/** Retires blog images older than 7 days that no post, draft or revision uses. */
+export const blogOrphanImages = inngest.createFunction(
+    { id: "blog-orphan-images", triggers: [{ cron: "45 3 * * *" }], concurrency: 1, retries: 2 },
+    async ({ step }) => {
+        const totals = { retired: 0, files: 0 };
+        for (let batch = 0; batch < MAX_BATCHES; batch++) {
+            const report = await step.run(`batch-${batch}`, () => blogService.retireOrphanImages({ limit: 100 }));
+            totals.retired += report.retired;
+            totals.files += report.files;
+            if (report.retired === 0) break;
+        }
+        return totals;
+    }
+);

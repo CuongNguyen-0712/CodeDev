@@ -176,16 +176,22 @@ export const blogService = {
             const due = await blogDb.lockDue(client, limit);
             if (!due.length) return due;
             await blogDb.publishScheduled(client, due.map((post) => post.id));
+            // Author order: overlapping runs take the profile.info locks in the same order, so they cannot deadlock.
+            due.sort((x, y) => (BigInt(x.author_id) < BigInt(y.author_id) ? -1 : BigInt(x.author_id) > BigInt(y.author_id) ? 1 : 0));
             for (const post of due) post.reward = await blogDb.awardPublishExp(client, { authorDbId: post.author_id, postDbId: post.id });
             return due;
         });
         for (const post of posts) {
-            revalidateBlog(post.public_id, { immediate: true });
-            await notificationService.notify(post.author_public_id, {
-                kind: "system", title: "Post published", message: "Your scheduled post is now live on the blog.",
-                link: `/blog/${post.slug}`, dedupeKey: `blog:${post.public_id}:scheduled-publish`,
-            });
-            if (post.reward) await notificationService.notifyRewards(post.author_public_id, { level: post.reward.level, previousLevel: post.reward.previousLevel });
+            try {
+                revalidateBlog(post.public_id, { immediate: true });
+                await notificationService.notify(post.author_public_id, {
+                    kind: "system", title: "Post published", message: "Your scheduled post is now live on the blog.",
+                    link: `/blog/${post.slug}`, dedupeKey: `blog:${post.public_id}:scheduled-publish`,
+                });
+                if (post.reward) await notificationService.notifyRewards(post.author_public_id, { level: post.reward.level, previousLevel: post.reward.previousLevel });
+            } catch (error) {
+                console.error(`[blog-publish-due] after-commit step failed for ${post.public_id}`, error);
+            }
         }
         return { published: posts.length };
     },
@@ -275,5 +281,16 @@ export const blogService = {
         }
         result.posts.forEach((post) => revalidateBlog(post.public_id, { immediate: true }));
         return { purged: result.posts.length, files: result.files.length, outboxIds: result.outboxIds };
+    },
+
+    /** Soft-deletes orphaned blog images (blogDb.retireOrphanImages); storage files go through the outbox. ownerId scopes a run (tests). */
+    retireOrphanImages: async ({ limit = 100, ownerId = null } = {}) => {
+        const result = await withTransaction(async (client) => {
+            const rows = await blogDb.retireOrphanImages(client, { limit, ownerId });
+            const files = rows.filter((f) => f.key).map((f) => ({ provider: f.provider, key: f.key, bucket: null }));
+            return { retired: rows.length, files, outboxIds: files.length ? [await blogDb.queueStoragePurge(client, { files })] : [] };
+        });
+        if (result.outboxIds.length) await dispatchAuthOutbox(result.outboxIds).catch((error) => console.error("[blog-orphans] outbox dispatch failed", error));
+        return { retired: result.retired, files: result.files.length, outboxIds: result.outboxIds };
     },
 };

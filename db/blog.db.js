@@ -464,7 +464,8 @@ export const blogDb = {
     // An appeal that is rejected goes back to hidden and keeps hidden_at, so the purge clock never restarts.
     reject: async (client, { id, reason, appeal }) => (await client.query(
         `UPDATE community.post SET status = CASE WHEN $3::boolean THEN 'hidden' ELSE 'rejected' END,
-                reject_reason = CASE WHEN $3::boolean THEN reject_reason ELSE $2::text END, updated_at = now()
+                reject_reason = CASE WHEN $3::boolean THEN reject_reason ELSE $2::text END,
+                scheduled_at = CASE WHEN $3::boolean THEN scheduled_at END, updated_at = now()
          WHERE id = $1 RETURNING updated_at`, [id, reason, appeal]
     )).rows[0].updated_at,
 
@@ -492,6 +493,29 @@ export const blogDb = {
            AND NOT EXISTS (SELECT 1 FROM community.post_asset o WHERE o.asset_id = a.id AND o.post_id <> ALL($1::bigint[]))
            AND NOT EXISTS (SELECT 1 FROM community.post c WHERE c.cover_asset_id = a.id AND c.id <> ALL($1::bigint[]))
          RETURNING a.provider, a.object_key AS key`, [postIds]
+    )).rows,
+
+    /**
+     * Soft-deletes blog assets older than 7 days that no post, draft or revision uses (as cover, or by URL in a body of the same
+     * author); returns their storage rows. shortcut: position() scans the owner's bodies, fine at nightly batch size.
+     */
+    retireOrphanImages: async (client, { limit, ownerId = null }) => (await client.query(
+        `UPDATE storage.assets a SET deleted_at = now()
+         WHERE a.id IN (
+             SELECT c.id FROM storage.assets c
+             WHERE c.purpose = 'blog' AND c.deleted_at IS NULL AND c.created_at < now() - interval '7 days'
+               AND ($2::bigint IS NULL OR c.owner_id = $2::bigint)
+               AND NOT EXISTS (SELECT 1 FROM community.post_asset x WHERE x.asset_id = c.id)
+               AND NOT EXISTS (SELECT 1 FROM community.post x WHERE x.cover_asset_id = c.id)
+               AND NOT EXISTS (SELECT 1 FROM community.post_draft x WHERE x.cover_asset_id = c.id)
+               AND NOT EXISTS (SELECT 1 FROM community.post_revision x WHERE x.cover_asset_id = c.id)
+               AND NOT EXISTS (SELECT 1 FROM community.post x WHERE x.author_id = c.owner_id AND position(c.external_url IN x.body_md) > 0)
+               AND NOT EXISTS (SELECT 1 FROM community.post_draft x JOIN community.post q ON q.id = x.post_id
+                               WHERE q.author_id = c.owner_id AND position(c.external_url IN x.body_md) > 0)
+               AND NOT EXISTS (SELECT 1 FROM community.post_revision x JOIN community.post q ON q.id = x.post_id
+                               WHERE q.author_id = c.owner_id AND position(c.external_url IN x.body_md) > 0)
+             ORDER BY c.created_at LIMIT $1 FOR UPDATE OF c SKIP LOCKED)
+         RETURNING a.provider, a.object_key AS key`, [limit, ownerId]
     )).rows,
 
     deletePosts: async (client, { ids }) => client.query(`DELETE FROM community.post WHERE id = ANY($1::bigint[])`, [ids]),
