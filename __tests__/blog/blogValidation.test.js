@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { adminBlogActionSchema, commitInputSchema, draftInputSchema, postInputSchema, postPatchSchema } from "@/lib/validation/blog";
+import { adminBlogActionSchema, commitInputSchema, draftInputSchema, postInputSchema } from "@/lib/validation/blog";
 
 const base = { title: "Hello", tags: ["frontend"], body: "text" };
 
@@ -11,15 +11,6 @@ describe("adminBlogActionSchema", () => {
     });
     it.each(["approve", "show"])("allows %s without a reason", (action) => {
         expect(adminBlogActionSchema.safeParse({ action }).success).toBe(true);
-    });
-});
-
-describe("postPatchSchema", () => {
-    it("bounds appealReason to 10..500", () => {
-        expect(postPatchSchema.safeParse({ ...base, appealReason: "x".repeat(9) }).success).toBe(false);
-        expect(postPatchSchema.safeParse({ ...base, appealReason: "x".repeat(10) }).success).toBe(true);
-        expect(postPatchSchema.safeParse({ ...base, appealReason: "x".repeat(500) }).success).toBe(true);
-        expect(postPatchSchema.safeParse({ ...base, appealReason: "x".repeat(501) }).success).toBe(false);
     });
 });
 

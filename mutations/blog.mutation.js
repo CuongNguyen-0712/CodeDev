@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { addCommentAction, archivePostAction, cancelScheduleAction, commitPostAction, createPostAction, deleteCommentAction, deletePostAction, reportPostAction, setPostLikeAction, unarchivePostAction, updatePostAction } from "@/actions/blog.actions";
+import { addCommentAction, archivePostAction, cancelScheduleAction, commitPostAction, deleteCommentAction, deletePostAction, reportPostAction, setPostLikeAction, unarchivePostAction } from "@/actions/blog.actions";
 import { uploadBlogImageAction } from "@/actions/upload.actions";
 import { blogKeys } from "@/keys/blog.keys";
 import { callAction } from "@/lib/actionResult";
@@ -17,8 +17,6 @@ function useBlogWrite(mutationFn) {
     });
 }
 
-export const useCreatePost = () => useBlogWrite((input) => callAction(() => createPostAction(input)));
-export const useUpdatePost = () => useBlogWrite((input) => callAction(() => updatePostAction(input)));
 // Publish, submit or schedule the working draft.
 export const useCommitPost = () => useBlogWrite((input) => callAction(() => commitPostAction(input)));
 export const useDeletePost = () => useBlogWrite((id) => callAction(() => deletePostAction(id)));

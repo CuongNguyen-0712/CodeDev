@@ -3,7 +3,7 @@
 import { ApiError } from "@/lib/error/apiError";
 import { rateLimiters } from "@/lib/rateLimit";
 import { runAction } from "@/lib/serverAction";
-import { commentInputSchema, commitInputSchema, postInputSchema, postPatchSchema, reportSchema } from "@/lib/validation/blog";
+import { commentInputSchema, commitInputSchema, reportSchema } from "@/lib/validation/blog";
 import { parseOrThrow } from "@/lib/validation/premium";
 import { blogDraftService } from "@/services/blogDraft.service";
 import { blogService } from "@/services/blog.service";
@@ -15,26 +15,6 @@ const postIdOf = (value) => {
     return value;
 };
 const COMMENT_ID = /^pcm_[0-9a-z]{26}$/;
-
-// Create a draft, or submit it for review. Returns { id, slug, status, rewards? }.
-export async function createPostAction(input) {
-    return runAction(
-        async ({ userId }) => blogService.create({ userId, input: parseOrThrow(postInputSchema, input) }),
-        { limiter: rateLimiters.blogCreate, context: "createPostAction" }
-    );
-}
-
-// Edit or resubmit an own post: { id, title, tags, body, submit, appealReason? }.
-export async function updatePostAction(arg) {
-    return runAction(
-        async ({ userId }) => {
-            const { id, ...input } = arg ?? {};
-            const postId = postIdOf(id);
-            return blogService.update({ userId, postId, input: parseOrThrow(postPatchSchema, input) });
-        },
-        { limiter: rateLimiters.blogWrite, context: "updatePostAction" }
-    );
-}
 
 // A positive integer (numeric strings accepted), or 400.
 const positiveInt = (value, label) => {
