@@ -27,10 +27,10 @@ describe("recoveryDecision", () => {
     it("stale: local built on an older server version", () => {
         expect(recoveryDecision({ local: local({ baseVersion: 2 }), server })).toBe("stale");
     });
-    it("none: no local, same content, or local not newer", () => {
+    it("none: no local, same content, or local ahead of the server", () => {
         expect(recoveryDecision({ local: null, server })).toBe("none");
         expect(recoveryDecision({ local: local({ body: "server" }), server })).toBe("none");
-        expect(recoveryDecision({ local: local({ updatedAt: 500 }), server })).toBe("none");
+        expect(recoveryDecision({ local: local({ baseVersion: 4 }), server })).toBe("none");
         expect(
             recoveryDecision({
                 local: local({ baseVersion: 2, body: "server" }),
@@ -52,10 +52,9 @@ describe("recoveryDecision", () => {
             }),
         ).toBe("offer");
     });
-    it("normalises Date / ISO / number timestamps", () => {
+    it("offer on the current version ignores clocks: a browser clock behind the server still offers", () => {
         const sv = { ...server, savedAt: "2026-11-20T00:00:00Z" };
-        const lc = (updatedAt) => local({ updatedAt });
-        expect(recoveryDecision({ local: lc(new Date("2026-11-20T00:00:01Z")), server: sv })).toBe("offer");
-        expect(recoveryDecision({ local: lc(+new Date("2026-11-19T23:59:59Z")), server: sv })).toBe("none");
+        expect(recoveryDecision({ local: local({ updatedAt: "2026-11-19T23:59:59Z" }), server: sv })).toBe("offer");
+        expect(recoveryDecision({ local: local({ updatedAt: 500 }), server })).toBe("offer");
     });
 });
