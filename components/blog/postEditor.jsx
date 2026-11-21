@@ -132,6 +132,9 @@ function Form({ post, trusted, handedOff = false }) {
     const [historyOpen, setHistoryOpen] = useState(false);
     const [historyBusy, setHistoryBusy] = useState(false);
     const historyButtonRef = useRef(null);
+    const historyBarRef = useRef(null);
+    // Two buttons open the history (toolbar from lg, readiness bar below it): focus returns to whichever is on screen.
+    const [historyReturn] = useState(() => ({ get current() { return [historyButtonRef.current, historyBarRef.current].find((el) => el?.offsetParent) ?? null; } }));
     const [committedVersion, setCommittedVersion] = useState(post?.draft?.committedVersion ?? 0);
     const clearError = (key) => setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
 
@@ -462,7 +465,7 @@ function Form({ post, trusted, handedOff = false }) {
                     onConflict={autosave.enterConflict}
                     beforeRestore={beforeRestore}
                     readOnly={locked}
-                    returnFocusRef={historyButtonRef}
+                    returnFocusRef={historyReturn}
                 />
             )}
             <input ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={onFile} />
@@ -624,7 +627,7 @@ function Form({ post, trusted, handedOff = false }) {
                     </EditorPanel>
                 </div>
             </main>
-            <ReadinessBar score={result.score} onOpen={panel.toggle} buttonRef={panel.triggerRef} />
+            <ReadinessBar score={result.score} onOpen={panel.toggle} buttonRef={panel.triggerRef} onHistory={autosave.id ? openHistory : undefined} historyRef={historyBarRef} historyBusy={historyBusy} />
         </form>
     );
 }

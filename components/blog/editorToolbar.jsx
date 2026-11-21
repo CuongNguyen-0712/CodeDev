@@ -53,7 +53,7 @@ export function ModeTabs({ tab, onTabChange, className, full = false }) {
 
 // The second bar, sticky under the top bar. `disabled`: nothing to format (locked post).
 // `onTogglePanel` belongs to the side panel (from `lg`; below it the readiness bar opens the Sheet): its button shows only when the page passes it.
-// `onHistory` (with `historyRef`, where focus returns): opens the revision history; shown only when the page passes it.
+// `onHistory` (with `historyRef`, where focus returns): opens the revision history from `lg`, beside the panel toggle; below it the readiness bar carries that button. Shown only when the page passes it.
 // `onUndo` / `onRedo` with `canUndo` / `canRedo`: the editor's own history (the shortcuts live in the fields).
 export default function EditorToolbar({ onAction, onImage, onUndo, onRedo, canUndo, canRedo, tab, onTabChange, panelOpen, onTogglePanel, disabled, uploading, onHistory, historyRef, historyBusy }) {
     const t = useTranslations("blog.editor");
@@ -92,7 +92,7 @@ export default function EditorToolbar({ onAction, onImage, onUndo, onRedo, canUn
             <div className="ml-auto flex shrink-0 items-center gap-2 pl-2">
                 <ModeTabs tab={tab} onTabChange={onTabChange} className="max-md:hidden" />
                 {onHistory && (
-                    <IconButton ref={historyRef} label={t("history")} disabled={historyBusy} onClick={onHistory}>
+                    <IconButton ref={historyRef} label={t("history")} className="max-lg:hidden" disabled={historyBusy} onClick={onHistory}>
                         {historyBusy ? <Spinner /> : <LuHistory aria-hidden="true" />}
                     </IconButton>
                 )}

@@ -264,7 +264,7 @@ describe("revision history in the editor", () => {
         actions.listRevisionsAction.mockResolvedValue(ok([revision]));
         actions.getRevisionAction.mockResolvedValue(ok({ id: 2, reason: "manual", title: "Hello", body: "old body", tags: ["frontend"], coverUrl: null, createdAt: revision.createdAt }));
         await render(<PostEditor id="pst_1" />);
-        fireEvent.click(screen.getByRole("button", { name: "History" }));
+        fireEvent.click(screen.getAllByRole("button", { name: "History" })[0]);
         await act(() => vi.advanceTimersByTimeAsync(0));
         fireEvent.click(screen.getByRole("button", { name: /Saved by hand/ }));
         await act(() => vi.advanceTimersByTimeAsync(0));
