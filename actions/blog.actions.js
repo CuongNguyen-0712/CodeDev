@@ -75,13 +75,14 @@ export async function restoreRevisionAction(arg) {
 }
 
 // Owner status moves; the service answers 409 from the wrong status.
-const statusMove = (context, method, id) => runAction(
+// Each action calls runAction itself so the actions guard test can see it.
+const statusMove = (context, method, id) => [
     async ({ userId }) => blogService[method]({ userId, postId: postIdOf(id) }),
-    { limiter: rateLimiters.blogWrite, context }
-);
-export async function cancelScheduleAction(id) { return statusMove("cancelScheduleAction", "cancelSchedule", id); }
-export async function archivePostAction(id) { return statusMove("archivePostAction", "archive", id); }
-export async function unarchivePostAction(id) { return statusMove("unarchivePostAction", "unarchive", id); }
+    { limiter: rateLimiters.blogWrite, context },
+];
+export async function cancelScheduleAction(id) { return runAction(...statusMove("cancelScheduleAction", "cancelSchedule", id)); }
+export async function archivePostAction(id) { return runAction(...statusMove("archivePostAction", "archive", id)); }
+export async function unarchivePostAction(id) { return runAction(...statusMove("unarchivePostAction", "unarchive", id)); }
 
 // Remove an own post.
 export async function deletePostAction(id) {
