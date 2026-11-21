@@ -8,12 +8,12 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     scenario: {
         role: "Lập trình viên backend tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
         problem:
-            "Trang tĩnh trong web/ được deploy lên S3 phía sau CloudFront từ một workflow GitHub Actions. Trước khi công ty ký với một đối tác thanh toán, một lần review bảo mật đọc workflow đó và chỉ ra bốn vấn đề. Chỉ một trong số đó cũng đủ để một key bị lộ hay một commit được chế tác tới được bucket production.",
+            "Trang tĩnh trong web/ được deploy lên S3 phía sau CloudFront từ một workflow GitHub Actions. Trước khi công ty ký với một đối tác thanh toán, một lần review bảo mật đọc workflow đó và chỉ ra bốn vấn đề. Chỉ một trong số đó cũng đủ để một key bị lộ hay một commit được soạn có chủ đích tới được bucket production.",
     },
 
     content: [
         h2("Bối cảnh"),
-        p("Đây là `deploy-web.yml` lúc bị review. Nó chạy được: mọi lần push lên main có đụng tới `web/` đều build trang và xuất bản nó."),
+        p("Đây là `deploy-web.yml` đúng như lúc lần review tìm thấy nó. Nó chạy được: mọi lần push lên main có đụng tới `web/` đều build trang và xuất bản nó."),
         code("yaml", `
 name: deploy-web
 on:
@@ -60,7 +60,7 @@ jobs:
             "**Trust policy quyết định ai nhận được role.** IAM role tin tưởng `token.actions.githubusercontent.com` và kiểm tra `sub` của token. Một job dùng `environment: production` nhận `repo:rice-rocket/app:environment:production`; một lần chạy trên branch nhận `repo:rice-rocket/app:ref:refs/heads/<branch>`. Hãy khớp đúng giá trị, không bao giờ dùng `repo:rice-rocket/app:*`.",
             "**Ghim action vào một commit.** `owner/action@<40-character SHA>` luôn chạy cùng một code; một tag hay một branch có thể bị dời đi. Giữ phiên bản trong một comment (`# v4`) để người đọc và Dependabot đọc được. Các action do GitHub sở hữu (`actions/*`) thường được giữ trên tag.",
             "**Input không đáng tin không bao giờ nằm bên trong `${{ }}` trong `run:`.** Runner dán giá trị của biểu thức vào script trước khi shell nhìn thấy nó. Commit message, tiêu đề và nội dung pull request, tên branch và comment trên issue đều do người khác viết. Hãy đưa chúng vào `env:` và dùng `\"$VAR\"`: khi đó shell coi giá trị là dữ liệu.",
-            "**`pull_request_target` chạy kèm secret.** Nó chạy workflow của branch đích với một token ghi và các secret của repository, kể cả với fork. Không bao giờ checkout và chạy code của pull request ở đó.",
+            "**`pull_request_target` chạy kèm secret.** Nó chạy workflow của branch đích với một token có quyền ghi và các secret của repository, kể cả với fork. Không bao giờ checkout và chạy code của pull request ở đó.",
         ]),
 
         h2("Áp dụng vào dự án"),
@@ -144,7 +144,7 @@ actionlint .github/workflows/deploy-web.yml    # no "potentially untrusted" expr
         ]),
 
         challenge("chal_quiz_gha_161"),
-        p("Giờ hãy sửa workflow mà lần review đã chỉ ra. Trình soạn thảo chứa file đã sửa nhưng thiếu các khối chính, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh là phiên bản gốc có lỗ hổng. Run kiểm tra scope của token, cách lấy thông tin xác thực AWS, cách commit message tới được shell, và những action nào đã được ghim."),
+        p("Giờ hãy sửa workflow mà lần review đã chỉ ra. Trình soạn thảo chứa file đã sửa nhưng thiếu các khối chính, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh là phiên bản gốc có lỗ hổng. Chạy code kiểm tra scope của token, cách lấy thông tin xác thực AWS, cách commit message tới được shell, và những action nào đã được ghim."),
         challenge("chal_coding_gha_162"),
     ],
 });

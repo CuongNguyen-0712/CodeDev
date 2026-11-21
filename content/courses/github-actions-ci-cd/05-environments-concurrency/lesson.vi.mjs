@@ -43,7 +43,7 @@ jobs:
         h2("Phần cốt lõi bạn cần"),
         bullets([
             "**Một environment là một đích deploy có tên kèm quy tắc.** Nó được tạo trong Settings > Environments; một job tham gia nó bằng `environment: { name: production, url: https://ricerocket.vn }`. Trước khi một job như vậy bắt đầu, GitHub áp dụng các quy tắc bảo vệ của environment: người review bắt buộc (ai đó bấm Approve), deployment branch (chỉ `main` được deploy) và một bộ đếm giờ chờ tùy chọn. `url` hiện trên lần chạy và trên trang Deployments.",
-            "**Secret của environment có phạm vi.** Một secret lưu trên `production` chỉ tới được các job khai báo `environment: production`, và chỉ sau khi các quy tắc của nó đã qua. Mọi job khác đọc ra chuỗi rỗng, không có lỗi. Chuyển `SSH_KEY` từ repository sang environment nghĩa là không workflow nào khác đọc được nó.",
+            "**Secret của environment có phạm vi.** Một secret lưu trên `production` chỉ tới được các job khai báo `environment: production`, và chỉ sau khi các quy tắc của nó đã được thỏa mãn. Mọi job khác đọc ra chuỗi rỗng, không có lỗi. Chuyển `SSH_KEY` từ repository sang environment nghĩa là không workflow nào khác đọc được nó.",
             "**Một concurrency group cho phép một job đang chạy và một job đang chờ.** `concurrency: { group: deploy-production }` trên một job xếp mọi job có cùng chuỗi group đó vào một hàng. Nếu một job đang chạy, job tiếp theo chờ ở trạng thái pending; nếu một job khác tới trong lúc đã có một job pending, job pending cũ hơn bị hủy và job mới hơn chờ thay nó. Với deploy của main, đó chính xác là điều đúng: commit mới nhất chứa mọi commit cũ hơn.",
             "**`cancel-in-progress` quyết định ai thua.** `true` hủy job đang chạy khi có job mới tới: đúng cho CI trên pull request (một lần chạy kiểm thử đã lỗi thời chẳng có giá trị gì), sai cho deploy (một migration áp dụng dở dang). Group deploy dùng `false`. Group CI đưa ref vào tên, `ci-${{ github.ref }}`, để các pull request không hủy lẫn nhau.",
             "**`needs` dựng nên đường release.** `deploy-production` với `needs: deploy-staging` chỉ bắt đầu sau khi staging thành công; một job staging hỏng hoặc bị bỏ qua sẽ khiến production bị bỏ qua. `if: github.ref == 'refs/heads/main'` trên job deploy đầu tiên ngăn một lần chạy `workflow_dispatch` thủ công từ một feature branch deploy bất cứ thứ gì.",
@@ -128,7 +128,7 @@ curl -s https://ricerocket.vn/health
         ]),
 
         challenge("chal_quiz_gha_151"),
-        p("Giờ hãy dựng lại workflow deploy. Trình soạn thảo chứa `.github/workflows/deploy.yml` nhưng thiếu các khối chính, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình lặp lại sai lầm của ngày thứ Sáu. Run phát lại ba lần merge liên tiếp, một lần deploy staging thất bại và một lần chạy thủ công từ một feature branch trên cùng một đồng hồ, với các quy tắc của environment và concurrency group."),
+        p("Giờ hãy dựng lại workflow deploy. Trình soạn thảo chứa `.github/workflows/deploy.yml` nhưng thiếu các khối chính, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình lặp lại sai lầm của ngày thứ Sáu. Chạy code phát lại ba lần merge liên tiếp, một lần deploy staging thất bại và một lần chạy thủ công từ một feature branch trên cùng một đồng hồ, với các quy tắc của environment và concurrency group."),
         challenge("chal_coding_gha_152"),
     ],
 });

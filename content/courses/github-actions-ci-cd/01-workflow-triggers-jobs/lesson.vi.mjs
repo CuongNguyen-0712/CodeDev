@@ -114,7 +114,7 @@ gh run view --log | grep -m1 "refs/pull"  # the merge ref was checked out`, "ter
         ]),
 
         challenge("chal_quiz_gha_111"),
-        p("Giờ hãy viết workflow pull request. Trình soạn thảo bắt đầu từ file đã sửa nhưng thiếu các khối chính, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình lặp lại sai lầm của workflow đã chép. Run kiểm tra file với pull request, push branch và tag, và thay đổi chỉ sửa tài liệu, rồi liệt kê các step của từng job."),
+        p("Giờ hãy viết workflow pull request. Trình soạn thảo bắt đầu từ file đã sửa nhưng thiếu các khối chính, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình lặp lại sai lầm của workflow đã chép. Chạy code kiểm tra file với pull request, push branch và tag, và thay đổi chỉ sửa tài liệu, rồi liệt kê các step của từng job."),
         challenge("chal_coding_gha_112"),
     ],
 });

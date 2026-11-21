@@ -133,7 +133,7 @@ ssh deploy@203.0.113.10 'docker compose -f /srv/rice-rocket/compose.yaml images 
             "**`denied: installation not allowed to Write organization package`.** Workflow thiếu `packages: write`, hoặc package được tạo từ laptop và không được liên kết với repository. Kiểm tra `permissions:` của workflow trước, rồi tới quyền truy cập Actions của package.",
         ]),
 
-        p("Giờ hãy viết workflow image. Trình soạn thảo chứa `.github/workflows/image.yml` nhưng thiếu các khối chính, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình lặp lại sai lầm của workflow đầu tiên. Run cho một pull request, một lần push lên main, một tag release và một pull request từ fork đi qua một trình mô phỏng các trigger và ba action Docker."),
+        p("Giờ hãy viết workflow image. Trình soạn thảo chứa `.github/workflows/image.yml` nhưng thiếu các khối chính, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình lặp lại sai lầm của workflow đầu tiên. Chạy code cho một pull request, một lần push lên main, một tag release và một pull request từ fork đi qua một trình mô phỏng các trigger và ba action Docker."),
         challenge("chal_coding_gha_142"),
     ],
 });

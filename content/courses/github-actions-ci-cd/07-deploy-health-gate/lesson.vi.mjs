@@ -8,7 +8,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     scenario: {
         role: "Lập trình viên backend tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
         problem:
-            "Job deploy từ bài 5 SSH vào VPS, pull ghcr.io/rice-rocket/api và chạy `docker compose up -d`. Bản release 1.4.0 đọc một biến mà production không đặt, crash khi khởi động và restart suốt mười phút, trong khi lần chạy Actions hiện dấu check xanh và không ai được gọi.",
+            "Job deploy từ bài 5 SSH vào VPS, pull ghcr.io/rice-rocket/api và chạy `docker compose up -d`. Bản release 1.4.0 đọc một biến mà production không đặt, crash khi khởi động và restart suốt mười phút, trong khi lần chạy Actions hiện dấu check xanh và không người trực nào được gọi.",
     },
 
     content: [
@@ -142,7 +142,7 @@ gh run view --log | grep -E 'deployed=|rolled_back='`, "terminal"),
         ]),
 
         challenge("chal_quiz_gha_171"),
-        p("Giờ hãy ghép gate. Trình soạn thảo chứa `deploy/gate.js` nhưng thiếu các khối chính, mỗi chỗ được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình sai. Run chấm module với một server chạy theo kịch bản và một đồng hồ giả: một vòng crash-loop, một container cũ vẫn trả lời, một lần restart chập chờn và một lần deploy đầu tiên."),
+        p("Giờ hãy ghép gate. Trình soạn thảo chứa `deploy/gate.js` nhưng thiếu các khối chính, mỗi chỗ được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình sai. Chạy code chấm module với một server chạy theo kịch bản và một đồng hồ giả: một vòng crash-loop, một container cũ vẫn trả lời, một lần restart chập chờn và một lần deploy đầu tiên."),
         challenge("chal_coding_gha_172"),
     ],
 });

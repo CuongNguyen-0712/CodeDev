@@ -137,7 +137,7 @@ gh run view --log --job <report job id> | grep Coverage
             "**Gọi `@main`.** Một thay đổi được merge vào workflow dùng chung sẽ tới lần chạy tiếp theo của mọi repository, kể cả một thay đổi hỏng. Hãy gọi `@v1` (hoặc một SHA), kiểm thử thay đổi từ một branch bằng `@my-branch` trong một repository, rồi mới dời tag.",
         ]),
 
-        p("Giờ hãy viết workflow dùng chung. Trình soạn thảo chứa `node-ci.yml` nhưng thiếu các khối chính, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình sai. Run gọi workflow theo cách app, admin và courier-app gọi nó và báo phiên bản Node, thư mục, các bài kiểm thử tích hợp và output coverage mà mỗi bên gọi nhận được."),
+        p("Giờ hãy viết workflow dùng chung. Trình soạn thảo chứa `node-ci.yml` nhưng thiếu các khối chính, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình sai. Chạy code gọi workflow theo cách app, admin và courier-app gọi nó và báo phiên bản Node, thư mục, các bài kiểm thử tích hợp và output coverage mà mỗi bên gọi nhận được."),
         challenge("chal_coding_gha_182"),
     ],
 });

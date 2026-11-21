@@ -122,11 +122,11 @@ DATABASE_URL=postgres://postgres:test@localhost:5432/postgres npm run test:integ
         bullets([
             "**`continue-on-error: true` cho cả job.** Khi đó mọi tổ hợp đều có thể hỏng trong khi lần chạy vẫn xanh, và branch protection để một câu truy vấn hỏng được merge. Phát hiện nó khi một lần chạy hiện một job hỏng dưới một dấu check xanh; hãy giới hạn nó cho tổ hợp thử nghiệm bằng một biểu thức matrix.",
             "**Image của service bỏ qua matrix.** `image: postgres:17` trong một matrix Postgres 16/17 kiểm thử phiên bản 17 hai lần. Phát hiện nó trong step \"Initialize containers\" của job, step này in ra image mà nó đã pull.",
-            "**Check bắt buộc được đặt tên theo job của matrix.** Branch protection liệt kê `integration (22, 16)` và các job khác theo tên; sau một thay đổi matrix, một tên bắt buộc không còn tồn tại sẽ chờ mãi mãi. Phát hiện nó trong danh sách check của pull request; thay vào đó hãy bắt buộc một job tổng kết nhỏ `needs` matrix.",
+            "**Check bắt buộc được đặt tên theo job của matrix.** Branch protection liệt kê `integration (22, 16)` và các job khác theo tên; sau một thay đổi matrix, một tên bắt buộc không còn tồn tại sẽ nằm ở pending mãi mãi. Phát hiện nó trong danh sách check của pull request; thay vào đó hãy bắt buộc một job tổng kết nhỏ có `needs` tới matrix.",
         ]),
 
         challenge("chal_quiz_gha_131"),
-        p("Giờ hãy tự dựng matrix. Trình soạn thảo chứa workflow tích hợp nhưng thiếu các thiết lập matrix, service và kiểm thử, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình lặp lại sai lầm của lần thử đầu tiên. Run mở rộng matrix, phân giải kết nối database của từng tổ hợp và phát lại các lỗi dưới fail-fast."),
+        p("Giờ hãy tự dựng matrix. Trình soạn thảo chứa workflow tích hợp nhưng thiếu các thiết lập matrix, service và kiểm thử, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình lặp lại sai lầm của lần thử đầu tiên. Chạy code mở rộng matrix, phân giải kết nối database của từng tổ hợp và phát lại các lỗi dưới fail-fast."),
         challenge("chal_coding_gha_132"),
     ],
 });
