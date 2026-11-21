@@ -58,18 +58,19 @@ export default function RecoveryBanner({ storageKey, server, onRestore, onDone }
             role="status"
             className={cn(
                 "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border px-3 py-2 text-xs sm:flex-nowrap sm:text-sm",
-                offer ? "border-info/25 bg-info-soft text-info" : "border-warning/30 bg-warning-soft text-warning",
+                offer ? "border-primary-border bg-primary-soft text-primary-soft-foreground" : "border-warning/30 bg-warning-soft text-warning",
             )}
         >
             <Icon aria-hidden="true" className="size-4 shrink-0" />
             <p className="min-w-0 flex-1">{t(key.endsWith(":conflict") ? "recoveryConflict" : offer ? "recoveryOffer" : "recoveryStale", { time })}</p>
             <div className="flex shrink-0 gap-2">
                 {offer ? (
-                    <Button type="button" variant="outline" size="sm" onClick={() => { onRestore(local); setFound(null); onDone?.(); }}>{t("restore")}</Button>
+                    <Button type="button" size="sm" onClick={() => { onRestore(local); setFound(null); onDone?.(); }}>{t("restore")}</Button>
                 ) : (
-                    <Button type="button" variant="outline" size="sm" onClick={() => setViewing(true)}>{t("view")}</Button>
+                    <Button type="button" variant="outline" size="sm" className="text-foreground" onClick={() => setViewing(true)}>{t("view")}</Button>
                 )}
-                <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(true)}>{t("discard")}</Button>
+                {/* Neutral text, so the two actions do not both take the banner's tint. */}
+                <Button type="button" variant="ghost" size="sm" className="text-foreground hover:bg-foreground/10 dark:hover:bg-foreground/10" onClick={() => setConfirming(true)}>{t("discard")}</Button>
             </div>
             {/* Both cases hold text the server does not have, so Discard always asks. */}
             <ConfirmDialog

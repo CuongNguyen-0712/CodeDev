@@ -10,7 +10,8 @@ const buttonVariants = cva(
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary-hover dark:text-white",
         destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive/20",
+          // Dark: the pale solid red glares on a dark surface, so it is the soft red with a red edge and red text (about 6:1).
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:border dark:border-destructive/40 dark:bg-destructive-soft dark:text-destructive dark:hover:bg-destructive/20",
         soft: "bg-primary-soft text-primary-soft-foreground hover:bg-primary-soft/80",
         outline:
           "border border-input bg-background hover:bg-accent hover:text-accent-foreground dark:bg-transparent dark:hover:bg-accent",
