@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { lit, loadTranslations, translationSql } from "./translations.mjs";
+import { categoryTranslationSql, lit, loadCategoryTranslations, loadTranslations, translationSql } from "./translations.mjs";
 import { loadPieces, snippetErrors } from "./verify-course.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -276,7 +276,10 @@ ON CONFLICT (public_id) DO UPDATE SET object_key = EXCLUDED.object_key, file_siz
 }
 
 // Translation files (course.<locale>.json), if any: rows after the English rows they point at.
-const translationLines = translationSql(course, loadTranslations(courseDir), courseDir);
+const translationLines = [
+    ...translationSql(course, loadTranslations(courseDir), courseDir),
+    ...categoryTranslationSql(course, loadCategoryTranslations(path.join(root, "content"))),
+];
 if (translationLines.length) {
     out.push(`-- translations`);
     out.push(...translationLines);

@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { lessonDocFiles, loadTranslations, translationSql } from "../../content/tools/translations.mjs";
+import { categoryTranslationSql, lessonDocFiles, loadCategoryTranslations, loadTranslations, translationSql } from "../../content/tools/translations.mjs";
 import { sourceHashSql } from "../../lib/localization/hash.utils.js";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "translations-"));
@@ -123,5 +123,41 @@ describe("lessonDocFiles", () => {
         expect(lessonDocFiles(fs.mkdtempSync(path.join(root, "empty-")), "sanity")).toEqual([]);
         fs.rmSync(path.join(d, "lesson.vi.mjs"));
         expect(lessonDocFiles(d, "sanity")).toEqual(["lesson.sanity.json"]);
+    });
+});
+
+describe("category translations", () => {
+    const cats = [{ locale: "vi", data: { "Backend Development": { name: "Phát triển backend", description: "Máy chủ 'và' API" }, DevOps: { name: "DevOps" } } }];
+    const inCourse = { publicId: "a", category: "Backend Development" };
+
+    it("loadCategoryTranslations reads content/categories.<locale>.json, skipping en and missing files", () => {
+        const dir = path.join(root, "cats");
+        fs.mkdirSync(dir);
+        fs.writeFileSync(path.join(dir, "categories.vi.json"), JSON.stringify(cats[0].data));
+        fs.writeFileSync(path.join(dir, "categories.en.json"), "{}");
+        expect(loadCategoryTranslations(dir)).toEqual(cats.slice(0, 1));
+        expect(loadCategoryTranslations(path.join(root, "nope"))).toEqual([]);
+    });
+
+    it("emits exactly one upsert with the file values, escaped", () => {
+        const sql = categoryTranslationSql(inCourse, cats);
+        expect(sql).toHaveLength(1);
+        expect(sql[0]).toContain("INSERT INTO catalog.category_translations (category_id, locale, name, description)");
+        expect(sql[0]).toContain("SELECT id, 'vi', 'Phát triển backend', 'Máy chủ ''và'' API'");
+        expect(sql[0]).toContain("FROM catalog.category WHERE name = 'Backend Development'");
+        expect(sql[0]).toContain("ON CONFLICT (category_id, locale) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, updated_at = now();");
+    });
+
+    it("a missing description is NULL", () => {
+        expect(categoryTranslationSql({ category: "DevOps" }, cats)[0]).toContain("'vi', 'DevOps', NULL");
+    });
+
+    it("two courses of one category get identical statements", () => {
+        expect(categoryTranslationSql({ publicId: "b", category: "Backend Development" }, cats)).toEqual(categoryTranslationSql(inCourse, cats));
+    });
+
+    it("a category not in the file emits nothing", () => {
+        expect(categoryTranslationSql({ category: "Unknown" }, cats)).toEqual([]);
+        expect(categoryTranslationSql({}, cats)).toEqual([]);
     });
 });

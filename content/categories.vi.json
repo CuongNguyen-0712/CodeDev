@@ -1,0 +1,22 @@
+{
+  "AI Engineering": { "name": "Kỹ thuật AI" },
+  "DevOps": { "name": "DevOps" },
+  "Backend Development": { "name": "Phát triển backend" },
+  "Microservices": { "name": "Microservices" },
+  "Database": { "name": "Cơ sở dữ liệu" },
+  "Cyber Security": { "name": "An ninh mạng" },
+  "LLM Engineering": { "name": "Kỹ thuật LLM" },
+  "Distributed Systems": { "name": "Hệ thống phân tán" },
+  "Automation Testing": { "name": "Kiểm thử tự động" },
+  "System Design": { "name": "Thiết kế hệ thống" },
+  "Web Development": { "name": "Phát triển web" },
+  "API Development": { "name": "Phát triển API" },
+  "Testing & QA": { "name": "Kiểm thử & QA" },
+  "React Native": { "name": "React Native" },
+  "Frontend Development": { "name": "Phát triển frontend" },
+  "Big Data": { "name": "Big Data" },
+  "React": { "name": "React" },
+  "Web Performance": { "name": "Hiệu năng web" },
+  "Android Development": { "name": "Phát triển Android" },
+  "Cloud Computing": { "name": "Điện toán đám mây" }
+}

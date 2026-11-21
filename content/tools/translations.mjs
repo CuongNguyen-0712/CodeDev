@@ -101,3 +101,28 @@ ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, ${set}sour
     }
     return out;
 }
+
+/** Shared category names: <contentRoot>/categories.<locale>.json = { "<English category name>": { name, description? } }. */
+export function loadCategoryTranslations(contentRoot) {
+    const result = [];
+    for (const locale of SUPPORTED_LOCALES.filter((l) => l !== "en")) {
+        const file = path.join(contentRoot, `categories.${locale}.json`);
+        if (fs.existsSync(file)) result.push({ locale, data: JSON.parse(fs.readFileSync(file, "utf8")) });
+    }
+    return result;
+}
+
+/** One upsert per locale for the course's category; a category missing from the file writes nothing.
+ *  Every course of a category emits the same statement, so the shared row never flips between values. */
+export function categoryTranslationSql(course, categoryTranslations) {
+    const out = [];
+    for (const { locale, data } of categoryTranslations) {
+        const t = course.category && Object.hasOwn(data, course.category) ? data[course.category] : null;
+        if (!t) continue;
+        out.push(`INSERT INTO catalog.category_translations (category_id, locale, name, description)
+SELECT id, ${lit(locale)}, ${lit(t.name)}, ${lit(t.description)}
+FROM catalog.category WHERE name = ${lit(course.category)}
+ON CONFLICT (category_id, locale) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, updated_at = now();`);
+    }
+    return out;
+}
