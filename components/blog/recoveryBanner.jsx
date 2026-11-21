@@ -67,10 +67,10 @@ export default function RecoveryBanner({ storageKey, server, onRestore, onDone }
                 {offer ? (
                     <Button type="button" size="sm" onClick={() => { onRestore(local); setFound(null); onDone?.(); }}>{t("restore")}</Button>
                 ) : (
-                    <Button type="button" variant="outline" size="sm" className="text-foreground" onClick={() => setViewing(true)}>{t("view")}</Button>
+                    <Button type="button" variant="outline" size="sm" className="border-warning/40 text-foreground hover:bg-warning/15 dark:border-warning/40 dark:hover:bg-warning/15" onClick={() => setViewing(true)}>{t("view")}</Button>
                 )}
                 {/* Neutral text, so the two actions do not both take the banner's tint. */}
-                <Button type="button" variant="ghost" size="sm" className="text-foreground hover:bg-foreground/10 dark:hover:bg-foreground/10" onClick={() => setConfirming(true)}>{t("discard")}</Button>
+                <Button type="button" variant="ghost" size="sm" className={cn("text-foreground", offer ? "hover:bg-primary/10 dark:hover:bg-primary/15" : "hover:bg-warning/15 dark:hover:bg-warning/15")} onClick={() => setConfirming(true)}>{t("discard")}</Button>
             </div>
             {/* Both cases hold text the server does not have, so Discard always asks. */}
             <ConfirmDialog

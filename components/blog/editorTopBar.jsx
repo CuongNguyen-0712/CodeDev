@@ -18,7 +18,7 @@ import { formatScheduleTime } from "@/components/blog/shared";
 import { LuChevronDown, LuEllipsis, LuX } from "react-icons/lu";
 
 // Same mapping as the list on /blog/me.
-const STATUS = { draft: "muted", pending: "info", published: "success", rejected: "warning", hidden: "destructive", scheduled: "info", archived: "muted" };
+const STATUS = { draft: "muted", pending: "info", published: "success", rejected: "warning", hidden: "destructive", scheduled: "primary", archived: "muted" };
 
 // The page's own bar (the app header is not shown here): close, title, status, then Save draft and the primary action.
 // `dirty`: the server is behind, so closing asks first. `save`: the autosave { status, savedAt, onRetry }.
@@ -55,7 +55,7 @@ export default function EditorTopBar({
             <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4 max-sm:hidden" />
             <p className="min-w-0 flex-1 truncate text-sm font-semibold">{title || t("newPost")}</p>
             {scheduled ? (
-                <Badge variant="info" className="shrink-0 tabular-nums">
+                <Badge variant="primary" className="shrink-0 tabular-nums">
                     <time dateTime={new Date(scheduledAt).toISOString()}>{t("scheduledBadge", { time: formatScheduleTime(scheduledAt, locale) })}</time>
                 </Badge>
             ) : (
