@@ -170,8 +170,8 @@ export function useDraftAutosave({ postId, initialDraft, onCreated }) {
             adopt(draft) {
                 if (!s.queue) return;
                 const content = contentOf({ ...draft, coverUrl: draft.coverUrl ?? null });
-                // The text being replaced stays on this device under the conflict key (the recovery banner offers it).
-                if (!same(s.content, content)) writeLocalDraft(`${s.id}:conflict`, { ...s.content, baseVersion: s.queue.version, updatedAt: new Date().toISOString() });
+                // The replaced text is not copied to the conflict key: the server's restore revision keeps it, and that key may hold
+                // the author's only copy of an earlier conflict.
                 clearTimeout(s.localTimer);
                 s.localTimer = null;
                 deleteLocalDraft(s.id);

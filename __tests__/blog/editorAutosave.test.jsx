@@ -272,14 +272,17 @@ describe("revision history in the editor", () => {
         await act(() => vi.advanceTimersByTimeAsync(0));
     };
 
-    it("restore loads the version, takes its version number and keeps the replaced text on the device", async () => {
+    it("restore loads the version, takes its version number and leaves an earlier conflict copy alone", async () => {
         actions.restoreRevisionAction.mockResolvedValue(ok({ version: 8, savedAt, title: "Hello", body: "old body", tags: ["frontend"], coverUrl: null }));
+        const conflictCopy = { title: "Hello", body: "only here", tags: ["frontend"], coverUrl: null, baseVersion: 2, updatedAt: "2026-11-20T08:30:00.000Z" };
+        local.set("pst_1:conflict", conflictCopy);
         await openAndPick();
         fireEvent.click(screen.getByRole("button", { name: "Restore" }));
         await act(() => vi.advanceTimersByTimeAsync(0));
         expect(actions.restoreRevisionAction).toHaveBeenCalledWith({ id: "pst_1", revisionId: 2, expectedVersion: 3 });
         expect(bodyField().value).toBe("old body");
-        expect(local.get("pst_1:conflict")).toMatchObject({ body: "line" });
+        // The server's restore revision keeps the replaced text; the device copy is the author's earlier conflict copy.
+        expect(local.get("pst_1:conflict")).toEqual(conflictCopy);
         // The next edit saves on the restored version, and the restore itself sent no save.
         fireEvent.change(bodyField(), { target: { value: "old body!" } });
         await act(() => vi.advanceTimersByTimeAsync(1600));
