@@ -311,4 +311,15 @@ describe("revision history in the editor", () => {
         expect(showAlert).toHaveBeenCalledWith(409, expect.stringContaining("not saved yet"));
         expect(bodyField().value).toBe("unsaved text");
     });
+
+    it("sends the version the pending edit was just saved at, not the one from before", async () => {
+        actions.restoreRevisionAction.mockResolvedValue(ok({ version: 5, savedAt, title: "Hello", body: "old body", tags: ["frontend"], coverUrl: null }));
+        await openAndPick();
+        fireEvent.change(bodyField(), { target: { value: "typed meanwhile" } });
+        fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        expect(actions.saveDraftAction).toHaveBeenCalledWith(expect.objectContaining({ expectedVersion: 3, body: "typed meanwhile" }));
+        expect(actions.restoreRevisionAction).toHaveBeenCalledWith({ id: "pst_1", revisionId: 2, expectedVersion: 4 });
+        expect(bodyField().value).toBe("old body");
+    });
 });

@@ -29,7 +29,7 @@ const REASONS = { manual: "reasonManual", commit: "reasonCommit", restore: "reas
 /**
  * The revision history Sheet: versions, a read view, a line diff against `currentBody`, and restore.
  * `expectedVersion`: the draft version the editor holds (the server refuses a restore on any other).
- * `beforeRestore()` resolves false when the editor still holds unsaved text (the restore is then blocked).
+ * `beforeRestore()` resolves the draft version after saving pending edits, or null when text is still unsaved (the restore is then blocked).
  * `onConflict(draft)`: the server draft a stale restore met (409), for the editor conflict flow.
  * `onRestored(draft)` gets { version, savedAt, title, body, tags, coverUrl }. `readOnly` hides restore.
  */
@@ -78,13 +78,17 @@ export default function RevisionHistory({ postId, open, onOpenChange, currentBod
     const restore = async () => {
         setRestoring(true);
         try {
-            if (beforeRestore && !(await beforeRestore())) return showAlert(409, t("restoreUnsaved"));
-            const draft = await callAction(() => restoreRevisionAction({ id: postId, revisionId: selected, expectedVersion }));
+            let version = expectedVersion;
+            if (beforeRestore) {
+                version = await beforeRestore(); // the flush may have bumped it
+                if (version == null) return showAlert(409, t("restoreUnsaved"));
+            }
+            const draft = await callAction(() => restoreRevisionAction({ id: postId, revisionId: selected, expectedVersion: version }));
             onRestored(draft);
             showAlert(200, t("restored"));
             close(false);
         } catch (error) {
-            if (error?.status === 409 && error.details?.draft) {
+            if (error?.status === 409 && error.details?.draft && error.code !== "APPEAL_PENDING") {
                 close(false);
                 onConflict?.(error.details.draft);
             } else showAlert(error?.status || 500, error?.message || t("restoreFailed"));

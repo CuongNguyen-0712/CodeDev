@@ -304,8 +304,11 @@ function Form({ post, trusted, handedOff = false }) {
         try { await flush(); } finally { setHistoryBusy(false); }
         setHistoryOpen(true);
     };
-    // Asked right before a restore: true only when the server holds everything typed (nothing to lose, no retry pending).
-    const beforeRestore = async () => !UNSAVED.has((await flush()).status);
+    // Asked right before a restore: the version the server now holds, or null while something typed is still unsaved.
+    const beforeRestore = async () => {
+        const state = await flush();
+        return UNSAVED.has(state.status) ? null : state.version;
+    };
     const onResolveConflict = (choice) => {
         const server = resolveConflict(choice);
         if (server) load(server);

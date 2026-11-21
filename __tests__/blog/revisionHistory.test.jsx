@@ -100,7 +100,7 @@ describe("RevisionHistory", () => {
     });
 
     it("does not restore while the editor still has unsaved text", async () => {
-        const { onRestored } = setup({ beforeRestore: async () => false });
+        const { onRestored } = setup({ beforeRestore: async () => null });
         await pickManual();
         fireEvent.click(screen.getByRole("button", { name: "Restore this version" }));
         fireEvent.click(await screen.findByRole("button", { name: "Restore" }));
