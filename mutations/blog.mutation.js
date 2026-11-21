@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { addCommentAction, commitPostAction, createPostAction, deleteCommentAction, deletePostAction, reportPostAction, setPostLikeAction, updatePostAction } from "@/actions/blog.actions";
+import { addCommentAction, archivePostAction, cancelScheduleAction, commitPostAction, createPostAction, deleteCommentAction, deletePostAction, reportPostAction, setPostLikeAction, unarchivePostAction, updatePostAction } from "@/actions/blog.actions";
 import { uploadBlogImageAction } from "@/actions/upload.actions";
 import { blogKeys } from "@/keys/blog.keys";
 import { callAction } from "@/lib/actionResult";
@@ -22,6 +22,10 @@ export const useUpdatePost = () => useBlogWrite((input) => callAction(() => upda
 // Publish, submit or schedule the working draft.
 export const useCommitPost = () => useBlogWrite((input) => callAction(() => commitPostAction(input)));
 export const useDeletePost = () => useBlogWrite((id) => callAction(() => deletePostAction(id)));
+// Status moves without content; called with { id } so the post's editor copy is refreshed too.
+export const useCancelSchedule = () => useBlogWrite(({ id }) => callAction(() => cancelScheduleAction(id)));
+export const useArchivePost = () => useBlogWrite(({ id }) => callAction(() => archivePostAction(id)));
+export const useUnarchivePost = () => useBlogWrite(({ id }) => callAction(() => unarchivePostAction(id)));
 // The button owns its optimistic state; this only syncs the server truth afterwards.
 export function useSetLike() {
     const queryClient = useQueryClient();

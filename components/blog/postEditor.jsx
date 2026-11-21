@@ -18,7 +18,9 @@ import EditorToolbar from "@/components/blog/editorToolbar";
 import EditorTopBar from "@/components/blog/editorTopBar";
 import { useMajorLabel } from "@/components/blog/majorLabel";
 import ConflictDialog from "@/components/blog/conflictDialog";
+import PublishConfirm from "@/components/blog/publishConfirm";
 import ReadinessCard from "@/components/blog/readinessCard";
+import ScheduleDialog from "@/components/blog/scheduleDialog";
 import RecoveryBanner from "@/components/blog/recoveryBanner";
 import RevisionHistory from "@/components/blog/revisionHistory";
 import { UNSAVED, draftHandoff, useDraftAutosave } from "@/components/blog/useDraftAutosave";
@@ -33,7 +35,7 @@ import { BLOG_LIMITS, extractImageUrls } from "@/lib/blog/text.mjs";
 import { applyMarkdown } from "@/lib/blog/markdownInsert.mjs";
 import { canRedo, canUndo, historyReducer } from "@/lib/blog/editHistory.mjs";
 import { retryTransient } from "@/lib/queryTimes";
-import { useCommitPost, useUploadBlogImage } from "@/mutations/blog.mutation";
+import { useCancelSchedule, useCommitPost, useUploadBlogImage } from "@/mutations/blog.mutation";
 import { blogQueries } from "@/queries/blog.query";
 
 import { LuCheck } from "react-icons/lu";
@@ -103,6 +105,7 @@ function Form({ post, trusted, handedOff = false }) {
     const router = useRouter();
     const { showAlert } = useApp();
     const commit = useCommitPost();
+    const cancelSchedule = useCancelSchedule();
     const upload = useUploadBlogImage();
     const titleRef = useRef(null);
     const textareaRef = useRef(null);
@@ -142,15 +145,25 @@ function Form({ post, trusted, handedOff = false }) {
     // A pending post with appealedAt is the appeal under review; the server answers 409 to any save on it.
     const underAppeal = post?.status === "pending" && !!post.appealedAt;
     const locked = (post?.status === "hidden" && !!post.appealedAt) || underAppeal;
-    const live = post?.status === "published";
-    const pending = commit.isPending;
+    const status = post?.status || "draft";
+    // Committed and staying put: a save keeps the status (and a scheduled post its time).
+    const live = ["published", "scheduled", "archived"].includes(status);
+    // Only a post never published can be scheduled; a scheduled one can move or drop its time.
+    const schedulable = !locked && !appealing && ["draft", "rejected", "scheduled"].includes(status);
+    // The first time a post goes out, the author confirms a summary first.
+    const firstPublish = ["draft", "rejected"].includes(status) && !post?.publishedAt;
+    const [confirming, setConfirming] = useState(false);
+    const [scheduling, setScheduling] = useState(false);
+    const pending = commit.isPending || cancelSchedule.isPending;
     // A commit sent mid-upload would miss the new image or cover.
     const busy = pending || uploading > 0 || coverUploading;
     const submitLabel = appealing ? t("sendAppeal") : live ? t("saveChanges") : trusted ? t("publish") : t("submitForReview");
     const submitHint = appealing ? t("hintAppeal")
-        : live ? t("hintLive")
-            : trusted ? t("hintTrusted")
-                : t("hintReview");
+        : status === "scheduled" ? t("hintScheduled")
+            : status === "archived" ? t("hintArchived")
+                : live ? t("hintLive")
+                    : trusted ? t("hintTrusted")
+                        : t("hintReview");
 
     const pickMajor = (slug) => {
         const next = toggleMajor(tags, slug, MAX_TAGS);
@@ -314,8 +327,8 @@ function Form({ post, trusted, handedOff = false }) {
         if (server) load(server);
     };
 
-    const save = async (submit) => {
-        // Missing fields are reported on the field, and the first one takes focus; toasts are for server errors.
+    // Missing fields are reported on the field, and the first one takes focus; toasts are for server errors.
+    const fieldsReady = () => {
         const missing = {
             ...(!title.trim() && { title: t("addTitle") }),
             ...(!tags.length && { tags: t("addTag") }),
@@ -323,17 +336,21 @@ function Form({ post, trusted, handedOff = false }) {
         };
         setErrors(missing);
         const first = missing.title ? "post-title" : missing.tags ? "post-tags" : missing.appeal ? "post-appeal" : null;
-        if (first) {
-            // Tags and appeal live in the panel, which may be closed.
-            // The title field is only on the Write tab; from Preview it mounts first.
-            if (first === "post-title" && tab === "write") return document.getElementById(first)?.focus();
-            if (first === "post-title") {
-                setTab("write");
-                return requestAnimationFrame(() => document.getElementById(first)?.focus());
-            }
-            panel.show();
-            return requestAnimationFrame(() => document.getElementById(first)?.focus());
+        if (!first) return true;
+        // Tags and appeal live in the panel, which may be closed.
+        // The title field is only on the Write tab; from Preview it mounts first.
+        if (first === "post-title" && tab === "write") document.getElementById(first)?.focus();
+        else {
+            if (first === "post-title") setTab("write");
+            else panel.show();
+            requestAnimationFrame(() => document.getElementById(first)?.focus());
         }
+        return false;
+    };
+
+    // `scheduleAt`: an ISO time from the schedule dialog. `confirmed`: the first-publish summary was accepted.
+    const save = async (submit, { scheduleAt = null, confirmed = false } = {}) => {
+        if (!fieldsReady()) return;
 
         // What gets committed is the server's draft, so it catches up first.
         const draft = await flush();
@@ -342,6 +359,7 @@ function Form({ post, trusted, handedOff = false }) {
             if (draft.status !== "conflict") showAlert(draft.error?.status || 500, errorText(draft.error, t("notSaved")), undefined, BLOCKED_TOAST);
             return;
         }
+        if (submit && !scheduleAt && firstPublish && !confirmed) return setConfirming(true);
         // The publish toast replaces the plain alert when the server paid EXP.
         const announce = (result, alert) => result?.rewards
             ? announceRewards(result.rewards, { title: t("published"), id: `blog-published:${result.id}` })
@@ -351,15 +369,24 @@ function Form({ post, trusted, handedOff = false }) {
             expectedVersion: draft.version,
             submit,
             ...(appealing ? { appealReason: appealReason.trim() } : {}),
+            ...(scheduleAt ? { scheduleAt } : {}),
         }, {
             onSuccess: (result) => {
+                setConfirming(false);
+                setScheduling(false);
                 setCommittedVersion(result?.version ?? draft.version);
-                announce(result, appealing ? t("appealSent") : live ? t("changesSaved") : submit ? t("submitted") : t("draftSaved"));
-                if (submit) router.push("/blog/me");
+                announce(result, appealing ? t("appealSent") : scheduleAt && result?.status === "scheduled" ? t("scheduled")
+                    : live ? t("changesSaved") : submit ? t("submitted") : t("draftSaved"));
+                if (submit || scheduleAt) router.push("/blog/me");
             },
             onError: (error) => showAlert(error?.status || 500, errorText(error, t("notSaved"))),
         });
     };
+    const openSchedule = () => { if (fieldsReady()) setScheduling(true); };
+    const onCancelSchedule = () => cancelSchedule.mutate({ id: autosave.id ?? post.id }, {
+        onSuccess: () => showAlert(200, t("scheduleCancelled")),
+        onError: (error) => showAlert(error?.status || 500, errorText(error, t("notSaved"))),
+    });
 
     const wordCount = body.split(/\s+/).filter(Boolean).length;
 
@@ -367,7 +394,7 @@ function Form({ post, trusted, handedOff = false }) {
         <form className="flex min-h-dvh w-full min-w-0 flex-col bg-background" onSubmit={(event) => event.preventDefault()} aria-busy={pending}>
             <EditorTopBar
                 title={title}
-                status={post?.status || "draft"}
+                status={status}
                 save={{
                     status: autosave.status, savedAt: autosave.savedAt, onRetry: () => flush(),
                     reason: autosave.status === "invalid" ? (body.length > BLOG_LIMITS.body ? t("tooLong") : errorText(autosave.error, t("notSaved"))) : null,
@@ -379,8 +406,31 @@ function Form({ post, trusted, handedOff = false }) {
                 busy={busy}
                 pending={pending}
                 dirty={UNSAVED.has(autosave.status)}
+                nowLabel={trusted ? t("publishNow") : submitLabel}
+                onSchedule={schedulable ? openSchedule : undefined}
+                scheduledAt={post?.scheduledAt}
+                onCancelSchedule={onCancelSchedule}
             />
             <ConflictDialog conflict={autosave.conflict} onResolve={onResolveConflict} />
+            <ScheduleDialog
+                open={scheduling}
+                onOpenChange={setScheduling}
+                initial={post?.scheduledAt ?? null}
+                needsReview={!trusted}
+                busy={busy}
+                onConfirm={(scheduleAt) => save(true, { scheduleAt })}
+            />
+            <PublishConfirm
+                open={confirming}
+                onOpenChange={setConfirming}
+                title={title}
+                tags={tags}
+                cover={coverUrl ?? bodyImages[0] ?? null}
+                score={result.score}
+                confirmLabel={submitLabel}
+                busy={busy}
+                onConfirm={() => save(true, { confirmed: true })}
+            />
             <EditorToolbar
                 onAction={format}
                 onUndo={() => step("undo")}

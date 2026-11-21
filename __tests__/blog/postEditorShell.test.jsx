@@ -18,7 +18,7 @@ vi.mock("@/contexts/appContext", () => ({ useApp: () => ({ showAlert: vi.fn() })
 vi.mock("@/components/ui/level", () => ({ announceRewards: vi.fn() }));
 vi.mock("@/actions/blog.actions", () => actions);
 vi.mock("@/lib/blog/draftStore", () => ({ readLocalDraft: async () => null, writeLocalDraft: async () => {}, deleteLocalDraft: async () => {}, moveLocalDraft: async () => {} }));
-vi.mock("@/mutations/blog.mutation", () => ({ useCommitPost: () => mutation, useUploadBlogImage: () => ({ mutateAsync: vi.fn() }) }));
+vi.mock("@/mutations/blog.mutation", () => ({ useCancelSchedule: () => ({ isPending: false, mutate: vi.fn() }), useCommitPost: () => mutation, useUploadBlogImage: () => ({ mutateAsync: vi.fn() }) }));
 vi.mock("@/queries/blog.query", () => ({ blogQueries: { mine: () => ({ queryKey: ["mine"] }), post: () => ({ queryKey: ["post"] }) } }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: ({ queryKey }) => ({ isPending: false, isError: false, data: queryKey[0] === "mine" ? { trusted: true } : draft }) }));
 

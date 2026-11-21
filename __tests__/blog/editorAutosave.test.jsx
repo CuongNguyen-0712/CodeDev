@@ -40,7 +40,7 @@ vi.mock("@/lib/blog/draftStore", () => ({
     deleteLocalDraft: async (key) => { local.delete(key); },
     moveLocalDraft: async (from, to) => { if (local.has(from)) local.set(to, local.get(from)); local.delete(from); },
 }));
-vi.mock("@/mutations/blog.mutation", () => ({ useCommitPost: () => ({ isPending: false, mutate: vi.fn() }), useUploadBlogImage: () => upload }));
+vi.mock("@/mutations/blog.mutation", () => ({ useCancelSchedule: () => ({ isPending: false, mutate: vi.fn() }), useCommitPost: () => ({ isPending: false, mutate: vi.fn() }), useUploadBlogImage: () => upload }));
 vi.mock("@/queries/blog.query", () => ({ blogQueries: { mine: () => ({ queryKey: ["mine"] }), post: () => ({ queryKey: ["post"] }) } }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: ({ queryKey }) => ({ isPending: false, isError: false, data: queryKey[0] === "mine" ? { trusted: true } : post }) }));
 

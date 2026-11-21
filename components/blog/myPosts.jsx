@@ -7,20 +7,21 @@ import { useQuery } from "@tanstack/react-query";
 
 import ConfirmDialog from "@/components/blog/confirmDialog";
 import PostCover from "@/components/blog/postCover";
-import { formatPostDate } from "@/components/blog/shared";
+import { formatPostDate, formatScheduleTime } from "@/components/blog/shared";
 import { ErrorReload } from "@/components/ui/error";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/shadcn/dropdown-menu";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/shadcn/empty";
 import { Skeleton } from "@/components/shadcn/skeleton";
 
 import { useApp } from "@/contexts/appContext";
 import { retryTransient } from "@/lib/queryTimes";
 import { cn } from "@/lib/utils";
-import { useDeletePost } from "@/mutations/blog.mutation";
+import { useArchivePost, useDeletePost, useUnarchivePost } from "@/mutations/blog.mutation";
 import { blogQueries } from "@/queries/blog.query";
 
-import { LuHeart, LuMessageCircle, LuPenLine, LuShieldQuestion, LuTrash2 } from "react-icons/lu";
+import { LuArchive, LuArchiveRestore, LuEllipsis, LuHeart, LuMessageCircle, LuPenLine, LuShieldQuestion, LuTrash2 } from "react-icons/lu";
 
 const STATUS = {
     draft: "muted",
@@ -28,6 +29,8 @@ const STATUS = {
     published: "success",
     rejected: "warning",
     hidden: "destructive",
+    scheduled: "info",
+    archived: "muted",
 };
 
 export default function MyPosts() {
@@ -35,7 +38,10 @@ export default function MyPosts() {
     const locale = useLocale();
     const { showAlert } = useApp();
     const remove = useDeletePost();
+    const archive = useArchivePost();
+    const unarchive = useUnarchivePost();
     const [target, setTarget] = useState(null);
+    const [archiving, setArchiving] = useState(null);
     const query = useQuery({ ...blogQueries.mine(), retry: retryTransient });
 
     const items = query.data?.items || [];
@@ -44,6 +50,14 @@ export default function MyPosts() {
         onSuccess: () => showAlert(200, t("deleted")),
         onError: (error) => showAlert(error?.status || 500, error?.message || t("notDeleted")),
     });
+
+    const moved = (message) => ({
+        onSuccess: () => showAlert(200, message),
+        onError: (error) => showAlert(error?.status || 500, error?.message || t("notChanged")),
+    });
+    // Archiving takes the post off the public pages, so it asks first; restoring does not.
+    const confirmArchive = () => archive.mutate({ id: archiving.id }, moved(t("archived")));
+    const restore = (post) => unarchive.mutate({ id: post.id }, moved(t("unarchived")));
 
     if (query.isPending) {
         return (
@@ -103,17 +117,30 @@ export default function MyPosts() {
                     // A published title opens the post; any other opens the editor, the only place it can be read.
                     const titleHref = post.status === "published" ? `/blog/${post.slug}` : `/blog/edit/${post.id}`;
                     const deleting = remove.isPending && remove.variables === post.id;
+                    const title = post.title || t("untitled");
+                    // Lưu trữ on a published post, Lấy lại on an archived one; below sm it folds into a menu.
+                    const move = post.status === "published"
+                        ? { label: t("archive"), aria: t("archiveLabel", { title }), Icon: LuArchive, run: () => setArchiving({ ...post, title }), busy: archive.isPending && archive.variables?.id === post.id }
+                        : post.status === "archived"
+                            ? { label: t("unarchive"), aria: t("unarchiveLabel", { title }), Icon: LuArchiveRestore, run: () => restore(post), busy: unarchive.isPending && unarchive.variables?.id === post.id }
+                            : null;
                     return (
                         <li key={post.id} className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-start">
                             {/* The thumbnail sits with the text, so the actions keep their own line on a phone; there it is smaller, and a post without an image shows none. */}
                             <div className="flex min-w-0 flex-1 gap-3">
                                 <PostCover post={post} className={cn("w-16 shrink-0 self-start rounded-lg max-sm:aspect-[4/3] sm:w-24 [&>svg]:size-5", !post.cover && "max-sm:hidden")} sizes="(min-width: 640px) 96px, 64px" />
                                 <div className="min-w-0 flex-1 space-y-1.5">
-                                    <Link href={titleHref} className="block font-semibold break-words text-foreground underline-offset-4 hover:underline">{post.title}</Link>
+                                    <Link href={titleHref} className="block font-semibold break-words text-foreground underline-offset-4 hover:underline">{title}</Link>
                                     {/* Tells drafts with similar titles apart. */}
                                     {post.excerpt && <p className="line-clamp-1 text-sm text-muted-foreground">{post.excerpt}</p>}
                                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                                        <Badge variant={statusVariant}>{STATUS[post.status] ? t(`status.${post.status}`) : post.status}</Badge>
+                                        <Badge variant={statusVariant}>
+                                            {STATUS[post.status] ? t(`status.${post.status}`) : post.status}
+                                            {post.status === "scheduled" && post.scheduledAt && (
+                                                <> · <time dateTime={new Date(post.scheduledAt).toISOString()} className="tabular-nums">{formatScheduleTime(post.scheduledAt, locale)}</time></>
+                                            )}
+                                        </Badge>
+                                        {post.hasUnpublishedChanges && <Badge variant="info">{t("unpublished")}</Badge>}
                                         <span>{t("updated", { date: formatPostDate(post.updatedAt, locale) })}</span>
                                         {post.status === "published" && (
                                             <>
@@ -150,13 +177,34 @@ export default function MyPosts() {
                                         {canAppeal ? t("appeal") : t("edit")}
                                     </Link>
                                 </Button>
+                                {move && (
+                                    <>
+                                        <Button variant="outline" size="sm" className="max-sm:hidden" disabled={move.busy} onClick={move.run} aria-label={move.aria}>
+                                            <move.Icon aria-hidden="true" />
+                                            {move.label}
+                                        </Button>
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button variant="ghost" size="icon-sm" className="size-10 sm:hidden" aria-label={t("moreActions", { title })}>
+                                                    <LuEllipsis aria-hidden="true" />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
+                                                <DropdownMenuItem disabled={move.busy} onSelect={move.run} aria-label={move.aria}>
+                                                    <move.Icon aria-hidden="true" />
+                                                    {move.label}
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </>
+                                )}
                                 <Button
                                     variant="ghost"
                                     size="icon-sm"
                                     className="text-muted-foreground hover:bg-destructive-soft hover:text-destructive max-sm:size-10"
                                     disabled={deleting}
-                                    onClick={() => setTarget(post)}
-                                    aria-label={t("deleteLabel", { title: post.title })}
+                                    onClick={() => setTarget({ ...post, title })}
+                                    aria-label={t("deleteLabel", { title })}
                                 >
                                     <LuTrash2 aria-hidden="true" />
                                 </Button>
@@ -173,6 +221,15 @@ export default function MyPosts() {
                 description={target ? t("confirmBody", { title: target.title }) : t("confirmBodyFallback")}
                 confirmLabel={t("confirmLabel")}
                 onConfirm={confirmDelete}
+            />
+            <ConfirmDialog
+                open={!!archiving}
+                onOpenChange={(open) => !open && setArchiving(null)}
+                title={t("archiveTitle")}
+                description={archiving ? t("archiveBody", { title: archiving.title }) : ""}
+                confirmLabel={t("archive")}
+                onConfirm={confirmArchive}
+                variant="default"
             />
         </>
     );

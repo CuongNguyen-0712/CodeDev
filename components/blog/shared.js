@@ -24,5 +24,9 @@ export const TAG_BADGE = "relative h-7 overflow-visible px-2.5 after:absolute af
 export const formatPostDate = (value, locale) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value));
 
+// A scheduled time in the reader's own clock, short (hour, minute, day, month), through the locale.
+export const formatScheduleTime = (value, locale) =>
+    new Date(value).toLocaleString(locale, { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
+
 // The editor's container, shared by its toolbar, page and skeleton so their left edges meet.
 export const EDITOR_FRAME = "mx-auto w-full max-w-[96rem] px-3 sm:px-4 lg:px-6";

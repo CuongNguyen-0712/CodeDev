@@ -212,15 +212,20 @@ export const blogDb = {
 
     softDelete: async (client, { id }) => client.query(`UPDATE community.post SET deleted_at = now(), updated_at = now() WHERE id = $1`, [id]),
 
+    // The row's title is the working draft's; a never-published post whose draft is blank is not listed.
     listMine: async (authorDbId) => (await sql(
-        `SELECT p.public_id AS id, p.slug, p.title, p.excerpt, p.tags, p.body_md AS body, p.status, p.reject_reason, p.hidden_reason, p.hidden_at, p.appealed_at, p.updated_at,
-                p.like_count, p.comment_count, ca.external_url AS cover_url
-         FROM community.post p ${COVER} WHERE p.author_id = $1 AND p.deleted_at IS NULL ORDER BY p.updated_at DESC, p.id DESC`, [authorDbId]
+        `SELECT p.public_id AS id, p.slug, COALESCE(NULLIF(d.title, ''), p.title) AS title, p.excerpt, p.tags, p.body_md AS body, p.status, p.reject_reason,
+                p.hidden_reason, p.hidden_at, p.appealed_at, p.updated_at, p.scheduled_at, p.archived_at, p.like_count, p.comment_count, ca.external_url AS cover_url,
+                COALESCE(d.committed_version > 0 AND d.version > d.committed_version, false) AS has_unpublished_changes
+         FROM community.post p ${COVER} LEFT JOIN community.post_draft d ON d.post_id = p.id
+         WHERE p.author_id = $1 AND p.deleted_at IS NULL
+           AND NOT (p.published_at IS NULL AND btrim(COALESCE(d.title, p.title)) = '' AND btrim(COALESCE(d.body_md, p.body_md)) = '')
+         ORDER BY p.updated_at DESC, p.id DESC`, [authorDbId]
     )).rows,
 
     getOwn: async (authorDbId, publicId) => (await sql(
         `SELECT p.public_id AS id, p.slug, p.title, p.tags, p.body_md AS body, p.status, p.reject_reason, p.hidden_reason, p.appealed_at, ca.external_url AS cover_url,
-                p.scheduled_at, p.archived_at, d.post_id IS NOT NULL AS has_draft, d.title AS draft_title, d.body_md AS draft_body, d.tags AS draft_tags,
+                p.scheduled_at, p.archived_at, p.published_at, d.post_id IS NOT NULL AS has_draft, d.title AS draft_title, d.body_md AS draft_body, d.tags AS draft_tags,
                 da.external_url AS draft_cover_url, d.version AS draft_version, d.committed_version AS draft_committed_version, d.saved_at AS draft_saved_at
          FROM community.post p ${COVER}
               LEFT JOIN community.post_draft d ON d.post_id = p.id

@@ -322,4 +322,31 @@ describe.skipIf(!hasDb)("blog service (PostgreSQL)", () => {
         expect(await blogService.getPublishedBySlug(post.slug)).toBeNull();
         expect((await blogService.listMine({ userId: e })).items.some((item) => item.id === post.id)).toBe(false);
     });
+
+    it("listMine reads the draft title, flags unpublished changes, carries the schedule, and hides empty drafts", async () => {
+        const { blogDraftService } = await import("@/services/blogDraft.service");
+        const f = await newUser("f");
+        const content = (over) => ({ title: "", body: "", tags: [], coverUrl: null, ...over });
+        const empty = await blogDraftService.createDraft({ userId: f });
+        const titled = await blogDraftService.createDraft({ userId: f });
+        await blogDraftService.saveDraft({ userId: f, postId: titled.id, expectedVersion: 1, input: content({ title: "Only a draft title" }) });
+        // Committed once, then edited again: the draft is ahead of the committed copy.
+        const edited = await blogDraftService.createDraft({ userId: f });
+        const { version } = await blogDraftService.saveDraft({ userId: f, postId: edited.id, expectedVersion: 1, input: content({ title: "Committed title", body: "Body", tags: ["frontend"] }) });
+        await blogService.commit({ userId: f, postId: edited.id, expectedVersion: version, input: { submit: false } });
+        await blogDraftService.saveDraft({ userId: f, postId: edited.id, expectedVersion: version, input: content({ title: "Newer draft title", body: "Body", tags: ["frontend"] }) });
+        // An untrusted author's schedule waits for review with its time.
+        const timed = await blogDraftService.createDraft({ userId: f });
+        const saved = await blogDraftService.saveDraft({ userId: f, postId: timed.id, expectedVersion: 1, input: content({ title: "Timed post", body: "Body", tags: ["frontend"] }) });
+        const at = new Date(Date.now() + 86400000).toISOString();
+        await blogService.commit({ userId: f, postId: timed.id, expectedVersion: saved.version, input: { submit: true, scheduleAt: at } });
+
+        const items = (await blogService.listMine({ userId: f })).items;
+        expect(items.some((item) => item.id === empty.id)).toBe(false);
+        expect(items.find((item) => item.id === titled.id)).toMatchObject({ title: "Only a draft title", hasUnpublishedChanges: false });
+        expect(items.find((item) => item.id === edited.id)).toMatchObject({ title: "Newer draft title", hasUnpublishedChanges: true, scheduledAt: null, archivedAt: null });
+        const timedItem = items.find((item) => item.id === timed.id);
+        expect(timedItem).toMatchObject({ status: "pending", hasUnpublishedChanges: false });
+        expect(new Date(timedItem.scheduledAt).toISOString()).toBe(at);
+    });
 });

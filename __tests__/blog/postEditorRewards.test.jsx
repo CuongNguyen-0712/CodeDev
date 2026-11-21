@@ -22,7 +22,7 @@ vi.mock("@/contexts/appContext", () => ({ useApp: () => ({ showAlert }) }));
 vi.mock("@/components/ui/level", () => ({ announceRewards }));
 vi.mock("@/actions/blog.actions", () => actions);
 vi.mock("@/lib/blog/draftStore", () => ({ readLocalDraft: async () => null, writeLocalDraft: async () => {}, deleteLocalDraft: async () => {}, moveLocalDraft: async () => {} }));
-vi.mock("@/mutations/blog.mutation", () => ({ useCommitPost: () => mutation, useUploadBlogImage: () => ({ mutateAsync: vi.fn() }) }));
+vi.mock("@/mutations/blog.mutation", () => ({ useCancelSchedule: () => ({ isPending: false, mutate: vi.fn() }), useCommitPost: () => mutation, useUploadBlogImage: () => ({ mutateAsync: vi.fn() }) }));
 vi.mock("@/queries/blog.query", () => ({ blogQueries: { mine: () => ({ queryKey: ["mine"] }), post: () => ({ queryKey: ["post"] }) } }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: ({ queryKey }) => ({ isPending: false, isError: false, data: queryKey[0] === "mine" ? { trusted: true } : draft }) }));
 
@@ -36,6 +36,12 @@ afterEach(() => { cleanup(); [showAlert, announceRewards, router.push, router.re
 
 const rewards = { awardedExp: 20, level: 2, previousLevel: 1 };
 const publish = () => fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+// A never-published post confirms its summary before the commit goes out.
+const publishConfirmed = async () => {
+    publish();
+    const dialog = await screen.findByRole("dialog", { name: "Publish this post?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Publish" }));
+};
 const fill = () => {
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Hello" } });
     fireEvent.click(screen.getByRole("button", { name: "Frontend" }));
@@ -131,7 +137,7 @@ describe.each([
         result = { id: "pst_1", slug: "hello", status: "published", rewards };
         render(<PostEditor id={id} />);
         prepare();
-        publish();
+        await publishConfirmed();
         await waitFor(() => expect(announceRewards).toHaveBeenCalledTimes(1));
         // The draft is committed by id at the version the autosave reached.
         expect(mutation.mutate.mock.calls[0][0]).toMatchObject({ id: "pst_1", submit: true, expectedVersion: expect.any(Number) });
@@ -143,7 +149,7 @@ describe.each([
         result = { id: "pst_1", slug: "hello", status: "pending" };
         render(<PostEditor id={id} />);
         prepare();
-        publish();
+        await publishConfirmed();
         await waitFor(() => expect(mutation.mutate).toHaveBeenCalledTimes(1));
         expect(announceRewards).not.toHaveBeenCalled();
         expect(showAlert).toHaveBeenCalledWith(200, "Post submitted");
