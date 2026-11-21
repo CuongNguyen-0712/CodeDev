@@ -247,17 +247,30 @@ function AccountMenu() {
   // Who is signed in, level progress and the points balance (links to the wallet).
   const summary = (
     <div className="space-y-3">
-      <div className="flex items-center gap-3">
-        <Avatar className="size-10 rounded-full border border-border/60 shadow-xs">
-          <AvatarImage src={data?.image || undefined} alt="" />
-          <AvatarFallback className="rounded-full bg-primary-soft text-sm font-semibold text-primary-soft-foreground">
-            {initials(name)}
-          </AvatarFallback>
-        </Avatar>
-        <span className="grid min-w-0 flex-1 leading-tight">
-          <span className="truncate text-sm font-semibold text-foreground">{data?.username || data?.name || '-'}</span>
-          <span className="truncate text-xs text-muted-foreground">{data?.email || '-'}</span>
-        </span>
+      {/* Until /me answers there is no name or email: the same rows as skeletons, not "-". */}
+      <div className="flex items-center gap-3" aria-busy={isLoading || undefined}>
+        {isLoading ? (
+          <>
+            <Skeleton className="size-10 shrink-0 rounded-full" />
+            <span className="grid min-w-0 flex-1 gap-1.5">
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-3 w-40 max-w-full" />
+            </span>
+          </>
+        ) : (
+          <>
+            <Avatar className="size-10 rounded-full border border-border/60 shadow-xs">
+              <AvatarImage src={data?.image || undefined} alt="" />
+              <AvatarFallback className="rounded-full bg-primary-soft text-sm font-semibold text-primary-soft-foreground">
+                {initials(name)}
+              </AvatarFallback>
+            </Avatar>
+            <span className="grid min-w-0 flex-1 leading-tight">
+              <span className="truncate text-sm font-semibold text-foreground">{data?.username || data?.name || '-'}</span>
+              <span className="truncate text-xs text-muted-foreground">{data?.email || '-'}</span>
+            </span>
+          </>
+        )}
       </div>
 
       {/* /me failed: say so instead of a made-up "Lv 1 · 0 pts · Max level". */}
