@@ -33,7 +33,7 @@ await consumer.run({
             "**Hai loại lỗi.** Có những lỗi không thể sửa bằng cách chờ: dữ liệu không hợp lệ, một schema mà consumer không hiểu. Thử lại chúng chỉ đốt thời gian. Những lỗi khác là tạm thời: timeout, 503, một lần failover. Chúng thường thành công sau đó một chút.",
             "**Retry topic cho phép thử lại có độ trễ mà không chặn.** Khi gặp lỗi tạm thời, publish record vào `orders.v1.retry.30s` rồi đi tiếp. Một consumer riêng đọc topic đó và chỉ xử lý mỗi record khi nó đã được 30 giây (nó tạm dừng partition cho tới lúc đó). Lần thất bại thứ hai đi vào `orders.v1.retry.5m`; lần thứ ba đi vào dead-letter topic.",
             "**Dead-letter topic (DLT) là một hàng đợi có người chịu trách nhiệm.** Record nằm ở đó với đủ ngữ cảnh để xử lý: số lần thử, lỗi cuối cùng, record đến từ đâu (topic, partition, offset) và lần đầu thất bại khi nào. Hãy đặt cảnh báo theo kích thước của nó, và giữ một công cụ phát lại một record đã sửa vào `orders.v1`.",
-            "**Sự đánh đổi: thứ tự.** Một record đi vào retry topic sẽ rời khỏi thứ tự của partition của nó. Nếu hai event của cùng một đơn hàng phải giữ đúng trình tự (OrderPlaced, rồi OrderCancelled), consumer của event sau phải xử lý được trường hợp nó tới trước, hoặc team giữ thứ tự theo key bằng một cách retry chặn chậm hơn. Hãy quyết định theo từng topic.",
+            "**Sự đánh đổi: thứ tự.** Một record đi vào retry topic sẽ rời khỏi thứ tự của partition của nó. Nếu hai event của cùng một đơn hàng phải giữ đúng trình tự (OrderPlaced, rồi OrderCancelled), consumer của event sau phải xử lý được trường hợp nó tới trước, hoặc team giữ thứ tự theo key bằng cách thử lại tại chỗ, chặn partition và chậm hơn. Hãy quyết định theo từng topic.",
         ]),
 
         h2("Áp dụng vào dự án"),

@@ -13,7 +13,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
 
     content: [
         h2("Bối cảnh"),
-        p("Team api dọn dẹp schema OrderPlaced: `deliveryAddress` trở thành `address`, và `tip`, field mà một số client bỏ trống, trở thành bắt buộc (nó vốn đã có default là 0):"),
+        p("Team api dọn dẹp schema OrderPlaced: `deliveryAddress` trở thành `address`, và `tip`, field mà một số client không gửi, trở thành bắt buộc (nó vốn đã có default là 0):"),
         code("json", `
 {
   "type": "object",
@@ -36,9 +36,9 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
         bullets([
             "**Một thay đổi schema có một bên đọc và một bên ghi.** Event được ghi bằng một phiên bản sẽ được đọc bởi các consumer giữ một phiên bản khác. Tương thích luôn là câu hỏi về một cặp: schema bên đọc này có đọc được dữ liệu mà schema bên ghi kia tạo ra không?",
             "**Chế độ đi theo bên nào deploy trước.** BACKWARD: schema mới đọc được dữ liệu ghi bằng schema cũ, nên consumer nâng cấp trước. FORWARD: schema cũ đọc được dữ liệu ghi bằng schema mới, nên producer nâng cấp trước. FULL: cả hai, nên bên nào đi trước cũng được. Confluent Schema Registry dùng BACKWARD trừ khi bạn cấu hình một mức khác.",
-            "**Các chế độ transitive nhìn xa hơn về trước.** BACKWARD, FORWARD và FULL chỉ so phiên bản mới với phiên bản mới nhất. BACKWARD_TRANSITIVE, FORWARD_TRANSITIVE và FULL_TRANSITIVE so nó với mọi phiên bản đã đăng ký, đó chính là điều quan trọng khi topic vẫn còn giữ các event được ghi bằng những phiên bản cũ hơn.",
+            "**Các chế độ transitive nhìn xa hơn về quá khứ.** BACKWARD, FORWARD và FULL chỉ so phiên bản mới với phiên bản mới nhất. BACKWARD_TRANSITIVE, FORWARD_TRANSITIVE và FULL_TRANSITIVE so nó với mọi phiên bản đã đăng ký, đó chính là điều quan trọng khi topic vẫn còn giữ các event được ghi bằng những phiên bản cũ hơn.",
             "**Thay đổi an toàn và không an toàn.** Thêm một field tùy chọn (với một default mà bên đọc dùng được) là an toàn. Bỏ một field tùy chọn là an toàn với những bên đọc không bắt buộc nó. Đổi tên là một lần bỏ cộng một lần thêm. Đổi kiểu của một field, hoặc biến một field thành bắt buộc, sẽ làm hỏng những bên đọc nhận dữ liệu không có field đó.",
-            "**Default không thỏa mãn `required`.** Trong JSON Schema, `default` là một annotation: các validator không điền nó vào, nên một event không có `tip` vẫn thất bại với `required: [\"tip\"]`.",
+            "**Default không thỏa mãn `required`.** Trong JSON Schema, `default` là một annotation: các trình validate không điền nó vào, nên một event không có `tip` vẫn thất bại với `required: [\"tip\"]`.",
             "**Bên đọc dễ dãi (tolerant reader).** Một consumer bỏ qua các field nó không biết, và đọc các field tùy chọn với một giá trị dự phòng, sẽ sống sót qua mọi thay đổi an toàn. Một thay đổi không thể làm cho an toàn thì đi sang một topic mới (`orders.v2`): ghi vào cả hai topic trong một khoảng thời gian migration, chuyển từng consumer, rồi ngừng ghi vào topic cũ.",
         ]),
 

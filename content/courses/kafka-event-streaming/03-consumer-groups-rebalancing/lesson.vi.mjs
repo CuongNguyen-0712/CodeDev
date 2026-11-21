@@ -32,14 +32,14 @@ await consumer.run({
         bullets([
             "**Một partition, một bên đọc cho mỗi group.** Các partition của một topic được chia cho các member của một consumer group, và mỗi partition được tối đa một member đọc tại một thời điểm; nhờ vậy các record của một key giữ đúng thứ tự. Các member vượt quá số partition không nhận được gì.",
             "**Một lần rebalance dời partition.** Nó bắt đầu khi một member tham gia, rời đi, hoặc bị coi là đã chết. Group phát ra một bản phân công mới, và một member phải ngừng đọc những gì nó mất và bắt đầu đọc những gì nó nhận thêm.",
-            "**Eager và cooperative.** Dưới giao thức eager (range, round-robin), mọi member trước tiên thu hồi toàn bộ partition của mình, rồi tất cả nhận một bản phân công mới: cả group tạm dừng. Phân công cooperative-sticky là tăng dần: các member giữ những gì chúng vẫn sở hữu và chỉ những partition bị dời mới bị thu hồi. Kafka 4 thêm một giao thức group do broker điều khiển (KIP-848), vốn được thiết kế để tăng dần; bạn có dùng được hay không phụ thuộc vào phiên bản client.",
+            "**Eager và cooperative.** Dưới giao thức eager (range, round-robin), mọi member trước tiên thu hồi toàn bộ partition của mình, rồi tất cả nhận một bản phân công mới: cả group tạm dừng. Phân công cooperative-sticky diễn ra từng phần (incremental): các member giữ những gì chúng vẫn sở hữu và chỉ những partition bị dời mới bị thu hồi. Kafka 4 thêm một giao thức group do broker điều khiển (KIP-848), vốn được thiết kế để chạy từng phần; bạn có dùng được hay không phụ thuộc vào phiên bản client.",
             "**Hai bộ đếm giờ.** `session.timeout.ms` (mặc định 45 s ở các phiên bản gần đây) hết hạn khi heartbeat ngừng, ví dụ khi một pod chết. `max.poll.interval.ms` (mặc định 5 phút) hết hạn khi khoảng cách giữa hai lần poll quá dài: một batch chậm. Heartbeat chạy ở chế độ nền, nên nó không cứu được một batch chậm.",
             "**Commit những gì bạn đã xử lý, trước khi bạn mất nó.** Offset đã commit của một partition là record tiếp theo mà group đọc sau một lần dời: offset đã xử lý cuối cùng + 1. Hãy commit nó khi partition bị thu hồi (client gọi bạn trước khi giao chúng đi), và theo định kỳ. Những gì đã xử lý mà chưa commit sẽ chạy lại trên chủ sở hữu mới: at-least-once.",
             "**Static membership.** Đặt `group.instance.id` (ví dụ bằng tên pod của một StatefulSet) cho phép một pod khởi động lại lấy lại các partition của nó mà không cần rebalance, nếu nó quay lại trong session timeout.",
         ]),
 
         h2("Áp dụng vào dự án"),
-        p("Đặt trần HPA bằng số partition, chuyển sang rebalancing tăng dần, giữ batch thấp hơn nhiều so với poll interval và commit thủ công:"),
+        p("Đặt trần HPA bằng số partition, chuyển sang rebalancing từng phần, giữ batch thấp hơn nhiều so với poll interval và commit thủ công:"),
         code("ts", `
 // courier-matcher/src/config.ts (librdkafka property names, used by @confluentinc/kafka-javascript)
 export const consumerConfig = {
@@ -72,7 +72,7 @@ onRevoke(partitions) {
   }
 },`, "courier-matcher/src/worker.ts"),
         callout("info", "Ở đây không có exactly once",
-            "Việc ghép tài xế gọi một service bên ngoài, nên commit và side effect không thể xảy ra một cách nguyên tử. Hãy chờ đợi một record chạy lại sau một lần crash hoặc một lần bị đá khỏi group, và làm cho handler an toàn khi lặp lại (bài 4)."),
+            "Việc ghép tài xế gọi một service bên ngoài, nên commit và side effect không thể xảy ra một cách nguyên tử. Hãy lường trước việc một record chạy lại sau một lần crash hoặc một lần bị đá khỏi group, và làm cho handler an toàn khi lặp lại (bài 4)."),
 
         h2("Kiểm chứng"),
         code("bash", `

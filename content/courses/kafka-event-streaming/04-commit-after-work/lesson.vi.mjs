@@ -35,7 +35,7 @@ for (const record of await poll(500)) {
             "**Auto-commit không quan tâm tới công việc của bạn.** `enable.auto.commit` commit những gì poll trả về, theo một bộ đếm giờ. Một lần crash giữa commit đó và lúc công việc kết thúc sẽ làm mất phần còn lại: at-most-once.",
             "**Commit sau side effect.** Xử lý batch, rồi commit những gì bạn đã xử lý. Một lần crash trước commit khiến các record chạy lại: at-least-once. Không có gì bị mất, nhưng side effect có thể xảy ra hai lần.",
             "**Làm cho lần thử lại trở nên vô hại.** Cho mỗi side effect một key không đổi khi thử lại (id của event), và để hệ thống thực hiện nó bỏ qua một key nó đã thấy: một idempotency key trên một API, một unique constraint trên một bảng. Một Set trong bộ nhớ của pod không sống sót qua chính lần kill mà nó được dùng để xử lý.",
-            "**Exactly-once có giới hạn.** Transaction của Kafka làm cho consume-transform-produce chính xác một lần bên trong Kafka. Một thông báo push tới điện thoại nằm ngoài Kafka, nên tốt nhất bạn có được là at-least-once cộng với một bên nhận idempotent.",
+            "**Exactly-once có giới hạn.** Transaction của Kafka làm cho consume-transform-produce đạt exactly-once bên trong Kafka. Một thông báo push tới điện thoại nằm ngoài Kafka, nên tốt nhất bạn có được là at-least-once cộng với một bên nhận idempotent.",
         ]),
 
         h2("Áp dụng vào dự án"),
@@ -79,7 +79,7 @@ psql "$GATEWAY_DB" -c "select count(*), count(distinct idempotency_key) from del
         h2("Lỗi thường gặp"),
         bullets([
             "**Commit offset đã xử lý cuối cùng thay vì offset + 1.** Mỗi lần khởi động lại phát lại một record trên mỗi partition, và lag của group không bao giờ về 0. Cách nhận ra: dùng `kafka-consumer-groups.sh --describe`: CURRENT-OFFSET luôn thấp hơn LOG-END-OFFSET một đơn vị trên một topic không có lưu lượng.",
-            "**Khử trùng lặp trong bộ nhớ.** Nó chạy được trong mọi bài kiểm thử không khởi động lại pod. Cách nhận ra: kill một pod trong một bài kiểm thử tải và đếm số lần giao theo từng key.",
+            "**Khử trùng lặp trong bộ nhớ.** Nó chạy được trong mọi bài kiểm thử không khởi động lại pod. Cách nhận ra: kill một pod trong một bài kiểm thử tải và đếm số lần phân phối theo từng key.",
             "**Một key thay đổi khi thử lại.** Một UUID ngẫu nhiên tạo ra lúc gửi là một key mới ở mỗi lần phát lại. Hãy suy ra key từ event (`eventId`), vốn giống nhau mỗi lần record được đọc.",
         ]),
 

@@ -31,7 +31,7 @@ max.in.flight.requests.per.connection=10`, "api producer settings"),
             "**Retry bị giới hạn theo thời gian.** Producer thử lại các lỗi có thể retry cho tới khi `delivery.timeout.ms` (mặc định hai phút) hết; `retries` thường được để ở giá trị mặc định rất lớn. Mỗi request chờ phản hồi trong `request.timeout.ms` (mặc định 30 giây).",
             "**Timeout không có nghĩa là lần ghi thất bại.** Khi một acknowledgement bị mất, producer không thể biết broker đã lưu record hay chưa, nên một lần thử lại có thể ghi nó thêm lần nữa.",
             "**Idempotence loại bỏ bản trùng do producer.** Với `enable.idempotence=true`, producer nhận một producer id và đánh số các record của nó theo từng partition; broker bỏ một record có sequence number mà nó đã có và từ chối một khoảng trống. Nó đòi hỏi `acks=all`, retry lớn hơn 0 và tối đa 5 request đang bay trên mỗi kết nối. Các client gần đây bật nó mặc định khi các cấu hình khác cho phép; hãy đặt nó tường minh để một thay đổi cấu hình không thể lặng lẽ tắt nó.",
-            "**Request đang bay và thứ tự.** Khi có nhiều request đang bay, một request đầu tiên bị lỗi và được thử lại sau khi request thứ hai đã thành công sẽ nằm sau request đó. Idempotence giữ thứ tự cho tối đa 5 request đang bay, vì broker từ chối record sai thứ tự cho tới khi khoảng trống được lấp.",
+            "**Request đang bay (in-flight) và thứ tự.** Khi có nhiều request đang bay, một request đầu tiên bị lỗi và được thử lại sau khi request thứ hai đã thành công sẽ nằm sau request đó. Idempotence giữ thứ tự cho tối đa 5 request đang bay, vì broker từ chối record sai thứ tự cho tới khi khoảng trống được lấp.",
             "**Transaction là một công cụ khác.** Nó làm cho một bước đọc-xử lý-ghi trở nên nguyên tử trên nhiều topic. Một producer chỉ publish event thì cần idempotence, không cần transaction.",
         ]),
 
@@ -73,7 +73,7 @@ kafka-get-offsets --bootstrap-server kafka:9092 --topic orders.v1 \\
         ]),
 
         challenge("chal_quiz_kfk_121"),
-        p("Giờ hãy sửa cấu hình. Trình soạn thảo chứa `main.ts` với `producerConfig()` bị thiếu các cấu hình, mỗi chỗ được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình là cấu hình của tháng trước. Chạy code sẽ khởi động producer và phát lại bốn lỗi trên một partition."),
+        p("Giờ hãy sửa cấu hình. Trình soạn thảo chứa `main.ts` với `producerConfig()` bị thiếu các cấu hình, mỗi chỗ được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình là cấu hình của tháng trước. Chạy code sẽ khởi động producer và phát lại bốn sự cố trên một partition."),
         challenge("chal_coding_kfk_122"),
     ],
 });
