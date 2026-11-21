@@ -145,7 +145,7 @@ describe("category translations", () => {
         expect(sql[0]).toContain("INSERT INTO catalog.category_translations (category_id, locale, name, description)");
         expect(sql[0]).toContain("SELECT id, 'vi', 'Phát triển backend', 'Máy chủ ''và'' API'");
         expect(sql[0]).toContain("FROM catalog.category WHERE name = 'Backend Development'");
-        expect(sql[0]).toContain("ON CONFLICT (category_id, locale) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, updated_at = now();");
+        expect(sql[0]).toContain("ON CONFLICT (category_id, locale) DO UPDATE SET name = COALESCE(EXCLUDED.name, catalog.category_translations.name), description = COALESCE(EXCLUDED.description, catalog.category_translations.description), updated_at = now();");
     });
 
     it("a missing description is NULL", () => {
@@ -154,6 +154,13 @@ describe("category translations", () => {
 
     it("two courses of one category get identical statements", () => {
         expect(categoryTranslationSql({ publicId: "b", category: "Backend Development" }, cats)).toEqual(categoryTranslationSql(inCourse, cats));
+    });
+
+    it("every category used by a course has a vi entry", () => {
+        const coursesDir = path.resolve(__dirname, "../../content/courses");
+        const file = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../content/categories.vi.json"), "utf8"));
+        const used = fs.readdirSync(coursesDir).map((d) => path.join(coursesDir, d, "course.json")).filter((f) => fs.existsSync(f)).map((f) => JSON.parse(fs.readFileSync(f, "utf8")).category).filter(Boolean);
+        expect(used.filter((c) => !Object.hasOwn(file, c))).toEqual([]);
     });
 
     it("a category not in the file emits nothing", () => {

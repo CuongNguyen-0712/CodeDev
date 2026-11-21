@@ -122,7 +122,7 @@ export function categoryTranslationSql(course, categoryTranslations) {
         out.push(`INSERT INTO catalog.category_translations (category_id, locale, name, description)
 SELECT id, ${lit(locale)}, ${lit(t.name)}, ${lit(t.description)}
 FROM catalog.category WHERE name = ${lit(course.category)}
-ON CONFLICT (category_id, locale) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, updated_at = now();`);
+ON CONFLICT (category_id, locale) DO UPDATE SET name = COALESCE(EXCLUDED.name, catalog.category_translations.name), description = COALESCE(EXCLUDED.description, catalog.category_translations.description), updated_at = now();`);
     }
     return out;
 }

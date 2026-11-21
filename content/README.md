@@ -86,6 +86,8 @@ Bản dịch khóa học là file nội dung, đi vào DB qua cùng seed với t
   file `lesson.<locale>.mjs`; bài không có file thì cột này không bị ghi.
   Bài có `lesson.<locale>.mjs` bắt buộc có mục tương ứng trong `course.<locale>.json` (có mục `sanityId`; thiếu `title` thì dùng tên tiếng Anh), nếu không `build-seed.mjs` báo lỗi.
 
+- Tên danh mục dịch chung cho mọi khóa: `content/categories.<locale>.json` = `{ "<tên tiếng Anh>": { "name": "…", "description": "…" } }` (khóa là `category` trong `course.json`). Seed mỗi khóa chỉ ghi upsert `catalog.category_translations` cho đúng danh mục của khóa đó, giá trị lấy từ file nên nhiều khóa cùng danh mục ghi cùng giá trị; danh mục không có trong file thì không ghi gì. `description` hiện để trống (NULL) vì `catalog.category` chưa có mô tả tiếng Anh; giá trị NULL không ghi đè giá trị đã có (ví dụ do admin nhập).
+
 ## Pipeline
 
 ```bash
