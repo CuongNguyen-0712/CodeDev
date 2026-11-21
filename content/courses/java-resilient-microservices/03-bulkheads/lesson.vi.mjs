@@ -27,7 +27,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
         h2("Phần cốt lõi bạn cần"),
         bullets([
             "**Bulkhead đặt mức trần cho số lời gọi đồng thời tới một dependency,** nên một dependency chậm hoặc bận chỉ có thể dùng phần của riêng nó: hai lượt xuất cùng lúc để lại tám kết nối cho checkout.",
-            "**Mỗi dependency một bulkhead.** Một giới hạn duy nhất cho \"HTTP client\" để dependency chậm nhất chiếm mọi slot. Hãy cho payments, couriers và reports giới hạn riêng, định cỡ theo mức mỗi dịch vụ phía sau chịu được.",
+            "**Mỗi dependency một bulkhead.** Một giới hạn duy nhất cho \"HTTP client\" sẽ cho phép dependency chậm nhất chiếm mọi slot. Hãy cho payments, couriers và reports giới hạn riêng, định cỡ theo mức mỗi dịch vụ phía sau chịu được.",
             "**Chờ ngắn, hoặc không chờ.** Một lời gọi không tìm được permit trống có thể chờ tối đa `maxWaitDuration`, ai đến trước được trước; sau đó, hoặc ngay lập tức nếu thời gian chờ là 0, nó bị từ chối với `BulkheadFullException`. Chờ lâu biến bulkhead thành một hàng đợi chậm giữ request và bộ nhớ.",
             "**Luôn trả lại permit.** Một lời gọi thất bại phải nhả permit giống như lời gọi thành công; rò rỉ permit làm bulkhead co lại cho tới khi không gì đi qua được.",
             "**Semaphore và thread pool.** Bulkhead semaphore (mặc định) chạy lời gọi trên thread của bên gọi và chỉ đếm. Bulkhead thread pool chạy nó trên pool riêng có giới hạn và trả về một `CompletionStage`. Với virtual thread, chặn bên gọi là rẻ, nên loại semaphore thường là lựa chọn đúng.",
@@ -86,7 +86,7 @@ curl -s 'localhost:8080/actuator/metrics/resilience4j.bulkhead.available.concurr
         bullets([
             "**Rò rỉ permit khi có lỗi.** Chỉ nhả permit sau khi thành công khiến bulkhead co lại sau mỗi lần lỗi cho tới khi mọi lời gọi bị từ chối. Hãy theo dõi `available.concurrent.calls` lúc rảnh: nó phải trở về mức tối đa.",
             "**Thời gian chờ dài bằng timeout của request.** Một `max-wait-duration` 30 s bắt người dùng chờ một trang đằng nào cũng sẽ lỗi. Hãy giữ thời gian chờ ngắn và để fallback trả lời.",
-            "**Một giới hạn cho các dependency không liên quan.** Một bulkhead dùng chung trên HTTP client lại để reports chặn payments. Hãy xem tên các bulkhead trong metrics: mỗi dependency phải có một cái.",
+            "**Một giới hạn cho các dependency không liên quan.** Một bulkhead dùng chung trên HTTP client lại cho phép reports chặn payments. Hãy xem tên các bulkhead trong metrics: mỗi dependency phải có một cái.",
         ]),
 
         challenge("chal_quiz_jrm_131"),

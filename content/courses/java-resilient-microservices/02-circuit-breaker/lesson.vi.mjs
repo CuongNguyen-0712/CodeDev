@@ -8,7 +8,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     scenario: {
         role: "Lập trình viên backend tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
         problem:
-            "order-service hỏi courier-matching để tìm tài xế cho mỗi đơn được đặt. Khi courier-matching xuống cấp, order-service cứ chờ 3 s mỗi lời gọi và trang đặt hàng bị timeout. Một breaker được thêm vội sau đó lại mở lúc nửa đêm chỉ sau một lỗi, và ban ngày thì mở mỗi khi một khách gửi địa chỉ không hợp lệ.",
+            "order-service hỏi courier-matching để tìm tài xế cho mỗi đơn được đặt. Khi courier-matching xuống cấp, order-service cứ chờ 3 s mỗi lời gọi và trang đặt hàng bị timeout. Một breaker được thêm vội sau đó lại mở ban đêm chỉ sau một lỗi, và ban ngày thì mở mỗi khi một khách gửi địa chỉ không hợp lệ.",
     },
 
     content: [
@@ -71,8 +71,8 @@ class CourierMatchingClient {
         return MatchResult.pending(order.id());
     }
 }`, "order-service/src/main/java/com/ricerocket/order/matching/CourierMatchingClient.java"),
-        callout("info", "Retry và breaker cùng lúc",
-            "Khi cả hai cùng bọc một lời gọi, retry của bài 1 nên nằm bên ngoài breaker trong chuỗi quyết định, để các lần thử lại dừng ngay khi breaker mở (`CallNotPermittedException` không có trong `retry-exceptions`). Hãy kiểm tra thứ tự aspect mà phiên bản Resilience4j của bạn áp dụng mặc định."),
+        callout("info", "Thử lại và breaker cùng nhau",
+            "Khi cả hai cùng bọc một lời gọi, cơ chế thử lại của bài 1 nên nằm bên ngoài breaker trong chuỗi quyết định, để các lần thử lại dừng ngay khi breaker mở (`CallNotPermittedException` không có trong `retry-exceptions`). Hãy kiểm tra thứ tự aspect mà phiên bản Resilience4j của bạn áp dụng mặc định."),
 
         h2("Kiểm chứng"),
         code("bash", `
@@ -85,7 +85,7 @@ curl -s 'localhost:8080/actuator/metrics/resilience4j.circuitbreaker.not.permitt
         h2("Lỗi thường gặp"),
         bullets([
             "**Mức tối thiểu thấp hơn lượng traffic bạn thấy ban đêm.** Với `minimum-number-of-calls: 1`, một lỗi là đủ mở breaker. Hãy chọn mức tối thiểu mà một sự cố ngừng dịch vụ thật đạt tới trong vài giây vào giờ vắng nhất của bạn.",
-            "**Lỗi nghiệp vụ bị ghi nhận là lỗi.** Các câu trả lời 4xx phụ thuộc vào request (validation, not found, conflict) không nói gì về sức khỏe của dependency. Đối chiếu `bufferedCalls` với các request lỗi trong log để phát hiện chúng.",
+            "**Lỗi nghiệp vụ bị ghi nhận là thất bại.** Các câu trả lời 4xx phụ thuộc vào request (validation, not found, conflict) không nói gì về sức khỏe của dependency. Đối chiếu `bufferedCalls` với các request lỗi trong log để phát hiện chúng.",
             "**Mỗi instance một breaker, mỗi instance tự quyết.** Mỗi pod order-service có breaker và window riêng; với 10 pod và mức tối thiểu thấp, một số pod mở trong khi số khác thì không. Hãy xem trạng thái theo từng pod trong metrics, không chỉ tổng.",
         ]),
 

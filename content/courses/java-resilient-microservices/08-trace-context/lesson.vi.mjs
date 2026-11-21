@@ -8,7 +8,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     scenario: {
         role: "Lập trình viên backend tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
         problem:
-            "Một ticket về checkout chậm: backend tracing hiển thị span của order-service, nhưng lời gọi thanh toán, bộ xử lý thẻ và courier-matcher hiện ra thành các trace riêng lẻ, nên không ai thấy được 4 giây đã đi đâu.",
+            "Một ticket về checkout chậm: backend tracing hiển thị span của order-service, nhưng lời gọi thanh toán, đơn vị xử lý thẻ và courier-matcher hiện ra thành các trace riêng lẻ, nên không ai thấy được 4 giây đã đi đâu.",
     },
 
     content: [
@@ -20,7 +20,7 @@ payment-service  traceId=4bf92f3577b34da6a3ce929d0e0e4736 spanId=53995c3f42cd8ad
 card-processor   traceId=9c1e0d7a2b4f6e8d0a1c3e5f7b9d1f3a                          POST /authorize 3,850 ms
 courier-matcher  traceId=e2a4c6b8d0f1a3c5e7b9d1f3a5c7e9b1                          OrderPlaced handled`, "correlated logs"),
         bullets([
-            "payment-service gọi bộ xử lý thẻ bằng một helper `HttpURLConnection` cũ: không có `traceparent` nào rời khỏi service.",
+            "payment-service gọi đơn vị xử lý thẻ bằng một helper `HttpURLConnection` cũ: không có `traceparent` nào rời khỏi service.",
             "Consumer của courier-matcher bắt đầu một trace mới cho mỗi record: producer không ghi Kafka header nào.",
             "Trước đó, với sampling 10 %, nhiều request có id khớp nhau trong log nhưng không có span nào trong backend.",
         ]),
@@ -69,7 +69,7 @@ kafka-console-consumer --bootstrap-server kafka:9092 --topic orders.v1 --propert
         h2("Lỗi thường gặp"),
         bullets([
             "**Chuyển tiếp nguyên header nhận vào.** Trace id khớp, nhưng mọi span phía sau đều nhận bên gọi là parent của nó và biểu đồ waterfall trong backend bị sai. Hãy kiểm tra parent id trong header đi ra là một span của service này.",
-            "**Dễ dãi với header hỏng.** Chấp nhận hex viết hoa hoặc id toàn số 0 sẽ dán các request không liên quan vào một trace (một proxy lỗi gửi toàn số 0 sẽ nối mọi thứ lại). Hãy validate chặt chẽ và bắt đầu lại trace.",
+            "**Dễ dãi với header hỏng.** Chấp nhận hex viết hoa hoặc id toàn số 0 sẽ dán các request không liên quan vào một trace (một proxy lỗi gửi toàn số 0 sẽ nối mọi thứ lại). Hãy validate chặt chẽ và bắt đầu một trace mới.",
             "**Ranh giới bất đồng bộ.** Công việc giao cho một `ExecutorService` hoặc `CompletableFuture.supplyAsync` mà không truyền context sẽ mất span hiện tại; hãy dùng các executor có truyền context (hoặc virtual thread cùng observation API) và kiểm tra một span được tạo bên trong task.",
         ]),
 

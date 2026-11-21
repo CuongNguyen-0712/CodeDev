@@ -22,15 +22,15 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
 #4470  capture failed once after the kitchen accepted, order cancelled while cooking
        confirm-restaurant ok | capture-payment 503 | void-payment ok | cancel-restaurant ok`, "orchestrator log"),
         bullets([
-            "#4411: code cũ chỉ hoàn tác bước vừa chạy; lần ủy quyền trước đó không bao giờ bị void.",
+            "#4411: code cũ chỉ hoàn tác bước vừa chạy; lần ủy quyền trước đó chưa hề bị void.",
             "#4433: một timeout bị coi là \"chưa xảy ra\", nhưng nhà cung cấp đã ủy quyền; chỉ có câu trả lời của nó bị mất.",
             "#4470: một 503 tạm thời sau khi nhà hàng xác nhận đã kích hoạt rollback toàn bộ một đơn hàng không thể hoàn tác được nữa.",
         ]),
 
         h2("Phần cốt lõi bạn cần"),
         bullets([
-            "**Saga là một chuỗi transaction cục bộ, mỗi transaction có một bù trừ.** Không có rollback xuyên service: khi bước N thất bại, orchestrator chạy bù trừ của các bước đã có hiệu lực, bước mới nhất trước (nhả tài xế trước khi void khoản thanh toán), để mỗi service thấy điều ngược lại với những gì nó đã làm.",
-            "**Timeout là \"có thể\".** Không có câu trả lời không có nghĩa là không có hiệu ứng. Hãy coi một bước bị timeout là có thể đã xong và bù trừ cả nó; vì thế bù trừ phải idempotent (void một lần ủy quyền không tồn tại là no-op), và mọi lời gọi đều mang idempotency key (bài 4).",
+            "**Saga là một chuỗi transaction cục bộ, mỗi transaction có một bước bù trừ.** Không có rollback xuyên service: khi bước N thất bại, orchestrator chạy bù trừ của các bước đã có hiệu lực, bước mới nhất trước (nhả tài xế trước khi void khoản thanh toán), để mỗi service thấy điều ngược lại với những gì nó đã làm.",
+            "**Timeout là \"có thể\".** Không có câu trả lời không có nghĩa là không có tác động. Hãy coi một bước bị timeout là có thể đã xong và bù trừ cả nó; vì thế bù trừ phải idempotent (void một lần ủy quyền không tồn tại là no-op), và mọi lời gọi đều mang idempotency key (bài 4).",
             "**Bù trừ rốt cuộc phải thành công.** Hãy thử lại chúng với backoff; sau một số lần thử có giới hạn, đánh dấu saga là bị kẹt và cảnh báo, vì một người phải hoàn tất nó từ log của saga.",
             "**Pivot.** Có bước trên thực tế không thể hoàn tác (bếp đã bắt đầu nấu). Các bước tới pivot là bù trừ được; các bước sau đó được thử lại tiến về phía trước cho tới khi thành công, không bao giờ bị bù trừ.",
             "**Lưu trạng thái saga.** Orchestrator lưu trạng thái của từng bước (trong bảng riêng của nó, hoặc trong một workflow engine như Temporal hay Camunda) để một pod khởi động lại tiếp tục thay vì bắt đầu lại từ đầu. Orchestration (một bộ điều phối) dễ suy luận hơn choreography (các service phản ứng với event của nhau) khi một luồng có nhiều hơn vài bước.",
@@ -75,8 +75,8 @@ psql -c "SELECT saga_id, step, attempts FROM saga_step WHERE state = 'failed'"`,
         h2("Lỗi thường gặp"),
         bullets([
             "**Bù trừ theo thứ tự thực thi.** Void khoản thanh toán trước khi nhả tài xế để lại một khoảng thời gian tài xế chạy tới nhà hàng vì một đơn hàng không ai trả tiền. Hãy hoàn tác bước mới nhất trước; kiểm tra thứ tự trong log của saga.",
-            "**Bù trừ không idempotent.** Một `refund` được thử lại mà hoàn tiền hai lần biến việc khôi phục thành thua lỗ. Hãy gửi saga id làm idempotency key trong mọi lời gọi và lần hoàn tác; phát hiện lỗi này bằng cách phát lại một bù trừ hai lần ở staging.",
-            "**Không có pivot.** Thiếu nó, bất kỳ lỗi muộn nào cũng rollback những việc không thể hoàn tác. Hãy đặt tên pivot trong định nghĩa và kiểm thử một lỗi ngay sau nó.",
+            "**Bù trừ không idempotent.** Một `refund` được thử lại mà hoàn tiền hai lần biến việc khôi phục thành thua lỗ. Hãy gửi saga id làm idempotency key trong mọi lời gọi và lần hoàn tác; phát hiện lỗi này bằng cách phát lại một bước bù trừ hai lần ở staging.",
+            "**Không có pivot.** Thiếu nó, bất kỳ lỗi muộn nào cũng rollback những việc không thể hoàn tác. Hãy chỉ rõ pivot trong định nghĩa và kiểm thử một lỗi ngay sau nó.",
         ]),
 
         p("Giờ hãy viết orchestrator. Trình soạn thảo chứa `Main.java` bị thiếu các khối then chốt, mỗi chỗ đánh dấu bằng một dòng `// [ ]`: nhấp vào một mảnh để điền vào một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố ý lặp lại sai lầm trong các ticket. Chạy code sẽ phát lại các câu trả lời của service theo kịch bản, in mọi lời gọi theo thứ tự và liệt kê những gì vẫn còn hiệu lực ở cuối."),

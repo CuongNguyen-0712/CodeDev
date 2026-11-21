@@ -3,7 +3,7 @@
 export default ({ h2, p, bullets, code, callout, challenge }) => ({
     title: "Idempotency key cho callback thanh toán",
     description:
-        "Rice Rocket trừ tiền khách hai lần khi app thử lại một lần thanh toán trên mạng chập chờn, và xử lý một callback hoàn tiền hai lần vì nhà cung cấp gửi nó hai lần cùng lúc. Bạn sẽ học cách một idempotency key biến các lần thử lại và các lần phân phối trùng lặp thành một hiệu ứng duy nhất: chiếm key trước, so sánh request, trả lời bản trùng lặp, chỉ giữ các câu trả lời cuối cùng, và cho key hết hạn.",
+        "Rice Rocket trừ tiền khách hai lần khi app thử lại một lần thanh toán trên mạng chập chờn, và xử lý một callback hoàn tiền hai lần vì nhà cung cấp gửi nó hai lần cùng lúc. Bạn sẽ học cách một idempotency key biến các lần thử lại và các lần phân phối trùng lặp thành một tác động duy nhất: chiếm key trước, so sánh request, trả lời bản trùng lặp, chỉ giữ các câu trả lời cuối cùng, và cho key hết hạn.",
 
     scenario: {
         role: "Lập trình viên backend tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
@@ -85,7 +85,7 @@ psql -c "select count(*) from charges where order_id = 'ORD-9001'"      # 1`, "t
 
         h2("Lỗi thường gặp"),
         bullets([
-            "**Kiểm tra rồi mới insert thay vì insert trước.** `SELECT` rồi `INSERT` để hai bản trùng lặp đồng thời cùng thấy \"chưa có key\" và cùng trừ tiền. Unique constraint trên key mới là thứ xếp chúng nối tiếp nhau; hãy tìm các lần trừ tiền hai lần có timestamp cách nhau vài mili giây.",
+            "**Kiểm tra rồi mới insert thay vì insert trước.** `SELECT` rồi `INSERT` khiến hai bản trùng lặp đồng thời cùng thấy \"chưa có key\" và cùng trừ tiền. Unique constraint trên key mới là thứ xếp chúng nối tiếp nhau; hãy tìm các lần trừ tiền hai lần có timestamp cách nhau vài mili giây.",
             "**Giữ câu trả lời 5xx.** Một 503 được giữ sẽ bị phát lại cho mọi lần thử lại, nên một khoản thanh toán thất bại trong một sự cố ngừng dịch vụ ngắn không bao giờ thành công được với cùng key. Chỉ câu trả lời cuối cùng mới thuộc về bảng này.",
             "**So sánh body cẩu thả.** Hãy hash một dạng chuẩn hóa (hoặc các trường định nghĩa thao tác) và so sánh hash bằng `equals`; một key bị dùng lại cho đơn hàng khác phải thất bại với 422, không phải phát lại câu trả lời của đơn đầu tiên.",
         ]),

@@ -3,7 +3,7 @@
 export default ({ h2, p, bullets, code, callout, challenge }) => ({
     title: "Cache-aside và chống stampede",
     description:
-        "Lúc 11:30, menu đã cache của nhà hàng đông khách nhất Rice Rocket hết hạn và 800 request dồn vào PostgreSQL cùng lúc. Bạn sẽ học điều gì khiến một cache cache-aside bị stampede - một key hết hạn khi đang tải nặng, nhiều key cùng hết hạn, invalidate chạy đua với commit - và các cách sửa trong Spring Boot với Caffeine: mỗi key một lần tải, refresh trước khi hết hạn, TTL có jitter và evict sau commit. Rồi viết các callback của cache.",
+        "Lúc 11:30, menu đã cache của nhà hàng đông khách nhất Rice Rocket hết hạn và 800 request dồn vào PostgreSQL cùng lúc. Bạn sẽ học điều gì khiến một cache cache-aside bị stampede - một key hết hạn khi đang chịu tải, nhiều key cùng hết hạn, invalidate chạy đua với commit - và các cách sửa trong Spring Boot với Caffeine: mỗi key một lần tải, refresh trước khi hết hạn, TTL có jitter và evict sau commit. Rồi viết các callback của cache.",
 
     scenario: {
         role: "Lập trình viên backend tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
@@ -38,7 +38,7 @@ public Menu menu(long restaurantId) {
             "**Mỗi key một lần tải.** Các lần miss đồng thời cho cùng một key phải dùng chung một lần tải. `AsyncLoadingCache` của Caffeine làm việc này trong mỗi JVM (mọi bên gọi nhận cùng một future); `@Cacheable(sync = true)` yêu cầu cache làm điều tương tự trên mỗi instance. Giữa các pod, một lock Redis ngắn (`SET key NX PX`) hoặc chấp nhận mỗi pod một lần tải sẽ giữ tải lên database trong giới hạn.",
             "**Refresh trước.** Phục vụ bản đã cache trong khi một lần tải chạy nền thay thế nó, bắt đầu một khoảng trước khi hết hạn (Caffeine `refreshAfterWrite`), để một key nóng không bao giờ nguội.",
             "**Jitter.** Thêm một độ lệch ngẫu nhiên hoặc theo từng key vào TTL (chẳng hạn 0 đến 10 %) để các key được tải cùng nhau không hết hạn cùng nhau.",
-            "**Evict sau commit.** Xóa mục đã cache sau khi transaction commit; evict trước sẽ để một request tải lại hàng cũ trước khi hàng mới hiển thị và cache nó lần nữa. `TransactionAwareCacheManagerProxy` của Spring hoãn việc evict tới lúc commit, hoặc bạn evict trong một `@TransactionalEventListener(phase = AFTER_COMMIT)`.",
+            "**Evict sau commit.** Xóa mục đã cache sau khi transaction commit; evict trước sẽ để một request tải lại hàng cũ trước khi hàng mới nhìn thấy được và cache nó lần nữa. `TransactionAwareCacheManagerProxy` của Spring hoãn việc evict tới lúc commit, hoặc bạn evict trong một `@TransactionalEventListener(phase = AFTER_COMMIT)`.",
         ]),
 
         h2("Áp dụng vào dự án"),
