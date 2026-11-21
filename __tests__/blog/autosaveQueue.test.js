@@ -202,4 +202,89 @@ describe("autosaveQueue", () => {
         expect(save).not.toHaveBeenCalled();
         expect(queue.status).toBe("idle");
     });
+
+    it("401 -> blocked", async () => {
+        const { queue, advance, settle } = setup();
+        queue.change("a");
+        await advance(1500);
+        await settle(0, "reject", err(401));
+        expect(queue.status).toBe("blocked");
+    });
+
+    it("save resolving undefined is a network error, never stuck in saving", async () => {
+        const { queue, save, advance, settle } = setup();
+        queue.change("a");
+        await advance(1500);
+        await settle(0, "resolve", undefined);
+        expect(queue.status).toBe("error");
+        await advance(2000);
+        expect(save).toHaveBeenCalledTimes(2);
+    });
+
+    it("save throwing synchronously is a network error", async () => {
+        let fire;
+        const save = vi.fn(() => {
+            throw new Error("boom");
+        });
+        const q = createQueue({ save, now: () => 0, schedule: (fn) => ((fire = fn), () => {}), version: 1 });
+        q.change("a");
+        fire();
+        await new Promise((r) => setTimeout(r, 0));
+        expect(q.status).toBe("error");
+    });
+
+    it("dispose clears timers, stops saving, and is safe twice", async () => {
+        const { queue, save, advance } = setup();
+        queue.change("a");
+        queue.dispose();
+        queue.dispose();
+        await advance(60000);
+        queue.change("b");
+        await advance(60000);
+        expect(save).not.toHaveBeenCalled();
+    });
+
+    it("dispose while saving ignores the late result", async () => {
+        const { queue, advance, settle } = setup();
+        queue.change("a");
+        await advance(1500);
+        queue.dispose();
+        await settle(0, "reject", err(500));
+        await advance(60000);
+        expect(queue.status).toBe("saving");
+    });
+
+    describe("resolveConflict", () => {
+        async function conflicted() {
+            const ctx = setup();
+            ctx.queue.change("mine");
+            await ctx.advance(1500);
+            await ctx.settle(0, "reject", err(409, { details: { draft: { body: "theirs", version: 9 } } }));
+            return ctx;
+        }
+
+        it("keepMine saves current content now with the server version", async () => {
+            const { queue, save, calls, settle } = await conflicted();
+            const p = queue.resolveConflict(9, { keepMine: true });
+            expect(save).toHaveBeenCalledTimes(2);
+            expect(calls[1]).toMatchObject({ content: "mine", expectedVersion: 9 });
+            await settle(1, "resolve", { version: 10, savedAt: 1 });
+            await p;
+            expect(queue.status).toBe("saved");
+            expect(queue.version).toBe(10);
+        });
+
+        it("not keepMine adopts the server copy and goes saved", async () => {
+            const { queue, save, calls, advance } = await conflicted();
+            queue.resolveConflict(9, { keepMine: false });
+            expect(queue.status).toBe("saved");
+            expect(queue.version).toBe(9);
+            expect(queue.serverDraft).toBe(null);
+            await advance(60000);
+            expect(save).toHaveBeenCalledTimes(1);
+            queue.change("next");
+            await advance(1500);
+            expect(calls[1]).toMatchObject({ content: "next", expectedVersion: 9 });
+        });
+    });
 });

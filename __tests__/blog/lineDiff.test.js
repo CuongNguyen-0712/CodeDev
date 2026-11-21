@@ -26,4 +26,15 @@ describe("lineDiff", () => {
         expect(lineDiff("a", big)).toEqual([{ type: "too-large" }]);
         expect(lineDiff("a\nb", "a\nc", { maxLines: 1 })).toEqual([{ type: "too-large" }]);
     });
+
+    it("keeps shared prefix and suffix around a changed block", () => {
+        expect(lineDiff("a\nb\nc\nd", "a\nc\nd\ne")).toEqual([
+            { type: "same", text: "a" },
+            { type: "del", text: "b" },
+            { type: "same", text: "c" },
+            { type: "same", text: "d" },
+            { type: "add", text: "e" },
+        ]);
+        expect(lineDiff("x\nx", "x\nx\nx").filter((l) => l.type !== "same")).toEqual([{ type: "add", text: "x" }]);
+    });
 });

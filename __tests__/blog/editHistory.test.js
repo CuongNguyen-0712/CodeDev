@@ -73,13 +73,59 @@ describe("historyReducer", () => {
     it("caps past at 200", () => {
         let s = init();
         for (let i = 1; i <= 205; i++) s = historyReducer(s, { type: "commit", entry: e(`v${i}`, i) });
-        expect(s.past).toHaveLength(200);
-        expect(s.past[0].body).toBe("v5");
+        expect(s.past).toHaveLength(199);
+        expect(s.past[0].body).toBe("v6");
         expect(s.present.body).toBe("v205");
     });
 
     it("reset replaces everything", () => {
         const s = run(init(), { type: "commit", entry: e("x", 1) }, { type: "reset", entry: e("fresh", 2) });
         expect(s).toEqual({ past: [], present: e("fresh", 2), future: [] });
+    });
+
+    // Entry whose cursor sits after the typed char, which need not be the end of the body.
+    const at = (body, selStart, t, title = "") => ({ title, body, selStart, selEnd: selStart, at: t });
+
+    it("judges the typed char, not the end of the body (trailing newline does not split runs)", () => {
+        const base = { past: [], present: at("hello\n", 6, 0), future: [] };
+        const joined = run(
+            base,
+            { type: "type", entry: at("hexllo\n", 3, 100) },
+            { type: "type", entry: at("hexyllo\n", 4, 200) },
+        );
+        expect(joined.past).toHaveLength(1);
+    });
+
+    it("typing a space mid-text starts a new step", () => {
+        const s = run(
+            { past: [], present: at("ab cd", 0, 0), future: [] },
+            { type: "type", entry: at("aXb cd", 2, 100) },
+            { type: "type", entry: at("aX b cd", 3, 200) },
+            { type: "type", entry: at("aX Yb cd", 4, 300) },
+        );
+        expect(s.past).toHaveLength(2);
+    });
+
+    it("title keystrokes are a separate field from body", () => {
+        const s = run(
+            init(),
+            { type: "type", entry: at("", 0, 100, "A") },
+            { type: "type", entry: at("", 0, 200, "AB") },
+            { type: "type", entry: at("x", 1, 300, "AB") },
+            { type: "type", entry: at("x", 0, 350, "ABC") },
+        );
+        expect(s.past).toHaveLength(3);
+        const t = run(
+            init(),
+            { type: "type", entry: at("", 0, 100, "A") },
+            { type: "type", entry: at("", 2, 200, "A ") },
+        );
+        expect(t.past).toHaveLength(2);
+    });
+
+    it("keeps at most 200 entries including present", () => {
+        let s = init();
+        for (let i = 1; i <= 300; i++) s = historyReducer(s, { type: "commit", entry: e("v" + i, i) });
+        expect(s.past.length + 1).toBe(200);
     });
 });

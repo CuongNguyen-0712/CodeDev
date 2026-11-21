@@ -52,4 +52,10 @@ describe("recoveryDecision", () => {
             }),
         ).toBe("offer");
     });
+    it("normalises Date / ISO / number timestamps", () => {
+        const sv = { ...server, savedAt: "2026-11-20T00:00:00Z" };
+        const lc = (updatedAt) => local({ updatedAt });
+        expect(recoveryDecision({ local: lc(new Date("2026-11-20T00:00:01Z")), server: sv })).toBe("offer");
+        expect(recoveryDecision({ local: lc(+new Date("2026-11-19T23:59:59Z")), server: sv })).toBe("none");
+    });
 });
