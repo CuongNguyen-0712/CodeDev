@@ -65,7 +65,7 @@ CREATE INDEX IF NOT EXISTS idx_post_revision_post ON community.post_revision (po
 
 -- Existing posts: the working copy starts equal to the live content.
 INSERT INTO community.post_draft (post_id, title, body_md, tags, cover_asset_id, version, committed_version)
-SELECT id, title, body_md, tags, cover_asset_id, 1, 1
+SELECT id, title, body_md, tags[1:3], cover_asset_id, 1, 1
 FROM community.post
 WHERE deleted_at IS NULL
 ON CONFLICT (post_id) DO NOTHING;
