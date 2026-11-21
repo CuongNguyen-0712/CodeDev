@@ -62,6 +62,11 @@ describe.skipIf(!hasDb)("blog draft schema (PostgreSQL)", () => {
         expect(r.rows[0].c).toBe(0);
     });
 
+    it("indexes the draft and revision cover columns", async () => {
+        const r = await sql(`SELECT indexname FROM pg_indexes WHERE schemaname = 'community' AND indexname IN ('idx_post_draft_cover', 'idx_post_revision_cover') ORDER BY 1`);
+        expect(r.rows.map((x) => x.indexname)).toEqual(["idx_post_draft_cover", "idx_post_revision_cover"]);
+    });
+
     it("the backfill keeps the first 3 of a post's 5 tags, as ensureDraft does", async () => {
         const { Client } = await import("pg");
         const client = new Client({ connectionString: process.env.DATABASE_URL });

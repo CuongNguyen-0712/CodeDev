@@ -62,6 +62,8 @@ CREATE TABLE IF NOT EXISTS community.post_revision (
 );
 
 CREATE INDEX IF NOT EXISTS idx_post_revision_post ON community.post_revision (post_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_post_draft_cover ON community.post_draft (cover_asset_id);
+CREATE INDEX IF NOT EXISTS idx_post_revision_cover ON community.post_revision (cover_asset_id);
 
 -- Existing posts: the working copy starts equal to the live content.
 INSERT INTO community.post_draft (post_id, title, body_md, tags, cover_asset_id, version, committed_version)
