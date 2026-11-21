@@ -41,7 +41,8 @@ import { Separator } from "@/components/shadcn/separator";
 import { SidebarTrigger } from "@/components/shadcn/sidebar";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/shadcn/tooltip";
-import { ExpProgress, levelProgress } from "@/components/ui/level";
+import { ExpBar, levelProgress } from "@/components/ui/level";
+import { useCountUp } from "@/hooks/useCountUp";
 import NotificationCenter from "@/components/ui/notificationCenter";
 import LocaleSwitcher from "@/components/ui/localeSwitcher";
 import MessagesNavButton from "@/components/chat/messagesNavButton";
@@ -194,8 +195,12 @@ function AccountMenu() {
   };
 
   const name = data?.username || data?.email || t('shell.navbar.menu.account');
-  const points = formatPoints(data?.points, locale);
   const progress = levelProgress(data);
+  // Counted figures: null until /me answers, so they show at once and only a reward makes them move.
+  const shownPoints = useCountUp(data ? Number(data.points) || 0 : null);
+  const shownExp = useCountUp(data ? progress.exp : null) ?? progress.exp;
+  const shownToNext = useCountUp(data ? progress.toNext : null) ?? progress.toNext;
+  const points = formatPoints(shownPoints ?? data?.points, locale);
   const isMobile = useIsMobile();
   const pathname = usePathname() || '/';
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -288,24 +293,17 @@ function AccountMenu() {
           </Link>
         </div>
 
-        <div
-          role="progressbar"
-          aria-label={t('shell.navbar.stats.progress', { level: progress.level, percent: progress.percent })}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={progress.percent}
-          className="my-2 h-1.5 w-full overflow-hidden rounded-full bg-xp-soft"
-        >
-          <div
-            className="h-full rounded-full bg-xp transition-all duration-500 motion-reduce:transition-none"
-            style={{ width: `${progress.percent}%` }}
-          />
-        </div>
+        <ExpBar
+          percent={progress.percent}
+          isMax={progress.isMax}
+          label={t('shell.navbar.stats.progress', { level: progress.level, percent: progress.percent })}
+          className="my-2"
+        />
 
         <div className="flex items-center justify-between tabular text-xs text-muted-foreground">
-          <span>{t('shell.level.exp', { exp: progress.exp.toLocaleString(locale) })}</span>
+          <span>{t('shell.level.exp', { exp: shownExp.toLocaleString(locale) })}</span>
           <span>
-            {progress.isMax ? t('shell.level.maxLevel') : t('shell.navbar.stats.toNext', { exp: progress.toNext.toLocaleString(locale), level: progress.nextLevel })}
+            {progress.isMax ? t('shell.level.maxLevel') : t('shell.navbar.stats.toNext', { exp: shownToNext.toLocaleString(locale), level: progress.nextLevel })}
           </span>
         </div>
       </div>

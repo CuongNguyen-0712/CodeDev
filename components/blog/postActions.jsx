@@ -56,6 +56,8 @@ export function LikeButton({ postId, pageIds, likeCount, authorId, onPost = fals
     const sourceCount = onPost ? (viewer.data?.likeCount ?? likeCount) : (feed.data?.counts?.[postId]?.likeCount ?? likeCount);
     const own = onPost ? Boolean(viewer.data?.own) : Boolean(userId) && userId === authorId;
     const [state, setState] = useState({ liked: sourceLiked, count: sourceCount });
+    // Set only by a press that turns the like on, cleared when the pop ends: never on load or re-seed.
+    const [pop, setPop] = useState(false);
 
     // Re-seed during render from each source on its own (see nextLikeState).
     const source = { liked: sourceLiked, count: sourceCount };
@@ -73,6 +75,7 @@ export function LikeButton({ postId, pageIds, likeCount, authorId, onPost = fals
         const before = state;
         const liked = !before.liked;
         setState({ liked, count: Math.max(0, before.count + (liked ? 1 : -1)) });
+        setPop(liked);
         setLike.mutate({ id: postId, liked }, {
             onSuccess: (result) => setState({ liked: result.liked, count: result.likeCount }),
             onError: (error) => {
@@ -104,7 +107,7 @@ export function LikeButton({ postId, pageIds, likeCount, authorId, onPost = fals
             aria-pressed={state.liked}
             onClick={toggle}
         >
-            <LuHeart className={cn(state.liked && "fill-current text-destructive")} aria-hidden="true" />
+            <LuHeart className={cn(state.liked && "fill-current text-destructive", pop && "animate-pop")} onAnimationEnd={() => setPop(false)} aria-hidden="true" />
             <span className="tabular-nums">{state.count}</span>
         </Button>
     );

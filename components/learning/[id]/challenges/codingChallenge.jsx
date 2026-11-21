@@ -83,8 +83,8 @@ function formatTime(timestamp, locale) {
     return new Date(timestamp).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: TIME_ZONE });
 }
 
-function StatusIcon({ status }) {
-    const className = "size-3.5 shrink-0";
+function StatusIcon({ status, className: extra }) {
+    const className = cn("size-3.5 shrink-0", extra);
     if (status === "passed") return <LuCircleCheck className={cn(className, "text-editor-success")} aria-hidden="true" />;
     if (status === "failed" || status === "error") return <LuCircleX className={cn(className, "text-editor-danger")} aria-hidden="true" />;
     if (status === "timeout") return <LuClock className={cn(className, "text-editor-warning")} aria-hidden="true" />;
@@ -150,6 +150,9 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
     const [activePanel, setActivePanel] = useState("output"); // output | tests | console | history
     const [lastRunMeta, setLastRunMeta] = useState(null);
     const [submission, setSubmission] = useState(null);
+    // Which result just arrived: its pop or shake plays once, then animationend (or a panel
+    // change) clears this, so a later mount of the same element (tab switch, revisit) is still.
+    const [pulse, setPulse] = useState(null); // "run" | "submit" | null
     const [expandedTest, setExpandedTest] = useState(null);
     // Replacing the draft (reset to starter, restore a submission) is confirmed first.
     const [confirm, setConfirm] = useState(null); // { kind: "reset" } | { kind: "restore", code, attempt }
@@ -257,7 +260,8 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                 <div className="h-10 border-b border-editor-border bg-editor-panel" />
                 <div className="space-y-2.5 p-4">
                     {['w-2/5', 'w-3/5', 'w-1/2', 'w-1/3'].map((width) => (
-                        <Skeleton key={width} className={cn("h-3.5 bg-editor-raised", width)} />
+                        // The editor is dark in both themes, so the band takes an editor token in both.
+                        <Skeleton key={width} className={cn("h-3.5 bg-editor-raised after:via-editor-foreground/10 dark:after:via-editor-foreground/10", width)} />
                     ))}
                 </div>
             </div>
@@ -322,6 +326,7 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
             const allPassed = passed === results.length;
 
             setLastRun({ code: ranCode, allPassed, payload: toSubmissionPayload(results) });
+            setPulse("run");
             alert(
                 allPassed ? 200 : 400,
                 allPassed
@@ -369,6 +374,7 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
             });
 
             setSubmission(res);
+            setPulse("submit");
             setTestResults((prev) => {
                 const next = { ...prev };
                 for (const graded of res.tests || []) {
@@ -466,7 +472,9 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                     disabled={!canExpand}
                     className="flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-editor-raised disabled:cursor-default disabled:hover:bg-transparent"
                 >
-                    <StatusIcon status={status} />
+                    {/* A passed submit pops every passed icon here: with a code runner the hidden rows get
+                        no result of their own, so the sample rows carry it too. */}
+                    <StatusIcon status={status} className={pulse === "submit" && submission?.passed && status === "passed" ? "animate-pop" : undefined} />
                     <span className="min-w-0 flex-1 truncate text-editor-foreground">
                         {test.isHidden ? t("coding.hiddenTest", { n: index + 1 }) : test.name}
                     </span>
@@ -635,7 +643,7 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                     label={t("coding.resizeOutput")}
                     className="border-t border-editor-border"
                 />
-                <Tabs value={activePanel} onValueChange={setActivePanel} className="gap-0">
+                <Tabs value={activePanel} onValueChange={(panel) => { setActivePanel(panel); setPulse(null); }} className="gap-0">
                     {/* Below sm the tabs show icon + count only; the label stays for screen readers. */}
                     <div className="flex items-center gap-x-3 bg-editor-panel pr-3">
                         <TabsList variant="line" className="h-9 min-w-0 justify-start overflow-x-auto overflow-y-hidden bg-transparent p-0">
@@ -680,7 +688,18 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                                 </p>
                             ) : ranVisible.length > 0 ? (
                                 <div className="space-y-2">
-                                    <p className={passedVisible === ranVisible.length ? "text-editor-success" : "text-editor-danger"}>
+                                    <p
+                                        className={cn(
+                                            "flex items-center gap-2",
+                                            passedVisible === ranVisible.length ? "text-editor-success" : "text-editor-danger",
+                                            pulse === "run" && passedVisible !== ranVisible.length && "animate-shake"
+                                        )}
+                                        onAnimationEnd={() => setPulse(null)}
+                                    >
+                                        <StatusIcon
+                                            status={passedVisible === ranVisible.length ? "passed" : "failed"}
+                                            className={pulse === "run" && passedVisible === ranVisible.length ? "animate-pop" : undefined}
+                                        />
                                         {passedVisible === ranVisible.length
                                             ? t("coding.allSamplesPassed", { count: passedVisible })
                                             : t("coding.samplesFailed", { failed: ranVisible.length - passedVisible, total: ranVisible.length })}
@@ -715,7 +734,12 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                                 <p className="p-3 text-editor-muted">{t("coding.noTests")}</p>
                             ) : (
                                 <>
-                                    <ul className="list-none">
+                                    {/* Submit opens this panel, and the result card below is covered in the
+                                        expanded workspace, so the verdict moves here as well. */}
+                                    <ul
+                                        className={cn("list-none", pulse === "submit" && submission && !submission.passed && "animate-shake")}
+                                        onAnimationEnd={() => setPulse(null)}
+                                    >
                                         {visibleTests.map((t, i) => renderTest(t, i))}
                                         {hiddenTests.length > 0
                                             ? hiddenTests.map((t, i) => renderTest(t, i))
@@ -771,11 +795,13 @@ export default function CodingChallenge({ challenge, onPassed, onExhausted }) {
                     role="status"
                     className={cn(
                         "flex items-start gap-3 rounded-lg border p-3.5",
-                        submission.passed ? "border-success/30 bg-success-soft" : "border-warning/30 bg-warning-soft"
+                        submission.passed ? "border-success/30 bg-success-soft" : "border-warning/30 bg-warning-soft",
+                        pulse === "submit" && !submission.passed && "animate-shake"
                     )}
+                    onAnimationEnd={() => setPulse(null)}
                 >
                     {submission.passed
-                        ? <LuCircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+                        ? <LuCircleCheck className={cn("mt-0.5 size-4 shrink-0 text-success", pulse === "submit" && "animate-pop")} aria-hidden="true" />
                         : <LuCircleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />}
                     <div className="space-y-0.5 text-sm">
                         <p className="font-medium text-foreground">
