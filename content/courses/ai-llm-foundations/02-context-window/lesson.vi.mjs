@@ -3,7 +3,7 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Những gì vừa trong context window, và những gì bị cắt",
     description:
-        "Các cuộc chat dài với gia sư AI của CodeDev thất bại với lỗi \"context_length_exceeded\", và bản sửa đầu tiên cắt bớt các tin nhắn cũ nhất, làm mất luôn system prompt và để gia sư đưa ra lời giải hoàn chỉnh. Bạn sẽ học context window chứa gì (input và output cộng chung), vì sao model không nhớ gì giữa các request, một context dài tốn những gì, và cách cắt bớt một cuộc chat an toàn: giữ system prompt và câu hỏi mới nhất, lấp ngược về trước bằng các tin nhắn nguyên vẹn, và chừa chỗ cho câu trả lời.",
+        "Các cuộc chat dài với gia sư của CodeDev thất bại với lỗi \"context_length_exceeded\", và bản sửa đầu tiên cắt bớt các tin nhắn cũ nhất, làm mất luôn system prompt và để gia sư đưa ra lời giải hoàn chỉnh. Bạn sẽ học context window chứa gì (input và output cộng chung), vì sao model không nhớ gì giữa các request, một context dài tốn những gì, và cách cắt bớt một cuộc chat an toàn: giữ system prompt và câu hỏi mới nhất, lấp ngược về trước bằng các tin nhắn nguyên vẹn, và chừa chỗ cho câu trả lời.",
 
     scenario: {
         role: "Lập trình viên full-stack, nền tảng học CodeDev",

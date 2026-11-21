@@ -8,12 +8,12 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend, nền tảng học CodeDev",
         problem:
-            "Hai tuần sau khi bot gợi ý AI chạy thật trên https://app.codedev.test, bộ phận tài chính chuyển tiếp trang usage của nhà cung cấp: khoảng $298 một ngày cho tính năng gợi ý, đang trên đà gần $9.000 một tháng. Bản ước tính được duyệt trước khi ra mắt ghi $900 một tháng. Không có gì hỏng - gợi ý vẫn chạy, người học thích chúng - nhưng tính năng giờ tốn gấp mười lần kế hoạch, và nhóm phải giải thích lý do trước buổi rà soát ngân sách tiếp theo.",
+            "Hai tuần sau khi bot gợi ý AI chạy thật trên https://app.codedev.test, bộ phận tài chính chuyển tiếp trang usage của nhà cung cấp: khoảng $298 một ngày cho tính năng gợi ý, đang trên đà gần $9.000 một tháng. Bản ước tính được duyệt trước khi ra mắt ghi $900 một tháng. Không có gì hỏng - gợi ý vẫn chạy, người học thích chúng - nhưng tính năng giờ tốn gấp mười lần kế hoạch, và team phải giải thích lý do trước buổi rà soát ngân sách tiếp theo.",
     },
 
     content: [
         h2("1. Sự cố: hóa đơn gấp mười lần dự tính"),
-        p("Báo cáo bug từ kênh tài chính, kèm hai bằng chứng mà nó dẫn tới:"),
+        p("Báo cáo bug từ kênh tài chính, kèm hai bằng chứng mà nó dẫn link tới:"),
         code("text", `
 BUG-2291  Hint bot costs ~10x the approved estimate
 Reported by: finance, 2026-09-15
@@ -100,7 +100,7 @@ local-8b       $0             -                  $0          your own machine (O
         challenge("chal_quiz_aif_211"),
 
         h2("4. Ví dụ minh họa: làm lại bản ước tính từ lượng dùng đã ghi"),
-        p("Nhóm đã chạy lại một ngày request gợi ý đã ghi log qua một bộ ước tính nhỏ. Hàm tính giá chính là công thức ở mục 3, không hơn:"),
+        p("Team đã chạy lại một ngày request gợi ý đã ghi log qua một bộ ước tính nhỏ. Hàm tính giá chính là công thức ở mục 3, không hơn:"),
         code("typescript", `
 // The hint bot sends no repeated prefix yet, so this first version has no cached-token term.
 type Price = { inputPer1M: number; outputPer1M: number };
@@ -122,7 +122,7 @@ projection, 30 days    = 0.0150 x 20,000 x 30      = $9,000
 same with a cap of 500 output tokens (measured avg 430 after the change):
 average cost per hint  = (600 x 2.50 + 430 x 10.00) / 1,000,000 = $0.0058
 projection, 30 days    = 0.0058 x 20,000 x 30      = $3,480`, "projection"),
-        p("Hai dòng cuối cho thấy ý nghĩa của bài tập: khi output đã có trong mô hình, các câu hỏi hữu ích tự xuất hiện. Một gợi ý có cần 1.350 token không? Một gợi ý ngắn hơn, tập trung hơn có lẽ còn tốt hơn cho việc học?"),
+        p("Hai dòng cuối cho thấy ý nghĩa của bài tập: khi output đã có trong mô hình, các câu hỏi hữu ích tự xuất hiện. Một gợi ý có cần 1.350 token không? Liệu một gợi ý ngắn hơn, tập trung hơn có tốt hơn cho việc học không?"),
 
         h2("5. Giảm chi phí, theo thứ tự này"),
         numbered([
@@ -135,7 +135,7 @@ projection, 30 days    = 0.0058 x 20,000 x 30      = $3,480`, "projection"),
 
         h2("6. Cách kiểm chứng một bản ước tính"),
         bullets([
-            "**Một ngày lượng dùng thật hơn mọi bảng tính.** Chạy tính năng cho một phần nhỏ người học, rồi so sánh tổng của bộ ước tính cho ngày đó với trang usage của nhà cung cấp. Chúng nên khớp nhau tới mức làm tròn.",
+            "**Một ngày lượng dùng thật có giá trị hơn mọi bảng tính.** Chạy tính năng cho một phần nhỏ người học, rồi so sánh tổng của bộ ước tính cho ngày đó với trang usage của nhà cung cấp. Chúng nên khớp nhau tới mức làm tròn.",
             "**Tính lại hóa đơn từ file xuất.** Input token x giá input cộng output token x giá output phải ra cột chi phí. Nếu không, bạn đang thiếu một nhóm token (cached, reasoning) hoặc dùng sai giá.",
             "**Đếm token bằng công cụ của nhà cung cấp, không bằng từ hay ký tự.** Dùng endpoint đếm token hoặc thư viện tokenizer của nhà cung cấp trên prompt thật. Văn bản tiếng Việt, code và JSON thường tốn nhiều token mỗi từ hơn văn xuôi tiếng Anh (bài 1.1).",
             "**Đặt cảnh báo ngân sách** trong console của nhà cung cấp ở mức, chẳng hạn, 120% dự phóng. Đó là chuông báo động mà bot gợi ý đã không có.",
@@ -151,7 +151,7 @@ projection, 30 days    = 0.0058 x 20,000 x 30      = $3,480`, "projection"),
         ]),
 
         h2("8. Đến lượt bạn: bản ước tính mà bot gợi ý cần"),
-        p("Hãy viết bộ ước tính mà nhóm lẽ ra phải chạy trước khi ra mắt. Nó đọc một bảng giá và một danh sách request đã ghi rồi in chi phí của từng request, tổng theo từng model và tổng chung, cùng một dự phóng theo tháng. Một request cho một model không có trong bảng giá, hoặc với số token vô lý, phải trở thành một dòng lỗi trong báo cáo, không làm chương trình sập: một dòng log hỏng không được che mất chi phí của 19.841 dòng còn lại."),
+        p("Hãy viết bộ ước tính mà team lẽ ra phải chạy trước khi ra mắt. Nó đọc một bảng giá và một danh sách request đã ghi rồi in chi phí của từng request, tổng theo từng model và tổng chung, cùng một dự phóng theo tháng. Một request cho một model không có trong bảng giá, hoặc với số token vô lý, phải trở thành một dòng lỗi trong báo cáo, không làm chương trình sập: một dòng log hỏng không được che mất chi phí của 19.841 dòng còn lại."),
         code("typescript", `
 function requestCost(price: Price, r: LlmRequest): number {
   // (uncached input x input price + cached input x cached price + output x output price) / 1,000,000

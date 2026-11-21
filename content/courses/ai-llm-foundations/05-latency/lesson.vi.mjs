@@ -130,7 +130,7 @@ eval rate:            45.54 tokens/s`, "ollama --verbose (example output)"),
         ]),
 
         h2("7. Dashboard chi phí/độ trễ: review script trước khi tin nó"),
-        p("Để theo dõi BUG-2317 và hóa đơn từ bài 2.1 ở cùng một chỗ, nhóm đã nhờ một trợ lý lập trình AI viết một script dashboard nhỏ. Yêu cầu là:"),
+        p("Để theo dõi BUG-2317 và hóa đơn từ bài 2.1 ở cùng một chỗ, team đã nhờ một trợ lý lập trình AI viết một script dashboard nhỏ. Yêu cầu là:"),
         code("text", `
 Write a script for our cost/latency dashboard. Input: recorded LLM calls of the hint bot
 (model, input tokens, output tokens, time to first token in ms, total time in ms) and the
@@ -138,7 +138,7 @@ price table (USD per 1M tokens, separate input and output prices). For each mode
 the number of calls, p50 time to first token, p50 and p95 total time, output tokens per
 second and the total cost. Calls for a model missing from the price table must not crash
 the script.`, "request sent to the AI assistant"),
-        p("Trợ lý tạo ra một script gọn gàng. Một lập trình viên chạy nó trên các lệnh gọi trong một ngày tới model cục bộ mà nhóm dùng để phát triển, so các cột độ trễ với số tính tay, thấy chúng khớp, và merge nó. Hôm sau, với các model được host trong log, dashboard báo bot gợi ý tốn khoảng $96.700 một ngày. Trang usage của nhà cung cấp báo khoảng $298 cho cùng các lệnh gọi đó."),
+        p("Trợ lý tạo ra một script gọn gàng. Một lập trình viên chạy nó trên các lệnh gọi trong một ngày tới model cục bộ mà team dùng để phát triển, so các cột độ trễ với số tính tay, thấy chúng khớp, và merge nó. Hôm sau, với các model được host trong log, dashboard báo bot gợi ý tốn khoảng $96.700 một ngày. Trang usage của nhà cung cấp báo khoảng $298 cho cùng các lệnh gọi đó."),
         p("Hãy để ý vì sao lần kiểm tra đầu tiên bỏ sót. Một model cục bộ có giá 0 mỗi token, nên mọi công thức chi phí, đúng hay sai, đều in ra 0. Dữ liệu kiểm thử không thể thất bại. Trước khi tin code do AI viết xử lý tiền hoặc đơn vị, hãy đối chiếu từng công thức với đặc tả bạn đã đưa, bằng dữ liệu có giá trị khác 0 và ít nhất hai mức giá khác nhau."),
         challenge("chal_coding_aif_222"),
 

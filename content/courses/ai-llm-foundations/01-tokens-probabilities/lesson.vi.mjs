@@ -3,17 +3,17 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "LLM viết văn bản thế nào: token, xác suất & từ tiếp theo",
     description:
-        "Bot gợi ý của CodeDev cắt các lời giải thích tiếng Việt giữa câu và tốn gấp đôi dự tính cho người học tiếng Việt. Bạn sẽ học token là gì và vì sao cùng một câu lại tốn nhiều token hơn trong tiếng Việt so với tiếng Anh, model chọn token tiếp theo từ xác suất ra sao, giới hạn max output tokens làm gì, cách đọc stop reason (\"length\" so với \"stop\") và vì sao model trả lời từ những gì nó đã học thay vì tra cứu.",
+        "Bot gợi ý của CodeDev cắt các lời giải thích tiếng Việt giữa câu và tốn gấp đôi dự tính cho người học dùng tiếng Việt. Bạn sẽ học token là gì và vì sao cùng một câu lại tốn nhiều token hơn trong tiếng Việt so với tiếng Anh, model chọn token tiếp theo từ xác suất ra sao, giới hạn max output tokens làm gì, cách đọc stop reason (\"length\" so với \"stop\") và vì sao model trả lời từ những gì nó đã học thay vì tra cứu.",
 
     scenario: {
         role: "Lập trình viên full-stack, nền tảng học CodeDev",
         problem:
-            "Hai tuần sau khi CodeDev thêm tiếng Việt vào bot gợi ý \"Explain my error\", bộ phận hỗ trợ nhận 37 ảnh chụp màn hình các gợi ý dừng giữa câu, tất cả đều bằng tiếng Việt. Cùng tuần đó, bộ phận tài chính báo rằng hóa đơn của bot gợi ý cho người học tiếng Việt cao gấp khoảng hai lần dự tính trong kế hoạch ra mắt. Các gợi ý tiếng Anh, gửi qua cùng code và cùng model, trông đầy đủ và tốn đúng như kế hoạch.",
+            "Hai tuần sau khi CodeDev thêm tiếng Việt vào bot gợi ý \"Explain my error\", bộ phận hỗ trợ nhận 37 ảnh chụp màn hình các gợi ý dừng giữa câu, tất cả đều bằng tiếng Việt. Cùng tuần đó, bộ phận tài chính báo rằng hóa đơn của bot gợi ý cho người học dùng tiếng Việt cao gấp khoảng hai lần dự tính trong kế hoạch ra mắt. Các gợi ý tiếng Anh, gửi qua cùng code và cùng model, trông đầy đủ và tốn đúng như kế hoạch.",
     },
 
     content: [
         h2("1. Sự cố: gợi ý dừng giữa câu"),
-        p("Nút \"Explain my error\" trên https://app.codedev.test gửi lỗi compiler và code của người học tới một mô hình ngôn ngữ lớn (LLM) được host sẵn và hiện câu trả lời dưới editor. Một người học tiếng Việt gặp lỗi TypeScript 2588 nhận được gợi ý này:"),
+        p("Nút \"Explain my error\" trên https://app.codedev.test gửi lỗi compiler và code của người học tới một mô hình ngôn ngữ lớn (LLM) được host sẵn và hiện câu trả lời dưới editor. Một người học dùng tiếng Việt gặp lỗi TypeScript 2588 nhận được gợi ý này:"),
         code("text", `
 Lỗi này xảy ra vì biến \`count\` được khai báo bằng \`const\`, nên khi vòng lặp
 cố gắng gán lại giá trị cho nó, TypeScript báo lỗi 2588. Để sửa, bạn có thể`, "hint shown to the learner"),
@@ -39,7 +39,7 @@ GROUP  BY lang;
 ------+-------+------------+---------
  en   |  9120 |        181 |     0.4
  vi   |  3315 |        287 |    41.2`, "psql"),
-        p("41% gợi ý tiếng Việt chạm giới hạn. Mức trung bình chỉ dừng ở 287 vì các câu trả lời bị cắt không thể vượt quá 300; độ dài thật mà model muốn viết còn cao hơn."),
+        p("41% gợi ý tiếng Việt chạm giới hạn. Mức trung bình bị ghìm ở 287 chỉ vì các câu trả lời bị cắt không thể vượt quá 300; độ dài thật mà model muốn viết còn cao hơn."),
 
         h2("3. Token: thứ model thực sự đọc"),
         p("Model không nhìn thấy chữ cái hay từ. Trước khi văn bản của bạn tới được nó, một **tokenizer** tách văn bản thành các **token**: những mẩu văn bản hay gặp lấy từ một bộ từ vựng cố định gồm hàng chục nghìn mục. Một từ tiếng Anh thông dụng thường là một token, dấu cách thường thuộc về từ đứng sau nó, và một từ hiếm hoặc dài bị tách thành nhiều mẩu. Một cách tách minh họa (dấu `|` đánh dấu ranh giới token):"),
@@ -74,7 +74,7 @@ candidate next token     probability
 ...  (the rest of the vocabulary shares the remaining 0.05)`, "recorded top-5 next-token probabilities"),
         p("Cách chọn một token từ danh sách đó được điều khiển bằng các thiết lập như temperature, chủ đề của bài 1.3. Điều quan trọng ở đây là xác suất đến từ đâu. Trong lúc huấn luyện, model điều chỉnh hàng tỷ con số (các **weight** của nó) để dự đoán tốt token tiếp theo của văn bản thật. Sau khi huấn luyện, các con số đó cố định. Khi bạn gửi một request, model có đúng hai nguồn: weight của nó và các token trong request của bạn. Không có gì khác."),
         h3("Vì sao model không \"tra cứu\""),
-        p("Bên trong model không có truy vấn database nào và không có tìm kiếm web. Khi nó viết \"TS2588 means you assigned to a const\", nó không đọc tài liệu TypeScript; nó tạo ra những token có khả năng cao nhất sau prompt của bạn, dựa trên mọi thứ nó đã thấy khi huấn luyện. Với một lỗi phổ biến, văn bản có khả năng cao thường cũng là văn bản đúng. Với một mã lỗi hiếm, một thư viện phát hành sau khi dữ liệu huấn luyện của model được thu thập, hay một sự thật về chính nền tảng của bạn, văn bản có khả năng cao nhất có thể trôi chảy mà vẫn sai (bài 3.1)."),
+        p("Bên trong model không có truy vấn database nào và không có tìm kiếm web. Khi nó viết \"TS2588 nghĩa là bạn đã gán vào một const\", nó không đọc tài liệu TypeScript; nó tạo ra những token có khả năng cao nhất sau prompt của bạn, dựa trên mọi thứ nó đã thấy khi huấn luyện. Với một lỗi phổ biến, văn bản có khả năng cao thường cũng là văn bản đúng. Với một mã lỗi hiếm, một thư viện phát hành sau khi dữ liệu huấn luyện của model được thu thập, hay một sự thật về chính nền tảng của bạn, văn bản có khả năng cao nhất có thể trôi chảy mà vẫn sai (bài 3.1)."),
         callout("warning", "Ứng dụng chat không phải là model",
             "ChatGPT, Gemini, Claude và DeepSeek ở dạng ứng dụng có thể tìm kiếm web hoặc đọc file của bạn, vì ứng dụng chạy tìm kiếm và đưa kết quả vào prompt trước khi model viết. Một lệnh gọi API thuần không làm vậy trừ khi code của bạn làm (bài 3.2). Đừng cho rằng phần tích hợp API của bạn biết những gì ứng dụng chat có vẻ biết."),
 
@@ -93,12 +93,12 @@ OpenAI Chat         max_completion_tokens       finish_reason "stop"     finish_
 Anthropic Messages  max_tokens                  stop_reason "end_turn"   stop_reason "max_tokens"
 Google Gemini       maxOutputTokens             finishReason "STOP"      finishReason "MAX_TOKENS"
 Ollama (local)      options.num_predict         done_reason "stop"       done_reason "length"`, "field names (check each provider's current API reference)"),
-        p("Dịch vụ gợi ý chỉ đọc văn bản và bỏ qua stop reason, nên một câu trả lời bị cắt trông y hệt một câu trả lời đã xong. Viết \"answer in at most 120 words\" trong prompt giúp model nhắm tới một độ dài, nhưng đó là một yêu cầu, không phải giới hạn: chỉ thiết lập max output tokens được thực thi, và chỉ stop reason cho bạn biết nó có bị chạm hay không."),
+        p("Dịch vụ gợi ý chỉ đọc văn bản và bỏ qua stop reason, nên một câu trả lời bị cắt trông y hệt một câu trả lời đã xong. Viết \"trả lời tối đa 120 từ\" trong prompt giúp model nhắm tới một độ dài, nhưng đó là một yêu cầu, không phải giới hạn: chỉ thiết lập max output tokens mới được cưỡng chế, và chỉ stop reason cho bạn biết nó có bị chạm hay không."),
 
         challenge("chal_quiz_aif_111"),
 
         h2("6. Ví dụ minh họa: đếm, giới hạn, kiểm tra"),
-        p("Đây là lệnh gọi gợi ý được viết đúng cách lẽ ra phải có, với OpenAI Node SDK. Tên model lấy từ cấu hình vì danh sách model thay đổi; `usage` và `finish_reason` được ghi log ở mọi lệnh gọi:"),
+        p("Đây là lệnh gọi gợi ý được viết theo cách lẽ ra nó phải được viết, với OpenAI Node SDK. Tên model lấy từ cấu hình vì danh sách model thay đổi; `usage` và `finish_reason` được ghi log ở mọi lệnh gọi:"),
         code("typescript", `
 import OpenAI from "openai";
 
@@ -127,7 +127,7 @@ export async function explainError(lang: "en" | "vi", rules: string, question: s
     return { complete: true as const, text: choice.message.content ?? "" };
 }`, "explainError.ts"),
         p("Cùng request đó với Anthropic SDK chỉ khác ở tên: `max_tokens` là bắt buộc, system prompt là một trường `system` riêng, và kết quả có `stop_reason` cùng `usage.input_tokens` / `usage.output_tokens`. Với Ollama trên máy của bạn, `curl http://localhost:11434/api/generate` trả về `prompt_eval_count`, `eval_count` và `done_reason` trong JSON, một cách miễn phí để quan sát token và stop reason mà không cần API key."),
-        p("Sau đó UI xử lý `complete: false` đúng như bản chất của nó: một câu trả lời dở dang. Hiện nó kèm ghi chú rõ ràng \"Lời giải thích đã bị cắt\" và một nút \"Xem thêm\" để yêu cầu phần tiếp theo, hoặc hỏi lại và yêu cầu một câu trả lời ngắn hơn. Đừng bao giờ trình bày một câu trả lời bị cắt như một câu trả lời đã xong."),
+        p("Sau đó UI xử lý `complete: false` đúng như bản chất của nó: một câu trả lời dở dang. Hiện nó kèm ghi chú rõ ràng \"The explanation was cut off\" và một nút \"Show more\" để yêu cầu phần tiếp theo, hoặc hỏi lại và yêu cầu một câu trả lời ngắn hơn. Đừng bao giờ trình bày một câu trả lời bị cắt như một câu trả lời đã xong."),
         callout("info", "Giá trong khóa học này là ví dụ",
             "Khi một bài học đưa ra giá, đó là giá ví dụ để luyện phép tính. Giá, giới hạn và tên model thay đổi thường xuyên: hãy kiểm tra trang giá hiện tại của nhà cung cấp trước khi ước tính một ngân sách thật."),
 

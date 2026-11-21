@@ -95,7 +95,7 @@ redact("curl -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIi' ...")
 
         challenge("chal_quiz_aif_331"),
 
-        h2("5. Khi dữ liệu nhạy cảm từ bản chất: chạy model cục bộ"),
+        h2("5. Khi dữ liệu vốn nhạy cảm về bản chất: chạy model cục bộ"),
         p("Một số tác vụ không thể làm mà không có nội dung nhạy cảm: phân loại các ticket mô tả một tranh chấp thanh toán, tóm tắt đơn khiếu nại của một người học, tìm kiếm trong các báo cáo sự cố nội bộ. Khi tối thiểu hóa sẽ loại bỏ chính thứ mà tác vụ xoay quanh, hãy cân nhắc một model chạy trên phần cứng bạn kiểm soát, ví dụ một model open-weight được phục vụ bằng Ollama trên một server của CodeDev (bài 2.3)."),
         bullets([
             "**Bạn được gì**: văn bản không bao giờ rời khỏi hạ tầng của bạn, không còn câu hỏi về việc bên thứ ba lưu giữ hay dùng để huấn luyện, và bạn có thể xử lý dữ liệu mà hợp đồng không cho phép bạn chia sẻ.",
@@ -132,7 +132,7 @@ redact("curl -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIi' ...")
         bullets([
             "Tài liệu về sử dụng dữ liệu, lưu giữ và quyền riêng tư của nhà cung cấp, cho đúng sản phẩm và gói bạn dùng (ví dụ các trang data controls được link từ platform.openai.com/docs và platform.claude.com/docs).",
             "Thư viện model của Ollama, cho các model chạy trên phần cứng của chính bạn - ollama.com/library",
-            "Luật bảo vệ dữ liệu cá nhân áp dụng cho prompt như cho mọi hoạt động xử lý khác (ở Việt Nam, EU và những nơi khác): hãy kiểm tra nghĩa vụ của bạn với nhóm quyền riêng tư hoặc pháp chế.",
+            "Luật bảo vệ dữ liệu cá nhân áp dụng cho prompt như cho mọi hoạt động xử lý khác (ở Việt Nam, EU và những nơi khác): hãy kiểm tra nghĩa vụ của bạn với team quyền riêng tư hoặc pháp chế.",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm): bản kiểm kê dữ liệu của prompt",
             "Chọn một tính năng gọi LLM - của bạn hoặc một tính năng tưởng tượng trên CodeDev, như bot gợi ý hay bản tóm tắt ticket. Liệt kê mọi trường và đoạn văn bản đi vào prompt của nó, và với mỗi thứ, ghi: vì sao tác vụ cần nó, nó có phải dữ liệu cá nhân hay secret không, và điều gì xảy ra với nó (để ngoài, dùng bí danh, che, gửi nguyên trạng). Thêm thiết lập lưu giữ và huấn luyện của nhà cung cấp kèm ngày bạn kiểm tra, và nơi log prompt của chính bạn lưu dữ liệu đó trong bao lâu."),

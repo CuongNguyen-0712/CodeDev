@@ -6,14 +6,14 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
         "Bot FAQ thanh toán của CodeDev hứa với một người học được hoàn tiền trong 30 ngày dù chính sách ghi 7 ngày - và system prompt của nó đã có sẵn câu \"Do not hallucinate\". Bạn sẽ học vì sao câu đó không thể có tác dụng, cách neo câu trả lời vào các tài liệu bạn cung cấp, cách biến trích dẫn nguồn thành link người dùng bấm được và bài kiểm thử kiểm tra được, cách từ chối lịch sự khi tài liệu không đề cập tới câu hỏi, và cách đo tất cả bằng một eval set nhỏ thay vì cảm giác.",
 
     scenario: {
-        role: "Lập trình viên nhóm tăng trưởng của CodeDev, phụ trách bot FAQ thanh toán",
+        role: "Lập trình viên team tăng trưởng của CodeDev, phụ trách bot FAQ thanh toán",
         problem:
-            "Bốn ngày sau khi bot hỗ trợ được sửa, ticket #2318 tới: bot FAQ thanh toán bảo một người học rằng khóa học premium có thể được hoàn tiền trong 30 ngày. Chính sách hoàn tiền ghi 7 ngày, và chỉ khi đã hoàn thành dưới 20% số bài học. Người học yêu cầu hoàn tiền vào ngày thứ 12, trích lời bot. System prompt của bot đã có sẵn \"IMPORTANT: Never make up information. Do not hallucinate.\" Trưởng nhóm của bạn muốn một cách sửa mà bạn có thể chứng minh là hiệu quả, không phải thêm một câu nữa vào prompt.",
+            "Bốn ngày sau khi bot hỗ trợ được sửa, ticket #2318 tới: bot FAQ thanh toán bảo một người học rằng khóa học premium có thể được hoàn tiền trong 30 ngày. Chính sách hoàn tiền ghi 7 ngày, và chỉ khi đã hoàn thành dưới 20% số bài học. Người học yêu cầu hoàn tiền vào ngày thứ 12, trích lời bot. System prompt của bot đã có sẵn \"IMPORTANT: Never make up information. Do not hallucinate.\" Trưởng team của bạn muốn một cách sửa mà bạn có thể chứng minh là hiệu quả, không phải thêm một câu nữa vào prompt.",
     },
 
     content: [
         h2("1. Sự cố"),
-        p("Bot FAQ thanh toán được xây nhanh, bởi một nhóm khác, trước sự cố bot hỗ trợ ở bài 3.1. Khi tin về sự cố đó lan ra, ai đó đã thêm một dòng vào system prompt của nó để phòng xa. Đây là toàn bộ prompt và cuộc hội thoại từ ticket #2318:"),
+        p("Bot FAQ thanh toán được xây nhanh, bởi một team khác, trước sự cố bot hỗ trợ ở bài 3.1. Khi tin về sự cố đó lan ra, ai đó đã thêm một dòng vào system prompt của nó để phòng xa. Đây là toàn bộ prompt và cuộc hội thoại từ ticket #2318:"),
         code("text", `
 You are the CodeDev billing assistant. Answer questions about prices, points and refunds.
 IMPORTANT: Never make up information. Do not hallucinate.
@@ -31,7 +31,7 @@ instead. Request it from Profile > Orders.`, "The refund policy page"),
         code("text", `
 2026-10-24T10:42:51Z billing-bot req=fq_3c90 model=chat-small-2025-01 temperature=0.3
   input_tokens=52 output_tokens=41 docs_attached=0 finish_reason=stop`, "billing-bot request log"),
-        p("Bạn đã thấy hình dạng này: `docs_attached=0`, một prompt lần nào cũng đòi câu trả lời, và một câu trả lời trôi chảy, cụ thể. \"30 ngày, không cần lý do\" là một trong những cụm từ về hoàn tiền phổ biến nhất trên web, và đó là lý do nó là một phần tiếp nối có khả năng cao. Dòng mới trong prompt không thay đổi gì, và bài học này giải thích vì sao."),
+        p("Bạn đã thấy kiểu sự cố này: `docs_attached=0`, một prompt lần nào cũng đòi câu trả lời, và một câu trả lời trôi chảy, cụ thể. \"30 ngày, không cần lý do\" là một trong những cụm từ về hoàn tiền phổ biến nhất trên web, và đó là lý do nó là một phần tiếp nối có khả năng cao. Dòng mới trong prompt không thay đổi gì, và bài học này giải thích vì sao."),
 
         h2("2. Vì sao riêng \"Do not hallucinate\" không thể có tác dụng"),
         p("Một chỉ dẫn chỉ có thể thay đổi những gì model làm với thông tin nó có. \"Do not hallucinate\" giả định hai thứ mà model không có:"),
@@ -43,7 +43,7 @@ instead. Request it from Profile > Orders.`, "The refund policy page"),
         callout("info", "Khi nào không cần grounding",
             "Grounding dành cho các câu hỏi có câu trả lời mang tính sự thật nằm trong tài liệu của bạn: giá, giới hạn, chính sách, signature của API, hạn chót. Một model soạn tin nhắn chào mừng, gợi ý tên cho nhóm học hay diễn đạt lại một gợi ý thì không cần nguồn, và ép trích dẫn ở đó chỉ làm output tệ hơn. Hãy quyết định theo từng tính năng, không phải cho cả sản phẩm."),
 
-        h2("3. Grounding trong các tài liệu được cung cấp"),
+        h2("3. Grounding dựa trên các tài liệu được cung cấp"),
         p("Grounding nghĩa là câu trả lời được dựng từ các tài liệu bạn đưa vào prompt, không phải từ trí nhớ của model. Phiên bản đơn giản nhất chạy được có ba bước:"),
         numbered([
             "**Chia các trang trợ giúp thành những mục ngắn với id ổn định**, như `refund-policy`, `points-pricing`, `certificates`. Một mục, một chủ đề. Id không được thay đổi khi nội dung được sửa, vì trích dẫn, log và bài kiểm thử đều tham chiếu tới nó.",
@@ -112,7 +112,7 @@ Good:  I'm not sure - the help pages I have do not cover refunds for courses pai
 billing-bot eval, 24 cases            grounded  unsure-ok  invented  over-refused
 prompt v1 ("Do not hallucinate")         0          1         23          0
 prompt v2 (docs + rule + I'm not sure)  17          5          1          1`, "Eval report on recorded fixtures"),
-        p("Bản báo cáo chính là bằng chứng mà trưởng nhóm yêu cầu: câu thêm vào của v1 không tạo ra câu trả lời có grounding nào, v2 sửa được hầu hết các case và cho thấy chính xác hai case nào vẫn thất bại. Hai case đó trở thành các task tiếp theo - có thể là một mục mà bước truy xuất bỏ sót, có thể là một trang cần viết lại. Chạy nó trên fixture đã ghi trong CI cho mọi thay đổi prompt, và với model thật, vài lần cho mỗi case, trước mỗi release và mỗi lần nâng cấp model."),
+        p("Bản báo cáo chính là bằng chứng mà trưởng team yêu cầu: câu thêm vào của v1 không tạo ra câu trả lời có grounding nào, v2 sửa được hầu hết các case và cho thấy chính xác hai case nào vẫn thất bại. Hai case đó trở thành các task tiếp theo - có thể là một mục mà bước truy xuất bỏ sót, có thể là một trang cần viết lại. Chạy nó trên fixture đã ghi trong CI cho mọi thay đổi prompt, và với model thật, vài lần cho mỗi case, trước mỗi release và mỗi lần nâng cấp model."),
 
         h2("7. Cách kiểm chứng"),
         bullets([
@@ -124,11 +124,11 @@ prompt v2 (docs + rule + I'm not sure)  17          5          1          1`, "E
 
         h2("8. Lỗi thường gặp"),
         bullets([
-            "**Sửa ảo giác chỉ bằng câu chữ.** \"Do not hallucinate\", \"be accurate\", \"only if 100% sure\". Cách nhận ra: diff của cách sửa thêm câu vào prompt nhưng không thêm tài liệu và không thêm bài kiểm thử.",
+            "**Sửa ảo giác chỉ bằng câu chữ.** \"Do not hallucinate\", \"hãy chính xác\", \"chỉ khi chắc chắn 100%\". Cách nhận ra: diff của cách sửa thêm câu vào prompt nhưng không thêm tài liệu và không thêm bài kiểm thử.",
             "**Trích dẫn không ai kiểm tra.** `[id]` của model được hiển thị nguyên trạng, hoặc bị bỏ qua. Cách nhận ra: tìm trong code chỗ trích dẫn được phân tích; nếu không có gì so sánh chúng với các mục đã gửi, một id bịa sẽ đi thẳng tới người dùng.",
             "**Từ chối mà không có lối đi tiếp.** \"I cannot help with that\" kết thúc cuộc hội thoại và để người dùng tự đoán. Cách nhận ra: đọc thông báo không chắc trong widget - nó có đưa ra một người thật và một trang liên quan không?",
             "**Eval set chỉ có câu hỏi trả lời được.** Nó thưởng cho một bot luôn trả lời và không bao giờ kiểm thử \"Tôi không chắc\". Cách nhận ra: đếm các case `mustBeUnsure`; nhắm tới ít nhất một trên năm.",
-            "**Dùng vector search ngay từ đầu.** Nó thêm một service, một index và chi phí trước khi bạn biết truy xuất có phải là vấn đề hay không. Cách nhận ra: báo cáo eval cho thấy mục đúng có nằm trong prompt hay không; chỉ cải thiện truy xuất khi nó không nằm ở đó.",
+            "**Dùng tìm kiếm vector ngay từ đầu.** Nó thêm một service, một index và chi phí trước khi bạn biết truy xuất có phải là vấn đề hay không. Cách nhận ra: báo cáo eval cho thấy mục đúng có nằm trong prompt hay không; chỉ cải thiện truy xuất khi nó không nằm ở đó.",
         ]),
 
         h2("9. Tóm tắt"),

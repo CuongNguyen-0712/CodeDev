@@ -6,14 +6,14 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
         "Một người học mất hai giờ viết lại một lời giải đúng vì \"Mentor Minh\" bảo cô rằng nó sai - và chỉ sau đó mới hỏi Minh có phải là người thật không. Bạn sẽ học những nghĩa vụ minh bạch mà Luật Trí tuệ nhân tạo của Việt Nam và EU AI Act đặt ra cho một sản phẩm giao tiếp với người dùng qua AI, vì sao AI trong giáo dục được chú ý đặc biệt, và thiết kế thực tế rút ra cho CodeDev: một nhãn AI rõ ràng, một cách báo câu trả lời sai, và một quy trình chấm điểm trong đó AI không bao giờ quyết định điểm số.",
 
     scenario: {
-        role: "Lập trình viên nhóm học tập của CodeDev, phụ trách gia sư trong bài học",
+        role: "Lập trình viên team học tập của CodeDev, phụ trách gia sư trong bài học",
         problem:
             "Ticket #2342: một người học viết rằng \"Mentor Minh\" bảo cô lời giải của cô sai và phải viết lại. Cô mất hai giờ cho việc đó; lời giải ban đầu đã đạt mọi bài kiểm thử ẩn. Cô hỏi Minh có phải là một mentor thật không, và ý kiến của Minh có ảnh hưởng tới điểm của cô không. Cùng lúc đó, một đề xuất sản phẩm trên bàn bạn gợi ý cho gia sư \"điều chỉnh điểm tới 10% theo chất lượng code\". Trước khi CodeDev triển khai gia sư cho nhiều khóa học hơn và cho người học ở EU, bạn phải làm rõ với người dùng rằng đó là AI và quyết định nó được làm gì và không được làm gì.",
     },
 
     content: [
         h2("1. Sự cố"),
-        p("Gia sư trong bài học là cùng loại trợ lý mà bạn đã sửa suốt chương này: một model, một prompt, nội dung bài học được truy xuất. Nhóm sản phẩm đã cho nó một persona thân thiện. Đây là những gì người học thấy khi mở bảng gia sư:"),
+        p("Gia sư trong bài học là cùng loại trợ lý mà bạn đã sửa suốt chương này: một model, một prompt, nội dung bài học được truy xuất. Team sản phẩm đã cho nó một persona thân thiện. Đây là những gì người học thấy khi mở bảng gia sư:"),
         code("text", `
 +-----------------------------------------------------------+
 |  (photo of a smiling young man)   Mentor Minh             |
@@ -65,7 +65,7 @@ personalise its services.`, "https://app.codedev.test/terms"),
         h3("Cho người dùng báo câu trả lời sai"),
         bullets([
             "Một hành động \"Report a wrong answer\" trên mọi tin nhắn AI, tối đa hai lần bấm.",
-            "Báo cáo lưu request id, để nhóm có thể phát lại đúng prompt, tài liệu, model và phiên bản prompt (dòng log từ bài 3.1).",
+            "Báo cáo lưu request id, để team có thể phát lại đúng prompt, tài liệu, model và phiên bản prompt (dòng log từ bài 3.1).",
             "Các báo cáo đi vào một hàng đợi review có người phụ trách và thời hạn phản hồi, và mọi câu trả lời sai đã được xác nhận trở thành một eval case (bài 3.2).",
         ]),
         h3("AI không bao giờ quyết định điểm"),
@@ -102,9 +102,9 @@ function grade(results: { passed: boolean }[]): { score: number; passed: boolean
         h2("6. Lỗi thường gặp"),
         bullets([
             "**Chỉ công bố trong điều khoản dịch vụ.** Cách nhận ra: mở tính năng như một người dùng mới và tìm chữ \"AI\" trên màn hình nơi cuộc hội thoại diễn ra.",
-            "**Một persona con người.** Một bức ảnh, một tên người kèm chức danh, những khẳng định về kinh nghiệm. Cách nhận ra: hỏi một người ngoài nhóm xem ai đã viết tin nhắn họ thấy; nếu họ nói \"một mentor\", nhãn đã thất bại.",
+            "**Một persona con người.** Một bức ảnh, một tên người kèm chức danh, những khẳng định về kinh nghiệm. Cách nhận ra: hỏi một người ngoài team xem ai đã viết tin nhắn họ thấy; nếu họ nói \"một mentor\", nhãn đã thất bại.",
             "**Không có cách báo cáo.** Người dùng phát hiện câu trả lời sai không có chỗ nào để gửi, và bạn không bao giờ biết về nó. Cách nhận ra: đếm số báo cáo mỗi tuần; bằng không nghĩa là nút bị thiếu hoặc bị giấu, không phải AI hoàn hảo.",
-            "**Để output của AI lọt vào các quyết định.** Một điểm thưởng chất lượng, một \"điểm đạo văn\" do AI tính chặn chứng chỉ, một bảng xếp hạng do AI lập để quyết định ai nhận học bổng. Cách nhận ra: truy mọi input của điểm số và của các quyết định truy cập về nguồn của nó.",
+            "**Để output của AI lọt vào các quyết định.** Một điểm thưởng chất lượng, một \"điểm đạo văn\" do AI tính chặn chứng chỉ, một bảng xếp hạng do AI lập để quyết định ai nhận học bổng. Cách nhận ra: truy mọi input của điểm số và của các quyết định về quyền truy cập về nguồn của nó.",
             "**Coi bài học này là bước kiểm tra pháp lý.** Cách nhận ra: checklist triển khai ghi \"tuân thủ\" mà không có tên người đã kiểm tra văn bản hiện hành.",
         ]),
 

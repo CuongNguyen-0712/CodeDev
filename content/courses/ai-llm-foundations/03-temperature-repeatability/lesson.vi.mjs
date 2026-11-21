@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên full-stack, nền tảng học CodeDev",
         problem:
-            "Bộ phận hỗ trợ nhận 23 ticket trong một tuần nói rằng bot \"Explain my error\" bị hỏng: người học bấm \"Explain again\" trên cùng một lỗi TypeScript và nhận một lời giải thích khác, đôi khi với một cách sửa khác, và hỏi cái nào đúng. Nhóm đã hạ temperature từ mặc định 1 xuống 0. Số ticket giảm, nhưng QA vẫn có thể tạo ra một câu trả lời hơi khác khoảng một lần trong hai mươi với các request giống hệt nhau.",
+            "Bộ phận hỗ trợ nhận 23 ticket trong một tuần nói rằng bot \"Explain my error\" bị hỏng: người học bấm \"Explain again\" trên cùng một lỗi TypeScript và nhận một lời giải thích khác, đôi khi với một cách sửa khác, và hỏi cái nào đúng. Team đã hạ temperature từ mặc định 1 xuống 0. Số ticket giảm, nhưng QA vẫn có thể tạo ra một câu trả lời hơi khác khoảng một lần trong hai mươi với các request giống hệt nhau.",
     },
 
     content: [
@@ -44,7 +44,7 @@ candidate     temperature 0.5   temperature 1 (as computed)   temperature 1.5
         p("Ở temperature 0, về nguyên tắc, việc chọn trở thành \"luôn lấy token có khả năng cao nhất\". Một token khác biệt ở đầu câu trả lời thay đổi mọi thứ sau nó, vì mỗi token sau đó được dự đoán từ văn bản tới lúc đó. Đó là lý do hai lần chạy có thể rẽ thành những lời giải thích hoàn toàn khác nhau, không chỉ khác về từ ngữ."),
         bullets([
             "**Khoảng giá trị và mặc định khác nhau.** Nhiều API chấp nhận 0 tới 2 với mặc định 1; Messages API của Anthropic chấp nhận 0 tới 1, mặc định 1. Một số model suy luận và model mới hơn từ chối temperature khác mặc định, hoặc từ chối đặt cùng lúc temperature và top_p. Hãy kiểm tra API reference của model bạn gọi.",
-            "**top_p là núm vặn thứ hai.** Nó giới hạn việc chọn trong tập nhỏ nhất các token có khả năng cao nhất có tổng xác suất bằng p (0.9 = top 90%). Các nhà cung cấp khuyên thay đổi temperature hoặc top_p, không phải cả hai.",
+            "**top_p là núm vặn thứ hai.** Nó giới hạn việc chọn trong tập nhỏ nhất các token có khả năng cao nhất có tổng xác suất bằng p (0,9 = top 90%). Các nhà cung cấp khuyên thay đổi temperature hoặc top_p, không phải cả hai.",
             "**Đôi khi sự đa dạng chính là mục đích.** \"Gợi ý một dự án luyện tập\" hay \"cho tôi một ví dụ khác\" nên thay đổi; ở đó, lần nào cũng cùng một câu trả lời mới là bug.",
         ]),
 
@@ -64,7 +64,7 @@ candidate     temperature 0.5   temperature 1 (as computed)   temperature 1.5
         h2("5. Chọn cách sửa"),
         p("Hãy bắt đầu từ thứ người dùng cần, không phải từ thiết lập:"),
         numbered([
-            "**Tính năng thiên về sự thật, chỉ có một câu trả lời** (giải thích lỗi, trích xuất trường, phân loại một bài nộp): dùng temperature thấp, 0 tới 0.3. Sự đa dạng chỉ thêm cơ hội để sai.",
+            "**Tính năng thiên về sự thật, chỉ có một câu trả lời** (giải thích lỗi, trích xuất trường, phân loại một bài nộp): dùng temperature thấp, 0 tới 0,3. Sự đa dạng chỉ thêm cơ hội để sai.",
             "**Cùng văn bản khi xem lại lần hai**: nếu người học phải thấy đúng lời giải thích cũ khi quay lại, đừng hỏi model lần nữa. Lưu câu trả lời đầu tiên dưới một key tạo từ mọi thứ xác định câu hỏi (model, phiên bản prompt, thử thách, nội dung lỗi, hash của code) và hiện câu trả lời đã lưu. Đây là cách duy nhất để có văn bản giống hệt, và nó còn tiết kiệm chi phí của lệnh gọi thứ hai.",
             "**Một câu trả lời mới có chủ đích**: đưa nó thành một hành động riêng, \"Explain differently\", để sự biến thiên là điều được mong đợi thay vì gây bất ngờ.",
             "**Tính năng sáng tạo** (ý tưởng luyện tập, dữ liệu ví dụ): giữ mặc định hoặc temperature cao hơn, và đừng tính sự đa dạng là lỗi.",
@@ -105,7 +105,7 @@ writeFileSync("fixtures/explain-runs.json", JSON.stringify(runs, null, 2));`, "r
 
         h2("7. Cách kiểm chứng"),
         bullets([
-            "**Một fixture đã ghi cho mỗi tính năng.** 10 tới 20 lần chạy cho mỗi prompt và thiết lập, lưu kèm ngày, model và phiên bản prompt. Các con số khớp trở thành một phép kiểm tra hồi quy: ghi lại sau khi đổi model và so sánh.",
+            "**Một fixture đã ghi cho mỗi tính năng.** 10 tới 20 lần chạy cho mỗi prompt và thiết lập, lưu kèm ngày, model và phiên bản prompt. Các con số về mức độ khớp trở thành một phép kiểm tra hồi quy: ghi lại sau khi đổi model và so sánh.",
             "**Chọn ngưỡng từ lời hứa của tính năng.** \"Explain my error\" nên khớp trong hầu hết các lần chạy; \"Suggest a project\" có thể gần như không khớp lần nào. Ghi ngưỡng cạnh tính năng, không phải một con số cho cả sản phẩm.",
             "**Khớp chính xác được cố ý làm khắt khe.** Nó đo việc văn bản có lặp lại không, không đo việc nó có đúng không. Hãy kiểm tra tính đúng riêng, ví dụ rằng câu trả lời nêu mã lỗi và không bao giờ chứa một lời giải hoàn chỉnh.",
             "**Trên production**, ghi log thiết lập (model, temperature, phiên bản prompt) kèm mọi câu trả lời và đếm số lần bấm \"Explain again\" theo từng lỗi: tỷ lệ cao là dấu hiệu người học không tin câu trả lời đầu tiên.",
@@ -117,7 +117,7 @@ writeFileSync("fixtures/explain-runs.json", JSON.stringify(runs, null, 2));`, "r
             "**Để mặc định cho một tính năng thiên về sự thật.** Mặc định thường là 1. Cách nhận ra: tìm `temperature` trong phần tích hợp; nếu nó không được đặt, bạn đang đưa lên giá trị mặc định của nhà cung cấp.",
             "**Hứa output giống hệt từ temperature 0.** Các bài kiểm thử so sánh chính xác văn bản của một model thật sẽ thất bại ngẫu nhiên. Cách nhận ra: các lần chạy CI chập chờn; thay vào đó hãy kiểm thử fixture, thuộc tính hoặc câu trả lời đã lưu.",
             "**Đo bằng một lần chạy.** \"Tôi đã thử và nhận cùng câu trả lời hai lần\" nói lên rất ít. Cách nhận ra: hỏi một kết luận dựa trên bao nhiêu lần chạy; hãy ghi ít nhất 10.",
-            "**Đổi temperature và top_p cùng lúc.** Hai núm vặn làm những việc tương tự khiến kết quả khó giải thích. Cách nhận ra: trong body của request; chỉ đổi một.",
+            "**Đổi temperature và top_p cùng lúc.** Hai núm vặn làm những việc tương tự khiến kết quả khó giải thích. Cách nhận ra: xem body của request; chỉ đổi một trong hai.",
             "**So sánh chuỗi thô.** Một dấu xuống dòng ở cuối hay một chữ hoa bị tính là câu trả lời khác và làm một prompt ổn định trông như không ổn định. Cách nhận ra: các câu trả lời khác nhau trông giống hệt trên màn hình; hãy chuẩn hóa trước khi so sánh.",
         ]),
 

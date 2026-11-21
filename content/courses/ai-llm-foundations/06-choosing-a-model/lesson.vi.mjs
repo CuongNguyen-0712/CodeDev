@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend và người review thiết kế, nền tảng học CodeDev",
         problem:
-            "CodeDev có ba tính năng AI: bot gợi ý, một ô \"explain my error\" ngay dưới các bài kiểm thử thất bại, và một bản tóm tắt hằng tuần góp ý của người học cho giảng viên. Cả ba được đặt lên chat-large vì nó đứng thứ hai trên một bảng xếp hạng công khai. Sau hóa đơn của bot gợi ý (bài 2.1) và các gợi ý chậm (bài 2.2), một pull request đề xuất chuyển cả ba sang budget-api, API rẻ nhất mà nhóm tìm được. Buổi review thiết kế phải trả lời một câu hỏi đơn giản hơn \"model nào tốt nhất\": model nào hợp với từng tác vụ, và làm sao chúng ta biết?",
+            "CodeDev có ba tính năng AI: bot gợi ý, một ô \"explain my error\" ngay dưới các bài kiểm thử thất bại, và một bản tóm tắt hằng tuần góp ý của người học cho giảng viên. Cả ba được đặt lên chat-large vì nó đứng thứ hai trên một bảng xếp hạng công khai. Sau hóa đơn của bot gợi ý (bài 2.1) và các gợi ý chậm (bài 2.2), một pull request đề xuất chuyển cả ba sang budget-api, API rẻ nhất mà team tìm được. Buổi review thiết kế phải trả lời một câu hỏi đơn giản hơn \"model nào tốt nhất\": model nào hợp với từng tác vụ, và làm sao chúng ta biết?",
     },
 
     content: [
@@ -66,7 +66,7 @@ local-27b    CodeDev GPU        local            0.86      5,400     32k      $0
         challenge("chal_quiz_aif_231"),
 
         h2("4. Đo chất lượng bằng một eval set nhỏ"),
-        p("Eval set là một file các input thật kèm những gì một câu trả lời tốt phải chứa. Với explain-error, nhóm lấy 200 bài nộp thất bại từ log (đã loại bỏ dữ liệu cá nhân), ghi lại nguyên nhân thật cho từng bài, và chấm lời giải thích đã ghi của từng model theo việc nó có nêu đúng nguyên nhân đó và không để lộ lời giải hay không:"),
+        p("Eval set là một file các input thật kèm những gì một câu trả lời tốt phải chứa. Với explain-error, team lấy 200 bài nộp thất bại từ log (đã loại bỏ dữ liệu cá nhân), ghi lại nguyên nhân thật cho từng bài, và chấm lời giải thích đã ghi của từng model theo việc nó có nêu đúng nguyên nhân đó và không để lộ lời giải hay không:"),
         code("json", `
 {
   "id": "err-0137",

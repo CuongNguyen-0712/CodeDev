@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên trực bot hỗ trợ của CodeDev",
         problem:
-            "Thứ Ba, 09:10. Ticket hỗ trợ #2291: tối thứ Hai, bot hỗ trợ của CodeDev bảo một người học nộp bài bằng submitLesson({ lessonId, force: true }) để bỏ qua một bài kiểm thử ẩn đang thất bại. Script lab của người học sau đó bị crash với \"unknown option force\", và từ đó thêm bốn người học nữa báo cùng lời khuyên này. Không ai trong nhóm từng nghe tới tùy chọn force. Bạn phụ trách bot: hãy tìm ra vì sao nó trả lời như vậy, sửa nó, và cho thấy cách sửa có hiệu quả.",
+            "Thứ Ba, 09:10. Ticket hỗ trợ #2291: tối thứ Hai, bot hỗ trợ của CodeDev bảo một người học nộp bài bằng submitLesson({ lessonId, force: true }) để bỏ qua một bài kiểm thử ẩn đang thất bại. Script lab của người học sau đó bị crash với \"unknown option force\", và từ đó thêm bốn người học nữa báo cùng lời khuyên này. Không ai trong team từng nghe tới tùy chọn force. Bạn phụ trách bot: hãy tìm ra vì sao nó trả lời như vậy, sửa nó, và cho thấy cách sửa có hiệu quả.",
     },
 
     content: [
@@ -21,7 +21,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
                           lesson as submitted. It has been supported since @codedev/lab 1.4.
 21:31:40  learner u_5521  I tried it: CodeDevLabError: submitLesson: unknown option "force"
                           (expected { lessonId, attemptId }). What now?`, "Support widget, conversation sb_77f3"),
-        p("Phản ứng đầu tiên trong kênh của nhóm là \"AI hỏng rồi, tắt nó đi\". Phản ứng thứ hai là \"đặt temperature về 0\". Trước khi ai đó thay đổi bất cứ thứ gì, hãy làm điều bạn vẫn làm với mọi bug production: thu thập bằng chứng, giải thích **tất cả** chúng, rồi sửa nguyên nhân mà bạn chứng minh được. Bug của LLM vẫn là bug, và nó vẫn để lại log."),
+        p("Phản ứng đầu tiên trong kênh của team là \"AI hỏng rồi, tắt nó đi\". Phản ứng thứ hai là \"đặt temperature về 0\". Trước khi ai đó thay đổi bất cứ thứ gì, hãy làm điều bạn vẫn làm với mọi bug production: thu thập bằng chứng, giải thích **tất cả** chúng, rồi sửa nguyên nhân mà bạn chứng minh được. Bug của LLM vẫn là bug, và nó vẫn để lại log."),
 
         h2("2. Bộ bằng chứng"),
         p("Bốn mẩu bằng chứng được thu thập trong nửa giờ đầu. Bài trắc nghiệm bên dưới gọi chúng bằng chữ cái."),
@@ -64,7 +64,7 @@ CHANGELOG
         p("Nhớ lại từ bài 1.1 cách model viết: nó chọn một token tiếp theo có khả năng cao, hết lần này tới lần khác. Nó không tra cứu gì cả, và không có gì trong vòng lặp đó đối chiếu kết quả với thực tế. Khi câu trả lời đúng không có trong dữ liệu huấn luyện và không có trong prompt, phần tiếp nối có khả năng cao nhất vẫn là một câu trả lời trôi chảy, nghe hợp lý. Đó là thứ ba lỗ hổng riêng biệt đã tạo ra ở đây:"),
         numbered([
             "**Knowledge cutoff.** Dữ liệu huấn luyện của model kết thúc vào tháng 1/2025. Nó có thể đã thấy SDK 1.x, nhưng không thể đã thấy bản 2.0 từ tháng 9/2025. Mọi điều nó nói về signature hiện tại đều là đoán.",
-            "**Thiếu ngữ cảnh.** Trang hiện hành (C) có tồn tại, nhưng prompt (B) không mang theo nó: `docs_attached=0`. Model được hỏi về một SDK riêng mà tốt nhất nó chỉ từng thấy một phiên bản cũ.",
+            "**Thiếu ngữ cảnh.** Trang hiện hành (C) có tồn tại, nhưng prompt (B) không mang theo nó: `docs_attached=0`. Model được hỏi về một SDK riêng mà cùng lắm nó chỉ từng thấy một phiên bản cũ.",
             "**Một prompt mơ hồ.** \"Hãy thân thiện và trả lời câu hỏi của người học\" lần nào cũng đòi một câu trả lời. Không có chỉ dẫn chỉ trả lời từ những sự thật được đưa ra và không có câu \"Tôi không chắc\" được phép, phần tiếp nối thân thiện có khả năng cao nhất là một câu trả lời tự tin. `force: true` là một pattern rất phổ biến trong nhiều công cụ, và đó chính là lý do nó là một phần tiếp nối có khả năng cao ở đây.",
         ]),
         p("Ba từ hay bị lẫn lộn trong các kênh xử lý sự cố, và cách sửa phụ thuộc vào việc bạn gặp từ nào:"),
@@ -90,7 +90,7 @@ CHANGELOG
             "**Một câu \"Tôi không chắc\" được phép.** Cho model biết phải nói gì khi các trang không trả lời được câu hỏi, và chuyển trường hợp đó cho con người (\"Tôi không chắc - đây là cách liên hệ bộ phận hỗ trợ\"). Không có lối này, chỉ dẫn chỉ trả lời từ tài liệu vẫn để model chịu áp lực phải tạo ra *một thứ gì đó*.",
             "**Một eval set.** Một danh sách ngắn các câu hỏi thật kèm nguồn mà mỗi câu trả lời phải trích dẫn, hoặc kỳ vọng \"Tôi không chắc\". Nó chạy mỗi khi prompt hay model thay đổi, để lần refactor tiếp theo của bộ dựng prompt không thể lặng lẽ bỏ mất tài liệu lần nữa.",
         ]),
-        p("Khi cách sửa đã vào chỗ, cùng câu hỏi đó nhận được lệnh gọi của 2.x kèm trích dẫn `[lab-submit-v2]` mà widget biến thành link tới trang tài liệu, còn một câu hỏi tài liệu không đề cập nhận được một câu \"Tôi không chắc\" trung thực, theo sau là nút \"Ask a person on the support team\" của widget. Không câu trả lời nào phụ thuộc vào những gì model tình cờ học được trước tháng 1/2025."),
+        p("Khi đã áp dụng cách sửa, cùng câu hỏi đó nhận được lệnh gọi của 2.x kèm trích dẫn `[lab-submit-v2]` mà widget biến thành link tới trang tài liệu, còn một câu hỏi tài liệu không đề cập nhận được một câu \"Tôi không chắc\" trung thực, theo sau là nút \"Ask a person on the support team\" của widget. Không câu trả lời nào phụ thuộc vào những gì model tình cờ học được trước tháng 1/2025."),
         callout("warning", "\"Làm ơn đừng ảo giác\" không phải là cách sửa",
             "Lần thử đầu tiên phổ biến nhất là thêm một câu vào system prompt: \"Đừng bịa chuyện. Chỉ đưa ra câu trả lời đúng.\" Nó không thêm sự thật nào, nên model vẫn không có gì để trả lời, và model không thể phân biệt một cách đáng tin cậy câu nào của chính nó là bịa. Bài 3.2 cho thấy vì sao và nên đo gì thay vào đó. Trong thử thách bên dưới, một prompt có câu đó mà không có tài liệu vẫn nhận câu trả lời bịa."),
 
