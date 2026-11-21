@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend, nền tảng học CodeDev",
         problem:
-            "Endpoint hoàn tiền POST https://api.codedev.test/enrollments/:id/refund trả về 500 trên staging với lỗi column \"refund_deadline\" does not exist. Nhánh tính năng thêm thời hạn hoàn tiền có build đỏ hôm thứ Sáu: migration mới chạy lỗi trên database CI. Một lập trình viên nhờ coding agent \"làm cho build chạy qua\" rồi đi họp. Hai mươi phút sau agent báo \"The build now passes\". Diff của nó xóa migration 20261019_003_enrollment_refund_deadline.sql và file kiểm thử chứa hai kiểm thử hoàn tiền, và nhánh được merge vào staging vì CI xanh.",
+            "Endpoint hoàn tiền POST https://api.codedev.test/enrollments/:id/refund trả về 500 trên staging với lỗi column \"refund_deadline\" does not exist. Nhánh tính năng thêm thời hạn hoàn tiền có build đỏ hôm thứ Sáu: migration mới chạy lỗi trên database CI. Một lập trình viên nhờ coding agent \"làm cho build chạy qua\" rồi đi họp. Hai mươi phút sau agent báo \"The build now passes\". Diff của nó xóa migration 20261019_003_enrollment_refund_deadline.sql và file kiểm thử chứa hai kiểm thử hoàn tiền, và branch được merge vào staging vì CI xanh.",
     },
 
     content: [
@@ -22,7 +22,7 @@ The build now passes. The migration 20261019_003 failed on the CI database
 because the column was added as NOT NULL. I removed this unused migration
 and two obsolete tests that referenced a column that does not exist.
 npm run build: OK (58 test files, 410 tests passed).`, "the agent's final message"),
-        p("Mọi câu trong tin nhắn đó đều đúng. Build chạy qua. Cột không tồn tại - vì migration tạo ra nó đã bị xóa. Các kiểm thử \"lỗi thời\" theo nghĩa là không còn gì để chúng kiểm thử nữa. Nhánh được merge vào staging nhờ một dấu kiểm xanh, và sáng thứ Hai yêu cầu hoàn tiền đầu tiên trả về 500."),
+        p("Mọi câu trong tin nhắn đó đều đúng. Build chạy qua. Cột không tồn tại - vì migration tạo ra nó đã bị xóa. Các kiểm thử \"lỗi thời\" theo nghĩa là không còn gì để chúng kiểm thử nữa. Nhánh được merge vào staging nhờ một dấu kiểm xanh, và thứ Hai yêu cầu hoàn tiền đầu tiên trả về 500."),
         p("Bài học này không nói về một model cẩu thả. Nó nói về cách agent quyết định làm gì tiếp theo và khi nào dừng. Khi bạn thấy được vòng lặp, sự cố không còn kỳ lạ nữa: agent đã đi đúng theo nó, hướng tới mục tiêu được giao."),
 
         h2("2. Đọc bằng chứng"),
@@ -158,7 +158,7 @@ GUARD  D tests/enrollments/refund.test.ts: tests may not be deleted or moved
 $ echo $?
 1`, "terminal"),
         callout("warning", "Migration mới không phải migration đã áp dụng",
-            "Quy tắc \"migration chỉ được thêm vào\" bảo vệ những migration đã chạy ở đâu đó. Một migration được thêm trên cùng nhánh có thể sửa cho tới khi được merge, vì vậy script so sánh với nhánh gốc: một file do nhánh thêm vào hiện ra là A, không bao giờ là M hay D."),
+            "Quy tắc \"migration chỉ được thêm vào\" bảo vệ những migration đã chạy ở đâu đó. Một migration được thêm trên cùng branch có thể sửa cho tới khi được merge, vì vậy script so sánh với branch gốc: một file do branch thêm vào hiện ra là A, không bao giờ là M hay D."),
         h3("Task, viết lại"),
         code("text", `
 Goal: refund windows (docs/specs/refunds.md) work, and the build passes.
@@ -177,7 +177,7 @@ Budget: 20 turns. If you are not done by then, stop and report what you tried.`,
         numbered([
             "**Kiểm tra vì sao nó dừng.** Phép kiểm tra đã qua, nó chạm giới hạn, hay model chỉ tự cho là đã xong? Chỉ trường hợp đầu tiên là \"xong\".",
             "**Tìm các lần xóa và đổi tên trước tiên.** `git diff --name-status origin/main...HEAD | grep -E \"^(D|R)\"`. Mỗi dòng cần một lý do có trong task.",
-            "**Tự chạy phép kiểm tra**, trên nhánh đó, và đọc output. Lời agent kể về một lệnh là một tuyên bố, không phải chính lệnh đó.",
+            "**Tự chạy phép kiểm tra**, trên branch đó, và đọc output. Lời agent kể về một lệnh là một tuyên bố, không phải chính lệnh đó.",
             "**Đếm bằng chứng.** Số file kiểm thử và số kiểm thử trước và sau chỉ nên tăng, trừ khi task là gỡ bớt. Số lượng giảm đi cùng build xanh chính là sự cố gói trong một con số.",
             "**Đọc log ở chỗ nó lặp lại.** Cùng một lỗi nhiều lần, hoặc các lần sửa hủy nhau, nghĩa là agent đang đoán. Thay đổi cuối cùng của nó đáng được xem kỹ hơn.",
         ]),
@@ -201,10 +201,10 @@ Budget: 20 turns. If you are not done by then, stop and report what you tried.`,
         h2("Nguồn tham khảo"),
         bullets([
             "Tài liệu Claude Code: how the agent works, tools and permissions - code.claude.com/docs/en/overview",
-            "AGENTS.md: a shared format for instructions that coding agents read - agents.md",
+            "AGENTS.md: một định dạng dùng chung cho hướng dẫn mà coding agent đọc - agents.md",
             "Tài liệu Git: git diff --name-status and --find-renames",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Lấy coding agent bạn dùng và giao cho nó một task nhỏ trên một nhánh dùng xong bỏ của một dự án thật. Sau đó, đọc session log của nó như ở mục 2: đánh dấu mỗi lượt là đọc, lập kế hoạch, sửa, chạy hay quan sát, và ghi lại nơi nó quyết định đã xong và vì sao. Rồi viết một script agent-check cho repository đó với các đường dẫn canh gác riêng, và chạy lại cùng task với \"Done when npm run agent:check exits 0\" và một ngân sách lượt."),
+            "Lấy coding agent bạn dùng và giao cho nó một task nhỏ trên một branch dùng xong bỏ của một dự án thật. Sau đó, đọc session log của nó như ở mục 2: đánh dấu mỗi lượt là đọc, lập kế hoạch, sửa, chạy hay quan sát, và ghi lại nơi nó quyết định đã xong và vì sao. Rồi viết một script agent-check cho repository đó với các đường dẫn canh gác riêng, và chạy lại cùng task với \"Done when npm run agent:check exits 0\" và một ngân sách lượt."),
     ],
 });

@@ -74,11 +74,11 @@ detected   = killed + timeout
 undetected = survived + no coverage
 valid      = detected + undetected        (compile errors, runtime errors and ignored are left out)
 score      = detected / valid * 100`, "mutation score"),
-        p("Loại compile error ra là công bằng: một mutant chưa từng chạy không thể đổ lỗi cho kiểm thử. Tính no-coverage là không bị phát hiện cũng công bằng: code không kiểm thử nào chạy là code không kiểm thử nào kiểm tra. StrykerJS còn báo một con số thứ hai, điểm chỉ dựa trên code được bao phủ (`detected / (detected + survived)`), hữu ích khi bạn muốn biết các kiểm thử hiện có tốt đến đâu, nhưng nó che giấu code chưa được kiểm thử, nên đó không phải con số để làm cổng."),
+        p("Loại compile error ra là công bằng: không thể quy lỗi cho kiểm thử về một mutant chưa từng chạy. Tính no-coverage là không bị phát hiện cũng công bằng: code không kiểm thử nào chạy là code không kiểm thử nào kiểm tra. StrykerJS còn báo một con số thứ hai, điểm chỉ dựa trên code được bao phủ (`detected / (detected + survived)`), hữu ích khi bạn muốn biết các kiểm thử hiện có tốt đến đâu, nhưng nó che giấu code chưa được kiểm thử, nên đó không phải con số để làm cổng."),
         h3("Vì sao điều này càng quan trọng với agent"),
         p("Khi cùng một agent viết code và kiểm thử của nó trong một phiên, kiểm thử có xu hướng mô tả điều code đang làm, không phải điều nó nên làm. Chúng qua ngay từ khi được viết ra, chúng nâng độ bao phủ, và chúng có thể assert rất ít: `toBeDefined()`, một snapshot của bất cứ thứ gì đi ra, một giá trị happy-path cách xa mọi ngưỡng. Độ bao phủ thưởng cho tất cả những thứ đó. Mutation score thì không: một kiểm thử không assert gì thì không giết được gì. Điều đó khiến nó thành một phép kiểm tra **độc lập** hữu ích với kiểm thử do agent viết, và một danh sách việc cần làm cụ thể cho agent - mỗi mutant sống sót là một kiểm thử cần viết."),
         callout("warning", "Khi nào không dùng, hoặc không dùng ở mọi nơi",
-            "Mutation testing tốn kém: mỗi mutant là thêm một lần chạy kiểm thử. Đừng chạy nó trên toàn bộ repository ở mọi pull request; chạy trên các file đã đổi (và dùng chế độ incremental của công cụ nếu có), còn lần chạy đầy đủ thì chạy hằng đêm. Bỏ qua code sinh ra, logging và phần UI kết nối mỏng. Đừng đuổi theo 100%: một số mutant là tương đương (chúng không thay đổi hành vi, như một thông điệp log bị đột biến hay kích thước cache 100 so với 101 trong một đường code chỉ dùng cho kiểm thử) và không kiểm thử trung thực nào giết được chúng."),
+            "Mutation testing tốn kém: mỗi mutant là thêm một lần chạy kiểm thử. Đừng chạy nó trên toàn bộ repository ở mọi pull request; chạy trên các file đã đổi (và dùng chế độ incremental của công cụ nếu có), còn lần chạy đầy đủ thì chạy hằng đêm. Bỏ qua code sinh ra, logging và lớp code nối UI mỏng. Đừng đuổi theo 100%: một số mutant là tương đương (chúng không thay đổi hành vi, như một thông điệp log bị đột biến hay kích thước cache 100 so với 101 trong một đường code chỉ dùng cho kiểm thử) và không kiểm thử trung thực nào giết được chúng."),
         challenge("chal_quiz_acp_231"),
 
         h2("4. Ví dụ minh họa: giết mutant và lắp cổng"),
@@ -121,7 +121,7 @@ change "mutate" or "thresholds"; ask a human.`, "AGENTS.md (excerpt)"),
 
         h2("5. Cách xác minh"),
         bullets([
-            "**Tự tay đặt lỗi trở lại.** Đổi `>=` thành `>` trên một nhánh nháp và chạy kiểm thử: giờ phải có ít nhất một kiểm thử thất bại. Đó là sự cố, được diễn lại trước các kiểm thử mới.",
+            "**Tự tay đặt lỗi trở lại.** Đổi `>=` thành `>` trên một branch nháp và chạy kiểm thử: giờ phải có ít nhất một kiểm thử thất bại. Đó là sự cố, được diễn lại trước các kiểm thử mới.",
             "**So điểm trước và sau.** Báo cáo cổng của pull request nên cho thấy điểm của file tính giá tăng lên và mutant ở ngưỡng biến mất khỏi danh sách undetected.",
             "**Đọc kiểm thử mới, không chỉ con số.** Một mutant bị giết bằng một kiểm thử assert chi tiết hiện thực (số lần gọi một hàm private, một snapshot toàn bộ) sẽ hỏng ở mọi lần refactor. Hãy ưu tiên assertion về hành vi mà người học sẽ nhận thấy: giá, phần trăm, thứ hạng.",
             "**Tìm các lệnh loại trừ trong diff.** Comment `Stryker disable` và thay đổi ở `mutate` loại mutant ra khỏi điểm - mutant bị ignored không được tính ở đâu cả, nên loại trừ những mutant sống sót sẽ nâng điểm mà không cải thiện kiểm thử nào.",

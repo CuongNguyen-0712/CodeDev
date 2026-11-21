@@ -50,7 +50,7 @@ now: 2026-10-22T01:00:00Z (22 Oct 08:00 for Linh, before her first lesson)`, "GE
         bullets([
             "**Ngày là ngày UTC.** `toISOString()` luôn định dạng theo UTC, nên bài học lúc 06:30 ngày 19 tháng 10 của cô rơi vào ngày 18 tháng 10, và ngày 19 tháng 10 trông như trống. Khoảng trống đó làm đứt chuỗi.",
             "**Hai bài học trong một ngày đặt lại chuỗi.** Hai hàng ánh xạ về cùng một ngày, khoảng cách là 0, và nhánh `else` gán `current = 1`.",
-            "**Thứ tự được mặc định là đúng.** Code so sánh mỗi hàng với hàng trước nó. Hôm nay API sắp xếp theo `completed_at`; một index khác, việc gộp hai nguồn hay một lần retry chèn muộn sẽ làm kết quả sai mà không có lỗi nào.",
+            "**Thứ tự được mặc định là đúng.** Code so sánh mỗi hàng với hàng trước nó. Hôm nay API sắp xếp theo `completed_at`; một index khác, việc gộp hai nguồn hay một lần thử lại chèn muộn sẽ làm kết quả sai mà không có lỗi nào.",
             "**\"Hiện tại\" đòi hỏi có bài học hôm nay.** Lúc 08:00 cô chưa học, nên `current` thành 0 - dù chuỗi của cô chưa đứt cho tới khi hết ngày.",
         ]),
         p("Và thêm một vấn đề chưa người học nào báo: với người học mới chưa hoàn thành bài nào, hàm trả về `longest: 1`."),
@@ -90,7 +90,7 @@ export function activityByDay(completedAt: string[], offsetMinutes: number): Rec
         p("Phần lớn edge case thuộc về một danh sách ngắn các nhóm. Hãy duyệt qua nó với mọi hàm nhận một tập hợp hoặc một thời điểm, và biến mỗi nhóm áp dụng được thành ít nhất một bài kiểm thử:"),
         bullets([
             "**Rỗng và một.** Không có phần tử nào, đúng một phần tử. Để ý những giá trị chỉ có nghĩa khi có dữ liệu: `Math.max()` của không gì cả là `-Infinity`, trung bình của không gì cả là `NaN`, và một vòng lặp bắt đầu với `current = 1` khẳng định một chuỗi bằng 1 cho người chưa học gì.",
-            "**Trùng lặp.** Hai bài học trong một ngày, cùng một sự kiện được gửi hai lần do retry, cùng một timestamp hai lần.",
+            "**Trùng lặp.** Hai bài học trong một ngày, cùng một sự kiện được gửi hai lần do thử lại, cùng một timestamp hai lần.",
             "**Thứ tự.** Input chưa sắp xếp, input đảo ngược, giá trị bằng nhau. Nếu code cần dữ liệu đã sắp xếp, hãy sắp xếp bên trong, hoặc để kiểu dữ liệu nói rõ điều đó.",
             "**Ranh giới.** Một giây trước và sau nửa đêm theo giờ địa phương; ngày đầu và ngày cuối của tháng và của năm; 29 tháng 2; đầu mút bao gồm hay không bao gồm (`>=` hay `>`). Với múi giờ: một độ lệch dương và một độ lệch âm, một độ lệch nửa giờ (+05:30), và các cực trị (-12:00, +14:00).",
             "**\"Bây giờ\".** Trước sự kiện đầu tiên hôm nay, đúng nửa đêm, sau khi khoảng thời gian đã kết thúc. Hãy truyền `now` vào như một tham số để bài kiểm thử chọn được nó.",

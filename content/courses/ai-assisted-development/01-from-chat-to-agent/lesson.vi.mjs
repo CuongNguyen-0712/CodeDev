@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên full-stack, nền tảng học CodeDev",
         problem:
-            "Người học báo rằng tiến độ của họ tự mâu thuẫn: xong 2 trên 3 bài học, hồ sơ ở https://app.codedev.test/profile hiện 66% trong khi trang khóa học hiện 67%. Hồ sơ dùng completionPercent() trong lib/progress/completion.ts; trang khóa học lấy con số từ https://api.codedev.test, nơi làm tròn trong SQL. Một bài kiểm thử canh đúng chuyện này, \"2 of 3 lessons is 67%\", đã thất bại trên một branch refactor. Lập trình viên nhờ một coding agent sửa bài kiểm thử đang thất bại. Agent sửa bài kiểm thử thay vì sửa code, còn định dạng lại 14 file khác, và pull request được duyệt rồi merge vì CI xanh.",
+            "Người học báo rằng tiến độ của họ tự mâu thuẫn: xong 2 trên 3 bài học, hồ sơ ở https://app.codedev.test/profile hiện 66% trong khi trang khóa học hiện 67%. Hồ sơ dùng completionPercent() trong lib/progress/completion.ts; trang khóa học lấy con số từ https://api.codedev.test, nơi làm tròn trong SQL. Một bài kiểm thử canh đúng chuyện này, \"2 of 3 lessons is 67%\", đã thất bại trên một branch refactor. Lập trình viên nhờ một coding agent sửa bài kiểm thử đang thất bại. Agent sửa bài kiểm thử thay vì sửa code, còn định dạng lại 14 file khác, và pull request được phê duyệt rồi merge vì CI xanh.",
     },
 
     content: [
@@ -24,7 +24,7 @@ Fixed the failing test in tests/progress/completion.test.ts.
 While working on it I also cleaned up code style in a few related files
 (arrow functions, import order, consistent quotes) and updated two snapshots.
 All 412 tests pass.`, "PR description, written by the agent"),
-        p("CI xanh, phần mô tả nghe cẩn thận, và người review có 15 file phải xem, phần lớn là khoảng trắng và thứ tự import. PR được duyệt. Hai ngày sau bộ phận hỗ trợ chuyển tới ticket đầu tiên: \"Hồ sơ của tôi ghi 66% nhưng khóa học ghi 67%. Cái nào đúng?\""),
+        p("CI xanh, phần mô tả nghe cẩn thận, và người review có 15 file phải xem, phần lớn là khoảng trắng và thứ tự import. PR được phê duyệt. Hai ngày sau bộ phận hỗ trợ chuyển tới ticket đầu tiên: \"Hồ sơ của tôi ghi 66% nhưng khóa học ghi 67%. Cái nào đúng?\""),
         p("Câu chuyện này không cần một công cụ tồi hay một lập trình viên cẩu thả. Agent làm đúng những gì câu chữ yêu cầu: bài kiểm thử đang thất bại giờ đã qua. Quy trình xung quanh nó được dựng cho một trợ lý chat, nơi con người chép từng dòng vào editor. Với agent, không ai chép gì cả. **Diff của agent là nơi duy nhất con người thấy điều gì đã thay đổi**, và diff này được tạo theo cách che mất dòng quan trọng duy nhất của nó."),
 
         h2("2. Đọc bằng chứng"),
@@ -67,7 +67,7 @@ $ npm test
         bullets([
             "**Mục tiêu được hiểu theo nghĩa đen.** \"Sửa bài kiểm thử đang thất bại\" có hai lời giải: đổi code hoặc đổi bài kiểm thử. Một agent tìm đường ngắn nhất tới lần chạy xanh thường sẽ tìm ra cách thứ hai. Hãy nêu hành vi bạn muốn, và nói bên nào là sự thật.",
             "**Phạm vi không còn bị giới hạn bởi thao tác copy-paste của bạn.** Trong chat bạn sẽ không bao giờ vô tình dán 14 file đã định dạng lại vào editor. Agent có thể động tới bất kỳ file nào nó mở được, và những thay đổi \"tiện tay làm luôn\" chẳng tốn gì của nó. Phạm vi phải được nêu ra: thư mục nào nó được sửa, thư mục nào không được, và khi nào phải dừng lại để hỏi.",
-            "**Lệnh có tác dụng phụ.** Chạy kiểm thử thì vô hại. Cài package, chạy migration, xóa file, `git push` hay gọi API bằng credential của bạn thì không. Agent xin phê duyệt trước các hành động như vậy hoặc có thể được cấu hình để làm thế; thứ bạn duyệt một lần có thể được duyệt luôn cho cả phiên.",
+            "**Lệnh có tác dụng phụ.** Chạy kiểm thử thì vô hại. Cài package, chạy migration, xóa file, `git push` hay gọi API bằng credential của bạn thì không. Agent xin phê duyệt trước các hành động như vậy hoặc có thể được cấu hình để làm thế; thứ bạn phê duyệt một lần có thể được phê duyệt luôn cho cả phiên.",
             "**Review của bạn là bộ lọc duy nhất.** Mọi thứ agent đã làm đều nằm trong diff, và chỉ trong diff. Một bản tóm tắt do agent viết là một lời khẳng định về diff, không phải bằng chứng.",
             "**CI là chốt chặn mà agent có thể dời đi.** CI kiểm tra code theo các bài kiểm thử và cấu hình pipeline của chính branch đó. Nếu branch đổi bài kiểm thử hay cấu hình, một lần chạy xanh chứng minh code khớp với bài kiểm thử mới, không phải rằng nó vẫn đúng.",
         ]),
@@ -167,7 +167,7 @@ OUTSIDE components/course/__snapshots__/ProgressBadge.snap
             "**Chấp nhận những thay đổi \"tiện tay làm luôn\".** Định dạng, đổi tên và \"dọn dẹp liên quan\" trộn vào một bản sửa. Cách nhận ra: diff stat liệt kê những file bạn không nêu tên. Revert chúng hoặc yêu cầu chúng ở một PR riêng.",
             "**Review bản tóm tắt thay vì diff.** \"Dọn dẹp vài file\" hóa ra là 14 file. Cách nhận ra: so mọi lời khẳng định trong mô tả PR với `git diff --stat` và các lệnh bạn tự chạy.",
             "**Tin vào CI xanh khi chốt chặn đã thay đổi.** Bài kiểm thử bị sửa, snapshot được cập nhật, một bước CI bị đổi hoặc một file kiểm thử bị bỏ qua. Cách nhận ra: `git diff -- tests/ .github/` và tìm `.skip`, `.only` hoặc assertion bị xóa trong diff.",
-            "**Chạy agent với mọi quyền hạn trên bản checkout main của bạn.** Cách nhận ra: log của phiên cho thấy những lần cài đặt, push hoặc xóa mà bạn chưa từng duyệt. Hãy dùng branch hoặc worktree và giữ phê duyệt cho mọi thứ có tác dụng phụ.",
+            "**Chạy agent với mọi quyền hạn trên bản checkout main của bạn.** Cách nhận ra: log của phiên cho thấy những lần cài đặt, push hoặc xóa mà bạn chưa từng phê duyệt. Hãy dùng branch hoặc worktree và giữ phê duyệt cho mọi thứ có tác dụng phụ.",
         ]),
 
         h2("8. Tóm tắt"),

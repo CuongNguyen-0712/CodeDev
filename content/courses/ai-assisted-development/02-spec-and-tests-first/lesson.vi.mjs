@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên full-stack, nền tảng học CodeDev",
         problem:
-            "Hai tuần sau khi bookmark bài học chạy thật trên https://app.codedev.test, trang chủ chậm với một số người học và bộ phận hỗ trợ nhận ba loại ticket: cùng một bài học hiện nhiều lần, danh sách bắt đầu bằng bookmark cũ nhất, và bookmark mở ra trang \"Lesson not found\". Database cho thấy một người học có 312 bookmark và 1.284 dòng có lesson id là chuỗi \"undefined\". Tính năng do một coding agent dựng từ yêu cầu một dòng \"Add bookmarks to lessons\". Các quy tắc sản phẩm - tối đa 50, không trùng lặp, mới nhất trước, chỉ những bài học có tồn tại - nằm trong một comment trên ticket, thứ agent không bao giờ thấy.",
+            "Hai tuần sau khi bookmark bài học chạy thật trên https://app.codedev.test, trang chủ chậm với một số người học và bộ phận hỗ trợ nhận ba loại ticket: cùng một bài học hiện nhiều lần, danh sách bắt đầu bằng bookmark cũ nhất, và bookmark mở ra trang \"Lesson not found\". Database cho thấy một người học có 312 bookmark và 1.284 hàng có lesson id là chuỗi \"undefined\". Tính năng do một coding agent dựng từ yêu cầu một dòng \"Add bookmarks to lessons\". Các quy tắc sản phẩm - tối đa 50, không trùng lặp, mới nhất trước, chỉ những bài học có tồn tại - nằm trong một comment trên ticket, thứ agent không bao giờ thấy.",
     },
 
     content: [
@@ -69,7 +69,7 @@ WHERE NOT EXISTS (SELECT 1 FROM content.lessons l WHERE l.id = b.lesson_id);
  count
 -------
   1284`, "psql"),
-        p("Các bản trùng đến từ những lần chạm hai lần trên điện thoại chậm: mỗi lần chạm là một lần insert. 312 bookmark làm truy vấn và việc render trang chủ chậm. 1.284 dòng hỏng đến từ một bug ở client mà API chấp nhận vì không gì kiểm tra lesson id. Ba ticket, ba quy tắc không ai viết ra ở nơi agent có thể đọc."),
+        p("Các bản trùng đến từ những lần chạm hai lần trên điện thoại chậm: mỗi lần chạm là một lần insert. 312 bookmark làm truy vấn và việc render trang chủ chậm. 1.284 hàng hỏng đến từ một bug ở client mà API chấp nhận vì không gì kiểm tra lesson id. Ba ticket, ba quy tắc không ai viết ra ở nơi agent có thể đọc."),
 
         h2("3. Ý chính: quyết định hành vi trước khi ai đó viết code"),
         p("Prompt là một spec dù bạn có định thế hay không. Mọi thứ bạn bỏ ra ngoài, agent quyết định thay bạn: lặng lẽ, nghe hợp lý, và thường bằng lựa chọn đơn giản nhất. Với một đồng nghiệp là người, khoảng trống biến thành câu hỏi trong giờ đầu tiên. Với agent, khoảng trống biến thành code trong phút đầu tiên, và câu hỏi đến sau dưới dạng ticket."),

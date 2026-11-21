@@ -3,7 +3,7 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Agent trong CI: sandbox, ngân sách & một người merge",
     description:
-        "Một job CI hằng đêm để một coding agent sửa các kiểm thử chập chờn với secret của repository, quyền ghi vào mọi branch và không giới hạn thời gian. Nó chạy suốt sáu giờ, thêm người dùng kiểm thử vào bảng xếp hạng production và push một kiểm thử bị bỏ qua lên main, và không ai nói được nó đã chạy những lệnh nào. Bạn sẽ học cách chạy agent không người giám sát - trong CI hoặc như background worker - bên trong một sandbox, không có thông tin xác thực production, với token có phạm vi, ngân sách thời gian và chi phí, một bản ghi những gì chúng đã làm, và các quy tắc branch để việc merge cho một người.",
+        "Một job CI hằng đêm để một coding agent sửa các kiểm thử chập chờn với secret của repository, quyền ghi vào mọi branch và không giới hạn thời gian. Nó chạy suốt sáu giờ, thêm người dùng kiểm thử vào bảng xếp hạng production và push một kiểm thử bị bỏ qua lên main, và không ai nói được nó đã chạy những lệnh nào. Bạn sẽ học cách chạy agent không người giám sát - trong CI hoặc như background worker - bên trong một sandbox, không có thông tin xác thực production, với token có phạm vi, ngân sách thời gian và chi phí, một bản ghi những gì chúng đã làm, và các quy tắc branch dành việc merge cho con người.",
 
     scenario: {
         role: "Lập trình viên phụ trách pipeline CI, nền tảng học CodeDev",
@@ -51,7 +51,7 @@ jobs:
         h3("2. Không có thông tin xác thực production, và token có phạm vi"),
         p("Secret production không bao giờ đi vào một job của agent, kể cả loại \"chỉ đọc\". Bắt đầu token của job từ con số không (`permissions: contents: read`, hoặc `permissions: {}`) và chỉ thêm những gì một bước cần. Với thao tác ghi duy nhất mà agent nên làm được - push một branch và mở một pull request - hãy dùng một danh tính riêng, như một GitHub App chỉ được cài trên repository này với đúng các quyền cần thiết, và chỉ đưa token của nó cho bước push, không đưa cho shell của agent. Ưu tiên token sống ngắn: một app installation token hết hạn sau một giờ, còn một personal access token có thể sống hàng tháng."),
         h3("3. Ngân sách"),
-        p("Đặt giới hạn cho mọi tài nguyên mà agent có thể đốt: thời gian thực (`timeout-minutes` trên job), số lượt của agent hoặc số lần gọi tool, và tiền (một trần chi phí trong script wrapper, cộng với hạn mức chi tiêu cho AI key ở nhà cung cấp). Thêm `concurrency` để một lần chạy chậm không bị lần chạy đêm sau nhập vào. Ngân sách biến \"chạy suốt sáu giờ\" thành \"dừng sau 30 phút và nói rõ điều đó\", một thất bại bạn có thể đọc vào buổi sáng."),
+        p("Đặt giới hạn cho mọi tài nguyên mà agent có thể đốt: thời gian thực (`timeout-minutes` trên job), số lượt của agent hoặc số lần gọi tool, và tiền (một trần chi phí trong script wrapper, cộng với hạn mức chi tiêu cho AI key ở nhà cung cấp). Thêm `concurrency` để một lần chạy chậm không bị lần chạy đêm sau chồng lên. Ngân sách biến \"chạy suốt sáu giờ\" thành \"dừng sau 30 phút và nói rõ điều đó\", một thất bại bạn có thể đọc vào buổi sáng."),
         h3("4. Một người merge"),
         p("Output của agent là một pull request, không bao giờ là một lần push lên main. Bảo vệ main bằng branch protection hoặc một ruleset: thay đổi chỉ qua pull request, bắt buộc một phê duyệt từ CODEOWNERS là con người (để danh tính của agent không bao giờ tự phê duyệt thay đổi của chính nó), các required status check, và không có ngoại lệ cho bot hay admin. Đây là cùng cổng review mà một đồng nghiệp mới phải qua, và nó là cổng cuối cùng, không phải cổng duy nhất: mọi thứ ở trên làm cho pull request nhỏ và việc review nhanh."),
         h3("5. Một bản ghi những gì nó đã làm"),
@@ -64,7 +64,7 @@ jobs:
         challenge("chal_quiz_acp_431"),
 
         h2("4. Ví dụ minh họa: workflow đã được review"),
-        p("Phiên bản thứ hai của job do nhóm viết. Mỗi dòng ứng với một trong năm biện pháp kiểm soát:"),
+        p("Phiên bản thứ hai của job do team viết. Mỗi dòng ứng với một trong năm biện pháp kiểm soát:"),
         code("yaml", `
 # .github/workflows/nightly-agent.yml (after the review)
 on:
@@ -98,8 +98,8 @@ jobs:
       - run: ./scripts/open-agent-pr.sh     # pushes agent/<date> and opens a PR with the agent app's token
         env:
           APP_TOKEN: \${{ secrets.AGENT_APP_TOKEN }}   # in practice: minted per run from the GitHub App`, "nightly-agent.yml (reviewed)"),
-        p("File task thay prompt một dòng bằng một spec mà agent có thể xác minh (chương 1): tái hiện lỗi trước, sửa nguyên nhân, không bao giờ bỏ qua hay xóa một kiểm thử, chạy toàn bộ bộ kiểm thử, dừng lại và báo cáo nếu bản sửa cần thay đổi bên ngoài `src/leaderboard/`. Wrapper `agent-run.sh` là script riêng của nhóm bọc quanh CLI của agent: nó áp dụng chính sách lệnh từ bài 3.1, dừng agent khi chi phí vượt trần, và ghi mọi lệnh, mã thoát và file thay đổi vào `agent-log/`. CLI của agent có các giới hạn riêng, như số lượt tối đa và các tool được phép; hãy xem tài liệu hiện hành của công cụ bạn dùng để biết các tùy chọn chính xác."),
-        p("Phía repository quan trọng không kém YAML. Ruleset trên `main` bắt buộc một pull request, một phê duyệt từ `CODEOWNERS` (nhóm `@codedev/platform`, chỉ gồm con người), check `test`, và không cho phép ngoại lệ. App của agent chỉ được push lên các branch `agent/*`. Mẫu pull request hỏi reviewer hai câu: transcript có cho thấy lỗi đã được tái hiện trước bản sửa không, và có kiểm thử nào bị bỏ qua, bị xóa hay bị làm yếu đi không?"),
+        p("File task thay prompt một dòng bằng một spec mà agent có thể xác minh (chương 1): tái hiện lỗi trước, sửa nguyên nhân, không bao giờ bỏ qua hay xóa một kiểm thử, chạy toàn bộ bộ kiểm thử, dừng lại và báo cáo nếu bản sửa cần thay đổi bên ngoài `src/leaderboard/`. Wrapper `agent-run.sh` là script riêng của team bọc quanh CLI của agent: nó áp dụng chính sách lệnh từ bài 3.1, dừng agent khi chi phí vượt trần, và ghi mọi lệnh, mã thoát và file thay đổi vào `agent-log/`. CLI của agent có các giới hạn riêng, như số lượt tối đa và các tool được phép; hãy xem tài liệu hiện hành của công cụ bạn dùng để biết các tùy chọn chính xác."),
+        p("Phía repository quan trọng không kém YAML. Ruleset trên `main` bắt buộc một pull request, một phê duyệt từ `CODEOWNERS` (team `@codedev/platform`, chỉ gồm con người), check `test`, và không cho phép ngoại lệ. App của agent chỉ được push lên các branch `agent/*`. Mẫu pull request hỏi reviewer hai câu: transcript có cho thấy lỗi đã được tái hiện trước bản sửa không, và có kiểm thử nào bị bỏ qua, bị xóa hay bị làm yếu đi không?"),
 
         h2("5. Cách xác minh chiếc hộp đứng vững"),
         p("Mỗi biện pháp kiểm soát đều kiểm thử được, và nên được kiểm thử, trước khi bạn giao cho nó một đêm làm việc không người giám sát:"),

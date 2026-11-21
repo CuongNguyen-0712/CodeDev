@@ -12,7 +12,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     },
 
     content: [
-        h2("1. Sự cố: chín bài kiểm thử xanh và một khoản thưởng gấp bội"),
+        h2("1. Sự cố: chín bài kiểm thử xanh và một khoản thưởng gấp đôi"),
         p("Một tuần trước sự cố, một lập trình viên đã hỏi một trợ lý AI: \"Add tests for awardLessonExp in src/lib/exp.ts. Make sure they pass.\" Trợ lý tạo ra một file kiểm thử, bộ kiểm thử chuyển xanh, và báo cáo coverage cho thấy mọi dòng của `exp.ts` đều được bao phủ. Đây là sáu trong chín bài kiểm thử:"),
         code("typescript", `
 // src/lib/exp.test.ts (Vitest) - written by the assistant, merged as is

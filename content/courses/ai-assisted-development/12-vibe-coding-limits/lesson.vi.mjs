@@ -38,7 +38,7 @@ UPDATE 40
 
 $ psql codedev_prod -f 20261026_backfill_progress_percent.sql
 UPDATE 2104388`, "terminal"),
-        p("Bốn mươi dòng dữ liệu seed, không lỗi, không có lý do để nhìn kỹ hơn. Câu hỏi lẽ ra đã bắt được lỗi chỉ cần một truy vấn: bao nhiêu dòng thay đổi `completed_at`?"),
+        p("Bốn mươi hàng dữ liệu seed, không lỗi, không có lý do để nhìn kỹ hơn. Câu hỏi lẽ ra đã bắt được lỗi chỉ cần một truy vấn: bao nhiêu hàng thay đổi `completed_at`?"),
         code("sql", `
 -- dry run: what would the UPDATE change, column by column?
 SELECT count(*) FILTER (WHERE e.completed_at IS DISTINCT FROM
@@ -69,7 +69,7 @@ JOIN (SELECT enrollment_id, count(*) FILTER (WHERE completed) AS done, count(*) 
         ]),
         p("Với những trường hợp này, hãy dùng AI theo cách phần còn lại của khóa học dạy: spec và acceptance test trước (bài 2), bước nhỏ, đọc mọi diff trước khi chấp nhận (bài 4), và một lượt review kiểm tra các phần nguy hiểm (bài 7-9)."),
         h3("Cognitive debt"),
-        p("Mỗi thay đổi đã chấp nhận mà bạn không giải thích được là một khoản vay. Code chạy hôm nay, nhưng sự hiểu biết lẽ ra đi kèm với nó thì không có, và tiền lãi sẽ trả sau: trong một sự cố lúc nửa đêm, trong một lượt review mà không ai trả lời được \"sao cái này lại ở đây?\", hoặc khi thay đổi tiếp theo phá vỡ một giả định không ai biết là có tồn tại. Các nhà nghiên cứu ở MIT Media Lab dùng thuật ngữ **cognitive debt** (nợ nhận thức) trong một nghiên cứu năm 2025 về những người viết bài luận với trợ lý AI, những người sau đó nhớ và làm chủ ít hơn nhiều so với những gì họ đã viết ra. Điều tương tự xảy ra với code. Prototype gánh được khoản nợ này vì chúng bị xóa đi; code production thì không."),
+        p("Mỗi thay đổi đã chấp nhận mà bạn không giải thích được là một khoản vay. Code chạy hôm nay, nhưng sự hiểu biết lẽ ra đi kèm với nó thì không có, và tiền lãi sẽ trả sau: trong một sự cố ban đêm, trong một lượt review mà không ai trả lời được \"sao cái này lại ở đây?\", hoặc khi thay đổi tiếp theo phá vỡ một giả định không ai biết là có tồn tại. Các nhà nghiên cứu ở MIT Media Lab dùng thuật ngữ **cognitive debt** (nợ nhận thức) trong một nghiên cứu năm 2025 về những người viết bài luận với trợ lý AI, những người sau đó nhớ và làm chủ ít hơn nhiều so với những gì họ đã viết ra. Điều tương tự xảy ra với code. Prototype gánh được khoản nợ này vì chúng bị xóa đi; code production thì không."),
         callout("info", "Một phép thử nhanh trước khi chấp nhận diff",
             "Bạn có giải thích được từng dòng thay đổi cho một người review, và nói được thứ gì sẽ hỏng nếu bỏ nó đi không? Nếu không, bạn đang vibe coding, dù công cụ được gọi là gì. Điều đó ổn với bản demo thứ Sáu và không ổn với migration thứ Hai."),
 
@@ -83,7 +83,7 @@ JOIN (SELECT enrollment_id, count(*) FILTER (WHERE completed) AS done, count(*) 
         ]),
         p("Việc nên làm thay vào đó là debug bình thường, và nó nhanh vì vấn đề thường nhỏ:"),
         numbered([
-            "**Dừng lại và quay về chỗ vững chắc.** Commit hoặc stash thử nghiệm, và quay về commit gần nhất mà các bài kiểm thử còn pass.",
+            "**Dừng lại và quay về chỗ vững chắc.** Commit hoặc stash thử nghiệm, và quay về commit gần nhất mà các bài kiểm thử còn qua.",
             "**Tái hiện bằng trường hợp thất bại nhỏ nhất.** Một bài kiểm thử, ít input nhất. Với bug chuỗi ngày học: hai timestamp và một múi giờ.",
             "**Tự đọc code trên đường đi đó.** Thêm một dòng log hoặc một breakpoint ở chỗ giá trị bắt đầu sai. Viết ra một giả thuyết trước khi bạn thay đổi bất cứ thứ gì.",
             "**Rồi mới đưa AI trở lại, với một câu hỏi chính xác.** \"streakDay() dùng getDate() trên một Date theo múi giờ của server; làm sao lấy ngày lịch theo một múi giờ IANA cho trước bằng Intl?\" nhận được câu trả lời đúng thường xuyên hơn nhiều so với \"sửa bài kiểm thử đang thất bại\".",

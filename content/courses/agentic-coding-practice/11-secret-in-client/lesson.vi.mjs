@@ -66,7 +66,7 @@ curl -s -X POST https://studio.codedev.test/api/outline -d '{"title":"anything"}
             "**Xóa dòng đó và deploy lại.** Giá trị đã bị xuất bản. Hãy coi nó là đã lộ: thu hồi nó, cấp một key mới, và kiểm tra log sử dụng tìm các lời gọi bạn không thực hiện.",
         ]),
         h3("Khi nào key nằm trong trình duyệt cũng ổn"),
-        p("Một số nhà cung cấp cấp những key được thiết kế để công khai: Stripe publishable key, một maps key bị giới hạn ở các domain của bạn và chỉ đọc map tile, một public dataset id của CMS. Chúng định danh tài khoản của bạn và bị nhà cung cấp giới hạn ở các thao tác vô hại, và tài liệu nói rõ điều đó. Nếu tài liệu của nhà cung cấp gọi key là bí mật, hoặc nếu key có thể tiêu tiền, đọc dữ liệu riêng tư hay gọi một model, nó thuộc về server. Khi còn phân vân, hãy hỏi: một người lạ làm được gì với nó, và ai trả tiền?"),
+        p("Một số nhà cung cấp cấp những key được thiết kế để công khai: Stripe publishable key, một maps key bị giới hạn ở các domain của bạn và chỉ đọc map tile, một public dataset id của CMS. Chúng định danh tài khoản của bạn và bị nhà cung cấp giới hạn ở các thao tác vô hại, và tài liệu nói rõ điều đó. Nếu tài liệu của nhà cung cấp gọi key là secret, hoặc nếu key có thể tiêu tiền, đọc dữ liệu riêng tư hay gọi một model, nó thuộc về server. Khi còn phân vân, hãy hỏi: một người lạ làm được gì với nó, và ai trả tiền?"),
         h3("Bản sửa: một server route xứng đáng giữ key"),
         p("Chuyển lời gọi ra sau một route trên server của chính bạn (một backend-for-frontend). Trình duyệt gửi tiêu đề tới `POST /api/outline`; route gọi nhà cung cấp bằng một key mà chỉ server đọc được. Chỉ vậy thôi là chưa đủ, như dòng `curl` đã cho thấy: giờ route tiêu tiền thay cho bất kỳ ai gọi nó, nên nó phải làm thay công việc của nhà cung cấp là quyết định ai được phép:"),
         numbered([
@@ -128,7 +128,7 @@ export async function POST(req: Request) {
 
         h2("6. Cách xác minh"),
         bullets([
-            "**Tìm trong output của bản build, không phải mã nguồn.** Sau `npm run build`, tìm trong `.next/static` (hoặc `dist/` với Vite) một tiền tố đặc trưng của key. Tìm trong mã nguồn sẽ bỏ sót các giá trị mà bản build inline từ file `.env`. Tìm theo tiền tố để key đầy đủ không nằm lại trong lịch sử shell của bạn.",
+            "**Tìm trong output của bản build, không phải code nguồn.** Sau `npm run build`, tìm trong `.next/static` (hoặc `dist/` với Vite) một tiền tố đặc trưng của key. Tìm trong code nguồn sẽ bỏ sót các giá trị mà bản build inline từ file `.env`. Tìm theo tiền tố để key đầy đủ không nằm lại trong lịch sử shell của bạn.",
             "**Theo dõi panel Network.** Bấm nút: một request tới `/api/outline`, không có request nào tới nhà cung cấp, không có header `authorization` nào chứa key của nhà cung cấp.",
             "**Gọi route như một kẻ tấn công.** `curl` không có cookie phải nhận 401; sáu lời gọi nhanh với cùng một phiên phải kết thúc bằng 429; một tiêu đề 50 KB phải nhận 400. Đưa những điều này vào kiểm thử của route để chúng luôn đúng.",
             "**Quét trong CI.** Chạy một trình quét secret như gitleaks trên repository và trên output của bản build, và bật secret scanning kèm push protection của Git host, để key tiếp theo bị chặn trước khi được merge hay deploy.",
@@ -139,7 +139,7 @@ export async function POST(req: Request) {
         bullets([
             "**Coi NEXT_PUBLIC_ là cách để một biến \"chạy được\" trong component.** Nó chạy được bằng cách xuất bản giá trị. Cách nhận ra: mọi tên `NEXT_PUBLIC_` chứa KEY, SECRET hay TOKEN là điểm phải dừng lại khi review.",
             "**Sửa bundle mà vẫn giữ một proxy mở.** Một route không có kiểm tra phiên hay giới hạn để bất kỳ ai tiêu ngân sách của bạn. Cách nhận ra: `curl` route mà không có cookie.",
-            "**Một rate limit toàn cục.** Một bộ đếm duy nhất cho mọi người dùng để một tài khoản khóa tất cả những người khác. Cách nhận ra: key của bộ giới hạn không chứa id người dùng.",
+            "**Một rate limit toàn cục.** Một bộ đếm duy nhất cho mọi người dùng để một tài khoản chặn tất cả những người khác. Cách nhận ra: key của bộ giới hạn không chứa id người dùng.",
             "**Quên key bị lộ.** Bản build mới đã sạch, nhưng key cũ vẫn chạy với bất kỳ ai đã chép nó. Cách nhận ra: dashboard của nhà cung cấp vẫn hiện key cũ đang hoạt động.",
             "**Để key trong một đối tượng cấu hình phía client \"để dùng sau\".** Code chết trong một module phía client vẫn được bundle. Cách nhận ra: tìm trong output của bản build, không phải đọc code.",
         ]),
@@ -159,6 +159,6 @@ export async function POST(req: Request) {
             "OWASP Secrets Management Cheat Sheet - cheatsheetseries.owasp.org",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm): quét bản build của chính bạn",
-            "Build một dự án của riêng bạn cho production và tìm trong output tĩnh của nó mọi giá trị trong các file .env (theo tiền tố). Với mỗi kết quả, xác định xem nhà cung cấp có ghi trong tài liệu rằng key đó là công khai không. Với mỗi key bí mật, ghi ra route nên giữ nó, ai được gọi route đó, và giới hạn theo người dùng của nó."),
+            "Build một dự án của riêng bạn cho production và tìm trong output tĩnh của nó mọi giá trị trong các file .env (theo tiền tố). Với mỗi kết quả, xác định xem nhà cung cấp có ghi trong tài liệu rằng key đó là công khai không. Với mỗi key secret, ghi ra route nên giữ nó, ai được gọi route đó, và giới hạn theo người dùng của nó."),
     ],
 });

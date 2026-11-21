@@ -3,12 +3,12 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Gia cố ứng dụng viết bằng vibe coding: admin API thiếu kiểm tra chủ sở hữu",
     description:
-        "Một giảng viên dựng course studio của CodeDev cùng một coding agent trong một cuối tuần. Nó chạy tốt trong buổi demo; sáng thứ Hai, một giảng viên khác sửa một khóa học anh ấy không sở hữu, và một request đã chuyển khóa học đó sang tên anh ấy. Hãy xử lý sự cố như người kỹ sư giờ đang làm chủ code này: đọc access log, handler, cuộc trò chuyện với agent và kiểm thử của nó, gọi tên lỗi (thiếu ủy quyền ở mức đối tượng và các trường chủ sở hữu ghi được), loại trừ giả thuyết phiên bị chiếm và lỗi role, viết chính sách trước bản sửa, và chứng minh nó bằng một kiểm thử có hai giảng viên.",
+        "Một giảng viên dựng course studio của CodeDev cùng một coding agent trong một cuối tuần. Nó chạy tốt trong buổi demo; thứ Hai, một giảng viên khác sửa một khóa học anh ấy không sở hữu, và một request đã chuyển khóa học đó sang tên anh ấy. Hãy xử lý sự cố như người kỹ sư giờ đang làm chủ code này: đọc access log, handler, cuộc trò chuyện với agent và kiểm thử của nó, gọi tên lỗi (thiếu ủy quyền ở mức đối tượng và các trường chủ sở hữu ghi được), loại trừ giả thuyết phiên bị chiếm và lỗi role, viết chính sách trước bản sửa, và chứng minh nó bằng một kiểm thử có hai giảng viên.",
 
     scenario: {
         role: "Lập trình viên backend tiếp quản một ứng dụng viết bằng vibe coding, nền tảng học CodeDev",
         problem:
-            "Thứ Hai, 10:20. Giảng viên Bình đăng trong kênh của giảng viên: \"Mình mở course studio, đổi id trên URL và sửa được khóa học của Ana. Mình thử API bằng curl cho chắc, xin lỗi Ana nhé.\" Mười phút sau, Ana báo rằng khóa học \"Indexes in Practice\" của cô đã biến mất khỏi dashboard. Course studio do giảng viên trưởng Minh dựng cùng một coding agent qua cuối tuần; nó qua kiểm thử và được đưa lên production sau buổi demo sáng thứ Hai. Bạn được giao tìm hiểu chuyện gì đã xảy ra, sửa nó, và bảo đảm nó không thể quay lại.",
+            "Thứ Hai, 10:20. Giảng viên Bình đăng trong kênh của giảng viên: \"Mình mở course studio, đổi id trên URL và sửa được khóa học của Ana. Mình thử API bằng curl cho chắc, xin lỗi Ana nhé.\" Mười phút sau, Ana báo rằng khóa học \"Indexes in Practice\" của cô đã biến mất khỏi dashboard. Course studio do giảng viên trưởng Minh dựng cùng một coding agent qua cuối tuần; nó qua kiểm thử và được đưa lên production sau buổi demo thứ Hai. Bạn được giao tìm hiểu chuyện gì đã xảy ra, sửa nó, và bảo đảm nó không thể quay lại.",
     },
 
     content: [
@@ -188,6 +188,6 @@ it("does not let a second instructor edit or take over a course", async () => {
             "Anthropic, tài liệu Claude Code: memory và các file CLAUDE.md, để đặt quy tắc review ở nơi agent đọc - code.claude.com/docs/en/overview",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm): chạy một agent trên một repo thật với harness của bạn",
-            "Chọn một ứng dụng nhỏ của riêng bạn có người dùng và các đối tượng họ sở hữu (một todo list, một ứng dụng ghi chú, một dự án khóa học trước đây). Dựng harness từ khóa học này: một spec với quy tắc ủy quyền được viết thành tiêu chí chấp nhận, một file hướng dẫn với các quy tắc review từ phần 7, một chính sách lệnh, và các lệnh kiểm thử và lint làm vòng phản hồi. Sau đó yêu cầu một agent thêm một endpoint sửa và, riêng biệt, tìm mọi route nhận id đối tượng. Review diff với tư cách người làm chủ nó: mỗi route có kiểm tra đối tượng, dùng allowlist, và đi kèm một kiểm thử hai người dùng không? Ghi lại những gì harness đã bắt được và những gì bạn vẫn phải tự bắt."),
+            "Chọn một ứng dụng nhỏ của riêng bạn có người dùng và các đối tượng họ sở hữu (một todo list, một ứng dụng ghi chú, một dự án khóa học trước đây). Dựng harness từ khóa học này: một spec với quy tắc ủy quyền được viết thành tiêu chí chấp nhận, một file hướng dẫn với các quy tắc review từ mục 7, một chính sách lệnh, và các lệnh kiểm thử và lint làm vòng phản hồi. Sau đó yêu cầu một agent thêm một endpoint sửa và, riêng biệt, tìm mọi route nhận id đối tượng. Review diff với tư cách người làm chủ nó: mỗi route có kiểm tra đối tượng, dùng allowlist, và đi kèm một kiểm thử hai người dùng không? Ghi lại những gì harness đã bắt được và những gì bạn vẫn phải tự bắt."),
     ],
 });

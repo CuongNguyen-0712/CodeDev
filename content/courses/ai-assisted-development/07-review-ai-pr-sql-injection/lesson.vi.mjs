@@ -3,12 +3,12 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Review PR do AI tạo: SQL injection trong endpoint tìm kiếm",
     description:
-        "Coding agent đã mở PR #612, một endpoint tìm kiếm khóa học: 311 dòng, một phần mô tả đầy tự tin, mọi check CI đều xanh, và một đồng đội nhờ approve nhanh trước release ngày mai. Hãy review nó như tuyến phòng thủ cuối cùng: đọc yêu cầu trước phần mô tả, đọc diff trước khi tin CI, hình thành giả thuyết từ một lần thăm dò, loại bỏ lời giải thích mà code muốn bạn tin, quyết định điều gì chặn merge, và chứng minh bản sửa bằng bài kiểm thử gửi đúng thứ kẻ tấn công sẽ gõ.",
+        "Coding agent đã mở PR #612, một endpoint tìm kiếm khóa học: 311 dòng, một phần mô tả đầy tự tin, mọi check CI đều xanh, và một đồng đội nhờ phê duyệt nhanh trước release ngày mai. Hãy review nó như tuyến phòng thủ cuối cùng: đọc yêu cầu trước phần mô tả, đọc diff trước khi tin CI, hình thành giả thuyết từ một lần thăm dò, loại bỏ lời giải thích mà code muốn bạn tin, quyết định điều gì chặn merge, và chứng minh bản sửa bằng bài kiểm thử gửi đúng thứ kẻ tấn công sẽ gõ.",
 
     scenario: {
         role: "Lập trình viên backend review một pull request do AI tạo, nền tảng học CodeDev",
         problem:
-            "Thứ Năm 16:40, kênh #backend: \"PR #612 xanh rồi, ai approve giúp được không? Ô tìm kiếm sẽ ra trong release ngày mai.\" PR được một coding agent viết từ đầu đến cuối dựa trên một yêu cầu năm dòng: endpoint GET /courses/search trên https://api.codedev.test mà ô tìm kiếm danh mục ở https://app.codedev.test sẽ gọi. Lint, typecheck, 215 bài kiểm thử và bản build đều qua. Bạn là người review được chỉ định, và không ai khác sẽ đọc diff.",
+            "Thứ Năm 16:40, kênh #backend: \"PR #612 xanh rồi, ai phê duyệt giúp được không? Ô tìm kiếm sẽ ra trong release ngày mai.\" PR được một coding agent viết từ đầu đến cuối dựa trên một yêu cầu năm dòng: endpoint GET /courses/search trên https://api.codedev.test mà ô tìm kiếm danh mục ở https://app.codedev.test sẽ gọi. Lint, typecheck, 215 bài kiểm thử và bản build đều qua. Bạn là người review được chỉ định, và không ai khác sẽ đọc diff.",
     },
 
     content: [
@@ -241,6 +241,6 @@ test("search treats the learner's text as data", async () => {
             "Tài liệu Jest: jest.mock(moduleName, factory, options) và mock ảo",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm): viết bình luận review theo mức độ nghiêm trọng và quyết định merge",
-            "Viết bản review PR #612 như khi bạn đăng nó: mỗi phát hiện một bình luận, mỗi bình luận có mức độ nghiêm trọng (blocker, major, minor), chữ cái của bằng chứng (A đến E), dòng mà nó nói tới, và thay đổi bạn mong đợi - diễn đạt sao cho agent hoặc tác giả của nó hành động được mà không phải hỏi lại bạn. Kết thúc bằng quyết định merge trong một câu và điều gì phải đúng trước khi bạn approve. Rồi nhờ một trợ lý AI review cùng diff đó và so sánh: nó bỏ sót những phát hiện nào, và nó có để ý đến mock ảo không?"),
+            "Viết bản review PR #612 như khi bạn đăng nó: mỗi phát hiện một bình luận, mỗi bình luận có mức độ nghiêm trọng (blocker, major, minor), chữ cái của bằng chứng (A đến E), dòng mà nó nói tới, và thay đổi bạn mong đợi - diễn đạt sao cho agent hoặc tác giả của nó hành động được mà không phải hỏi lại bạn. Kết thúc bằng quyết định merge trong một câu và điều gì phải đúng trước khi bạn phê duyệt. Rồi nhờ một trợ lý AI review cùng diff đó và so sánh: nó bỏ sót những phát hiện nào, và nó có để ý đến mock ảo không?"),
     ],
 });

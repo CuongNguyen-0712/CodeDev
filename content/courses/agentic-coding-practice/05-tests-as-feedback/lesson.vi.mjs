@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend phụ trách quy trình agent, nền tảng học CodeDev",
         problem:
-            "Người học phàn nàn rằng trang khóa học hiện 100% trong khi vẫn còn một bài học chưa xong (199 trên 200 bài học làm tròn thành 100). Một coding agent nhận task \"round progress percentages down instead of to the nearest integer\". Nó sửa src/progress/percent.ts, chạy npx vitest run test/progress (2 file, 1,9 s, xanh) và viết \"Done, all tests pass.\" Sau đó nó nhận thêm hai task tiếp theo và push thêm ba commit trên cùng nhánh. Mười bốn phút sau lần push đầu tiên, bộ kiểm thử đầy đủ trong CI thất bại ở test/leaderboard/rank.test.ts và test/certificates/eligibility.test.ts, và một reviewer chạy tsc tìm ra một lỗi kiểu trong src/api/progressRoute.ts mà CI không kiểm tra. Gỡ rối xem commit nào trong bốn commit làm hỏng cái gì mất một giờ.",
+            "Người học phàn nàn rằng trang khóa học hiện 100% trong khi vẫn còn một bài học chưa xong (199 trên 200 bài học làm tròn thành 100). Một coding agent nhận task \"round progress percentages down instead of to the nearest integer\". Nó sửa src/progress/percent.ts, chạy npx vitest run test/progress (2 file, 1,9 s, xanh) và viết \"Done, all tests pass.\" Sau đó nó nhận thêm hai task tiếp theo và push thêm ba commit trên cùng branch. Mười bốn phút sau lần push đầu tiên, bộ kiểm thử đầy đủ trong CI thất bại ở test/leaderboard/rank.test.ts và test/certificates/eligibility.test.ts, và một reviewer chạy tsc tìm ra một lỗi kiểu trong src/api/progressRoute.ts mà CI không kiểm tra. Gỡ rối xem commit nào trong bốn commit làm hỏng cái gì mất một giờ.",
     },
 
     content: [
@@ -129,7 +129,7 @@ Never skip, delete or weaken a test to make the check pass; ask instead.`, "AGEN
 
         h2("5. Cách xác minh vòng lặp bắt được lỗi"),
         bullets([
-            "**Cố tình cài một lỗi.** Trên một nhánh nháp, đổi `Math.floor` trở lại `Math.round` (hoặc `>=` thành `>` ở đâu đó) và chạy phép kiểm tra agent. Nó phải thất bại trong vài giây. Nếu nó qua, việc chọn lọc hoặc kiểm thử của bạn có lỗ hổng.",
+            "**Cố tình cài một lỗi.** Trên một branch nháp, đổi `Math.floor` trở lại `Math.round` (hoặc `>=` thành `>` ở đâu đó) và chạy phép kiểm tra agent. Nó phải thất bại trong vài giây. Nếu nó qua, việc chọn lọc hoặc kiểm thử của bạn có lỗ hổng.",
             "**Đếm các lần lọt lưới.** Ghi log lựa chọn trên mỗi lần push (\"5 of 38 test files\") và so với CI. Một lần push mà lựa chọn xanh còn bộ đầy đủ đỏ là một lần lọt lưới; hãy xem vì sao đồ thị bỏ sót (một import động, một fixture, thiếu một mục runAll).",
             "**Đo thời gian.** Nếu phép kiểm tra agent mất hơn một phút, cả agent lẫn con người sẽ bắt đầu bỏ qua nó. Hãy đo, và chuyển các kiểm thử chậm sang CI thay vì bỏ phép kiểm tra.",
             "**Đối chiếu bản tóm tắt của agent với output.** \"All tests pass\" phải khớp với một phép kiểm tra thực sự đã chạy các kiểm thử liên quan và không in ra file nào chưa được kiểm thử.",

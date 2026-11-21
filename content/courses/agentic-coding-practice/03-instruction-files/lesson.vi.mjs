@@ -79,7 +79,7 @@ dev build start test lint typecheck verify db:verify db:migrate db:reset service
         h3("Khi nào không đưa một thứ vào file"),
         bullets([
             "**Kiến thức cho một loại task.** Cách viết một bài học mới, cách thêm một nhà cung cấp thanh toán: đó là quy trình agent chỉ thỉnh thoảng cần, và nó thuộc về một skill được nạp khi liên quan (bài 2.1), hoặc một tài liệu mà file trỏ tới bằng đường dẫn.",
-            "**Bất cứ thứ gì một công cụ bắt buộc được.** Thứ tự import, dấu nháy, độ dài dòng tối đa: đưa vào config linter. Một quy tắc có cả trong file lẫn trong linter lãng phí một dòng; một quy tắc chỉ có trong file thì chỉ thỉnh thoảng được làm theo.",
+            "**Bất cứ thứ gì một công cụ cưỡng chế được.** Thứ tự import, dấu nháy, độ dài dòng tối đa: đưa vào config linter. Một quy tắc có cả trong file lẫn trong linter lãng phí một dòng; một quy tắc chỉ có trong file thì chỉ thỉnh thoảng được làm theo.",
             "**Lịch sử và giải thích.** Vì sao nền tảng chuyển sang Vitest là chuyện thú vị; nó không giúp gì cho task tiếp theo.",
         ]),
 
@@ -229,7 +229,7 @@ diff only touched the task's files          14/24              20/24`, "results,
 
         h2("Nguồn tham khảo"),
         bullets([
-            "AGENTS.md: the open format, nested files and the tools that read it - agents.md",
+            "AGENTS.md: định dạng mở, các file lồng và những công cụ đọc nó - agents.md",
             "Tài liệu Claude Code: memory and CLAUDE.md files - code.claude.com/docs/en/overview",
             "Tài liệu GitHub Copilot: repository and path-specific custom instructions - docs.github.com/en/copilot",
         ]),

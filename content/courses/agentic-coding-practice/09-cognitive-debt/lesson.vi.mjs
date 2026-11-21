@@ -3,7 +3,7 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Nợ nhận thức: làm chủ code bạn không tự viết",
     description:
-        "Chuỗi ngày học của người học ở Việt Nam bị đứt, và không ai trong nhóm giải thích được phần code chuỗi ngày học mà một agent đã viết suốt ba tháng - nên bản sửa mất hai ngày prompt đi prompt lại. Bạn sẽ học nợ nhận thức là gì, cách nhận ra nó trước khi một sự cố làm điều đó, các thói quen giữ nó ở mức thấp (giải thích lại trước khi merge, diff nhỏ, ghi chú thiết kế, luân phiên reviewer, logic cốt lõi mà con người hiểu) và vài con số rẻ cho thấy nó có đang tăng lên hay không.",
+        "Chuỗi ngày học của người học ở Việt Nam bị đứt, và không ai trong team giải thích được phần code chuỗi ngày học mà một agent đã viết suốt ba tháng - nên bản sửa mất hai ngày prompt đi prompt lại. Bạn sẽ học nợ nhận thức là gì, cách nhận ra nó trước khi một sự cố làm điều đó, các thói quen giữ nó ở mức thấp (giải thích lại trước khi merge, diff nhỏ, ghi chú thiết kế, luân phiên reviewer, logic cốt lõi mà con người hiểu) và vài con số dễ lấy cho thấy nó có đang tăng lên hay không.",
 
     scenario: {
         role: "Lập trình viên backend trực on-call, nền tảng học CodeDev",
@@ -44,9 +44,9 @@ $ grep -rn "tzOffsetMin" tests/progress | grep -v ", 0)" | wc -l
             "Ghi chú on-call: \"asked agent to fix streak reset\" bốn lần, mỗi lần theo sau là \"test X now red, reverted\".",
         ]),
 
-        h2("3. Nợ nhận thức: khoảng cách giữa code và nhóm"),
+        h2("3. Nợ nhận thức: khoảng cách giữa code và team"),
         p("**Nợ kỹ thuật** là code khó thay đổi hơn mức đáng có. **Nợ nhận thức** là code mà những người chịu trách nhiệm về nó không hiểu: khoảng cách giữa những gì hệ thống làm và những gì nhóm có thể giải thích về nó. Hai thứ thường đi cùng nhau, nhưng nợ nhận thức có thể nằm trong code sạch, được kiểm thử tốt - như ở đây - và nó được trả theo cùng một cách, kèm lãi, vào lúc tệ nhất: trong một sự cố, một buổi review bảo mật hoặc một thay đổi không ai ước lượng được."),
-        p("Coding agent không phát minh ra điều này. Code chép từ một diễn đàn, module của một đồng nghiệp đã nghỉ việc hay một SDK lớn của nhà cung cấp đều tạo ra nó. Agent khiến việc tạo ra nó ở quy mô lớn trở nên rẻ hơn: chúng sinh ra code hợp lý, chạy được nhanh hơn tốc độ một nhóm có thể tiếp thu, và phê duyệt một PR xanh tạo cảm giác như đã hiểu nó. Thoughtworks Technology Radar (Vol. 34) là một trong những nơi đã lưu ý đến rủi ro này của phát triển có AI hỗ trợ; thuật ngữ này còn mới, nên các định nghĩa có thể khác nhau."),
+        p("Coding agent không phát minh ra điều này. Code chép từ một diễn đàn, module của một đồng nghiệp đã nghỉ việc hay một SDK lớn của nhà cung cấp đều tạo ra nó. Agent khiến việc tạo ra nó ở quy mô lớn trở nên rẻ hơn: chúng sinh ra code hợp lý, chạy được nhanh hơn tốc độ một team có thể tiếp thu, và phê duyệt một PR xanh tạo cảm giác như đã hiểu nó. Thoughtworks Technology Radar (Vol. 34) là một trong những nơi đã lưu ý đến rủi ro này của phát triển có AI hỗ trợ; thuật ngữ này còn mới, nên các định nghĩa có thể khác nhau."),
         h3("Khi nào không hiểu mọi thứ cũng không sao"),
         p("Làm chủ code không có nghĩa là mọi lập trình viên hiểu mọi dòng. Một số code có thể là hộp đen với rủi ro thấp: client được sinh từ một API schema bạn kiểm soát, boilerplate có hợp đồng rõ ràng và kiểm thử ở ranh giới của nó, một script dùng một lần, một prototype bạn sẽ xóa. Hãy dành sự hiểu biết cho nơi mà một sự cố sẽ gây tổn hại: tiền và giá, quyền hạn, chấm điểm và tiến độ, mọi thứ chạm tới dữ liệu cá nhân. Module chuỗi ngày học là logic cốt lõi - nó quyết định những gì người học thấy là thành tích của mình - và nó đã bị đối xử như boilerplate."),
 
@@ -56,7 +56,7 @@ $ grep -rn "tzOffsetMin" tests/progress | grep -v ", 0)" | wc -l
             "**Mọi lỗi đều quay về agent.** Sự cố trong một module được sửa bằng cách prompt lại, không phải bằng cách đọc. Cách nhận ra: ghi chú on-call hoặc mô tả PR lặp đi lặp lại \"asked the agent to fix\" cho cùng một khu vực.",
             "**Review nhanh và im lặng.** Diff lớn được phê duyệt trong vài phút mà không có comment. Cách nhận ra: thời gian review trung vị so với kích thước diff trung vị, theo từng module, từ Git host của bạn.",
             "**Tác giả duy nhất là agent và người merge.** Không người nào viết hay viết lại logic trong module suốt nhiều tháng. Cách nhận ra: `git log --format=\"%an\"` cho thư mục đó.",
-            "**Kiểm thử mã hóa những gì code làm, không phải những gì nó nên làm.** Được sinh ra cùng với code, chúng qua theo cách xây dựng và bỏ sót những trường hợp không ai nghĩ tới (ở đây: mọi độ lệch khác 0). Cách nhận ra: grep trong kiểm thử các đầu vào quan trọng ở production.",
+            "**Kiểm thử mã hóa những gì code làm, không phải những gì nó nên làm.** Được sinh ra cùng với code, chúng qua ngay từ khi được viết ra và bỏ sót những trường hợp không ai nghĩ tới (ở đây: mọi độ lệch khác 0). Cách nhận ra: grep trong kiểm thử các đầu vào quan trọng ở production.",
         ]),
 
         h2("5. Thói quen giữ nó ở mức thấp"),
@@ -64,7 +64,7 @@ $ grep -rn "tzOffsetMin" tests/progress | grep -v ", 0)" | wc -l
             "**Giải thích lại trước khi merge.** Tác giả giải thích thay đổi bằng lời của chính mình, và reviewer yêu cầu họ dự đoán kết quả của một hai đầu vào trước khi chạy bất cứ thứ gì. Một dự đoán sai không phải thất bại của tác giả; đó là một lỗ hổng được tìm ra trước khi production tìm ra nó.",
             "**Diff nhỏ.** Giới hạn phạm vi của bài 8 cũng là giới hạn của sự hiểu: không ai tiếp thu được 540 dòng logic trong một lần review. Tách theo hành vi, và để các thay đổi cơ học trong PR riêng.",
             "**Ghi chú thiết kế.** Ba đến mười dòng cho mỗi thay đổi không tầm thường: vấn đề gì, cách tiếp cận nào, điều gì đã bị loại bỏ, bất biến nào phải giữ (\"một phiên học được tính vào ngày lịch địa phương của người học\"). Do con người viết, không phải sinh ra: viết nó chính là cách họ phát hiện mình đã hiểu hay chưa.",
-            "**Luân phiên reviewer.** Nếu cùng một người review một module mọi lần, sự hiểu biết của họ là điểm lỗi duy nhất của cả nhóm. Luân phiên lan tỏa mô hình về code sang nhiều người hơn.",
+            "**Luân phiên reviewer.** Nếu cùng một người review một module mọi lần, sự hiểu biết của họ là điểm lỗi duy nhất của cả team. Luân phiên lan tỏa mô hình về code sang nhiều người hơn.",
             "**Giữ logic cốt lõi ở mức con người hiểu được.** Với những phần rủi ro, một người viết hoặc viết lại phần lõi và để agent giúp với kiểm thử, trường hợp biên và phần kết nối xung quanh - hoặc viết lại code của agent cho đến khi họ giải thích được từng dòng. Chậm hơn vào ngày làm, nhưng nhanh hơn nhiều vào ngày có sự cố.",
         ]),
         h3("Ví dụ minh họa: một lần giải thích lại lẽ ra đã bắt được lỗi"),
@@ -129,7 +129,7 @@ it.each([
 
         h2("8. Tóm tắt"),
         bullets([
-            "Nợ nhận thức là code mà nhóm chịu trách nhiệm về nó không giải thích được. Agent khiến việc tích lũy nó trở nên rẻ, kiểm thử xanh che giấu nó, và các sự cố thu nó kèm lãi.",
+            "Nợ nhận thức là code mà team chịu trách nhiệm về nó không giải thích được. Agent khiến việc tích lũy nó trở nên rẻ, kiểm thử xanh che giấu nó, và các sự cố thu nó kèm lãi.",
             "Hãy để ý các dấu hiệu: diff không ai giải thích được, lỗi chỉ agent mới sửa, PR lớn được review trong vài phút, module không có tác giả là con người.",
             "Giữ nó ở mức thấp bằng việc giải thích lại trước khi merge, diff nhỏ, ghi chú thiết kế ngắn, luân phiên reviewer và logic cốt lõi con người hiểu được - và theo dõi vài con số về việc giải thích và sửa, không phải về khối lượng.",
         ]),

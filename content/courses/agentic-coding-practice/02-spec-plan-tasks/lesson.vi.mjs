@@ -80,7 +80,7 @@ WHERE f.revoked;
         h3("Khi nào không nên"),
         bullets([
             "**Một thay đổi nhỏ, đã hiểu rõ.** Một bản sửa lỗi kèm kiểm thử đang thất bại không cần kế hoạch và danh sách task; kiểm thử chính là spec.",
-            "**Một spike.** Nếu bạn chưa biết một việc có khả thi không, hãy để agent khám phá trên một nhánh dùng xong bỏ, rồi viết spec từ những gì bạn học được.",
+            "**Một spike.** Nếu bạn chưa biết một việc có khả thi không, hãy để agent khám phá trên một branch dùng xong bỏ, rồi viết spec từ những gì bạn học được.",
             "**Một spec phình thành tài liệu không ai đọc.** Một spec 20 trang bị con người bỏ qua và chỉ được agent làm theo một phần. Nếu spec dài hơn code nó mô tả, hãy cắt bớt.",
         ]),
         callout("info", "Công cụ cho phát triển theo spec",
@@ -161,7 +161,7 @@ Acceptance:
   - a certificate id of another learner returns 404
 Check: \`npx vitest run tests/certificates/pdf.test.ts\`
 Depends on: T3`, "docs/specs/certificates/tasks.md"),
-        p("Mỗi dòng chấp nhận là một câu mà một kiểm thử phân định được. Mỗi phép kiểm tra là một lệnh. T1 và T2 không phụ thuộc nhau, nên hai phiên agent có thể làm chúng song song, mỗi phiên trên nhánh riêng. Và không task nào chạm vào quá ba file."),
+        p("Mỗi dòng chấp nhận là một câu mà một kiểm thử phân định được. Mỗi phép kiểm tra là một lệnh. T1 và T2 không phụ thuộc nhau, nên hai phiên agent có thể làm chúng song song, mỗi phiên trên branch riêng. Và không task nào chạm vào quá ba file."),
         h3("Lint danh sách task"),
         p("Danh sách task mục nát như mọi tài liệu khác: ai đó thêm \"T5: polish the UI, make it work properly\" mà không có phép kiểm tra. Một script nhỏ trong CI giữ cho định dạng trung thực. Nó không đánh giá task có phải ý hay không, chỉ xem agent có thể biết khi nào task xong hay không:"),
         code("javascript", `
@@ -231,7 +231,7 @@ Done when the T1 check passes and  git diff --stat  lists only the T1 files.`, "
 
         h2("7. Lỗi thường gặp"),
         bullets([
-            "**Task cỡ một tính năng.** \"Thêm chứng chỉ\" là một tính năng, không phải một task. Cách nhận ra: không lệnh nào tự nói được là nó xong, và thống kê diff trải qua migration, route, UI và email.",
+            "**Task cỡ một tính năng.** \"Thêm chứng chỉ\" là một tính năng, không phải một task. Cách nhận ra: không có một lệnh duy nhất nào nói được là nó xong, và thống kê diff trải qua migration, route, UI và email.",
             "**Giả định nằm trong mô tả PR.** \"I assumed ...\" là một quyết định lẽ ra spec phải đưa ra. Cách nhận ra: tìm trong mô tả PR và session log của agent các cụm \"assumed\", \"I chose\", \"defaulting to\" rồi đưa từng cái vào spec hoặc bác bỏ nó.",
             "**Một kế hoạch không ai review.** Nếu kế hoạch được sinh ra và chấp nhận mà không đọc, agent đã tự mình thiết kế. Cách nhận ra: kế hoạch không có quyết định nào con người có thể phản đối, hoặc không có rủi ro nào.",
             "**Tiêu chí chấp nhận là tính từ.** \"Works correctly\", \"clean\", \"robust\". Cách nhận ra: bạn không viết được tên kiểm thử cho dòng đó. Script lint ở trên đánh dấu những từ phổ biến.",
@@ -247,7 +247,7 @@ Done when the T1 check passes and  git diff --stat  lists only the T1 files.`, "
 
         h2("Nguồn tham khảo"),
         bullets([
-            "GitHub Spec Kit: spec, plan and task workflow for coding agents - github.com/github/spec-kit (xem tài liệu hiện hành; lệnh có thay đổi)",
+            "GitHub Spec Kit: quy trình spec, kế hoạch và task cho coding agent - github.com/github/spec-kit (xem tài liệu hiện hành; lệnh có thay đổi)",
             "Tài liệu Claude Code: common workflows, planning before editing - code.claude.com/docs/en/overview",
             "AGENTS.md: nơi agent tìm hướng dẫn của dự án, chẳng hạn vị trí của spec - agents.md",
         ]),

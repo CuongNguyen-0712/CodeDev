@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên full-stack, nền tảng học CodeDev",
         problem:
-            "Thẻ \"chuỗi ngày học hiện tại\" mới trên https://app.codedev.test/profile thất bại trên staging với lỗi relation \"progress.lesson_completions\" does not exist, và sau một bản sửa nhanh nó lên production, nơi người học ở Thành phố Hồ Chí Minh báo rằng chuỗi ngày học của họ bị đặt lại dù họ học mỗi sáng. Tính năng do một coding agent viết. Cho chắc ăn, lập trình viên đã bảo nó đọc thư mục docs và xem qua toàn bộ repository. Agent đọc 37 file, gồm cả docs/archive/progress-v1.md từ năm 2024, nhưng không đọc migration đã thay thế bảng đó và cũng không đọc lib/time/learnerDay.ts, helper mà mọi tính năng theo ngày khác đều dùng. Không gì trong repository cho nó biết hai sự thật đó.",
+            "Thẻ \"chuỗi ngày học hiện tại\" mới trên https://app.codedev.test/profile thất bại trên staging với lỗi relation \"progress.lesson_completions\" does not exist, và sau một bản sửa nhanh nó lên production, nơi người học ở TP. Hồ Chí Minh báo rằng chuỗi ngày học của họ bị đặt lại dù họ học mỗi sáng. Tính năng do một coding agent viết. Cho chắc ăn, lập trình viên đã bảo nó đọc thư mục docs và xem qua toàn bộ repository. Agent đọc 37 file, gồm cả docs/archive/progress-v1.md từ năm 2024, nhưng không đọc migration đã thay thế bảng đó và cũng không đọc lib/time/learnerDay.ts, helper mà mọi tính năng theo ngày khác đều dùng. Không gì trong repository cho nó biết hai sự thật đó.",
     },
 
     content: [

@@ -3,12 +3,12 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Agent Skills: đóng gói kinh nghiệm vào SKILL.md",
     description:
-        "Một coding agent viết một migration lock bảng enrollments suốt 40 giây, dù team có sẵn một skill giải thích chính xác cách tránh chuyện đó: agent chưa bao giờ mở skill. Bạn sẽ học Agent Skill là gì (một thư mục có SKILL.md: name, description, hướng dẫn, script và tài liệu tham chiếu tùy chọn), agent nạp skill từng bước ra sao, vì sao description quyết định skill có được dùng hay không, khi nào skill là công cụ sai, và cách kiểm tra mọi SKILL.md trong CI.",
+        "Một coding agent viết một migration lock bảng enrollments suốt 40 giây, dù team có sẵn một skill giải thích chính xác cách tránh chuyện đó: agent chưa bao giờ mở skill. Bạn sẽ học Agent Skill là gì (một thư mục có SKILL.md: name, description, hướng dẫn, script và tài liệu tham chiếu tùy chọn), agent nạp skill từng bước ra sao, vì sao description quyết định skill có được dùng hay không, khi nào skill là công cụ sai, và cách validate mọi SKILL.md trong CI.",
 
     scenario: {
         role: "Lập trình viên backend phụ trách thiết lập agent, nền tảng học CodeDev",
         problem:
-            "Thứ Hai 12 tháng 10 lúc 10:04, các request đăng ký học và tiến độ tới https://api.codedev.test bắt đầu thất bại với 504 Gateway Timeout trong khoảng 40 giây, ngay sau một lần deploy. Lần deploy đó chạy migration 20261012_add_enrollment_source.sql, do một coding agent viết cho task \"add a source column to enrollments\". Nó backfill toàn bộ 2,1 triệu dòng trong một câu UPDATE rồi đặt cột thành NOT NULL, chặn mọi thao tác ghi vào enrollments trong lúc chạy. Repository có một skill write-migration cấm đúng việc này, viết từ hai tháng trước sau một sự cố tương tự. Phiên của agent cho thấy skill nằm trong danh sách skill có sẵn, nhưng SKILL.md chưa bao giờ được mở.",
+            "Thứ Hai 12 tháng 10 lúc 10:04, các request đăng ký học và tiến độ tới https://api.codedev.test bắt đầu thất bại với 504 Gateway Timeout trong khoảng 40 giây, ngay sau một lần deploy. Lần deploy đó chạy migration 20261012_add_enrollment_source.sql, do một coding agent viết cho task \"add a source column to enrollments\". Nó backfill toàn bộ 2,1 triệu hàng trong một câu UPDATE rồi đặt cột thành NOT NULL, chặn mọi thao tác ghi vào enrollments trong lúc chạy. Repository có một skill write-migration cấm đúng việc này, viết từ hai tháng trước sau một sự cố tương tự. Phiên của agent cho thấy skill nằm trong danh sách skill có sẵn, nhưng SKILL.md chưa bao giờ được mở.",
     },
 
     content: [
@@ -22,7 +22,7 @@ UPDATE enrollments
 SET source = CASE WHEN referrer LIKE 'mobile:%' THEN 'mobile' ELSE 'web' END;
 
 ALTER TABLE enrollments ALTER COLUMN source SET NOT NULL;`, "20261012_add_enrollment_source.sql"),
-        p("Trên production, câu `UPDATE` chạm vào 2,1 triệu dòng trong một transaction và giữ lock trên từng dòng cho tới khi commit; các cập nhật tiến độ cho những lượt đăng ký đó phải chờ sau nó. Sau đó `SET NOT NULL` quét toàn bộ bảng trong khi giữ một lock chặn mọi thao tác đọc và ghi. Log của Postgres cho thấy các request đang chờ:"),
+        p("Trên production, câu `UPDATE` chạm vào 2,1 triệu hàng trong một transaction và giữ lock trên từng dòng cho tới khi commit; các cập nhật tiến độ cho những lượt đăng ký đó phải chờ sau nó. Sau đó `SET NOT NULL` quét toàn bộ bảng trong khi giữ một lock chặn mọi thao tác đọc và ghi. Log của Postgres cho thấy các request đang chờ:"),
         code("text", `
 10:04:12 LOG:  process 48211 still waiting for ShareLock on transaction 99120334 after 1000.112 ms
 10:04:12 DETAIL:  Process holding the lock: 47990. Wait queue: 48211, 48215, 48230.
@@ -50,7 +50,7 @@ description: Database things.
 > Running npm test ... 214 passed`, "agent session (excerpt)"),
         p("Agent thấy một dòng về skill và quyết định nó không hợp với task. Hãy đọc dòng đó như agent đọc, không có gì khác: \"Database things\" không nói skill làm gì cũng không nói khi nào áp dụng. Task nói \"add a column\"; không gì trong description nối hai thứ đó với nhau. Sau đó agent làm điều agent vẫn làm khi không có hướng dẫn: nó chép style của migration mới nhất trong thư mục, mà tình cờ lại là một bảng nhỏ, nơi backfill một bước chẳng gây hại gì."),
         p("Còn một vấn đề thứ hai. Thư mục là `write-migration` nhưng name là `Write Migration`, có chữ hoa và dấu cách. Định dạng mở Agent Skills yêu cầu một name ngắn, chữ thường, nối bằng gạch ngang và trùng với tên thư mục. Không phải công cụ nào cũng phản ứng giống nhau với một name phạm quy: công cụ này có thể bỏ qua skill kèm cảnh báo, công cụ khác vẫn nạp nó, công cụ khác nữa lặng lẽ phớt lờ nó. Bạn không thấy được điều nào xảy ra trong pull request, nên đừng phụ thuộc vào bất kỳ cách nào. Hãy tự kiểm tra các file, trong CI."),
-        p("Để xác nhận chẩn đoán, chạy lại cùng task trong một phiên mới trên một nhánh dùng xong bỏ, một lần với skill cũ và một lần với skill đã sửa (mục 4), rồi so sánh: agent có mở SKILL.md không, có chạy script kiểm tra không, migration có theo đúng quy trình không?"),
+        p("Để xác nhận chẩn đoán, chạy lại cùng task trong một phiên mới trên một branch dùng xong bỏ, một lần với skill cũ và một lần với skill đã sửa (mục 4), rồi so sánh: agent có mở SKILL.md không, có chạy script kiểm tra không, migration có theo đúng quy trình không?"),
 
         h2("3. Ý tưởng cốt lõi: skill là kinh nghiệm agent nạp khi cần"),
         p("Một **Agent Skill** là một thư mục dạy agent một quy trình. Anthropic công bố định dạng này cuối năm 2025 dưới dạng một đặc tả mở, và nhiều coding agent hiện đọc được nó; công cụ của bạn có hỗ trợ skill không, và nó tìm skill trong những thư mục nào, là điều cần kiểm tra trong tài liệu hiện hành của nó (ví dụ Claude Code đọc skill của dự án từ `.claude/skills/<name>/SKILL.md`). Thư mục trông như sau:"),
@@ -59,7 +59,7 @@ write-migration/
   SKILL.md                  required: frontmatter (name, description) + instructions
   scripts/check-migration.sh    optional: code the agent runs instead of re-deriving it
   reference/naming.md           optional: long material the agent reads only if needed`, "a skill folder"),
-        p("`SKILL.md` bắt đầu bằng frontmatter YAML nằm giữa hai dòng `---`. Hai khóa quan trọng với mọi skill: `name` (chữ thường, chữ số và gạch ngang, giống tên thư mục) và `description` (skill làm gì và khi nào dùng nó). Định dạng cũng cho phép vài khóa tùy chọn; hãy xem đặc tả hiện hành trước khi dựa vào một khóa nào. Sau frontmatter là phần thân: hướng dẫn markdown thông thường."),
+        p("`SKILL.md` bắt đầu bằng frontmatter YAML nằm giữa hai dòng `---`. Hai key quan trọng với mọi skill: `name` (chữ thường, chữ số và gạch ngang, giống tên thư mục) và `description` (skill làm gì và khi nào dùng nó). Định dạng cũng cho phép vài key tùy chọn; hãy xem đặc tả hiện hành trước khi dựa vào một key nào. Sau frontmatter là phần thân: hướng dẫn markdown thông thường."),
         h3("Nạp theo từng bước, nên description là ngòi kích hoạt"),
         p("Skill được thiết kế cho **tiết lộ dần dần** (progressive disclosure). Agent không thể đọc trọn mọi skill trong mọi task, nên định dạng chia một skill thành các cấp:"),
         numbered([
@@ -73,10 +73,10 @@ write-migration/
         bullets([
             "**AGENTS.md / CLAUDE.md** - quy tắc áp dụng cho gần như mọi task: cách chạy kiểm thử, thư mục nào là code sinh ra, \"never edit a merged migration\". Luôn được nạp, nên mỗi dòng đều có cái giá.",
             "**Một skill** - một quy trình cần cho một số task: viết migration, thêm khóa học vào seed catalog, cắt một release. Chỉ được nạp khi phù hợp.",
-            "**Một công cụ hoặc một phép kiểm tra** - bất cứ thứ gì bắt buộc được: một quy tắc lint, một job CI, một pre-commit hook, một script thất bại. Nếu một quy tắc máy kiểm tra được, hãy kiểm tra nó; đừng chỉ nhờ agent một cách lịch sự.",
+            "**Một công cụ hoặc một phép kiểm tra** - bất cứ thứ gì cưỡng chế được: một quy tắc lint, một job CI, một pre-commit hook, một script thất bại. Nếu một quy tắc máy kiểm tra được, hãy kiểm tra nó; đừng chỉ nhờ agent một cách lịch sự.",
         ]),
         callout("warning", "Khi skill là câu trả lời sai",
-            "Đừng viết skill cho một quy tắc mọi task đều cần (nó thuộc về AGENTS.md), cho thứ linter hay CI bắt buộc được (hãy bắt buộc nó), cho một task làm một lần (đưa nó vào task), hay để chứa bí mật (thư mục skill là file thường trong repository, ai và agent nào cũng đọc được). Và hãy đối xử với skill của bên thứ ba như một dependency: script của nó chạy với quyền của agent, nên hãy đọc chúng trước khi cài."),
+            "Đừng viết skill cho một quy tắc mọi task đều cần (nó thuộc về AGENTS.md), cho thứ linter hay CI cưỡng chế được (hãy để chúng cưỡng chế), cho một task làm một lần (đưa nó vào task), hay để chứa secret (thư mục skill là file thường trong repository, ai và agent nào cũng đọc được). Và hãy đối xử với skill của bên thứ ba như một dependency: script của nó chạy với quyền của agent, nên hãy đọc chúng trước khi cài."),
         challenge("chal_quiz_acp_211"),
 
         h2("4. Ví dụ minh họa: skill write-migration, đã sửa"),
@@ -142,7 +142,7 @@ exit "$status"`, "scripts/check-migration.sh"),
             "**Lần chạy thuận:** giao cho agent một task mà skill được viết cho, trong một phiên mới. Trong transcript, SKILL.md được đọc và script được chạy; trong diff, quy trình được làm theo.",
             "**Lần chạy nghịch:** giao cho nó một task không liên quan (\"fix the typo in the leaderboard title\"). Skill không nên được mở. Nếu có, description quá rộng.",
             "**Bằng chứng trong pull request:** yêu cầu output của script trong mô tả PR, như skill yêu cầu. Reviewer kiểm tra output, không phải bản tóm tắt của agent.",
-            "**Kiểm tra lại sau khi sửa:** khi ai đó đổi description hoặc di chuyển file, chạy lại hai phiên đó. Skill là code được một model thực thi; nó có thể thoái lui.",
+            "**Kiểm tra lại sau khi sửa:** khi ai đó đổi description hoặc di chuyển file, chạy lại hai phiên đó. Skill là code được một model thực thi; nó có thể bị hồi quy.",
         ]),
 
         h2("7. Lỗi thường gặp"),
@@ -157,8 +157,8 @@ exit "$status"`, "scripts/check-migration.sh"),
         h2("8. Tóm tắt"),
         numbered([
             "Một Agent Skill là một thư mục có SKILL.md (name, description, hướng dẫn) cùng script và tài liệu tham chiếu tùy chọn, được nạp theo từng bước: description luôn luôn, phần thân khi task phù hợp, các file khi phần thân trỏ tới chúng.",
-            "Description là ngòi kích hoạt: nói skill làm gì và khi nào dùng nó. Dùng AGENTS.md cho quy tắc mọi task cần, skill cho quy trình một số task cần, và phép kiểm tra cho bất cứ thứ gì máy bắt buộc được.",
-            "Đối xử với skill như code: kiểm tra mọi SKILL.md trong CI, xác minh bằng một phiên thuận và một phiên nghịch, và yêu cầu output của script làm bằng chứng trong pull request.",
+            "Description là ngòi kích hoạt: nói skill làm gì và khi nào dùng nó. Dùng AGENTS.md cho quy tắc mọi task cần, skill cho quy trình một số task cần, và phép kiểm tra cho bất cứ thứ gì máy cưỡng chế được.",
+            "Đối xử với skill như code: validate mọi SKILL.md trong CI, xác minh bằng một phiên thuận và một phiên nghịch, và yêu cầu output của script làm bằng chứng trong pull request.",
         ]),
 
         h2("Nguồn tham khảo"),
@@ -169,6 +169,6 @@ exit "$status"`, "scripts/check-migration.sh"),
             "Tài liệu PostgreSQL: ALTER TABLE (ADD CONSTRAINT ... NOT VALID, VALIDATE CONSTRAINT) và thiết lập log_lock_waits",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Chọn một quy trình mà team bạn giải thích đi giải thích lại trong các lần review (một release, một migration, thêm một feature flag). Viết nó thành một skill: một description có \"Use when\", phần thân dưới 60 dòng, và một script kiểm tra kết quả. Chạy trình kiểm tra của bạn từ bài tập lên nó, rồi chạy hai phiên agent - một task nó nên kích hoạt, một task nó không nên - và giữ các transcript làm bằng chứng."),
+            "Chọn một quy trình mà team bạn giải thích đi giải thích lại trong các lần review (một release, một migration, thêm một feature flag). Viết nó thành một skill: một description có \"Use when\", phần thân dưới 60 dòng, và một script kiểm tra kết quả. Chạy trình validate của bạn từ bài tập lên nó, rồi chạy hai phiên agent - một task nó nên kích hoạt, một task nó không nên - và giữ các transcript làm bằng chứng."),
     ],
 });

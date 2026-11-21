@@ -109,7 +109,7 @@ cat .github/review-policy.json                 # knownDependencies, allowedPaths
 
         h2("7. Lỗi thường gặp"),
         bullets([
-            "**Coi checklist qua là một lần approve.** Cách nhận ra: PR được approve trong vòng một phút sau khi checklist chuyển xanh. Checklist giải phóng thời gian của người review cho hành vi và bảo mật; nó không thay thế họ.",
+            "**Coi checklist qua là một lần phê duyệt.** Cách nhận ra: PR được phê duyệt trong vòng một phút sau khi checklist chuyển xanh. Checklist giải phóng thời gian của người review cho hành vi và bảo mật; nó không thay thế họ.",
             "**So khớp lỏng lẻo.** `path.includes(\"src\")` cho qua `scripts/srcmap.ts`; `startsWith(\"package.json\")` cho qua `package.json.bak`. Cách nhận ra: viết quy tắc thành một câu trước (\"một mục kết thúc bằng / là một thư mục, mọi thứ khác là đúng một file\") và kiểm thử những trường hợp suýt khớp.",
             "**Báo mọi thay đổi package.json là dependency mới.** Nâng phiên bản và chuyển giữa các mục làm phép kiểm tra báo trên mọi PR, và mọi người thôi đọc nó. Cách nhận ra: so sánh tên, không so sánh dòng.",
             "**Đếm cả file được sinh ra.** File lock, snapshot và client được sinh ra làm một thay đổi ba dòng trông rất lớn. Cách nhận ra: xem thứ đóng góp nhiều nhất vào số dòng trên các PR bị gắn cờ là quá lớn.",

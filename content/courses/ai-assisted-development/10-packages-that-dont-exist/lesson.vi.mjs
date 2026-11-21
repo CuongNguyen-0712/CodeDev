@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên full-stack kiêm người review, nền tảng học CodeDev",
         problem:
-            "Một lập trình viên nhờ một trợ lý lập trình AI thêm Markdown với HTML an toàn vào phần bình luận bài học trên https://app.codedev.test. Pull request thêm sáu dependency. CI thất bại ở lần chạy đầu với lỗi 404 cho một trong số đó; lập trình viên xóa dòng đó, CI chuyển xanh, và pull request được approve. Hai ngày sau, kênh bảo mật gắn cờ một request đi ra từ một CI runner tới một host lạ trong lúc npm install. Nó đến từ script postinstall của dom-purify, một package được xuất bản lần đầu chín ngày trước pull request, mà trợ lý đã viết thay cho dompurify.",
+            "Một lập trình viên nhờ một trợ lý lập trình AI thêm Markdown với HTML an toàn vào phần bình luận bài học trên https://app.codedev.test. Pull request thêm sáu dependency. CI thất bại ở lần chạy đầu với lỗi 404 cho một trong số đó; lập trình viên xóa dòng đó, CI chuyển xanh, và pull request được phê duyệt. Hai ngày sau, kênh bảo mật gắn cờ một request đi ra từ một CI runner tới một host lạ trong lúc npm install. Nó đến từ script postinstall của dom-purify, một package được xuất bản lần đầu chín ngày trước pull request, mà trợ lý đã viết thay cho dompurify.",
     },
 
     content: [
@@ -70,7 +70,7 @@ found 0 vulnerabilities`, "CI log, npm install"),
         callout("warning", "Script cài đặt chạy với quyền hạn của bạn",
             "Các script preinstall, install và postinstall chạy trong lúc npm install với tư cách người dùng chạy lệnh đó: trên laptop của lập trình viên, điều đó nghĩa là truy cập được khóa SSH, thông tin xác thực cloud và các file .env; trên CI runner, truy cập được các secret của CI. Lockfile đánh dấu những package như vậy bằng \"hasInstallScript\": true. Một dependency mới có script cài đặt đáng để bạn xem script đó làm gì."),
         h3("Khi nào không nên làm việc này quá nặng nề"),
-        p("Mục tiêu không phải là cấm dependency mới hay coi mọi package non trẻ là thù địch. Một package mới từ một nhóm bạn biết, một package nội bộ từ scope của chính bạn, hay một phiên bản major mới của một thư viện phổ biến đều bình thường. Phép kiểm tra là một **bộ lọc cho sự chú ý của con người**: nó liệt kê những đề xuất cần một người xem xét, và cho phần còn lại đi qua. Cũng hãy hỏi câu hỏi rẻ hơn trước: bạn có thực sự cần một package không? CodeDev đã có `dompurify`; trợ lý thêm hai bộ làm sạch nữa bên cạnh nó."),
+        p("Mục tiêu không phải là cấm dependency mới hay coi mọi package mới ra đời là thù địch. Một package mới từ một nhóm bạn biết, một package nội bộ từ scope của chính bạn, hay một phiên bản major mới của một thư viện phổ biến đều bình thường. Phép kiểm tra là một **bộ lọc cho sự chú ý của con người**: nó liệt kê những đề xuất cần một người xem xét, và cho phần còn lại đi qua. Cũng hãy hỏi câu hỏi rẻ hơn trước: bạn có thực sự cần một package không? CodeDev đã có `dompurify`; trợ lý thêm hai bộ làm sạch nữa bên cạnh nó."),
 
         challenge("chal_quiz_aad_411"),
 
@@ -125,8 +125,8 @@ async function snapshot(names: string[]): Promise<Record<string, RegistryPackage
 
         h2("6. Lỗi thường gặp, và cách nhận ra"),
         bullets([
-            "**Xóa dòng 404 rồi đi tiếp.** Cách nhận ra: một pull request có lịch sử chứa \"remove missing package\" mà không có ghi chú nào về lý do trợ lý đề xuất nó. Hãy sửa cả prompt hoặc ngữ cảnh (đưa cho nó danh sách package đã được duyệt), và thêm cái tên đó vào blocklist của phép kiểm tra.",
-            "**Tin vào lần cài đặt xanh.** Cách nhận ra: các bình luận approve nói \"CI passes\" trên một pull request có thay đổi `package.json`. Thay vào đó, hãy yêu cầu các sự thật từ registry: tuổi, lượt tải, script cài đặt.",
+            "**Xóa dòng 404 rồi đi tiếp.** Cách nhận ra: một pull request có lịch sử chứa \"remove missing package\" mà không có ghi chú nào về lý do trợ lý đề xuất nó. Hãy sửa cả prompt hoặc ngữ cảnh (đưa cho nó danh sách package đã được phê duyệt), và thêm cái tên đó vào blocklist của phép kiểm tra.",
+            "**Tin vào lần cài đặt xanh.** Cách nhận ra: các bình luận phê duyệt nói \"CI passes\" trên một pull request có thay đổi `package.json`. Thay vào đó, hãy yêu cầu các sự thật từ registry: tuổi, lượt tải, script cài đặt.",
             "**So sánh phiên bản như chuỗi.** Cách nhận ra: một phép kiểm tra nói `4.9.0` mới hơn `4.10.0`. Tách theo dấu chấm và so sánh số.",
             "**Gắn cờ mọi package mới.** Cách nhận ra: một phép kiểm tra mà mọi người đều phớt lờ vì nó thất bại trên mọi pull request. Các ngưỡng thuộc về một đối tượng policy mà nhóm có thể tinh chỉnh, và các package phổ biến không bao giờ là package nhái của nhau.",
             "**Để trợ lý tự chạy `npm install` mà không review.** Cách nhận ra: các phiên làm việc của agent mà việc cài đặt diễn ra trước khi có ai đọc diff. Trong cấu hình agent, hãy yêu cầu phê duyệt cho việc cài package, hoặc chạy chúng trong sandbox không có secret.",
@@ -149,6 +149,6 @@ async function snapshot(names: string[]): Promise<Record<string, RegistryPackage
             "npm Docs: npm view, package-lock.json, scripts (life cycle scripts) và npm install --ignore-scripts",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Lấy package.json của một dự án bạn đang làm và chạy npm view <name> time --json cùng API lượt tải cho mọi dependency trực tiếp. Cái nào non trẻ nhất? Cái nào có script cài đặt? Rồi nhờ trợ lý của bạn thêm một tính năng cần một thư viện mới, và kiểm tra đề xuất của nó bằng cùng các lệnh đó trước khi cài."),
+            "Lấy package.json của một dự án bạn đang làm và chạy npm view <name> time --json cùng API lượt tải cho mọi dependency trực tiếp. Cái nào mới nhất? Cái nào có script cài đặt? Rồi nhờ trợ lý của bạn thêm một tính năng cần một thư viện mới, và kiểm tra đề xuất của nó bằng cùng các lệnh đó trước khi cài."),
     ],
 });
