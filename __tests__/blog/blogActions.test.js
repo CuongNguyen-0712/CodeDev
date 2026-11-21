@@ -2,7 +2,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const svc = { like: vi.fn(), unlike: vi.fn(), addComment: vi.fn(), deleteComment: vi.fn(), report: vi.fn() };
-const post = { create: vi.fn(), update: vi.fn(), remove: vi.fn() };
+const post = { create: vi.fn(), update: vi.fn(), remove: vi.fn(), commit: vi.fn(), cancelSchedule: vi.fn(), archive: vi.fn(), unarchive: vi.fn() };
+const drafts = { createDraft: vi.fn(), saveDraft: vi.fn(), listRevisions: vi.fn(), getRevision: vi.fn(), restoreRevision: vi.fn() };
+vi.mock("@/services/blogDraft.service", () => ({ blogDraftService: drafts }));
 vi.mock("@/services/blog.service", () => ({ blogService: post }));
 vi.mock("@/services/blogInteraction.service", () => ({ blogInteractionService: svc }));
 const media = { uploadBlogImage: vi.fn(async () => ({ url: "https://img/x.png", width: 10, height: 10 })) };
@@ -18,6 +20,7 @@ vi.mock("@/lib/serverAction", () => ({
 }));
 
 const { setPostLikeAction, createPostAction, updatePostAction, deletePostAction, addCommentAction, deleteCommentAction, reportPostAction } = await import("@/actions/blog.actions");
+const A = await import("@/actions/blog.actions");
 const { uploadBlogImageAction } = await import("@/actions/upload.actions");
 const { rateLimiters } = await import("@/lib/rateLimit");
 const POST = `pst_${"a".repeat(26)}`;
@@ -159,5 +162,73 @@ describe("uploadBlogImageAction", () => {
         expect(result).toMatchObject({ success: true, data: { url: "https://img/x.png" } });
         expect(media.uploadBlogImage).toHaveBeenCalledWith({ userId: "u1", file: expect.any(File) });
         expect(result.options.limiter).toBe(rateLimiters.upload);
+    });
+});
+
+describe("draft, commit, revision, schedule and archive actions", () => {
+    beforeEach(() => { for (const f of [...Object.values(drafts), ...Object.values(post)]) f.mockReset().mockResolvedValue({ ok: true }); });
+
+    it("createDraftAction uses blogCreate", async () => {
+        const r = await A.createDraftAction();
+        expect(drafts.createDraft).toHaveBeenCalledWith({ userId: "u1" });
+        expect(r.options.limiter).toBe(rateLimiters.blogCreate);
+    });
+
+    it("saveDraftAction passes the content, coerces expectedVersion and uses blogAutosave", async () => {
+        const r = await A.saveDraftAction({ id: POST, expectedVersion: "3", title: "T", body: "b", tags: ["x"], coverUrl: null, checkpoint: true });
+        expect(drafts.saveDraft).toHaveBeenCalledWith({ userId: "u1", postId: POST, expectedVersion: 3, input: { title: "T", body: "b", tags: ["x"], coverUrl: null }, checkpoint: true });
+        expect(r.options.limiter).toBe(rateLimiters.blogAutosave);
+        expect(rateLimiters.blogAutosave).not.toBe(rateLimiters.blogWrite);
+    });
+
+    it.each([0, -1, 1.5, "abc", null, undefined])("rejects expectedVersion %s with 400", async (v) => {
+        expect(await A.saveDraftAction({ id: POST, expectedVersion: v, title: "", body: "", tags: [] })).toMatchObject({ success: false, status: 400 });
+        expect(await A.restoreRevisionAction({ id: POST, revisionId: 1, expectedVersion: v })).toMatchObject({ success: false, status: 400 });
+        expect(drafts.saveDraft).not.toHaveBeenCalled();
+    });
+
+    it("rejects an invalid id with 400 on every action", async () => {
+        const bad = "pst_x";
+        const calls = [
+            A.saveDraftAction({ id: bad, expectedVersion: 1 }), A.commitPostAction({ id: bad, expectedVersion: 1, submit: false }),
+            A.listRevisionsAction({ id: bad }), A.getRevisionAction({ id: bad, revisionId: 1 }),
+            A.restoreRevisionAction({ id: bad, revisionId: 1, expectedVersion: 1 }),
+            A.cancelScheduleAction(bad), A.archivePostAction(bad), A.unarchivePostAction(bad),
+        ];
+        for (const r of await Promise.all(calls)) expect(r).toMatchObject({ success: false, status: 400 });
+    });
+
+    it("commitPostAction parses the options and uses blogWrite", async () => {
+        const r = await A.commitPostAction({ id: POST, expectedVersion: 2, submit: true, scheduleAt: "2030-01-01T00:00:00Z" });
+        expect(post.commit).toHaveBeenCalledWith({ userId: "u1", postId: POST, expectedVersion: 2, input: { submit: true, scheduleAt: "2030-01-01T00:00:00Z" } });
+        expect(r.options.limiter).toBe(rateLimiters.blogWrite);
+        expect(await A.commitPostAction({ id: POST, expectedVersion: 2, submit: "yes" })).toMatchObject({ success: false, status: 400 });
+    });
+
+    it("revision actions pass a numeric revisionId and reject others before the service", async () => {
+        await A.getRevisionAction({ id: POST, revisionId: "7" });
+        expect(drafts.getRevision).toHaveBeenCalledWith({ userId: "u1", postId: POST, revisionId: 7 });
+        await A.restoreRevisionAction({ id: POST, revisionId: 7, expectedVersion: 4 });
+        expect(drafts.restoreRevision).toHaveBeenCalledWith({ userId: "u1", postId: POST, revisionId: 7, expectedVersion: 4 });
+        await A.listRevisionsAction({ id: POST });
+        expect(drafts.listRevisions).toHaveBeenCalledWith({ userId: "u1", postId: POST });
+        for (const revisionId of ["1; DROP", 0, -2, 1.2, undefined]) {
+            expect(await A.getRevisionAction({ id: POST, revisionId })).toMatchObject({ success: false, status: 400 });
+        }
+        expect(drafts.getRevision).toHaveBeenCalledTimes(1);
+    });
+
+    it("cancel, archive and unarchive call the service with blogWrite", async () => {
+        for (const [action, fn] of [[A.cancelScheduleAction, post.cancelSchedule], [A.archivePostAction, post.archive], [A.unarchivePostAction, post.unarchive]]) {
+            const r = await action(POST);
+            expect(fn).toHaveBeenCalledWith({ userId: "u1", postId: POST });
+            expect(r.options.limiter).toBe(rateLimiters.blogWrite);
+        }
+    });
+
+    it("passes a service 409 through unchanged", async () => {
+        const { ApiError } = await import("@/lib/error/apiError");
+        post.archive.mockRejectedValue(new ApiError("Not allowed from draft", 409));
+        expect(await A.archivePostAction(POST)).toMatchObject({ success: false, status: 409 });
     });
 });

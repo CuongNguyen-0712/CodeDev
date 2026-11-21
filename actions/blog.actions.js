@@ -3,8 +3,9 @@
 import { ApiError } from "@/lib/error/apiError";
 import { rateLimiters } from "@/lib/rateLimit";
 import { runAction } from "@/lib/serverAction";
-import { commentInputSchema, postInputSchema, postPatchSchema, reportSchema } from "@/lib/validation/blog";
+import { commentInputSchema, commitInputSchema, postInputSchema, postPatchSchema, reportSchema } from "@/lib/validation/blog";
 import { parseOrThrow } from "@/lib/validation/premium";
+import { blogDraftService } from "@/services/blogDraft.service";
 import { blogService } from "@/services/blog.service";
 import { blogInteractionService } from "@/services/blogInteraction.service";
 
@@ -34,6 +35,73 @@ export async function updatePostAction(arg) {
         { limiter: rateLimiters.blogWrite, context: "updatePostAction" }
     );
 }
+
+// A positive integer (numeric strings accepted), or 400.
+const positiveInt = (value, label) => {
+    const n = typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value;
+    if (!Number.isSafeInteger(n) || n < 1) throw new ApiError(`Invalid ${label}`, 400);
+    return n;
+};
+
+// Start an empty working draft. Returns { id, version }.
+export async function createDraftAction() {
+    return runAction(
+        async ({ userId }) => blogDraftService.createDraft({ userId }),
+        { limiter: rateLimiters.blogCreate, context: "createDraftAction" }
+    );
+}
+
+// Autosave: { id, expectedVersion, title, body, tags, coverUrl, checkpoint? }. A 409 carries details.draft.
+export async function saveDraftAction(arg) {
+    return runAction(async ({ userId }) => {
+        const { id, expectedVersion, checkpoint, ...input } = arg ?? {};
+        const postId = postIdOf(id);
+        return blogDraftService.saveDraft({ userId, postId, expectedVersion: positiveInt(expectedVersion, "version"), input, checkpoint: checkpoint === true });
+    }, { limiter: rateLimiters.blogAutosave, context: "saveDraftAction" });
+}
+
+// Publish, schedule or submit the working draft: { id, expectedVersion, submit, appealReason?, scheduleAt? }.
+export async function commitPostAction(arg) {
+    return runAction(async ({ userId }) => {
+        const { id, expectedVersion, ...input } = arg ?? {};
+        const postId = postIdOf(id);
+        return blogService.commit({ userId, postId, expectedVersion: positiveInt(expectedVersion, "version"), input: parseOrThrow(commitInputSchema, input) });
+    }, { limiter: rateLimiters.blogWrite, context: "commitPostAction" });
+}
+
+export async function listRevisionsAction(arg) {
+    return runAction(
+        async ({ userId }) => blogDraftService.listRevisions({ userId, postId: postIdOf(arg?.id) }),
+        { limiter: rateLimiters.blogWrite, context: "listRevisionsAction" }
+    );
+}
+
+export async function getRevisionAction(arg) {
+    return runAction(async ({ userId }) => {
+        const postId = postIdOf(arg?.id);
+        return blogDraftService.getRevision({ userId, postId, revisionId: positiveInt(arg?.revisionId, "revision id") });
+    }, { limiter: rateLimiters.blogWrite, context: "getRevisionAction" });
+}
+
+export async function restoreRevisionAction(arg) {
+    return runAction(async ({ userId }) => {
+        const postId = postIdOf(arg?.id);
+        return blogDraftService.restoreRevision({
+            userId, postId,
+            revisionId: positiveInt(arg?.revisionId, "revision id"),
+            expectedVersion: positiveInt(arg?.expectedVersion, "version"),
+        });
+    }, { limiter: rateLimiters.blogWrite, context: "restoreRevisionAction" });
+}
+
+// Owner status moves; the service answers 409 from the wrong status.
+const statusMove = (context, method, id) => runAction(
+    async ({ userId }) => blogService[method]({ userId, postId: postIdOf(id) }),
+    { limiter: rateLimiters.blogWrite, context }
+);
+export async function cancelScheduleAction(id) { return statusMove("cancelScheduleAction", "cancelSchedule", id); }
+export async function archivePostAction(id) { return statusMove("archivePostAction", "archive", id); }
+export async function unarchivePostAction(id) { return statusMove("unarchivePostAction", "unarchive", id); }
 
 // Remove an own post.
 export async function deletePostAction(id) {
