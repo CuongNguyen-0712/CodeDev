@@ -304,4 +304,16 @@ describe("autosaveQueue", () => {
             expect(calls[1]).toMatchObject({ content: "next", expectedVersion: 9 });
         });
     });
+
+    it("adopt: a restore sets the base version, drops the pending save and goes saved", async () => {
+        const { queue, save, calls, advance } = setup();
+        queue.change("typed");
+        queue.adopt(8, "restored");
+        await advance(5000);
+        expect(save).not.toHaveBeenCalled();
+        expect(queue.status).toBe("saved");
+        queue.change("next");
+        await advance(1500);
+        expect(calls[0]).toMatchObject({ content: "next", expectedVersion: 8 });
+    });
 });

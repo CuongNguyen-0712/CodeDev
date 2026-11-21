@@ -11,7 +11,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/shadcn/too
 import { EDITOR_FRAME } from "@/components/blog/shared";
 import { cn } from "@/lib/utils";
 
-import { LuBold, LuCode, LuImagePlus, LuItalic, LuLink, LuList, LuListOrdered, LuPanelRight, LuQuote, LuRedo2, LuSquareCode, LuUndo2 } from "react-icons/lu";
+import { LuBold, LuCode, LuHistory, LuImagePlus, LuItalic, LuLink, LuList, LuListOrdered, LuPanelRight, LuQuote, LuRedo2, LuSquareCode, LuUndo2 } from "react-icons/lu";
 
 // action -> icon and the key of its name under blog.editor.
 const BUTTONS = [
@@ -40,8 +40,9 @@ function IconButton({ label, children, ...props }) {
 
 // The second bar, sticky under the top bar. `disabled`: nothing to format (locked post).
 // `onTogglePanel` and `score` belong to the side panel: their buttons show only when the page passes them.
+// `onHistory` (with `historyRef`, where focus returns): opens the revision history; shown only when the page passes it.
 // `onUndo` / `onRedo` with `canUndo` / `canRedo`: the editor's own history (the shortcuts live in the fields).
-export default function EditorToolbar({ onAction, onImage, onUndo, onRedo, canUndo, canRedo, tab, onTabChange, panelOpen, onTogglePanel, checkRef, score, disabled, uploading }) {
+export default function EditorToolbar({ onAction, onImage, onUndo, onRedo, canUndo, canRedo, tab, onTabChange, panelOpen, onTogglePanel, checkRef, score, disabled, uploading, onHistory, historyRef }) {
     const t = useTranslations("blog.editor");
     const writing = tab === "write";
     return (
@@ -85,6 +86,11 @@ export default function EditorToolbar({ onAction, onImage, onUndo, onRedo, canUn
                         <TabsTrigger value="preview">{t("preview")}</TabsTrigger>
                     </TabsList>
                 </Tabs>
+                {onHistory && (
+                    <IconButton ref={historyRef} label={t("history")} onClick={onHistory}>
+                        <LuHistory aria-hidden="true" />
+                    </IconButton>
+                )}
                 {onTogglePanel && (
                     <IconButton label={t("togglePanel")} className="max-lg:hidden" aria-pressed={!!panelOpen} onClick={onTogglePanel}>
                         <LuPanelRight aria-hidden="true" />

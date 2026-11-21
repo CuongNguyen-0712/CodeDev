@@ -20,6 +20,7 @@ import { useMajorLabel } from "@/components/blog/majorLabel";
 import ConflictDialog from "@/components/blog/conflictDialog";
 import ReadinessCard from "@/components/blog/readinessCard";
 import RecoveryBanner from "@/components/blog/recoveryBanner";
+import RevisionHistory from "@/components/blog/revisionHistory";
 import { UNSAVED, draftHandoff, useDraftAutosave } from "@/components/blog/useDraftAutosave";
 import { EDITOR_FRAME, READING_PROSE } from "@/components/blog/shared";
 import { cn } from "@/lib/utils";
@@ -123,6 +124,8 @@ function Form({ post, trusted, handedOff = false }) {
     const [uploading, setUploading] = useState(0);
     const [errors, setErrors] = useState({});
     const [tab, setTab] = useState("write");
+    const [historyOpen, setHistoryOpen] = useState(false);
+    const historyButtonRef = useRef(null);
     const [committedVersion, setCommittedVersion] = useState(post?.draft?.committedVersion ?? 0);
     const clearError = (key) => setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
 
@@ -289,6 +292,16 @@ function Form({ post, trusted, handedOff = false }) {
         setTags((content.tags || []).filter(isMajor));
         setCoverUrl(content.coverUrl ?? null);
     };
+    // A restore is already on the server: the queue takes its version, and the editor loads it as one undo step.
+    const onRestored = (draft) => {
+        autosave.adopt(draft);
+        load(draft);
+    };
+    const openHistory = async () => {
+        // The restore is checked against the server's version, so the draft catches up first.
+        await flush();
+        setHistoryOpen(true);
+    };
     const onResolveConflict = (choice) => {
         const server = resolveConflict(choice);
         if (server) load(server);
@@ -376,7 +389,21 @@ function Form({ post, trusted, handedOff = false }) {
                 panelOpen={panel.open}
                 onTogglePanel={panel.toggle}
                 checkRef={panel.triggerRef}
+                onHistory={autosave.id ? openHistory : undefined}
+                historyRef={historyButtonRef}
             />
+            {autosave.id && (
+                <RevisionHistory
+                    postId={autosave.id}
+                    open={historyOpen}
+                    onOpenChange={setHistoryOpen}
+                    currentBody={body}
+                    expectedVersion={autosave.version}
+                    onRestored={onRestored}
+                    readOnly={locked}
+                    returnFocusRef={historyButtonRef}
+                />
+            )}
             <input ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={onFile} />
 
             <main className={PAGE}>

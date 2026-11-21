@@ -159,6 +159,19 @@ export function useDraftAutosave({ postId, initialDraft, onCreated }) {
                 s.notify();
                 return stateOf(s);
             },
+            /** The server just took `draft` ({ version, savedAt, ...content }) outside the queue, as a restore does: make it the base. */
+            adopt(draft) {
+                if (!s.queue) return;
+                const content = contentOf({ ...draft, coverUrl: draft.coverUrl ?? null });
+                clearTimeout(s.localTimer);
+                s.localTimer = null;
+                deleteLocalDraft(s.id);
+                s.content = s.sent = content;
+                s.savedAt = draft.savedAt;
+                s.error = null;
+                s.queue.adopt(draft.version, content);
+                s.notify();
+            },
             /** "server": adopt the server copy and return its content for the editor; "mine": overwrite the server with ours. */
             resolveConflict(choice) {
                 const server = s.queue?.serverDraft;
