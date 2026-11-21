@@ -85,7 +85,7 @@ kubectl -n rice-rocket logs deploy/gateway | jq -c 'select(.request_id=="8f3a1c"
         ]),
 
         challenge("chal_quiz_gcn_181"),
-        p("Giờ hãy xây histogram và các label route. Editor chứa `metrics.go` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình sai. Run ghi lại thời gian của các request theo từng path và so sánh các bucket cộng dồn, p50, p99 và số series."),
+        p("Giờ hãy xây histogram và các label route. Trình soạn thảo chứa `metrics.go` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình sai. Chạy code ghi lại thời gian của các request theo từng path và so sánh các bucket cộng dồn, p50, p99 và số series."),
         challenge("chal_coding_gcn_182"),
     ],
 });

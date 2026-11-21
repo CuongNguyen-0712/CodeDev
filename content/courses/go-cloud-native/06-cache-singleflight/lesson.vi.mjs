@@ -8,7 +8,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     scenario: {
         role: "Lập trình viên backend tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
         problem:
-            "Menu thay đổi vài lần một ngày nhưng được đọc hàng nghìn lần mỗi phút, nên gateway cache chúng. Cache làm traffic bình thường rẻ đi nhưng lại làm các đỉnh tệ hơn: một lần hết hạn lúc 11:58 đã gửi 400 lần gọi giống hệt nhau tới menu service trong cùng một giây, và trong lúc service đang lỗi, gateway lại cache trang lỗi của nó làm menu.",
+            "Menu thay đổi vài lần một ngày nhưng được đọc hàng nghìn lần mỗi phút, nên gateway cache chúng. Cache làm traffic bình thường rẻ đi nhưng lại làm các lúc cao điểm tệ hơn: một lần hết hạn lúc 11:58 đã gửi 400 lần gọi giống hệt nhau tới menu service trong cùng một giây, và trong lúc service đang lỗi, gateway lại cache trang lỗi của nó làm menu.",
     },
 
     content: [
@@ -24,7 +24,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
         bullets([
             "Mọi goroutine của gateway thấy mục đã hết hạn đều tự gọi menu service: một **cache stampede**.",
             "Một trong các lần gọi đó nhận 503, và gateway lưu kết quả rỗng trong trọn 60 s TTL.",
-            "Trong lúc sự cố, gateway có sẵn một menu hoàn toàn dùng được từ một phút trước nhưng lại vứt nó đi.",
+            "Trong lúc sự cố ngừng dịch vụ, gateway có sẵn một menu hoàn toàn dùng được từ một phút trước nhưng lại vứt nó đi.",
         ]),
 
         h2("Phần cốt lõi bạn cần"),
@@ -92,11 +92,11 @@ curl -s -o /dev/null -w '%{http_code}\\n' https://gateway.staging.ricerocket.vn/
         h2("Lỗi thường gặp"),
         bullets([
             "**Quên xóa lần gọi đã xong.** Nếu mục đang bay còn nằm trong map, mọi lần miss sau đó sẽ nhập vào một lần gọi đã kết thúc từ lâu và nhận kết quả cũ của nó mãi mãi. Hãy xóa nó dưới cùng lock dùng để lưu kết quả.",
-            "**Cache cả nhánh lỗi.** Ghi mục trước khi kiểm tra `err` biến một sự cố 2 giây thành một sự cố dài bằng TTL. Hãy tìm các lần ghi vào cache không nằm trong nhánh thành công.",
+            "**Cache cả nhánh lỗi.** Ghi mục trước khi kiểm tra `err` biến một sự cố ngừng dịch vụ 2 giây thành một sự cố dài bằng TTL. Hãy tìm các lần ghi vào cache không nằm trong nhánh thành công.",
             "**Mọi mục hết hạn cùng lúc.** Các mục được nạp lúc deploy hết hạn cùng một giây trên mọi pod. Hãy thêm jitter vào TTL (ví dụ 60 s cộng thêm tối đa 10 s) để các lần làm mới trải ra.",
         ]),
 
-        p("Giờ hãy xây cache. Editor chứa `menucache.go` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình sai. Run gửi các đợt tối đa 200 request đồng thời và đếm số lần menu service bị gọi."),
+        p("Giờ hãy xây cache. Trình soạn thảo chứa `menucache.go` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình sai. Chạy code gửi các đợt tối đa 200 request đồng thời và đếm số lần menu service bị gọi."),
         challenge("chal_coding_gcn_162"),
     ],
 });

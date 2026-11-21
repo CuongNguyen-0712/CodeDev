@@ -87,13 +87,13 @@ curl -s localhost:9090/debug/breakers | jq
 
         h2("Lỗi thường gặp"),
         bullets([
-            "**Đếm 4xx là thất bại.** Một client gửi id sai sẽ mở breaker cho tất cả mọi người. Hãy kiểm tra điều kiện `failed` của bạn bao gồm những gì; chỉ timeout, lỗi kết nối và 5xx thuộc về đó.",
-            "**Đếm tổng số thất bại thay vì số thất bại liên tiếp** (hoặc trong một window). Các lỗi rải rác trong một giờ sẽ mở breaker giữa lúc traffic bình thường. Hãy reset bộ đếm khi thành công, hoặc dùng sliding window với số lần gọi tối thiểu.",
+            "**Đếm 4xx là thất bại.** Một client gửi id sai sẽ mở breaker cho tất cả mọi người. Hãy kiểm tra điều kiện `failed` của bạn bao gồm những gì; chỉ timeout, lỗi kết nối và 5xx mới thuộc nhóm đó.",
+            "**Đếm tổng số thất bại thay vì số thất bại liên tiếp** (hoặc trong một window). Các lỗi rải rác trong một giờ sẽ mở breaker giữa lúc traffic bình thường. Hãy đặt lại bộ đếm khi thành công, hoặc dùng sliding window với số lần gọi tối thiểu.",
             "**Không có cool-down trước các lần thử.** Gửi toàn bộ traffic tới một instance ngay khi breaker của nó đóng sẽ đánh sập lại một service đang phục hồi. Hãy giữ số lần thử ở half-open nhỏ và cool-down đủ dài cho một lần khởi động lại.",
         ]),
 
         challenge("chal_quiz_gcn_151"),
-        p("Giờ hãy xây breaker. Editor chứa `breaker.go` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình sai. Run phát lại các dòng thời gian request (lần gọi bị treo, 5xx, 404, phục hồi) và so sánh status, các lần gọi upstream và các lần chuyển trạng thái của breaker."),
+        p("Giờ hãy xây breaker. Trình soạn thảo chứa `breaker.go` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình sai. Chạy code phát lại các dòng thời gian request (lần gọi bị treo, 5xx, 404, phục hồi) và so sánh status, các lần gọi upstream và các lần chuyển trạng thái của breaker."),
         challenge("chal_coding_gcn_152"),
     ],
 });

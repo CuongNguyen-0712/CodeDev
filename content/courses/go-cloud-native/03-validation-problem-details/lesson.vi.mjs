@@ -8,7 +8,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     scenario: {
         role: "Lập trình viên backend tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
         problem:
-            "Gateway từ chối các đơn hàng sai định dạng trước khi chúng tới api, nên phần validate riêng của api chỉ thấy các request đúng định dạng. Phiên bản đầu tiên được phát hành vào một ngày thứ Sáu; tới trưa thứ Bảy, kênh hỗ trợ đã có ba lời phàn nàn khác nhau về nó.",
+            "Gateway từ chối các đơn hàng sai định dạng trước khi chúng tới api, nên phần validate riêng của api chỉ thấy các request đúng định dạng. Phiên bản đầu tiên lên production vào một ngày thứ Sáu; tới trưa thứ Bảy, kênh hỗ trợ đã có ba lời phàn nàn khác nhau về nó.",
     },
 
     content: [
@@ -89,7 +89,7 @@ curl -si -X POST localhost:8080/v1/orders -H 'Content-Type: application/json' -d
             "**Trả về ngay ở lỗi đầu tiên.** Người dùng sửa một field cho mỗi round trip. Hãy assert trong một bài kiểm thử rằng hai field sai tạo ra hai mục trong `errors`.",
         ]),
 
-        p("Giờ hãy sửa phép kiểm tra. Editor chứa `main.go` với các khối có lỗi bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh chính là các khối có bug của tháng trước. Run gửi các body từ những báo cáo bug, cùng vài body khác, qua phép kiểm tra và in ra câu trả lời."),
+        p("Giờ hãy sửa phép kiểm tra. Trình soạn thảo chứa `main.go` với các khối có lỗi bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh chính là các khối có bug của tháng trước. Chạy code gửi các body từ những báo cáo bug, cùng vài body khác, qua phép kiểm tra và in ra câu trả lời."),
         challenge("chal_coding_gcn_132"),
     ],
 });

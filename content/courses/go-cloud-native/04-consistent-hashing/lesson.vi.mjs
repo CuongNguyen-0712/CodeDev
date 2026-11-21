@@ -33,7 +33,7 @@ func pick(restaurantID string, instances []string) string {
             "**Ring.** Hash mỗi instance thành các điểm trên một vòng tròn 2^64 vị trí, đã sắp xếp. Một key thuộc về điểm đầu tiên bằng hoặc sau hash của key; vượt qua điểm cuối cùng thì quay vòng về điểm đầu tiên.",
             "**Vì sao nó dời ít.** Một instance mới chỉ tiếp quản các cung nằm ngay trước các điểm của chính nó. Với n instance, nó nhận khoảng 1/(n+1) số key, tất cả lấy từ các instance khác, và không gì khác thay đổi. Bỏ một instance chỉ trao các key của nó cho các hàng xóm kế tiếp.",
             "**Virtual node.** Mỗi instance một điểm khiến các cung rất chênh lệch (một instance có thể sở hữu 60%). Hãy cho mỗi instance 100-200 điểm (`instance#0`, `instance#1`, ...): các phần chia đều ra, và key của một instance bị bỏ sẽ trải ra mọi instance khác thay vì dồn vào một hàng xóm.",
-            "**Một hàm hash phân tán tốt.** Các key giống nhau (`restaurant-101`, `restaurant-102`) phải rơi xa nhau. Các hàm hash nhanh không dùng cho mật mã như FNV-1a cần thêm một bước trộn cuối để làm được điều đó; các thư viện dùng CRC32, xxHash hoặc một finalizer.",
+            "**Một hàm hash phân tán tốt.** Các key gần giống nhau (`restaurant-101`, `restaurant-102`) phải rơi xa nhau. Các hàm hash nhanh không dùng cho mật mã như FNV-1a cần thêm một bước trộn cuối để làm được điều đó; các thư viện dùng CRC32, xxHash hoặc một finalizer.",
             "**Instance không healthy.** Giữ ring ổn định và bỏ qua các điểm có instance đang down khi đi theo chiều kim đồng hồ. Khi instance phục hồi, các key của nó quay về ngay, không xáo trộn phần còn lại.",
             "**Bạn còn gặp nó ở đâu.** Nginx `hash $key consistent;` (ketama), ring hash của Envoy và load balancer Maglev, cùng các hash slot cố định của Redis Cluster đều giải cùng một bài toán.",
         ]),
@@ -76,12 +76,12 @@ kubectl -n rice-rocket scale deployment/courier-matcher --replicas=5
 
         h2("Lỗi thường gặp"),
         bullets([
-            "**Quên sắp xếp sau khi thêm điểm.** `sort.Search` trên một slice chưa sắp xếp âm thầm trả về kết quả vô nghĩa. Một bài kiểm thử so sánh owner trước và sau khi thêm sẽ bắt được nó dưới dạng số lần dời lớn bất thường.",
+            "**Quên sắp xếp sau khi thêm điểm.** `sort.Search` trên một slice chưa sắp xếp âm thầm trả về kết quả vô nghĩa. Một bài kiểm thử so sánh chủ sở hữu của từng key trước và sau khi thêm sẽ bắt được nó dưới dạng số lần dời lớn bất thường.",
             "**Không quay vòng.** Các key có hash vượt qua điểm cuối cùng không nhận được instance nào (hoặc panic vì index). Hãy đưa vào bài kiểm thử một key có hash lớn hơn mọi điểm.",
             "**Quá ít virtual node.** Với 1-10 điểm cho mỗi instance, các phần chia bị lệch, một instance chạy quá tải trong khi các instance khác rảnh. Hãy kiểm tra số key của từng instance, không chỉ số key bị dời.",
         ]),
 
-        p("Giờ hãy xây ring. Editor chứa `main.go` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình lặp lại các lỗi của router đầu tiên. Run phân 10.000 nhà hàng trước và sau khi thêm, bỏ hoặc mất một instance, rồi đếm xem bao nhiêu nhà hàng bị dời."),
+        p("Giờ hãy xây ring. Trình soạn thảo chứa `main.go` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình lặp lại các lỗi của router đầu tiên. Chạy code phân 10.000 nhà hàng trước và sau khi thêm, bỏ hoặc mất một instance, rồi đếm xem bao nhiêu nhà hàng bị dời."),
         challenge("chal_coding_gcn_142"),
     ],
 });

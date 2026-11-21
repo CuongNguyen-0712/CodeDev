@@ -13,7 +13,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
 
     content: [
         h2("Bối cảnh"),
-        p("Handler mà gateway được phát hành cùng, và những gì ingress ghi log trong một lần rollout:"),
+        p("Handler có sẵn trong gateway lúc lên production, và những gì ingress ghi log trong một lần rollout:"),
         code("go", `
 sig := make(chan os.Signal, 1)
 signal.Notify(sig, syscall.SIGTERM)
@@ -107,7 +107,7 @@ kubectl -n rice-rocket logs gateway-7c9f --previous | tail -3
         ]),
 
         challenge("chal_quiz_gcn_171"),
-        p("Giờ hãy viết handler SIGTERM. Editor chứa `shutdown.go` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình sai. Run phát lại các lần rollout (request đang chạy, request vẫn được định tuyến tới pod, một lần export chậm, một request bị kẹt) trên một pod mô phỏng với đồng hồ ảo."),
+        p("Giờ hãy viết handler SIGTERM. Trình soạn thảo chứa `shutdown.go` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình sai. Chạy code phát lại các lần rollout (request đang chạy, request vẫn được định tuyến tới pod, một lần export chậm, một request bị kẹt) trên một pod mô phỏng với đồng hồ ảo."),
         challenge("chal_coding_gcn_172"),
     ],
 });

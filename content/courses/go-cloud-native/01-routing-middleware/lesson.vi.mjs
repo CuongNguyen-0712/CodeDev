@@ -3,7 +3,7 @@
 export default ({ h2, p, bullets, code, callout, challenge }) => ({
     title: "Định tuyến và chuỗi middleware với net/http",
     description:
-        "Gateway Go mới của Rice Rocket trả 404 khi client chờ 405, để health probe thất bại vì auth và làm mất khỏi access log mọi request bị crash. Bạn sẽ học các pattern ServeMux của Go 1.22+, path value và cách một chuỗi middleware bọc một handler, rồi nối các route và middleware của gateway theo đúng thứ tự.",
+        "Gateway Go mới của Rice Rocket trả 404 khi client mong đợi 405, để health probe thất bại vì auth và làm mất khỏi access log mọi request bị crash. Bạn sẽ học các pattern ServeMux của Go 1.22+, path value và cách một chuỗi middleware bọc một handler, rồi nối các route và middleware của gateway theo đúng thứ tự.",
 
     scenario: {
         role: "Lập trình viên backend tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
@@ -28,7 +28,7 @@ http.ListenAndServe(":8080", withRequestID(handler))`, "cmd/gateway/main.go"),
 
         h2("Phần cốt lõi bạn cần"),
         bullets([
-            "**Pattern mang cả method và wildcard (Go 1.22+).** `mux.Handle(\"GET /v1/orders/{id}\", h)` chỉ khớp GET (và HEAD) với dạng path đó; `r.PathValue(\"id\")` trả về segment tương ứng. Một path khớp nhưng sai method nhận `405 Method Not Allowed` kèm header `Allow`; một path không biết nhận 404.",
+            "**Pattern mang cả method và wildcard (Go 1.22+).** `mux.Handle(\"GET /v1/orders/{id}\", h)` chỉ khớp GET (và HEAD) với dạng path đó; `r.PathValue(\"id\")` trả về segment tương ứng. Một path khớp nhưng sai method nhận `405 Method Not Allowed` kèm header `Allow`; một path không tồn tại nhận 404.",
             "**Pattern cụ thể hơn sẽ thắng.** `GET /v1/orders/{id}` thắng `/v1/orders/`; hai pattern khớp cùng các request mà không cái nào cụ thể hơn sẽ khiến `Handle` panic lúc khởi động, vẫn tốt hơn một chỗ chồng lấn âm thầm.",
             "**Middleware là một hàm từ handler sang handler.** `func withX(next http.Handler) http.Handler` chạy code trước và sau `next.ServeHTTP(w, r)`. Trong `a(b(c(mux)))`, request đi qua a, b, c theo thứ tự đó và response quay về theo thứ tự c, b, a.",
             "**Đặt middleware đúng chỗ.** Bọc toàn bộ mux bằng những gì mọi request đều cần (request id, logging, recovery); bọc từng route bằng những gì chỉ một số route cần (auth), để probe và route công khai vẫn mở.",
@@ -93,13 +93,13 @@ curl -s -o /dev/null -w '%{http_code}\\n' -H 'Authorization: Bearer t' localhost
 
         h2("Lỗi thường gặp"),
         bullets([
-            "**Pattern tiền tố cũ còn sót lại.** `/v1/orders/` vẫn khớp mọi method và mọi path sâu hơn. Cách nhận ra: dùng một table test gửi sai method và chờ 405; thay nó bằng các pattern có method.",
+            "**Pattern tiền tố cũ còn sót lại.** `/v1/orders/` vẫn khớp mọi method và mọi path sâu hơn. Cách nhận ra: dùng một table test gửi sai method và mong đợi 405; thay nó bằng các pattern có method.",
             "**Status recorder khởi tạo bằng 0.** Handler chỉ gọi `Write` sẽ không bao giờ gọi `WriteHeader` của bạn, nên log hiện status 0 cho hầu hết các request thành công. Hãy khởi tạo bằng 200.",
             "**Recovery nằm ngoài logging.** Panic lan ngược qua wrapper logging trước khi có gì recover nó, nên các request bị crash biến mất khỏi log. Giữ recovery ở trong cùng trong số các wrapper bọc toàn bộ mux.",
         ]),
 
         challenge("chal_quiz_gcn_111"),
-        p("Giờ hãy nối dây cho gateway. Editor chứa `main.go` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình lặp lại các lỗi của tuần đầu tiên. Để Run chạy nhanh, file kết thúc bằng một bản sao nhỏ của API net/http với cùng các tên (không có tiền tố `http.`); Run gửi các request kiểm thử qua handler của bạn và in ra các response cùng access log."),
+        p("Giờ hãy nối dây cho gateway. Trình soạn thảo chứa `main.go` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình lặp lại các lỗi của tuần đầu tiên. Để Chạy code chạy nhanh, file kết thúc bằng một bản sao nhỏ của API net/http với cùng các tên (không có tiền tố `http.`); Chạy code gửi các request kiểm thử qua handler của bạn và in ra các response cùng access log."),
         challenge("chal_coding_gcn_112"),
     ],
 });

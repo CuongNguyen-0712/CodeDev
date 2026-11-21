@@ -76,13 +76,13 @@ curl -si -H 'X-Api-Key: rest-12' localhost:8080/v1/menus | grep -i retry-after
 
         h2("Lỗi thường gặp"),
         bullets([
-            "**Không đặt mức trần cho refill.** Thiếu `min(burst, ...)`, một client rảnh cả đêm có thể gửi hàng nghìn request cùng lúc. Hãy kiểm thử: rảnh một giờ, rồi gửi burst + 2 request và chờ 2 lần bị từ chối.",
+            "**Không đặt mức trần cho refill.** Thiếu `min(burst, ...)`, một client rảnh cả đêm có thể gửi hàng nghìn request cùng lúc. Hãy kiểm thử: rảnh một giờ, rồi gửi burst + 2 request và mong đợi 2 lần bị từ chối.",
             "**Tin X-Forwarded-For của client.** Dùng mục ngoài cùng bên trái làm key hoặc bỏ qua việc peer là ai sẽ cho phép bất kỳ ai tự chọn key của mình. Hãy tìm trong metrics của bộ giới hạn các key chỉ có một request mỗi key.",
             "**Retry-After bằng 0.** Cắt thời gian chờ 0,4 s thành 0 khiến các client tuân thủ thử lại ngay lập tức và lại bị từ chối. Hãy làm tròn lên.",
         ]),
 
         challenge("chal_quiz_gcn_121"),
-        p("Giờ hãy xây bộ giới hạn. Editor chứa `main.go` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình lặp lại các lỗi của lần thử đầu tiên. Run phát các request có định thời từ nhiều client qua bộ giới hạn của bạn, gồm cả một client giả mạo X-Forwarded-For, và in ra từng quyết định."),
+        p("Giờ hãy xây bộ giới hạn. Trình soạn thảo chứa `main.go` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình lặp lại các lỗi của lần thử đầu tiên. Chạy code phát các request có định thời từ nhiều client qua bộ giới hạn của bạn, gồm cả một client giả mạo X-Forwarded-For, và in ra từng quyết định."),
         challenge("chal_coding_gcn_122"),
     ],
 });
