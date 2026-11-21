@@ -115,4 +115,24 @@ describe.skipIf(!hasDb)("blog hidden purge (PostgreSQL)", () => {
         const queued = (await sql(`SELECT payload FROM identity.auth_outbox WHERE id = $1`, [result.outboxIds[0]])).rows[0];
         expect(queued.payload.files.map((f) => f.key)).toEqual([`${TAG}/owncover.png`]);
     });
+
+    it("keeps an asset that another post uses only as its draft cover, in its draft body, or in a revision", async (ctx) => {
+        const x = await hiddenDaysAgo(31);
+        const y = await post("published", "published_at = now()");
+        const dc = await asset("draftcover"), db = await asset("draftbody"), rc = await asset("revcover"), rb = await asset("revbody");
+        const own = await asset("ownbody");
+        for (const a of [dc, db, rc, rb, own]) await link(x, a);
+        const url = (name) => `https://media.test.invalid/${TAG}/${name}.png`;
+        await sql(`INSERT INTO community.post_draft (post_id, body_md, cover_asset_id) VALUES ($1, $2, $3)`, [y.id, `![](${url("draftbody")})`, dc]);
+        await sql(`INSERT INTO community.post_revision (post_id, draft_version, reason, body_md, cover_asset_id) VALUES ($1, 1, 'manual', $2, $3)`,
+            [y.id, `![](${url("revbody")})`, rc]);
+        // The purged post's own draft and revision must not keep its asset alive.
+        await sql(`INSERT INTO community.post_draft (post_id, body_md) VALUES ($1, $2)`, [x.id, `![](${url("ownbody")})`]);
+        await sql(`INSERT INTO community.post_revision (post_id, draft_version, reason, body_md) VALUES ($1, 1, 'manual', $2)`, [x.id, `![](${url("ownbody")})`]);
+        const result = await purge(ctx);
+        expect(result).toMatchObject({ purged: 1, files: 1 });
+        const deleted = async (id) => (await sql(`SELECT deleted_at FROM storage.assets WHERE id = $1`, [id])).rows[0].deleted_at;
+        for (const a of [dc, db, rc, rb]) expect(await deleted(a)).toBeNull();
+        expect(await deleted(own)).not.toBeNull();
+    });
 });

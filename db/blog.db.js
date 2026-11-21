@@ -490,7 +490,10 @@ export const blogDb = {
          ORDER BY hidden_at LIMIT $2 FOR UPDATE SKIP LOCKED`, [days, limit]
     )).rows,
 
-    /** Soft-deletes the batch's assets that no post outside the batch uses; returns their storage rows. */
+    /**
+     * Soft-deletes the batch's assets that no post, draft or revision outside the batch uses (as cover, or by URL in a body of the
+     * same author, as retireOrphanImages); returns their storage rows.
+     */
     retireOrphanAssets: async (client, { postIds }) => (await client.query(
         `UPDATE storage.assets a SET deleted_at = now()
          WHERE a.deleted_at IS NULL
@@ -498,6 +501,14 @@ export const blogDb = {
                         UNION SELECT cover_asset_id FROM community.post WHERE id = ANY($1::bigint[]) AND cover_asset_id IS NOT NULL)
            AND NOT EXISTS (SELECT 1 FROM community.post_asset o WHERE o.asset_id = a.id AND o.post_id <> ALL($1::bigint[]))
            AND NOT EXISTS (SELECT 1 FROM community.post c WHERE c.cover_asset_id = a.id AND c.id <> ALL($1::bigint[]))
+           AND NOT EXISTS (SELECT 1 FROM community.post_draft x WHERE x.cover_asset_id = a.id AND x.post_id <> ALL($1::bigint[]))
+           AND NOT EXISTS (SELECT 1 FROM community.post_revision x WHERE x.cover_asset_id = a.id AND x.post_id <> ALL($1::bigint[]))
+           AND NOT EXISTS (SELECT 1 FROM community.post x WHERE x.author_id = a.owner_id AND x.id <> ALL($1::bigint[])
+                           AND position(a.external_url IN x.body_md) > 0)
+           AND NOT EXISTS (SELECT 1 FROM community.post_draft x JOIN community.post q ON q.id = x.post_id
+                           WHERE q.author_id = a.owner_id AND x.post_id <> ALL($1::bigint[]) AND position(a.external_url IN x.body_md) > 0)
+           AND NOT EXISTS (SELECT 1 FROM community.post_revision x JOIN community.post q ON q.id = x.post_id
+                           WHERE q.author_id = a.owner_id AND x.post_id <> ALL($1::bigint[]) AND position(a.external_url IN x.body_md) > 0)
          RETURNING a.provider, a.object_key AS key`, [postIds]
     )).rows,
 
