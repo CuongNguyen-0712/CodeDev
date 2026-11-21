@@ -8,7 +8,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     scenario: {
         role: "Lập trình viên frontend tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
         problem:
-            "Ứng dụng đặt món chạy trên Next.js phía sau một CDN. Lưu lượng giờ trưa đẩy phần lớn request menu về origin, khách quay lại không tải lại gì nhưng vẫn phải chờ một round trip cho mỗi bundle, và một quy tắc CDN được thêm vào cho nhanh đã phục vụ giỏ hàng được cache chéo giữa các khách trong 30 giây.",
+            "Ứng dụng đặt món chạy trên Next.js phía sau một CDN. Lưu lượng giờ trưa đẩy phần lớn request menu về origin, khách quay lại không tải lại gì nhưng vẫn phải chờ một round trip cho mỗi bundle, và một quy tắc CDN được thêm vào để tăng tốc đã phục vụ giỏ hàng được cache chéo giữa các khách trong 30 giây.",
     },
 
     content: [
@@ -28,7 +28,7 @@ x-cache: HIT`, "terminal"),
             "**Hai cache, hai chủ sở hữu khác nhau.** Cache của trình duyệt thuộc về một người dùng; CDN thì dùng chung cho mọi người. Một cache dùng chung lưu response theo URL (cộng `Vary`), nên mọi thứ mang tính cá nhân phải nằm ngoài nó: `private` (chỉ trình duyệt) hoặc `no-store` (không ở đâu cả).",
             "**Độ tươi.** Một response đã lưu còn tươi khi tuổi của nó dưới `max-age` (trình duyệt) hoặc `s-maxage` (cache dùng chung, vốn ưu tiên nó hơn `max-age`). Response còn tươi được dùng lại mà không cần hỏi ai.",
             "**`no-cache` không có nghĩa là \"đừng cache\".** Nó nghĩa là cứ lưu, nhưng phải validate trước mỗi lần dùng lại: cache gửi `If-None-Match` kèm `ETag` và nhận về một `304 Not Modified` rất nhỏ khi không có gì thay đổi. `no-store` mới là thứ cấm lưu.",
-            "**`stale-while-revalidate=N`** (RFC 5861): trong N giây sau khi trở nên cũ, cache có thể trả lời ngay bằng bản đã lưu và làm mới nó ở chế độ nền, nên không người dùng nào phải chờ origin khi lưu lượng vẫn đang chảy.",
+            "**`stale-while-revalidate=N`** (RFC 5861): trong N giây sau khi trở nên cũ, cache có thể trả lời ngay bằng bản đã lưu và làm mới nó ở chế độ nền, nên không người dùng nào phải chờ origin chừng nào vẫn còn lượt truy cập.",
             "**`immutable`** báo cho trình duyệt rằng một response còn tươi sẽ không bao giờ thay đổi, nên ngay cả khi reload cũng không revalidate nó. Điều này chỉ an toàn với các file có URL thay đổi theo nội dung, như các file `/_next/static/` có hash của Next.js.",
             "**`CDN-Cache-Control`** (RFC 9213, được Vercel, Cloudflare và Fastly hỗ trợ) cho CDN các directive riêng của nó, nên CDN có thể giữ menu trong 60 s trong khi trình duyệt vẫn kiểm tra mỗi lần.",
         ]),
@@ -77,7 +77,7 @@ curl -sI -H 'Cookie: session=...' https://ricerocket.vn/api/cart | grep -i -E 'c
         ]),
 
         challenge("chal_quiz_fwp_171"),
-        p("Giờ hãy đặt các header. Editor chứa `cachingHeaders` với các quy tắc bị thiếu, mỗi chỗ được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình lặp lại cấu hình cũ. Run phát các dòng thời gian request của nhiều khách hàng qua trình duyệt của họ, CDN và origin."),
+        p("Giờ hãy đặt các header. Trình soạn thảo chứa `cachingHeaders` với các quy tắc bị thiếu, mỗi chỗ được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình lặp lại cấu hình cũ. Chạy code phát các dòng thời gian request của nhiều khách hàng qua trình duyệt của họ, CDN và origin."),
         challenge("chal_coding_fwp_172"),
     ],
 });

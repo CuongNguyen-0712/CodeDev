@@ -13,7 +13,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
 
     content: [
         h2("Bối cảnh"),
-        p("Ô tìm kiếm như lúc được đưa lên:"),
+        p("Ô tìm kiếm ở bản đã lên production:"),
         code("ts", `
 searchInput.addEventListener("input", async (e) => {
   const query = (e.target as HTMLInputElement).value;
@@ -29,7 +29,7 @@ searchInput.addEventListener("input", async (e) => {
         h2("Phần cốt lõi bạn cần"),
         bullets([
             "**Debounce: hành động khi loạt sự kiện đã qua.** Mỗi sự kiện khởi động lại một timer; công việc chỉ chạy khi không có sự kiện nào tới trong `wait` ms. Phù hợp cho tìm kiếm khi đang gõ, tự động lưu và các phép tính lại khi resize cửa sổ chỉ cần giá trị cuối cùng.",
-            "**Throttle: hành động tối đa một lần mỗi khoảng thời gian trong suốt loạt sự kiện.** Phù hợp cho các tín hiệu liên tục mà bạn muốn bám theo khi chúng đang diễn ra: vị trí scroll, kéo thả, di chuyển con trỏ. Với mọi thứ liên quan tới hình ảnh, `requestAnimationFrame` là cách throttle tự nhiên: một lần mỗi frame.",
+            "**Throttle: hành động tối đa một lần mỗi khoảng thời gian trong suốt loạt sự kiện.** Phù hợp cho các tín hiệu liên tục mà bạn muốn bám theo khi chúng đang diễn ra: vị trí scroll, kéo thả, di chuyển con trỏ. Với mọi thứ liên quan tới hiển thị, `requestAnimationFrame` là cách throttle tự nhiên: một lần mỗi frame.",
             "**Request không được trả lời theo thứ tự.** Hủy request bạn không còn cần bằng `AbortController` (fetch reject với một `AbortError`), và vẫn bỏ qua mọi câu trả lời không thuộc truy vấn mới nhất: một số client không hủy được, và một câu trả lời có thể đang trên đường tới.",
             "**Đừng ép layout trong handler.** Đọc một giá trị layout (`getBoundingClientRect`, `offsetTop`) ngay sau khi ghi một style sẽ bắt trình duyệt layout đồng bộ. Đọc trước, ghi sau, mỗi frame một lần; đánh dấu listener scroll và touch là `{ passive: true }`.",
         ]),
@@ -88,11 +88,11 @@ Performance panel, scroll the menu
         bullets([
             "**Một debounce không bao giờ xóa timer của nó.** Không có `clearTimeout`, mọi lần gõ phím vẫn chạy, chỉ là muộn hơn. Cách nhận ra: đếm số request trong panel Network.",
             "**Chỉ dựa vào abort.** Một SDK bỏ qua signal, hoặc một câu trả lời đã được parse xong khi abort được gọi, vẫn tới nơi. Hãy giữ phép kiểm tra truy vấn mới nhất.",
-            "**Debounce thứ phải phản hồi tức thì.** Một nút \"+\" hay checkbox bị debounce làm UI có cảm giác bị hỏng; hãy phản hồi hình ảnh ngay lập tức và chỉ debounce lời gọi mạng.",
+            "**Debounce thứ phải phản hồi tức thì.** Một nút \"+\" hay checkbox bị debounce làm UI có cảm giác bị hỏng; hãy phản hồi trực quan ngay lập tức và chỉ debounce lời gọi mạng.",
         ]),
 
         challenge("chal_quiz_fwp_131"),
-        p("Giờ hãy sửa ô tìm kiếm. Editor chứa `search/searchBox.js` đã được sửa nhưng thiếu các khối chính, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Các mảnh sai chính là bug của tuần trước. Run gõ vào ô trên một đồng hồ giả, với một search API trả lời không theo thứ tự, một lần với client hủy được và một lần với client không hủy được."),
+        p("Giờ hãy sửa ô tìm kiếm. Trình soạn thảo chứa `search/searchBox.js` đã được sửa nhưng thiếu các khối chính, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Các mảnh sai chính là bug của tuần trước. Chạy code gõ vào ô trên một đồng hồ giả, với một search API trả lời không theo thứ tự, một lần với client hủy được và một lần với client không hủy được."),
         challenge("chal_coding_fwp_132"),
     ],
 });

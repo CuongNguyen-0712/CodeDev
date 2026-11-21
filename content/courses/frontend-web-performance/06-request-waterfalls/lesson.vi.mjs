@@ -81,7 +81,7 @@ Chrome DevTools > Network, throttled to Fast 4G, reload the restaurant page
             "**Preload quá nhiều.** Mọi `preload` đều tranh băng thông với ảnh LCP. Hãy preload một ảnh hero duy nhất, không phải mọi ảnh trong menu; kiểm tra panel Network để xem cảnh báo về các preload không được dùng.",
         ]),
 
-        p("Giờ hãy loại bỏ waterfall. Editor chứa loader với các khối bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình đưa độ trễ trở lại. Run chạy loader với một API giả trên đồng hồ ảo và báo cáo mỗi request bắt đầu lúc nào và trang sẵn sàng lúc nào."),
+        p("Giờ hãy loại bỏ waterfall. Trình soạn thảo chứa loader với các khối bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình đưa độ trễ trở lại. Chạy code sẽ chạy loader với một API giả trên đồng hồ ảo và báo cáo mỗi request bắt đầu lúc nào và trang sẵn sàng lúc nào."),
         challenge("chal_coding_fwp_162"),
     ],
 });

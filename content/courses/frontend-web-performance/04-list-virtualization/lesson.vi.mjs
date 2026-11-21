@@ -3,7 +3,7 @@
 export default ({ h2, p, bullets, code, callout, challenge }) => ({
     title: "Ảo hóa danh sách dài",
     description:
-        "Menu khu ẩm thực của Rice Rocket render cả 3.000 hàng cùng lúc: 45.000 DOM node, lần render đầu chậm, cuộn bị giật trên điện thoại giá rẻ, và ảnh món sai sau khi lọc. Bạn sẽ học cách ảo hóa danh sách chỉ render các hàng đang trong tầm nhìn, cách chiều cao hàng thay đổi và overscan hoạt động, và vì sao key phải đi theo phần tử, rồi viết phép tính cửa sổ hiển thị.",
+        "Menu khu ẩm thực của Rice Rocket render cả 3.000 hàng cùng lúc: 45.000 DOM node, lần render đầu chậm, cuộn bị giật trên điện thoại giá rẻ, và ảnh món sai sau khi lọc. Bạn sẽ học cách ảo hóa danh sách chỉ render các hàng đang trong tầm nhìn, chiều cao hàng không đồng đều và overscan hoạt động ra sao, và vì sao key phải đi theo phần tử, rồi viết phép tính cửa sổ hiển thị.",
 
     scenario: {
         role: "Lập trình viên frontend tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
@@ -76,7 +76,7 @@ Food-court page, same phone
             "**Overscan không được giới hạn.** Một điểm bắt đầu âm hoặc một điểm kết thúc vượt quá danh sách sẽ render các hàng `undefined` và throw. Hãy giới hạn cả hai đầu.",
         ]),
 
-        p("Giờ hãy viết phép tính cửa sổ hiển thị. Editor chứa `menu/virtualWindow.js` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình sai. Run gọi nó ở nhiều vị trí cuộn của một danh sách 3.000 hàng, một menu có hai chiều cao hàng, một menu đã lọc và một danh sách rỗng."),
+        p("Giờ hãy viết phép tính cửa sổ hiển thị. Trình soạn thảo chứa `menu/virtualWindow.js` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình sai. Chạy code gọi nó ở nhiều vị trí cuộn của một danh sách 3.000 hàng, một menu có hai chiều cao hàng, một menu đã lọc và một danh sách rỗng."),
         challenge("chal_coding_fwp_142"),
     ],
 });

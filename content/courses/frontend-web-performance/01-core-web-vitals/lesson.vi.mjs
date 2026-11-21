@@ -78,7 +78,7 @@ node rum/summarize.js --day 2026-11-05
         ]),
 
         challenge("chal_quiz_fwp_111"),
-        p("Giờ hãy tổng hợp các beacon. Editor chứa `rum/summarize.js` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình sai. Run đưa vào nhiều ngày beacon, gồm cả các báo cáo INP tăng dần trong một lượt truy cập và các giá trị nằm đúng trên ngưỡng."),
+        p("Giờ hãy tổng hợp các beacon. Trình soạn thảo chứa `rum/summarize.js` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình sai. Chạy code đưa vào nhiều ngày beacon, gồm cả các báo cáo INP tăng dần trong một lượt truy cập và các giá trị nằm đúng trên ngưỡng."),
         challenge("chal_coding_fwp_112"),
     ],
 });

@@ -13,7 +13,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
 
     content: [
         h2("Bối cảnh"),
-        p("Handler như lúc được đưa lên:"),
+        p("Handler ở bản đã lên production:"),
         code("ts", `
 function applyPromo(code: string) {
   const promo = promos[code];
@@ -26,7 +26,7 @@ function applyPromo(code: string) {
   setTotals({ subtotal, discount, total: subtotal - discount });
 }`, "cart/applyPromo.ts"),
         bullets([
-            "Panel Performance (CPU chậm 4x) cho thấy một task 612 ms bên dưới lần click, được đánh dấu là long task.",
+            "Panel Performance (CPU 4x slowdown) cho thấy một task 612 ms bên dưới lần click, được đánh dấu là long task.",
             "Các lần chạm \"+\" trong khoảng thời gian đó chỉ được xử lý sau: input delay lên tới 590 ms.",
             "Gõ một mã khuyến mãi thứ hai trong khi mã đầu đang được áp dụng sẽ chạy cả hai vòng lặp tới hết, và vòng đầu render ra tổng tiền đã cũ.",
         ]),
@@ -85,7 +85,7 @@ RUM summary (lesson 1), a week later:
             "**Render kết quả đã cũ.** Không có bước kiểm tra abort, vòng lặp của mã khuyến mãi đầu tiên kết thúc sau vòng thứ hai và ghi đè tổng tiền đúng. Hãy kiểm tra signal sau mỗi lần nhường.",
         ]),
 
-        p("Giờ hãy viết lại vòng lặp tính lại giá. Editor chứa `cart/recalc.js` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình sai. Run chạy nó trên một main thread mô phỏng với các lần chạm tới trong lúc công việc đang chạy, và kiểm tra task dài nhất, độ trễ của mọi lần chạm và số lần nhường."),
+        p("Giờ hãy viết lại vòng lặp tính lại giá. Trình soạn thảo chứa `cart/recalc.js` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình sai. Chạy code sẽ chạy nó trên một main thread mô phỏng với các lần chạm tới trong lúc công việc đang chạy, và kiểm tra task dài nhất, độ trễ của mọi lần chạm và số lần nhường."),
         challenge("chal_coding_fwp_122"),
     ],
 });

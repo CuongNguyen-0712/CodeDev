@@ -78,7 +78,7 @@ $ echo $?
             "**Lấy trung bình các lần chạy.** Trung bình của [2,2 s, 2,1 s, 5,9 s] là 3,4 s, một lần trượt do một lần khởi động lạnh. Hãy dùng trung vị, và xem độ phân tán giữa các lần chạy trước khi nâng một ngân sách.",
         ]),
 
-        p("Giờ hãy viết phép kiểm tra ngân sách. Editor chứa `scripts/check-budgets.js` với các khối bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình sai. Run kiểm tra các báo cáo dựng từ ba lần chạy mỗi trang so với báo cáo của main."),
+        p("Giờ hãy viết phép kiểm tra ngân sách. Trình soạn thảo chứa `scripts/check-budgets.js` với các khối bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình sai. Chạy code kiểm tra các báo cáo dựng từ ba lần chạy mỗi trang so với báo cáo của main."),
         challenge("chal_coding_fwp_182"),
     ],
 });

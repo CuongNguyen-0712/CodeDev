@@ -13,7 +13,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
 
     content: [
         h2("Bối cảnh"),
-        p("Trang menu như lúc được đưa lên. `MenuItem` được bọc trong `memo`, và team nghĩ như vậy là đủ:"),
+        p("Trang menu ở bản đã lên production. `MenuItem` được bọc trong `memo`, và team nghĩ như vậy là đủ:"),
         code("jsx", `
 const MenuItem = memo(function MenuItem({ item, inCart, onAdd }) {
   return (
@@ -50,7 +50,7 @@ export function MenuPage({ items, query, cartIds, addToCart }) {
             "**`memo` so sánh props bằng `Object.is`.** Một thẻ render lại khi bất kỳ prop nào là một giá trị khác hoặc một object khác so với lần trước. Một function, object hay array được tạo trong lúc component cha render luôn là mới, nên nó vô hiệu hóa `memo` ở mọi lần render.",
             "**`useCallback(fn, deps)` giữ nguyên cùng một function** khi các dependency vẫn bằng nhau; `useMemo(factory, deps)` giữ nguyên cùng một giá trị đã tính. Cả hai chạy lại khi bất kỳ dependency nào thay đổi (so sánh bằng `Object.is`).",
             "**Mọi giá trị mà function đọc từ component đều phải nằm trong mảng dependency.** Bỏ sót một giá trị không làm code nhanh hơn; nó làm code đọc một giá trị cũ (stale closure). Rule lint `react-hooks/exhaustive-deps` bắt được lỗi này.",
-            "**Memoize thứ tốn kém hoặc thứ mà một component con đã memoize so sánh.** `filterMenu` mất 8 ms thì đáng cache; `formatPrice` mất một micro giây thì không, vì chi phí sổ sách của chính hook cũng tốn ngang vậy.",
+            "**Memoize thứ tốn kém hoặc thứ mà một component con đã memoize so sánh.** `filterMenu` mất 8 ms thì đáng cache; `formatPrice` mất một micro giây thì không, vì chi phí quản lý của chính hook cũng ngang vậy.",
             "**Chỉ đưa cho mỗi component con thứ nó cần.** `inCart={inCart.has(item.id)}` là một boolean chỉ thay đổi với một thẻ; truyền cả mảng `cartIds` thì thay đổi với mọi thẻ mỗi khi giỏ hàng đổi.",
             "**React Compiler** (ổn định từ cuối 2025, tùy phiên bản Next.js của bạn) tự động chèn memoization này lúc build và hoạt động cùng với các `useMemo` / `useCallback` sẵn có. Nó không làm mất đi nhu cầu hiểu vì sao một prop thay đổi: một object tạo trong vòng lặp vẫn là một object mới.",
         ]),
@@ -101,7 +101,7 @@ web-vitals in production, menu page, p75 INP: 380 ms -> 140 ms (illustrative)`, 
         ]),
 
         challenge("chal_quiz_fwp_151"),
-        p("Giờ hãy sửa trang menu. Editor chứa `MenuPage` với bốn khối bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình là các phiên bản có bug của tuần trước. Run render trang qua các lần gõ phím, thay đổi giỏ hàng và một lần đăng nhập, rồi đếm số lần render thẻ và số lần chạy phép lọc."),
+        p("Giờ hãy sửa trang menu. Trình soạn thảo chứa `MenuPage` với bốn khối bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình là các phiên bản có bug của tuần trước. Chạy code render trang qua các lần gõ phím, thay đổi giỏ hàng và một lần đăng nhập, rồi đếm số lần render thẻ và số lần chạy phép lọc."),
         challenge("chal_coding_fwp_152"),
     ],
 });
