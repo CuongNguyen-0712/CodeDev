@@ -3,17 +3,17 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Bài toán dual-write: hai hệ thống, một commit",
     description:
-        "Sáu người học nhận được email chào mừng và huy hiệu \"Enrolled\" cho một khóa học họ chưa từng được đăng ký học: service đăng ký học đã publish enrollment.created bên trong transaction PostgreSQL của nó, rồi COMMIT thất bại. Bạn sẽ học vì sao một lần ghi vào database và một lần ghi vào broker không bao giờ có thể commit cùng nhau, vì sao cả hai thứ tự (commit rồi publish, publish rồi commit) đều thất bại, vì sao \"thử lại lần publish\" và \"publish bên trong transaction\" không lấp được khoảng hở, và những thiết kế nào lấp được: transactional outbox, change data capture và listen-to-yourself.",
+        "Sáu người học nhận được email chào mừng và huy hiệu \"Đã đăng ký học\" cho một khóa học họ chưa từng được đăng ký học: service đăng ký học đã publish enrollment.created bên trong transaction PostgreSQL của nó, rồi COMMIT thất bại. Bạn sẽ học vì sao một lần ghi vào database và một lần ghi vào broker không bao giờ có thể commit cùng nhau, vì sao cả hai thứ tự (commit rồi publish, publish rồi commit) đều thất bại, vì sao \"thử lại lần publish\" và \"publish bên trong transaction\" không lấp được khoảng hở, và những thiết kế nào lấp được: transactional outbox, change data capture và listen-to-yourself.",
 
     scenario: {
         role: "Lập trình viên backend, team đăng ký học, nền tảng học CodeDev",
         problem:
-            "Thứ Hai 26 tháng 10, ngày ra mắt một khóa học premium mới với 500 chỗ. Tới chiều, bộ phận hỗ trợ có sáu ticket cùng một câu chuyện: \"Tôi nhận được email chào mừng và huy hiệu Enrolled, nhưng trang khóa học vẫn hiện nút Enroll.\" Bảng enrollments không có hàng nào cho cả sáu người. Service chứng chỉ, nơi gửi email chào mừng và cấp huy hiệu khi nhận được enrollment.created, có receipt cho cả sáu.",
+            "Thứ Hai 26 tháng 10, ngày ra mắt một khóa học premium mới với 500 chỗ. Tới chiều, bộ phận hỗ trợ có sáu ticket cùng một câu chuyện: \"Tôi nhận được email chào mừng và huy hiệu Đã đăng ký học, nhưng trang khóa học vẫn hiện nút Đăng ký ngay.\" Bảng enrollments không có hàng nào cho cả sáu người. Service chứng chỉ, nơi gửi email chào mừng và cấp huy hiệu khi nhận được enrollment.created, có receipt cho cả sáu.",
     },
 
     content: [
         h2("1. Sự cố: email chào mừng cho một lượt đăng ký học không tồn tại"),
-        p("Service đăng ký học của CodeDev là một service NestJS với database PostgreSQL riêng. Khi người học đăng ký học, nó ghi lượt đăng ký học và báo cho phần còn lại của nền tảng bằng một event `enrollment.created` trên broker. Service chứng chỉ consume event đó để gửi email chào mừng và cấp huy hiệu \"Enrolled\"; các bài sau thêm bảng xếp hạng và ví. Vào ngày ra mắt, handler đăng ký học trông như sau:"),
+        p("Service đăng ký học của CodeDev là một service NestJS với database PostgreSQL riêng. Khi người học đăng ký học, nó ghi lượt đăng ký học và báo cho phần còn lại của nền tảng bằng một event `enrollment.created` trên broker. Service chứng chỉ consume event đó để gửi email chào mừng và cấp huy hiệu \"Đã đăng ký học\"; các bài sau thêm bảng xếp hạng và ví. Vào ngày ra mắt, handler đăng ký học trông như sau:"),
         code("typescript", `
 // enrollments/enrollment.service.ts (launch-day version)
 async enroll(userId: string, courseId: string): Promise<Enrollment> {
@@ -83,7 +83,7 @@ SELECT event_id, enrollment_id, received_at FROM enrollment_receipts WHERE user_
         bullets([
             "**Transactional outbox.** Request ghi hàng nghiệp vụ và một hàng `outbox` mô tả event, trong cùng một transaction PostgreSQL. Một relay riêng đọc các hàng outbox đang chờ, publish chúng và đánh dấu đã gửi. Một lần crash ở bất kỳ đâu để lại hoặc cả hai hàng hoặc không hàng nào, và các hàng đang chờ sống sót qua lần khởi động lại. Cái giá: một bảng, một tiến trình relay, phân phối at-least-once (consumer khử trùng lặp). Bài 1.3 và 2.1.",
             "**Change data capture (CDC).** Một connector như Debezium đọc write-ahead log của PostgreSQL qua logical replication và biến các thay đổi đã commit thành event. Chỉ dữ liệu đã commit mới tới được log, nên không có event ma. Cái giá: các replication slot phải vận hành, event có hình dạng của hàng trừ khi bạn capture một bảng outbox, và một connector trở thành hạ tầng quan trọng. Bài 4.3.",
-            "**Listen to yourself.** Request chỉ publish event; service consume chính event của nó và ghi database từ event đó, như mọi consumer khác. Lần ghi duy nhất là broker. Cái giá: service không đọc được lần ghi của chính nó ngay sau request (người học có thể chưa thấy \"Enrolled\" trong chốc lát), và phần validate cần đến database (còn chỗ hay không) trở nên khó hơn.",
+            "**Listen to yourself.** Request chỉ publish event; service consume chính event của nó và ghi database từ event đó, như mọi consumer khác. Lần ghi duy nhất là broker. Cái giá: service không đọc được lần ghi của chính nó ngay sau request (người học có thể chưa thấy \"Đã đăng ký học\" trong chốc lát), và phần validate cần đến database (còn chỗ hay không) trở nên khó hơn.",
         ]),
         p("Với CodeDev, outbox là mặc định: nó giữ phần validate và lần ghi nghiệp vụ trong một transaction PostgreSQL, không cần hạ tầng mới ngoài một relay, và nội dung event do team thiết kế, không suy ra từ một hàng. Bối cảnh của bài tiếp theo cho thấy nửa còn lại của sự cố này, thứ tự A, và bản sửa của nó."),
         challenge("chal_quiz_dce_111"),
@@ -126,7 +126,7 @@ Order B: publish, then commit
         p("Dual write vô hình với các bài kiểm thử thông thường vì các bài kiểm thử thông thường không bao giờ crash. Hãy kiểm chứng bằng những phép kiểm tra tạo ra hoặc đo được khoảng hở:"),
         bullets([
             "**Một bài kiểm thử điểm crash.** Bọc database và broker trong các fake có thể thất bại hoặc \"kill tiến trình\" tại một điểm được đặt tên (trước commit, sau commit, sau publish), chạy lệnh một lần cho mỗi điểm, khởi động lại, và assert bất biến: mọi hàng đã commit có đúng một event (theo event id) và không có event nào tồn tại mà không có hàng của nó. Bài 1.2 dựng bài kiểm thử này.",
-            "**Một truy vấn đối soát.** So sánh những gì phía nguồn đã commit với những gì consumer đã nhận, theo từng phút. Một số không ổn định là bằng chứng; bất kỳ chênh lệch nào là một event bị mất hoặc event ma kèm một timestamp bạn có thể đối chiếu với log.",
+            "**Một truy vấn đối soát.** So sánh những gì phía nguồn đã commit với những gì consumer đã nhận, theo từng phút. Con số luôn bằng 0 là bằng chứng; bất kỳ chênh lệch nào là một event bị mất hoặc event ma kèm một timestamp bạn có thể đối chiếu với log.",
             "**Đọc code tìm một lời gọi mạng giữa hai commit.** `await broker.publish`, `await fetch`, `await queue.send` cạnh một `COMMIT` (trước nó, sau nó, hoặc bên trong callback của transaction) là một dual write cho tới khi chứng minh được điều ngược lại.",
         ]),
         code("sql", `

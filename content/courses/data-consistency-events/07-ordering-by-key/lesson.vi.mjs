@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend, nền tảng học CodeDev",
         problem:
-            "Để giảm lag 40.000 message của consumer trên topic progress-events, read model tiến độ bắt đầu xử lý tới 16 message cùng lúc. Lag giảm xuống vài trăm trong vài phút. Sáng hôm sau, bộ phận hỗ trợ có 23 ticket giống ticket này: \"Hôm qua tôi đã học xong Redis Patterns, tôi đã nhận email chứng chỉ, nhưng Góc học tập của tôi vẫn ghi 90% và nút Tiếp tục đưa tôi tới bài 11.\" Bảng progress cho thấy percent = 90 với những người học này, dù event cuối cùng được publish cho mỗi người đều ghi 100.",
+            "Để giảm lag 40.000 message của consumer trên topic progress-events, read model tiến độ bắt đầu xử lý tới 16 message cùng lúc. Lag giảm xuống vài trăm trong vài phút. Sáng hôm sau, bộ phận hỗ trợ có 23 ticket giống ticket này: \"Hôm qua tôi đã học xong Các pattern Redis, tôi đã nhận email chứng chỉ, nhưng Góc học tập của tôi vẫn ghi 90% và nút Tiếp tục đưa tôi tới bài 11.\" Bảng progress cho thấy percent = 90 với những người học này, dù event cuối cùng được publish cho mỗi người đều ghi 100.",
     },
 
     content: [
@@ -141,7 +141,7 @@ async function processBatch(messages: KafkaMessage[], handle: (m: KafkaMessage) 
             "**Một bài kiểm thử tất định, như trong bài tập.** Viết kịch bản các lần phân phối (sai thứ tự, trùng lặp, bị thiếu) và thời gian xử lý trên clock giả, rồi assert rằng các seq đã xử lý của mỗi key đều tăng dần và các key chậm không làm trễ các key khác.",
             "**Một phép kiểm tra tính chất trên những gì đã áp dụng.** Với mỗi key, seq của các event đã áp dụng chỉ được tăng. Nếu consumer ghi lại những gì nó đã áp dụng, một truy vấn sẽ tìm ra mọi vi phạm (bên dưới).",
             "**Metric.** Số event bị giữ theo key, tuổi của event bị giữ lâu nhất, số khoảng hở đã bỏ cuộc mỗi giờ và số bản trùng đã loại bỏ. Số event bị giữ tăng lên là dấu hiệu đầu tiên của một event bị thiếu hay một key bị kẹt.",
-            "**So sánh với nguồn.** SQL của sự cố - read model so với event cuối cùng được publish cho mỗi người học - khi được biến thành một phép kiểm tra theo lịch sẽ bắt được độ lệch mà các lỗi thứ tự để lại.",
+            "**So sánh với nguồn.** SQL của sự cố - read model so với event cuối cùng được publish cho mỗi người học - khi được biến thành một phép kiểm tra theo lịch sẽ bắt được sai lệch mà các lỗi thứ tự để lại.",
         ]),
         code("sql", `
 -- learners whose events were applied out of sequence order

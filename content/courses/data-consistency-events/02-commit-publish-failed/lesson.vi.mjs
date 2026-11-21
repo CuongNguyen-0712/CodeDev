@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend trực, team đăng ký học, nền tảng học CodeDev",
         problem:
-            "Thứ Ba 27 tháng 10, 16:20. Bộ phận hỗ trợ chuyển lên một loạt ticket: những người học đăng ký học ngay sau 14:00 không có email chào mừng, không có huy hiệu \"Enrolled\" và không có giấy chứng nhận đăng ký học, dù khóa học xuất hiện trên Trang chủ của họ và họ mở được các bài học. Team nền tảng cho biết cụm broker đã nâng cấp một node lúc 14:03. Service đăng ký học không báo một lỗi nào cho client.",
+            "Thứ Ba 27 tháng 10, 16:20. Bộ phận hỗ trợ chuyển lên một loạt ticket: những người học đăng ký học ngay sau 14:00 không có email chào mừng, không có huy hiệu \"Đã đăng ký học\" và không có giấy chứng nhận đăng ký học, dù khóa học xuất hiện trên Trang chủ của họ và họ mở được các bài học. Team nền tảng cho biết cụm broker đã nâng cấp một node lúc 14:03. Service đăng ký học không báo một lỗi nào cho client.",
     },
 
     content: [
@@ -177,7 +177,7 @@ WHERE  e.id = ANY($1::text[]);      -- the 37 ids reported by query B`, "backfil
 
         h2("8. Lỗi thường gặp trong một sự cố mất event"),
         bullets([
-            "**Debug consumer trước tiên.** Các hiệu ứng bị thiếu phía sau trông giống lỗi của consumer. Cách nhận ra: kiểm tra xem message có nằm trong topic hay không trước khi động vào offset của consumer.",
+            "**Debug consumer trước tiên.** Các tác động bị thiếu phía sau trông giống lỗi của consumer. Cách nhận ra: kiểm tra xem message có nằm trong topic hay không trước khi động vào offset của consumer.",
             "**Coi 201 là thành công.** Service trả lời 201 cho cả 37 người học. Cách nhận ra: liệt kê mọi side effect của một request và kiểm tra xem status code thực sự bao được những cái nào.",
             "**Chỉ sửa yếu tố kích hoạt.** \"Nâng cấp từng broker một\" hay \"tăng timeout của publish\" làm lần failover này nhỏ đi và không động gì tới crash và sự cố ngừng dịch vụ tiếp theo. Cách nhận ra: hỏi xem một lệnh `kill -9` giữa COMMIT và publish có còn làm mất event không.",
             "**Đưa lên một outbox relay tạo id mới cho mỗi lần publish.** Nếu relay tạo một message id mới mỗi lần nó gửi một hàng, một lần publish lại sau crash trở thành một event thứ hai, khác hẳn, và consumer không thể bỏ nó. Cách nhận ra: id truyền đi phải là id của hàng outbox.",

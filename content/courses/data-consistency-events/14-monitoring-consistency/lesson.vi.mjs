@@ -6,7 +6,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
         "Một sáng thứ Bảy, chứng chỉ và cập nhật bảng xếp hạng tới trễ ba giờ, và không một cảnh báo nào kích hoạt: outbox publisher vẫn chạy, broker vẫn chạy, mọi consumer vẫn chạy. Bạn sẽ học những con số nào thực sự mô tả một pipeline event - hàng outbox đang chờ lâu nhất, consumer lag theo partition tính bằng message và bằng thời gian, độ trễ end-to-end, tỷ lệ trùng lặp mà inbox thấy, dead-letter queue và số lần sửa của đối soát - cách biến chúng thành vài cảnh báo về những gì người học cảm nhận, và cách viết runbook đi kèm mỗi cảnh báo.",
 
     scenario: {
-        role: "Kỹ sư backend trực on-call cho team platform, nền tảng học CodeDev",
+        role: "Lập trình viên backend trực on-call cho team platform, nền tảng học CodeDev",
         problem:
             "Thứ Bảy 12:15. Bộ phận hỗ trợ chuyển tiếp mười một ticket: người học hoàn thành khóa học buổi sáng mà không có chứng chỉ, và bảng xếp hạng không nhúc nhích từ khoảng 09:10. Dashboard on-call toàn màu xanh: health check của outbox publisher trả về 200, cluster broker khỏe, mọi pod consumer đều đang chạy. Bảng outbox kể một câu chuyện khác: 21.480 hàng đang chờ được publish và hàng cũ nhất đã chờ từ 09:08. Publisher đã thử lại cùng một hàng suốt ba giờ, một event LessonCompleted có payload nhúng toàn bộ bài nộp của người học (2,3 MB).",
     },
@@ -38,7 +38,7 @@ WHERE published_at IS NULL;
         p("Cách sửa sáng hôm đó gồm hai bước: gác lại hàng poison (đặt `status` của nó thành `'parked'` để publisher ngừng lấy nó) để hàng đợi phía sau được xả hết, rồi bỏ bài nộp nhúng khỏi event và publish một tham chiếu (`submissionId`) thay vào đó. Hàng đợi xả hết trong bốn phút. Phần còn lại của bài học này nói về việc phát hiện ra lúc 09:15 thay vì 12:15."),
 
         h2("3. Đo gì, và vì sao từng con số"),
-        p("Giám sát một pipeline event là giám sát độ trễ và sự chênh lệch, không phải giám sát tiến trình. Mỗi chặng từ module 1 tới 4 có một con số cho bạn biết nó có giữ lời hứa hay không."),
+        p("Giám sát một pipeline event là giám sát độ trễ và sự chênh lệch, không phải giám sát tiến trình. Mỗi chặng từ chương 1 tới 4 có một con số cho bạn biết nó có giữ lời hứa hay không."),
         h3("Outbox: tuổi của hàng chờ lâu nhất, không chỉ con số đếm"),
         bullets([
             "**`outbox_oldest_pending_age_seconds`**: `now() - min(created_at)` trên các hàng chưa publish, bằng 0 khi không còn hàng nào. Đây là độ trễ mà event đang chờ lâu nhất đã phải chịu. Nó tăng một giây mỗi giây bất cứ khi nào publisher bị kẹt, bất kể lưu lượng.",
@@ -57,7 +57,7 @@ WHERE published_at IS NULL;
         h3("Tỷ lệ trùng lặp từ inbox"),
         p("Inbox (bài 2.2) vốn đã biết khi nào nó thấy một event hai lần: lệnh insert event id đụng unique key và không thay đổi gì. Hãy đếm nó."),
         bullets([
-            "**`inbox_duplicates_total / inbox_deliveries_total`** theo từng consumer. Một baseline nhỏ là bình thường: publisher crash giữa publish và đánh dấu (bài 2.1), một lần consumer rebalance, một lần triển khai.",
+            "**`inbox_duplicates_total / inbox_deliveries_total`** theo từng consumer. Một baseline nhỏ là bình thường: publisher crash giữa publish và đánh dấu (bài 2.1), một lần consumer rebalance, một lần deploy.",
             "**Tăng kéo dài là một vòng lặp.** Nguyên nhân điển hình là một handler chạy lâu hơn deadline phân phối lại của broker (visibility timeout của SQS, `max.poll.interval.ms` của Kafka), nên message được phân phối lại trong khi lần thử đầu vẫn đang chạy. Inbox giữ dữ liệu đúng; counter cho bạn biết hệ thống đang làm mọi việc hai lần.",
             "**Đó là nguyên nhân, không phải triệu chứng.** Không người học nào thấy một bản trùng mà inbox đã hấp thụ. Nó đáng một ticket, không đáng gọi người trực.",
         ]),
@@ -74,7 +74,7 @@ log.info("reconciliation done", { check: "paid_not_enrolled", checked: result.ch
 
         challenge("chal_quiz_dce_521"),
 
-        h2("4. Ví dụ hoàn chỉnh: các con số trong code và cảnh báo bên trên"),
+        h2("4. Ví dụ minh họa: các con số trong code và cảnh báo bên trên"),
         p("Metric của outbox đến từ một truy vấn mà publisher (hoặc một exporter nhỏ) chạy mỗi 15 giây. Một partial index trên các hàng chưa publish giữ nó rẻ ngay cả khi bảng chứa hàng triệu hàng đã publish:"),
         code("sql", `
 CREATE INDEX IF NOT EXISTS outbox_unpublished_created_at

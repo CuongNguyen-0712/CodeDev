@@ -6,14 +6,14 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
         "Một pull request đổi tên userId thành learnerId và đổi percent từ thang 0-100 thành phân số 0-1 trong event ProgressRecorded. Consumer của bảng xếp hạng đẩy mọi event mới vào dead-letter queue, còn service chứng chỉ ngừng cấp chứng chỉ mà không có một lỗi nào. Bạn sẽ học vì sao một event là một hợp đồng sống lâu hơn code của nó, thay đổi nào là thay đổi bằng cách thêm vào, tolerant reader và upcaster giữ event cũ và mới trong cùng một đường code ra sao, schema registry kiểm tra được gì và không kiểm tra được gì, vì sao một tên trường không bao giờ được mang ý nghĩa mới, và cách cho một loại event nghỉ hưu.",
 
     scenario: {
-        role: "Kỹ sư backend trong team tiến độ học tập, nền tảng học CodeDev",
+        role: "Lập trình viên backend trong team tiến độ học tập, nền tảng học CodeDev",
         problem:
-            "Thứ Ba 11:05, release 2026.10.3 của service tiến độ được triển khai cùng một lần \"dọn dẹp\" event ProgressRecorded: userId được đổi tên thành learnerId cho khớp hướng dẫn đặt tên mới, và percent trở thành phân số từ 0 đến 1 vì vòng tiến độ mới trên mobile muốn vậy. Tới 11:20, dead-letter queue của consumer bảng xếp hạng chứa 3.914 message. Service chứng chỉ không có cảnh báo nào: log của nó sạch, nhưng nó không cấp chứng chỉ nào từ 11:05, trong khi bình thường khoảng 40 chứng chỉ mỗi giờ. Thứ Tư, team dữ liệu replay topic tiến độ từ offset 0 để dựng lại một read model, và code consumer mới họ triển khai cho việc đó crash ngay ở event đầu tiên từ năm 2025.",
+            "Thứ Ba 11:05, release 2026.10.3 của service tiến độ được deploy cùng một lần \"dọn dẹp\" event ProgressRecorded: userId được đổi tên thành learnerId cho khớp hướng dẫn đặt tên mới, và percent trở thành phân số từ 0 đến 1 vì vòng tiến độ mới trên mobile muốn vậy. Tới 11:20, dead-letter queue của consumer bảng xếp hạng chứa 3.914 message. Service chứng chỉ không có cảnh báo nào: log của nó sạch, nhưng nó không cấp chứng chỉ nào từ 11:05, trong khi bình thường khoảng 40 chứng chỉ mỗi giờ. Thứ Tư, team dữ liệu replay topic tiến độ từ offset 0 để dựng lại một read model, và code consumer mới họ deploy cho việc đó crash ngay ở event đầu tiên từ năm 2025.",
     },
 
     content: [
         h2("1. Sự cố: một lần dọn dẹp làm hỏng hai consumer theo hai cách khác nhau"),
-        p("Service tiến độ publish `ProgressRecorded` qua outbox của nó (bài 1.3) mỗi khi một người học hoàn thành một bài. Ba service tiêu thụ nó: bảng xếp hạng, service chứng chỉ và, từ tháng trước, một read model của team dữ liệu. Đây là diff đã được triển khai:"),
+        p("Service tiến độ publish `ProgressRecorded` qua outbox của nó (bài 1.3) mỗi khi một người học hoàn thành một bài. Ba service tiêu thụ nó: bảng xếp hạng, service chứng chỉ và, từ tháng trước, một read model của team dữ liệu. Đây là diff đã được deploy:"),
         code("typescript", `
  // progress/events.ts
  export interface ProgressRecorded {
@@ -26,7 +26,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
 +  percent: number;            // 0..1, the mobile ring wants a fraction
    occurredAt: string;
  }`, "progress/events.ts (diff of release 2026.10.3)"),
-        p("Trình biên dịch TypeScript không phàn nàn gì: producer và các bài kiểm thử của chính nó thống nhất với nhau. Các consumer nằm ở repository khác, được triển khai theo lịch riêng, và đọc byte từ một topic chứ không đọc interface này. Mỗi consumer hỏng theo một kiểu:"),
+        p("Trình biên dịch TypeScript không phàn nàn gì: producer và các bài kiểm thử của chính nó thống nhất với nhau. Các consumer nằm ở repository khác, được deploy theo lịch riêng, và đọc byte từ một topic chứ không đọc interface này. Mỗi consumer hỏng theo một kiểu:"),
         bullets([
             "**Bảng xếp hạng** validate mọi event và yêu cầu `userId`. Mọi event mới đều không qua validate và đi vào dead-letter queue. Ồn ào, dễ thấy, chưa mất gì.",
             "**Service chứng chỉ** cấp chứng chỉ khi `percent >= 100`. Một phân số không bao giờ bằng hoặc lớn hơn 100, nên điều kiện đơn giản là không bao giờ đúng. Không lỗi, không DLQ, không một dòng log. Im lặng và tệ hơn nhiều.",
@@ -64,16 +64,16 @@ GROUP BY 1, 2, 3;
         p("Một thay đổi API HTTP chỉ có một thời điểm phân định: request. Nếu client và server không khớp, request thất bại ngay, và client có thể được sửa rồi thử lại. Một event có ba đặc điểm khiến mọi thay đổi rủi ro hơn:"),
         bullets([
             "**Bên đọc không xác định.** Producer không gọi consumer của nó; nó thậm chí không biết hết các consumer. Read model của team dữ liệu được thêm vào mà không hỏi team tiến độ.",
-            "**Triển khai độc lập.** Producer và consumer được triển khai vào những ngày khác nhau. Trong một khoảng thời gian, consumer cũ đọc event mới và consumer mới đọc event cũ. Cả hai chiều đều phải chạy được.",
-            "**Trí nhớ dài.** Event nằm trong outbox, trong retention window của broker, trong dead-letter queue, trong kho lưu trữ. Bài 3.2 replay chúng từ một offset. Một event viết năm 2025 vẫn phải đọc được bởi code của năm 2027.",
+            "**Deploy độc lập.** Producer và consumer được deploy vào những ngày khác nhau. Trong một khoảng thời gian, consumer cũ đọc event mới và consumer mới đọc event cũ. Cả hai chiều đều phải chạy được.",
+            "**Trí nhớ dài.** Event nằm trong outbox, trong window lưu giữ của broker, trong dead-letter queue, trong kho lưu trữ. Bài 3.2 replay chúng từ một offset. Một event viết năm 2025 vẫn phải đọc được bởi code của năm 2027.",
         ]),
         p("Điều đó cho ra hai loại tương thích, và với event bạn thường cần cả hai:"),
         bullets([
             "**Tương thích ngược (backward compatible)**: code consumer mới đọc được event cũ. Cần cho replay, cho DLQ redrive và cho khoảng thời gian event cũ vẫn còn trong topic.",
-            "**Tương thích xuôi (forward compatible)**: code consumer cũ đọc được event mới. Cần vì producer thường triển khai trước và consumer bắt kịp sau.",
+            "**Tương thích xuôi (forward compatible)**: code consumer cũ đọc được event mới. Cần vì producer thường deploy trước và consumer bắt kịp sau.",
         ]),
         callout("info", "Khi nào bạn không cần những thứ này",
-            "Nếu một team sở hữu producer và consumer duy nhất, họ triển khai cùng nhau, và topic có retention ngắn không có replay, một thay đổi phối hợp có thể đơn giản hơn việc đánh version. Hãy thành thật về phần \"consumer duy nhất\": ở CodeDev, một consumer thứ ba xuất hiện mà team producer không hề biết. Lớp bảo vệ rẻ, một trường version tường minh và một tolerant reader, vẫn đáng có ngay cả khi đó."),
+            "Nếu một team sở hữu producer và consumer duy nhất, họ deploy cùng nhau, và topic có retention ngắn không có replay, một thay đổi phối hợp có thể đơn giản hơn việc đánh version. Hãy thành thật về phần \"consumer duy nhất\": ở CodeDev, một consumer thứ ba xuất hiện mà team producer không hề biết. Lớp bảo vệ rẻ, một trường version tường minh và một tolerant reader, vẫn đáng có ngay cả khi đó."),
 
         h2("4. Các quy tắc của một thay đổi an toàn"),
         h3("Đặt version vào envelope"),
@@ -129,7 +129,7 @@ const ProgressV1 = z.object({
   courseId: z.string(),
   percent: z.number().min(0).max(100),     // note: 0.98 passes this range check too - meaning is not checkable
 });`, "leaderboard/schemas.ts"),
-        p("Thứ hai, một **upcaster**: mỗi bước version một hàm biến payload cũ thành hình dạng kế tiếp, nối chuỗi cho tới khi đạt version mà handler được viết cho. Handler chỉ bao giờ thấy hình dạng hiện tại, và replay các event năm 2025 đi qua cùng đường code với event hôm nay:"),
+        p("Thứ hai, một **upcaster**: mỗi bước version một hàm biến payload cũ thành hình dạng kế tiếp, nối chuỗi cho tới khi đạt version mà handler được viết cho. Handler lúc nào cũng chỉ thấy hình dạng hiện tại, và replay các event năm 2025 đi qua cùng đường code với event hôm nay:"),
         code("typescript", `
 const ProgressV2Schema = z.object({
   enrollmentId: z.string(),
@@ -164,7 +164,7 @@ export function toCurrent(envelope: { eventVersion: number; payload: unknown }):
             "**Không đoán version tương lai chưa biết.** Một consumer cũ gặp version 3 nên dừng lại và cảnh báo (hoặc gác message lại), không xử lý nó như version 2.",
         ]),
         callout("warning", "Một event được publish kép là hai event",
-            "Trong lúc cả v1 và v2 cùng được publish, một consumer đăng ký nhận cả hai sẽ xử lý mọi thay đổi hai lần. Mỗi consumer đọc đúng một version; inbox (bài 2.2) khử trùng lặp theo eventId, và theo thiết kế hai version có eventId khác nhau. Hãy chuyển một consumer từ v1 sang v2 trong một lần triển khai."),
+            "Trong lúc cả v1 và v2 cùng được publish, một consumer đăng ký nhận cả hai sẽ xử lý mọi thay đổi hai lần. Mỗi consumer đọc đúng một version; inbox (bài 2.2) khử trùng lặp theo eventId, và theo thiết kế hai version có eventId khác nhau. Hãy chuyển một consumer từ v1 sang v2 trong một lần deploy."),
 
         challenge("chal_quiz_dce_511"),
 
@@ -180,13 +180,13 @@ export function toCurrent(envelope: { eventVersion: number; payload: unknown }):
             "**Ngừng publish** chỉ khi không consumer nào đọc version cũ trong một khoảng thời gian đã thống nhất, và xóa lệnh insert outbox thứ hai trong cùng release.",
             "**Giữ upcaster.** Event cũ vẫn còn trong kho lưu trữ và trong replay. Upcaster từ v1 sang v2 sống chừng nào còn đọc được bất kỳ event v1 nào, mà với một store event-sourced thì nghĩa là mãi mãi.",
         ]),
-        p("Xóa version cũ khỏi producer ngay trong ngày version mới được triển khai chính là sự cố của CodeDev, chỉ thêm vài bước."),
+        p("Xóa version cũ khỏi producer ngay trong ngày version mới được deploy chính là sự cố của CodeDev, chỉ thêm vài bước."),
 
         h2("8. Cách kiểm chứng"),
         bullets([
             "**Golden event.** Giữ một file JSON mẫu thật cho mỗi version đã publish (`contracts/ProgressRecorded/v1.example.json`, `v2.example.json`). Mỗi consumer có một bài kiểm thử chạy `toCurrent` và handler của nó trên mọi file. Một consumer mới, hay một job replay, không xử lý được v1 sẽ thất bại trong CI thay vì vào hôm thứ Tư.",
             "**Một quy tắc CI cho thư mục contracts.** File schema của một version đã publish chỉ được thay đổi bằng cách thêm trường tùy chọn; mọi thay đổi khác cần một file version mới. Một script mười dòng so sánh các trường bắt buộc và kiểu là đủ để bắt đầu.",
-            "**Metric theo version.** Consumer đếm số event đã xử lý theo `eventType` và `eventVersion`, và đếm `UnknownVersionError` cùng lỗi validate tách riêng khỏi các lỗi khác. Một DLQ tăng ngay sau khi producer triển khai chính là tín hiệu mà bảng xếp hạng đã đưa ra.",
+            "**Metric theo version.** Consumer đếm số event đã xử lý theo `eventType` và `eventVersion`, và đếm `UnknownVersionError` cùng lỗi validate tách riêng khỏi các lỗi khác. Một DLQ tăng ngay sau khi producer deploy chính là tín hiệu mà bảng xếp hạng đã đưa ra.",
             "**Kiểm tra ở mức nghiệp vụ cho ngữ nghĩa.** Thay đổi phá vỡ ở service chứng chỉ chỉ thấy được qua sự sụt giảm của `certificates_issued_total`. Một truy vấn đối soát (bài 4.2) đếm các lượt đăng ký học đã xong 15 trên 15 bài mà chưa có chứng chỉ sẽ bắt được nó, bất kể nguyên nhân là gì.",
         ]),
         code("sql", `
@@ -204,7 +204,7 @@ WHERE p.completed_lessons = p.total_lessons
             "**Dùng lại một tên trường với ý nghĩa hoặc đơn vị mới.** Cách nhận ra khi review: bất kỳ diff nào đổi comment, đơn vị hoặc khoảng giá trị của một trường event có sẵn mà không đổi tên nó.",
             "**Validate chặt các trường không biết.** `.strict()`, `additionalProperties: false` hoặc một class mapper ném lỗi khi gặp thuộc tính không biết. Cách nhận ra: publish một golden event có thêm một trường trong bài kiểm thử của consumer: nó vẫn phải được xử lý.",
             "**Không có version trong message.** Consumer đoán hình dạng dựa trên những trường đang có (`payload.userId ?? payload.learnerId`). Cách nhận ra: grep các consumer tìm chuỗi `??` trên các trường event; đó là một upcaster không có version.",
-            "**Xóa version cũ khi version mới được triển khai.** Cách nhận ra trong diff của producer: lệnh insert outbox v1 và lệnh insert v2 nên cùng tồn tại trong ít nhất một release, với ngày sunset trong hợp đồng.",
+            "**Xóa version cũ khi version mới được deploy.** Cách nhận ra trong diff của producer: lệnh insert outbox v1 và lệnh insert v2 nên cùng tồn tại trong ít nhất một release, với ngày sunset trong hợp đồng.",
             "**Upcaster đọc database hoặc đồng hồ.** Khi đó một lần replay cho kết quả khác với lần chạy gốc. Cách nhận ra: kiểm tra rằng mọi upcaster là một hàm thuần chỉ phụ thuộc vào đầu vào.",
         ]),
 

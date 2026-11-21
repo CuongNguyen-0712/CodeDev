@@ -81,7 +81,7 @@ CREATE TABLE projection_offsets (
 
 CREATE VIEW leaderboard AS
   SELECT learner_id, score FROM leaderboard_scores WHERE projection = 'leaderboard_v1';`, "migration"),
-        p("Áp dụng một event là một transaction. Trước hết nó **chiếm** offset bằng một upsert có điều kiện, và chỉ thay đổi điểm số nếu việc chiếm thành công:"),
+        p("Áp dụng một event là một transaction. Trước hết nó **claim** offset bằng một upsert có điều kiện, và chỉ thay đổi điểm số nếu lần claim thành công:"),
         code("typescript", `
 const CLAIM = \`
   INSERT INTO projection_offsets (projection, partition, last_offset) VALUES ($1, $2, $3)
@@ -104,8 +104,8 @@ async apply(projection: string, partition: number, offset: string, e: PointsAwar
         challenge("chal_quiz_dce_321"),
 
         h2("5. Một lần replay chồng lên việc tiêu thụ trực tiếp"),
-        p("Lần khôi phục hôm thứ Năm nếu làm đúng sẽ không dừng consumer trực tiếp. Một job replay đọc partition 2 từ offset của thứ Hai trong khi consumer trực tiếp vẫn tiếp tục áp dụng các event mới vào cùng projection. Hai bên phân phối, một projection, các offset chồng lên nhau: lần replay tới đầu partition và áp dụng các event mà consumer trực tiếp chưa tới; sau đó consumer trực tiếp phân phối chúng lần nữa."),
-        p("Upsert có điều kiện xử lý được điều này vì phép kiểm tra và việc chiếm là **một câu lệnh trên một hàng**. Nếu hai transaction cùng lúc chiếm cùng một partition, PostgreSQL bắt transaction thứ hai chờ row lock của transaction thứ nhất; khi transaction thứ nhất commit, transaction thứ hai kiểm tra lại `WHERE` của nó với hàng mới, thấy offset không còn mới hơn, và không trả về hàng nào. Thay nó bằng một `SELECT` theo sau là một `UPDATE`, hoặc đặt phép kiểm tra trong một transaction và lần ghi trong transaction khác, thì cả hai bên phân phối đều có thể qua phép kiểm tra trước khi bên nào kịp ghi."),
+        p("Lần khôi phục hôm thứ Năm nếu làm đúng sẽ không dừng consumer trực tiếp. Một job replay đọc partition 2 từ offset của thứ Hai trong khi consumer trực tiếp vẫn tiếp tục áp dụng các event mới vào cùng projection. Hai bên phân phối, một projection, các offset chồng lên nhau: lần replay tới cuối partition (phần mới nhất) và áp dụng các event mà consumer trực tiếp chưa tới; sau đó consumer trực tiếp phân phối chúng lần nữa."),
+        p("Upsert có điều kiện xử lý được điều này vì phép kiểm tra và lần claim là **một câu lệnh trên một hàng**. Nếu hai transaction cùng lúc claim cùng một partition, PostgreSQL bắt transaction thứ hai chờ row lock của transaction thứ nhất; khi transaction thứ nhất commit, transaction thứ hai kiểm tra lại `WHERE` của nó với hàng mới, thấy offset không còn mới hơn, và không trả về hàng nào. Thay nó bằng một `SELECT` theo sau là một `UPDATE`, hoặc đặt phép kiểm tra trong một transaction và lần ghi trong transaction khác, thì cả hai bên phân phối đều có thể qua phép kiểm tra trước khi bên nào kịp ghi."),
 
         h2("6. Dựng lại thành version mới, rồi chuyển sang"),
         p("Đôi khi vá projection hiện có là công cụ sai: handler đã thay đổi cách tính điểm, hoặc dữ liệu cũ sai theo những cách bạn không liệt kê hết được. Thay vào đó, hãy dựng một version mới bên cạnh version cũ:"),
@@ -131,7 +131,7 @@ CREATE OR REPLACE VIEW leaderboard AS
   SELECT learner_id, score FROM leaderboard_scores WHERE projection = 'leaderboard_v2';
 COMMIT;`, "switch.sql"),
         callout("info", "Dựng lại cần toàn bộ lịch sử",
-            "Đọc một topic từ offset 0 chỉ dựng lại được mọi thứ nếu topic vẫn còn giữ mọi thứ. Kafka xóa các segment cũ sau thời hạn retention của topic trừ khi retention không giới hạn (retention.ms = -1); một topic compacted chỉ giữ record mới nhất của mỗi key, nên nó cũng không giữ mọi event. Nếu topic không giữ toàn bộ lịch sử, hãy dựng lại từ nguồn dữ liệu gốc (sổ cái điểm) tới một offset đã biết, rồi tiếp tục từ topic. Hãy kiểm tra cấu hình retention của topic trước khi lên kế hoạch replay."),
+            "Đọc một topic từ offset 0 chỉ dựng lại được mọi thứ nếu topic vẫn còn giữ mọi thứ. Kafka xóa các segment cũ sau thời hạn lưu giữ của topic trừ khi retention không giới hạn (retention.ms = -1); một topic compacted chỉ giữ record mới nhất của mỗi key, nên nó cũng không giữ mọi event. Nếu topic không giữ toàn bộ lịch sử, hãy dựng lại từ nguồn dữ liệu gốc (sổ cái điểm) tới một offset đã biết, rồi tiếp tục từ topic. Hãy kiểm tra cấu hình lưu giữ của topic của topic trước khi lên kế hoạch replay."),
         p("Trong bài tập, bạn lắp ráp store bảng xếp hạng đứng sau tất cả những điều này: điểm số có version, offset theo version và partition được giữ nguyên tử cùng với điểm số, một thao tác chuyển từ chối version chưa bắt kịp, tất cả trên một database in-memory có transaction. Runner trộn việc tiêu thụ trực tiếp, các lần replay từ một offset, một lần dựng lại và các lần crash ngay sau commit, rồi in offset và điểm số cuối cùng. Một projection ngây thơ sẽ nhân đôi chúng."),
 
         challenge("chal_coding_dce_322"),
@@ -156,7 +156,7 @@ COMMIT;`, "switch.sql"),
         h2("9. Tóm tắt"),
         bullets([
             "Replay, dựng lại và phân phối lại là bình thường; một projection phải tính mỗi event nhiều nhất một lần cho mỗi version, dù nó được phân phối thế nào.",
-            "Lưu offset đã áp dụng cuối cùng của mỗi partition trong cùng transaction với trạng thái, chiếm nó bằng một lệnh update có điều kiện, và tiếp tục từ đó - cách này cần xử lý theo thứ tự trong mỗi partition; nếu không, hãy dùng inbox.",
+            "Lưu offset đã áp dụng cuối cùng của mỗi partition trong cùng transaction với trạng thái, claim nó bằng một lệnh update có điều kiện, và tiếp tục từ đó - cách này cần xử lý theo thứ tự trong mỗi partition; nếu không, hãy dùng inbox.",
             "Dựng lại thành version mới với offset riêng, chỉ chuyển khi nó đã bắt kịp trên mọi partition, và giữ side effect bên ngoài projection.",
         ]),
 

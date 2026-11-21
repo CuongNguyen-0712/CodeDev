@@ -3,12 +3,12 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Review thiết kế: luồng đăng ký học, thanh toán & chứng chỉ",
     description:
-        "Một ticket hỗ trợ chạm tới mọi service: một người học thanh toán trong đợt giảm giá, được đăng ký học 40 phút sau, nhận điểm bảng xếp hạng gấp đôi cho một bài và không bao giờ nhận được chứng chỉ. Hãy review toàn bộ luồng - thanh toán, đăng ký học, tiến độ, bảng xếp hạng, chứng chỉ - từng mũi tên một: cơ chế nào đem lại từng bảo đảm (một transaction cục bộ, outbox, inbox, một saga với bước bù trừ, đối soát), mỗi mũi tên hỏng thế nào, bạn sẽ nhận ra bằng cách nào, và checklist cần chạy trước khi luồng tiếp theo được triển khai.",
+        "Một ticket hỗ trợ chạm tới mọi service: một người học thanh toán trong đợt giảm giá, được đăng ký học 40 phút sau, nhận điểm bảng xếp hạng gấp đôi cho một bài và không bao giờ nhận được chứng chỉ. Hãy review toàn bộ luồng - thanh toán, đăng ký học, tiến độ, bảng xếp hạng, chứng chỉ - từng mũi tên một: cơ chế nào đem lại từng bảo đảm (một transaction cục bộ, outbox, inbox, một saga với bước bù trừ, đối soát), mỗi mũi tên hỏng thế nào, bạn sẽ nhận ra bằng cách nào, và checklist cần chạy trước khi luồng tiếp theo được deploy.",
 
     scenario: {
-        role: "Kỹ sư backend senior dẫn dắt buổi review thiết kế, nền tảng học CodeDev",
+        role: "Lập trình viên backend senior dẫn dắt buổi review thiết kế, nền tảng học CodeDev",
         problem:
-            "Ticket #4471, mở hôm thứ Hai. Một người học mua khóa Data Consistency lúc 23:58 đêm giảm giá; nhà cung cấp thanh toán xác nhận ngay lập tức, nhưng khóa học chỉ xuất hiện trên dashboard của họ lúc 00:39. Trong tuần, họ nhận +100 thay vì +50 điểm bảng xếp hạng cho bài 7. Chủ nhật, họ đạt 15 trên 15 bài và không có chứng chỉ nào tới. Mỗi team nhìn vào service của mình và thấy nó \"hoạt động đúng thiết kế\". Engineering manager yêu cầu một buổi review toàn bộ luồng trước đợt giảm giá tiếp theo: với mỗi mũi tên giữa các service, ai bảo đảm điều gì, và làm sao ta biết khi nó hỏng?",
+            "Ticket #4471, mở hôm thứ Hai. Một người học mua khóa Nhất quán dữ liệu lúc 23:58 đêm giảm giá; nhà cung cấp thanh toán xác nhận ngay lập tức, nhưng khóa học chỉ xuất hiện trên Trang chủ của họ lúc 00:39. Trong tuần, họ nhận +100 thay vì +50 điểm bảng xếp hạng cho bài 7. Chủ nhật, họ đạt 15 trên 15 bài và không có chứng chỉ nào tới. Mỗi team nhìn vào service của mình và thấy nó \"hoạt động đúng thiết kế\". Engineering manager yêu cầu một buổi review toàn bộ luồng trước đợt giảm giá tiếp theo: với mỗi mũi tên giữa các service, ai bảo đảm điều gì, và làm sao ta biết khi nó hỏng?",
     },
 
     content: [
@@ -92,7 +92,7 @@ Sun 18:20:41  certificate   moved evt ob_93311 ProgressRecorded(percent=100) to 
         bullets([
             "**Cơ chế**: mỗi bài đã hoàn thành một hàng outbox, có key là enrollmentId để event của một người học giữ đúng thứ tự; payload mang giá trị tuyệt đối (`completedLessons: 11`, `percent: 73`), không phải delta, nên một bản trùng hay một lần replay không thể cộng hai lần.",
             "**Các kiểu hỏng**: giống (B), cộng thêm các thay đổi schema làm hỏng bên đọc (bài 5.1).",
-            "**Phát hiện**: cùng các metric outbox; metric consumer theo version sau khi producer triển khai.",
+            "**Phát hiện**: cùng các metric outbox; metric consumer theo version sau khi producer deploy.",
         ]),
         h3("(E) ProgressRecorded tới bảng xếp hạng"),
         bullets([
@@ -147,7 +147,7 @@ await tx.query("INSERT INTO inbox (consumer, event_id) VALUES ('leaderboard', $1
             "**Publish.** Mọi event có được ghi trong cùng transaction với thay đổi mà nó mô tả không (outbox hoặc CDC, bài 4.3)? Chuyện gì xảy ra nếu tiến trình chết ngay sau commit?",
             "**Định danh.** Mọi event có mang một eventId ổn định do producer tạo ra không? Đó có phải là id mà mọi consumer dùng để khử trùng lặp không?",
             "**Consumer.** Lệnh insert vào inbox có nằm trong cùng transaction với tác động không? Tác động có an toàn khi replay không (giá trị tuyệt đối hoặc một sổ cái có key theo event)? Có một ràng buộc unique làm tuyến phòng thủ thứ hai không?",
-            "**Thứ tự.** Partition key là gì? Những consumer nào cần thứ tự, và chuyện gì xảy ra nếu hai event có key khác nhau tới theo thứ tự nào cũng được?",
+            "**Thứ tự.** Partition key là gì? Những consumer nào cần thứ tự, và chuyện gì xảy ra nếu hai event có key khác nhau tới theo thứ tự này hoặc thứ tự ngược lại?",
             "**Thất bại.** Với mỗi bước của một luồng nhiều service: bước bù trừ là gì, nó có thể thất bại không, và người dùng thấy trạng thái nào trong lúc nó chạy?",
             "**Tiến hóa.** Có version trong envelope, một golden example cho mỗi version, và một tolerant reader trong mọi consumer không?",
             "**Phát hiện.** Với mỗi mũi tên: metric nào thay đổi đầu tiên khi nó hỏng, cảnh báo nào kích hoạt, nó dẫn tới runbook nào, và phép kiểm tra đối soát nào sửa phần còn sót?",
@@ -158,7 +158,7 @@ await tx.query("INSERT INTO inbox (consumer, event_id) VALUES ('leaderboard', $1
         bullets([
             "**Mỗi mũi tên một bài kiểm thử thất bại.** Kill tiến trình sau commit và trước publish (B, D); phân phối mọi message hai lần (C, E, F); replay một topic từ offset 0 (E); làm bước đăng ký học thất bại vĩnh viễn (C'). Mỗi cái là một bài kiểm thử bạn đã viết trong các thử thách của khóa học này, giờ chạy trên các service thật ở staging.",
             "**Đối soát làm oracle.** Sau mỗi bài kiểm thử thất bại, chạy mọi phép kiểm tra: số lần sửa của chúng phải bằng 0 khi hệ thống đã phục hồi, nếu không thì bài kiểm thử đã tìm ra một lỗ hổng.",
-            "**Một game day trước đợt giảm giá.** Phát lại lưu lượng đỉnh với publisher bị bóp băng thông, theo dõi cảnh báo nào kích hoạt đầu tiên và runbook có đủ cho một người không viết ra nó hay không.",
+            "**Một game day trước đợt giảm giá.** Phát lại lưu lượng đỉnh với publisher bị giới hạn tốc độ, theo dõi cảnh báo nào kích hoạt đầu tiên và runbook có đủ cho một người không viết ra nó hay không.",
         ]),
 
         h2("8. Lỗi thường gặp khi review"),

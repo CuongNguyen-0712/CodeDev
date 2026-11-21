@@ -3,7 +3,7 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Inbox: khử trùng lặp phía consumer",
     description:
-        "Dashboard của khóa học SQL for Analysts báo đã cấp 1.312 chứng chỉ; bảng certificates có 1.207. Mỗi lần rolling deploy consumer bộ đếm đều kill nó giữa lần commit database và lần ack, và broker phân phối lại những message đó. Bạn sẽ học vì sao phân phối at-least-once biến bản trùng thành một input bình thường, khi nào một hiệu ứng vốn đã idempotent và không cần gì thêm, cách một bảng inbox được ghi trong cùng transaction với hiệu ứng biến các lần phân phối lại thành no-op kể cả khi hai consumer chạy đua, nên khử trùng lặp theo id nào, và inbox phải ghi nhớ bao lâu.",
+        "Dashboard của khóa học SQL for Analysts báo đã cấp 1.312 chứng chỉ; bảng certificates có 1.207. Mỗi lần rolling deploy consumer bộ đếm đều kill nó giữa lần commit database và lần ack, và broker phân phối lại những message đó. Bạn sẽ học vì sao phân phối at-least-once biến bản trùng thành một input bình thường, khi nào một tác động vốn đã idempotent và không cần gì thêm, cách một bảng inbox được ghi trong cùng transaction với tác động biến các lần phân phối lại thành no-op kể cả khi hai consumer chạy đua, nên khử trùng lặp theo id nào, và inbox phải ghi nhớ bao lâu.",
 
     scenario: {
         role: "Lập trình viên backend, chứng chỉ và analytics, nền tảng học CodeDev",
@@ -27,7 +27,7 @@ broker.subscribe("certificate-events", async (msg) => {
         p("Nó ack sau lần ghi database, đó là thứ tự đúng: ack trước sẽ làm mất chứng chỉ khi tiến trình chết trước lệnh UPDATE. Nhưng một tiến trình cũng có thể chết sau khi UPDATE commit và trước khi ack tới broker. Khi đó broker chỉ biết message chưa được ack, và nó làm điều một broker at-least-once phải làm: phân phối lại. Lệnh UPDATE chạy lần thứ hai."),
 
         h2("2. Đọc bằng chứng"),
-        p("Đầu tiên, đo độ lệch so với nguồn dữ liệu gốc. Bảng certificates do service chứng chỉ ghi và có một hàng cho mỗi chứng chỉ, nên đó là con số bộ đếm phải khớp:"),
+        p("Đầu tiên, đo sai lệch so với nguồn dữ liệu gốc. Bảng certificates do service chứng chỉ ghi và có một hàng cho mỗi chứng chỉ, nên đó là con số bộ đếm phải khớp:"),
         code("sql", `
 SELECT s.course_id, s.certificates AS counter, count(c.id) AS actual,
        s.certificates - count(c.id) AS drift
@@ -47,26 +47,26 @@ ORDER BY drift DESC;
 14:02:11.950  kubelet                      Stopping container certificate-counters (rolling update)
 14:02:41.951  kubelet                      Killing container with grace period 30s exceeded
 14:02:44.318  certificate-counters-6f1a-q  handled m-30117 course=sql-analysts  redelivered=true`, "consumer and kubelet logs"),
-        p("Pod cũ đã commit lệnh UPDATE cho m-30117, được yêu cầu dừng, không ack xong trong thời gian ân hạn và bị kill. Pod mới nhận cùng message đó, được broker gắn cờ là phân phối lại, và đếm nó thêm lần nữa. Một lần tắt êm (graceful shutdown) ngừng consume và ack các message đang xử lý làm chuyện này hiếm hơn. Nó không thể làm chuyện này không xảy ra: OOM kill, lỗi node và network partition giữa consumer và broker tạo ra cùng một dòng thời gian."),
+        p("Pod cũ đã commit lệnh UPDATE cho m-30117, được yêu cầu dừng, không ack xong trong khoảng ân hạn và bị kill. Pod mới nhận cùng message đó, được broker gắn cờ là phân phối lại, và đếm nó thêm lần nữa. Một lần tắt êm (graceful shutdown) ngừng consume và ack các message đang xử lý làm chuyện này hiếm hơn. Nó không thể làm chuyện này không xảy ra: OOM kill, lỗi node và network partition giữa consumer và broker tạo ra cùng một dòng thời gian."),
 
         h2("3. Bản trùng là input, không phải tai nạn"),
         p("Chương 1 và bài 2.1 cố ý chọn at-least-once: outbox relay publish lại sau một lần crash, và broker phân phối lại cho tới khi nhận được ack. Bản trùng đến từ cả hai phía, nên mọi consumer đều phải trả lời một câu hỏi: **chuyện gì xảy ra nếu chính message này được xử lý hai lần?** Có ba câu trả lời trung thực."),
-        h3("Câu trả lời 1: hiệu ứng vốn đã idempotent"),
-        p("Một số hiệu ứng cho cùng kết quả dù chạy bao nhiêu lần. Hãy ưu tiên chúng mỗi khi nghiệp vụ cho phép, vì chúng không cần bảng nào thêm:"),
+        h3("Câu trả lời 1: tác động vốn đã idempotent"),
+        p("Một số tác động cho cùng kết quả dù chạy bao nhiêu lần. Hãy ưu tiên chúng mỗi khi nghiệp vụ cho phép, vì chúng không cần bảng nào thêm:"),
         bullets([
             "**Gán một giá trị thay vì cộng thêm vào nó.** `UPDATE enrollments SET status = 'completed' WHERE id = $1` là idempotent; `progress = progress + 10` thì không.",
             "**Insert theo một business key có ràng buộc unique.** `INSERT INTO certificates (user_id, course_id, ...) ON CONFLICT (user_id, course_id) DO NOTHING` cấp một chứng chỉ cho mỗi người dùng và khóa học dù event đến bao nhiêu lần.",
             "**Suy ra thay vì đếm.** Bộ đếm có thể là `SELECT count(*) FROM certificates WHERE course_id = $1`, hoặc một materialized view được làm mới theo lịch, nếu dashboard chấp nhận được truy vấn đó hoặc một độ trễ ngắn.",
         ]),
-        h3("Câu trả lời 2: một inbox được ghi cùng với hiệu ứng"),
-        p("Khi hiệu ứng là một phép cộng, một lần nối thêm, hay bất cứ thứ gì thay đổi thêm sau mỗi lần chạy, hãy ghi lại rằng bạn đã xử lý message, và làm điều đó **trong cùng transaction database với hiệu ứng**. Đó là inbox: một bảng các message id đã xử lý với một unique key. Hoặc hiệu ứng và hàng inbox cùng commit, và mọi bản sao sau đó của message tìm thấy hàng và không thay đổi gì, hoặc không cái nào commit và bản sao tiếp theo được xử lý như bản đầu tiên."),
-        h3("Câu trả lời 3: hiệu ứng nằm ngoài database của bạn"),
+        h3("Câu trả lời 2: một inbox được ghi cùng với tác động"),
+        p("Khi tác động là một phép cộng, một lần nối thêm, hay bất cứ thứ gì thay đổi thêm sau mỗi lần chạy, hãy ghi lại rằng bạn đã xử lý message, và làm điều đó **trong cùng transaction database với tác động**. Đó là inbox: một bảng các message id đã xử lý với một unique key. Hoặc tác động và hàng inbox cùng commit, và mọi bản sao sau đó của message tìm thấy hàng và không thay đổi gì, hoặc không cái nào commit và bản sao tiếp theo được xử lý như bản đầu tiên."),
+        h3("Câu trả lời 3: tác động nằm ngoài database của bạn"),
         p("Một inbox không thể nguyên tử cùng một lời gọi tới nhà cung cấp email hay một API thanh toán. Ở đó, hãy dùng cơ chế idempotency riêng của hệ thống kia (một idempotency key suy ra từ message id, nếu API hỗ trợ), hoặc ghi lại lời gọi trước và sau, rồi chấp nhận và giám sát một bản trùng hiếm hoi. Đừng giả vờ rằng một inbox trong PostgreSQL làm cho một lời gọi HTTP chỉ xảy ra một lần."),
         callout("info", "Khử trùng lặp theo id nào",
             "Dùng một id do producer gán một lần cho mỗi event và mọi bản sao đều mang theo: id của hàng outbox từ bài 2.1, hoặc một UUID của event được ghi vào hàng outbox. Không dùng delivery tag của broker, thứ thay đổi ở mỗi lần phân phối lại trong một số broker, và không chỉ dùng offset: khi outbox relay publish cùng một hàng hai lần sau một lần crash, hai bản sao là hai message ở hai offset khác nhau với cùng event id. Hãy kiểm tra broker của bạn bảo đảm gì về các message được phân phối lại trước khi xây dựa trên metadata của nó."),
 
         h3("Vì sao phép kiểm tra phải nằm trong transaction"),
-        p("Một phép kiểm tra ở bước riêng để lại một khoảng hở. \"SELECT id; nếu không có thì UPDATE và INSERT\" để hai consumer nhận cùng một message trong lúc rebalance cùng thấy \"không có\" và cùng áp dụng hiệu ứng. Một cache đặt trước database (một lệnh Redis `SET NX` trên message id) còn tệ hơn: key và lệnh UPDATE nằm ở hai store khác nhau, nên một lần crash giữa chúng hoặc làm mất event (key đã ghi, UPDATE chưa) hoặc đếm nó hai lần (UPDATE đã ghi, key chưa), tùy thứ tự bạn chọn."),
+        p("Một phép kiểm tra ở bước riêng để lại một khoảng hở. \"SELECT id; nếu không có thì UPDATE và INSERT\" để hai consumer nhận cùng một message trong lúc rebalance cùng thấy \"không có\" và cùng áp dụng tác động. Một cache đặt trước database (một lệnh Redis `SET NX` trên message id) còn tệ hơn: key và lệnh UPDATE nằm ở hai store khác nhau, nên một lần crash giữa chúng hoặc làm mất event (key đã ghi, UPDATE chưa) hoặc đếm nó hai lần (UPDATE đã ghi, key chưa), tùy thứ tự bạn chọn."),
         p("Hãy để database quyết định. Với một primary key trên inbox, `INSERT ... ON CONFLICT DO NOTHING` trả về 1 hàng lần đầu và 0 hàng cho mọi bản sao sau đó. Nếu hai phiên insert cùng một id cùng lúc, phiên thứ hai chờ transaction thứ nhất: nếu nó commit, phiên thứ hai nhận 0 hàng; nếu nó rollback, phiên thứ hai insert. Số hàng chính là câu trả lời, kể cả khi có race."),
 
         h3("Inbox ghi nhớ bao lâu?"),
@@ -124,25 +124,25 @@ WHERE ctid IN (
         h2("5. Cách kiểm chứng việc khử trùng lặp"),
         bullets([
             "**Các bài kiểm thử cố ý phân phối bản trùng:** cùng một message hai lần, một lần crash sau commit kèm lần phân phối lại, một lần crash trước commit kèm lần phân phối lại, một bản trùng sau khi dọn dẹp. Mỗi trường hợp là một dòng input với một broker giả.",
-            "**Truy vấn độ lệch ở mục 2, chạy theo lịch.** Bộ đếm trừ nguồn dữ liệu gốc phải luôn bằng 0. Bất kỳ giá trị nào khác là một bản trùng bị bỏ sót, một event bị mất hoặc một lỗi ở chỗ khác, và đó là input cho đối soát (bài 4.2).",
+            "**Truy vấn sai lệch ở mục 2, chạy theo lịch.** Bộ đếm trừ nguồn dữ liệu gốc phải luôn bằng 0. Bất kỳ giá trị nào khác là một bản trùng bị bỏ sót, một event bị mất hoặc một lỗi ở chỗ khác, và đó là input cho đối soát (bài 4.2).",
             "**Một metric bản trùng.** Đếm các lần insert trả về 0 hàng theo từng consumer. Một dòng nhỏ đều đặn là bình thường; một đợt tăng vọt sau deploy xác nhận inbox đang làm đúng việc, và một giá trị đúng bằng 0 suốt nhiều tuần thì đáng xem xét (đường này có được kiểm thử chút nào không?).",
             "**Kill consumer giữa commit và ack trên staging.** Gửi một đợt event dồn dập, `kill -9` consumer giữa chừng, và kiểm tra rằng các bộ đếm vẫn bằng số chứng chỉ.",
         ]),
 
         h2("6. Lỗi thường gặp"),
         bullets([
-            "**Bản ghi khử trùng lặp nằm ở một store khác với hiệu ứng.** Redis, một file cục bộ hay một Set trong bộ nhớ cạnh một lần ghi PostgreSQL. Cách nhận ra: hai lần ghi vào hai hệ thống trong handler, hoặc một Set trống sau mỗi lần khởi động lại.",
+            "**Bản ghi khử trùng lặp nằm ở một store khác với tác động.** Redis, một file cục bộ hay một Set trong bộ nhớ cạnh một lần ghi PostgreSQL. Cách nhận ra: hai lần ghi vào hai hệ thống trong handler, hoặc một Set trống sau mỗi lần khởi động lại.",
             "**Kiểm tra và insert trong hai bước.** `SELECT ... WHERE message_id = $1` rồi mới tới một lệnh INSERT. Cách nhận ra: inbox không có unique key, hoặc code bỏ qua số hàng của lần insert.",
-            "**Hàng inbox và hiệu ứng nằm ở hai transaction riêng.** Dù cái nào commit trước, một lần crash giữa chúng cũng làm mất event hoặc nhân đôi nó. Cách nhận ra: hai khối `transaction(...)`, hoặc các câu lệnh autocommit, cho mỗi message.",
+            "**Hàng inbox và tác động nằm ở hai transaction riêng.** Dù cái nào commit trước, một lần crash giữa chúng cũng làm mất event hoặc nhân đôi nó. Cách nhận ra: hai khối `transaction(...)`, hoặc các câu lệnh autocommit, cho mỗi message.",
             "**Khử trùng lặp theo một thuộc tính của lần phân phối.** Delivery tag và receipt handle thay đổi khi phân phối lại; offset khác nhau với một event được publish lại. Cách nhận ra: key của inbox lấy từ metadata của broker thay vì từ chính event.",
             "**Thời hạn lưu giữ ngắn hơn lần replay dài nhất.** Cách nhận ra: bản trùng xuất hiện sau khi replay một topic hay một dead-letter queue, trong khi traffic bình thường thì sạch.",
         ]),
 
         h2("7. Tóm tắt"),
         numbered([
-            "Phân phối at-least-once biến bản trùng thành một input bình thường. Trước tiên hãy hỏi liệu hiệu ứng có tự idempotent được không (gán thay vì cộng, insert theo business key); khi đó không cần inbox.",
-            "Nếu không, hãy ghi event id vào một bảng inbox trong cùng transaction với hiệu ứng, để primary key quyết định (`ON CONFLICT DO NOTHING`, 0 hàng = bản trùng), và chỉ ack sau commit.",
-            "Inbox chỉ khử trùng lặp bên trong window lưu giữ của nó: chọn window dài hơn mọi lần phân phối lại hay replay bạn hỗ trợ, dọn dẹp theo lô, và giám sát độ lệch và bản trùng.",
+            "Phân phối at-least-once biến bản trùng thành một input bình thường. Trước tiên hãy hỏi liệu tác động có tự idempotent được không (gán thay vì cộng, insert theo business key); khi đó không cần inbox.",
+            "Nếu không, hãy ghi event id vào một bảng inbox trong cùng transaction với tác động, để primary key quyết định (`ON CONFLICT DO NOTHING`, 0 hàng = bản trùng), và chỉ ack sau commit.",
+            "Inbox chỉ khử trùng lặp bên trong window lưu giữ của nó: chọn window dài hơn mọi lần phân phối lại hay replay bạn hỗ trợ, dọn dẹp theo lô, và giám sát sai lệch và bản trùng.",
         ]),
 
         h2("Nguồn tham khảo"),
@@ -152,6 +152,6 @@ WHERE ctid IN (
             "Tài liệu của broker bạn dùng về ack và phân phối lại (RabbitMQ consumer acknowledgements, Kafka consumer offsets, SQS visibility timeout): hãy kiểm tra đúng phiên bản bạn đang chạy",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Mở hai phiên psql và chạy lần insert inbox cho cùng một message id ở cả hai mà chưa commit phiên đầu; rồi commit, và thử lại với một lần rollback. Ghi lại mỗi phiên báo gì. Sau đó liệt kê các consumer trong hệ thống của chính bạn, đánh dấu hiệu ứng nào vốn đã idempotent và hiệu ứng nào cần inbox, và ghi thời hạn lưu giữ mỗi inbox cần cạnh thời hạn lưu giữ của broker."),
+            "Mở hai phiên psql và chạy lần insert inbox cho cùng một message id ở cả hai mà chưa commit phiên đầu; rồi commit, và thử lại với một lần rollback. Ghi lại mỗi phiên báo gì. Sau đó liệt kê các consumer trong hệ thống của chính bạn, đánh dấu tác động nào vốn đã idempotent và tác động nào cần inbox, và ghi thời hạn lưu giữ mỗi inbox cần cạnh thời hạn lưu giữ của broker."),
     ],
 });

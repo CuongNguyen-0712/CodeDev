@@ -70,14 +70,14 @@ ORDER BY extra DESC;
             "**Một inbox (bảng các event đã xử lý).** Trong cùng transaction với thay đổi số dư, insert event id vào `processed_events` có primary key. Nếu nó đã có ở đó, không thay đổi gì (bài 2.2). Số dư vẫn là một con số đơn thuần.",
             "**Một sổ cái có key là event id.** Insert một hàng cho mỗi event vào `points_ledger (event_id PRIMARY KEY, user_id, amount)` và coi số dư là giá trị suy ra: `SELECT sum(amount) FROM points_ledger WHERE user_id = $1`, hoặc một cột `wallets.balance` được cập nhật trong cùng transaction chỉ khi lần insert vào sổ cái thực sự insert được. Sổ cái vừa là inbox vừa là dấu vết audit: các lần đảo ngược trở thành hàng mới với số âm, và đối soát (bài 4.2) so sánh các sổ cái thay vì phỏng đoán.",
         ]),
-        p("Cả hai đều đặt bản ghi khử trùng lặp và hiệu ứng vào một transaction, với key là id mà producer gán cho event. Với các giá trị giống tiền, sổ cái thường là thiết kế tốt hơn về lâu dài; inbox là thay đổi nhỏ hơn với code hiện có."),
+        p("Cả hai đều đặt bản ghi khử trùng lặp và tác động vào một transaction, với key là id mà producer gán cho event. Với các giá trị giống tiền, sổ cái thường là thiết kế tốt hơn về lâu dài; inbox là thay đổi nhỏ hơn với code hiện có."),
 
         h3("Những bản sửa mà trợ lý hay đưa ra tiếp theo"),
         p("Yêu cầu một trợ lý \"làm cho nó xử lý được bản trùng\" mà không có thêm ngữ cảnh, bạn sẽ thường nhận được một trong những thứ sau. Mỗi cái đều đạt một bài kiểm thử phân phối cùng một message hai lần liên tiếp, đó là lý do bạn cần những bài kiểm thử tốt hơn thế:"),
         bullets([
             "**Một `Set` trong bộ nhớ chứa các id đã thấy.** Trống sau mỗi lần khởi động lại và trên mọi instance consumer khác, đúng là lúc các lần phân phối lại xảy ra.",
             "**Redis `SET NX` trước lệnh UPDATE.** Hai store, hai commit: một lần crash giữa chúng làm mất điểm (key đã ghi, UPDATE chưa), còn đặt key sau lệnh UPDATE thì lại nhân đôi điểm.",
-            "**\"Bỏ qua các offset đã xử lý\".** Lưu offset cuối cùng của mỗi partition trong cùng transaction đúng là ngăn được việc replay cùng các vị trí sau một lần rebalance. Nó không ngăn được một lần publish lại của outbox relay, thứ tới ở một offset mới, cao hơn, hay một hàng đợi phân phối lại một message sau những message mới hơn; còn một mốc cao nhất toàn cục cho mọi partition thì đơn giản là sai.",
+            "**\"Bỏ qua các offset đã xử lý\".** Lưu offset cuối cùng của mỗi partition trong cùng transaction đúng là ngăn được việc replay cùng các vị trí sau một lần rebalance. Nó không ngăn được một lần publish lại của outbox relay, thứ tới ở một offset mới, cao hơn, hay một hàng đợi phân phối lại một message sau những message mới hơn; còn một high-water mark toàn cục cho mọi partition thì đơn giản là sai.",
             "**Khử trùng lặp theo `(userId, amount)`.** Hai lần cộng 50 điểm thật cho cùng một người học trong cùng một ngày trở thành một. Một business key chỉ dùng được khi nó thực sự xác định một event (một chứng chỉ cho mỗi người dùng và khóa học); các lần cộng điểm không có key nào như vậy ngoài event id.",
         ]),
 
@@ -107,9 +107,9 @@ async handle(@Payload() event: PointsAwarded): Promise<void> {
         p("Giờ hãy đi qua các lần phân phối một lần nữa. Một lần phân phối lại sau rebalance: lần insert trả về 0 hàng, không có gì thay đổi. Một lần crash trước commit: không có gì được ghi, lần phân phối lại cộng điểm một lần. Một lần crash sau commit và trước ack: lần phân phối lại trả về 0 hàng. Một lần publish lại của outbox relay ở một offset mới: cùng event id, 0 hàng. Hai lần cộng 50 điểm: hai id, hai hàng. Framework ack thế nào (tự động sau khi handler trả về, hay tường minh) không thay đổi điều gì trong số này; nó chỉ cần ack sau khi transaction commit."),
         h3("Checklist review cho các consumer được sinh ra"),
         numbered([
-            "**Tìm hiệu ứng và hỏi nó làm gì ở lần thứ hai.** `+ $n`, `push`, `INSERT` không có unique key, gửi một email: mỗi cái đều cần khử trùng lặp. `SET status = 'x'` và upsert theo một business key thật có thể không cần.",
+            "**Tìm tác động và hỏi nó làm gì ở lần thứ hai.** `+ $n`, `push`, `INSERT` không có unique key, gửi một email: mỗi cái đều cần khử trùng lặp. `SET status = 'x'` và upsert theo một business key thật có thể không cần.",
             "**Tìm id.** Có event id nào được producer gán một lần không (id của hàng outbox hoặc một UUID trong payload)? Nếu payload không có, đó là lỗi đầu tiên cần sửa, ở phía producer.",
-            "**Kiểm tra rằng bản ghi khử trùng lặp và hiệu ứng dùng chung một transaction** trong một database. Hai store hay hai transaction nghĩa là có một khoảng hở để crash.",
+            "**Kiểm tra rằng bản ghi khử trùng lặp và tác động dùng chung một transaction** trong một database. Hai store hay hai transaction nghĩa là có một khoảng hở để crash.",
             "**Kiểm tra khi nào message được ack** so với commit: sau, không bao giờ trước.",
             "**Yêu cầu các bài kiểm thử phân phối**: cùng một message hai lần, crash trước commit, crash sau commit, phân phối lại sau các message mới hơn, khởi động lại giữa các lần phân phối. Lần sau hãy đưa chúng vào prompt: \"broker phân phối ít nhất một lần và có thể phân phối lại sau khi khởi động lại; hãy viết các bài kiểm thử cho điều đó trước.\"",
         ]),
@@ -119,7 +119,7 @@ async handle(@Payload() event: PointsAwarded): Promise<void> {
         h2("5. Cách kiểm chứng bản sửa, và sửa lại dữ liệu"),
         bullets([
             "**Các bài kiểm thử phân phối** với một broker giả và các điểm crash, như trong thử thách: mọi kết cục đều phải để số dư bằng tổng của các event khác nhau.",
-            "**Truy vấn độ lệch ở mục 2**, chạy theo lịch sau khi bản sửa được deploy: `extra` phải ngừng tăng. Các hàng đã sai vẫn sai; bản sửa chỉ ngăn thiệt hại mới.",
+            "**Truy vấn sai lệch ở mục 2**, chạy theo lịch sau khi bản sửa được deploy: `extra` phải ngừng tăng. Các hàng đã sai vẫn sai; bản sửa chỉ ngăn thiệt hại mới.",
             "**Một metric bản trùng**: đếm các lần insert vào sổ cái trả về 0 hàng. Nó sẽ tăng trong chốc lát sau mỗi lần deploy, giờ thì vô hại, và chứng minh đường này có chạy trên production.",
         ]),
         p("Sau đó sửa lại số dư, từ nguồn dữ liệu gốc và theo cách bạn kiểm tra được trước và sau. Với một sổ cái, số dư ví có thể được dựng lại từ nó. Trong sự cố này sổ cái chưa tồn tại, nên bảng các lần cộng điểm của service điểm là tham chiếu:"),
@@ -145,14 +145,14 @@ WHERE l.user_id = w.user_id AND w.balance <> l.total;
             "**Chỉ kiểm thử một lần phân phối cho mỗi event.** Cách nhận ra: không bài kiểm thử nào gọi handler hai lần với cùng một message, và không bài nào khởi động lại consumer.",
             "**Chấp nhận cách khử trùng lặp đầu tiên mà trợ lý đưa ra.** Set trong bộ nhớ, key Redis và mốc offset đều đạt bài kiểm thử bản trùng liên tiếp. Cách nhận ra: bài kiểm thử không có crash, không có khởi động lại và không có đảo thứ tự.",
             "**Khử trùng lặp theo các giá trị nghiệp vụ không unique.** Cách nhận ra: một key dựng từ user, amount, khóa học hay timestamp thay vì một event id.",
-            "**Sửa code mà quên dữ liệu.** Cách nhận ra: truy vấn độ lệch vẫn trả về hàng sau một tuần.",
+            "**Sửa code mà quên dữ liệu.** Cách nhận ra: truy vấn sai lệch vẫn trả về hàng sau một tuần.",
         ]),
 
         h2("7. Tóm tắt"),
         numbered([
             "Handler chạy theo từng lần phân phối, không theo từng event. `balance = balance + amount` áp dụng lại event ở mỗi lần phân phối lại, và transaction bao quanh không thay đổi điều đó.",
-            "Ghi event id của producer trong cùng transaction với hiệu ứng: một bảng inbox, hoặc một sổ cái có key là event id mà số dư được suy ra từ đó. Set trong bộ nhớ, một key Redis riêng, offset và các giá trị nghiệp vụ không unique đều thất bại khi có crash, khởi động lại, publish lại hay đảo thứ tự.",
-            "Review các consumer được sinh ra theo hiệu ứng, id, transaction dùng chung và thứ tự ack; đòi hỏi các bài kiểm thử phân phối (bản trùng, crash, khởi động lại, đảo thứ tự) và sửa lại dữ liệu hiện có từ nguồn dữ liệu gốc.",
+            "Ghi event id của producer trong cùng transaction với tác động: một bảng inbox, hoặc một sổ cái có key là event id mà số dư được suy ra từ đó. Set trong bộ nhớ, một key Redis riêng, offset và các giá trị nghiệp vụ không unique đều thất bại khi có crash, khởi động lại, publish lại hay đảo thứ tự.",
+            "Review các consumer được sinh ra theo tác động, id, transaction dùng chung và thứ tự ack; đòi hỏi các bài kiểm thử phân phối (bản trùng, crash, khởi động lại, đảo thứ tự) và sửa lại dữ liệu hiện có từ nguồn dữ liệu gốc.",
         ]),
 
         h2("Nguồn tham khảo"),

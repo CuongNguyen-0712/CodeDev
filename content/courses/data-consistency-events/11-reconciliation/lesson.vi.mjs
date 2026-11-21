@@ -8,14 +8,14 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend trong team tiến độ học tập, nền tảng học CodeDev",
         problem:
-            "Hai ticket vào thứ Năm. Ticket #9031: \"Tôi đã học xong cả 12 bài của Redis Patterns hôm thứ Hai, trang khóa học ghi 100%, nhưng không có chứng chỉ.\" Ticket #9040, từ team tài chính: một người học được hoàn tiền hôm thứ Ba vẫn có chứng chỉ Redis Patterns và vẫn đứng hạng 14 trên bảng xếp hạng tuần với XP từ khóa học đó. Cả hai read model đều được cấp event từ outbox qua các consumer idempotent, và hôm nay cả hai pipeline đều không báo lỗi. Thứ Sáu tuần trước, ai đó đã purge dead-letter queue của consumer chứng chỉ sau một lần deploy hỏng; hôm thứ Ba, projector bảng xếp hạng triển khai một thay đổi bỏ qua các event EnrollmentCancelled.",
+            "Hai ticket vào thứ Năm. Ticket #9031: \"Tôi đã học xong cả 12 bài của Các pattern Redis hôm thứ Hai, trang khóa học ghi 100%, nhưng không có chứng chỉ.\" Ticket #9040, từ team tài chính: một người học được hoàn tiền hôm thứ Ba vẫn có chứng chỉ Các pattern Redis và vẫn đứng hạng 14 trên bảng xếp hạng tuần với XP từ khóa học đó. Cả hai read model đều được cấp event từ outbox qua các consumer idempotent, và hôm nay cả hai pipeline đều không báo lỗi. Thứ Sáu tuần trước, ai đó đã purge dead-letter queue của consumer chứng chỉ sau một lần deploy hỏng; hôm thứ Ba, projector bảng xếp hạng triển khai một thay đổi bỏ qua các event EnrollmentCancelled.",
     },
 
     content: [
         h2("1. Sự cố: hai pipeline hoạt động, hai read model sai"),
         p("Chương 1 tới 3 đã làm pipeline trở nên đáng tin cậy: event được ghi trong cùng transaction với thay đổi (bài 1.3), được publish ít nhất một lần (bài 2.1), được áp dụng một lần cho mỗi consumer (bài 2.2), theo thứ tự theo key (bài 3.1). Vậy mà cả hai ticket đều là thật. Phân phối đáng tin cậy bảo vệ bạn khỏi message bị mất và bị nhân đôi; nó không bảo vệ bạn khỏi mọi thứ khác làm thay đổi một read model:"),
         bullets([
-            "**Message bị xóa có chủ ý.** DLQ của consumer chứng chỉ chứa 41 event `CourseCompleted` sau một lần deploy hỏng. Ai đó đã purge nó thay vì redrive (bài về dead-letter queue của Background Jobs & Messaging giải thích vì sao điều đó làm mất việc). 41 người học đó không bao giờ nhận được chứng chỉ.",
+            "**Message bị xóa có chủ ý.** DLQ của consumer chứng chỉ chứa 41 event `CourseCompleted` sau một lần deploy hỏng. Ai đó đã purge nó thay vì redrive (bài về dead-letter queue của khóa Background job & messaging giải thích vì sao điều đó làm vậy sẽ mất các công việc đang chờ xử lý). 41 người học đó không bao giờ nhận được chứng chỉ.",
             "**Một lỗi của projector.** Bản release mới của projector bảng xếp hạng bỏ qua `EnrollmentCancelled`. Mọi lần hoàn tiền kể từ thứ Ba đều để XP nguyên chỗ.",
             "**Sửa bằng tay.** Một kỹ sư hỗ trợ chạy tay một lệnh `UPDATE enrollments` để sửa một vấn đề thanh toán. Không có event nào được ghi cho nó.",
             "**Event chưa bao giờ khớp với dữ liệu.** Một migration đã backfill `progress.xp` cho các bài học cũ trực tiếp bằng SQL.",
@@ -67,7 +67,7 @@ LIMIT 5;
         p("Để ý `u_3311`. Ở đó không có gì sai: người học vừa hoàn thành một bài 20 giây trước và event `ProgressRecorded` vẫn còn nằm trong outbox. Mọi phép so sánh giữa một nguồn và một read model bất đồng bộ đều thấy loại chênh lệch này, và một bộ sửa lỗi coi nó là sai lệch sẽ đánh nhau với pipeline."),
 
         h2("3. Ý tưởng cốt lõi: so sánh, lập kế hoạch, rồi sửa từng chút"),
-        p("**Đối soát** là một job định kỳ so sánh một read model (hoặc bất kỳ bản sao nào) với nguồn dữ liệu gốc của nó và tạo ra các command làm cho bản sao khớp. Nó là lưới an toàn bên dưới nhất quán cuối cùng (bài 3.3): pipeline làm cho bản sao đúng nhanh chóng trong trường hợp bình thường, còn đối soát làm cho nó đúng dần dần trong mọi trường hợp, kể cả những trường hợp không ai lường trước."),
+        p("**Đối soát** là một job định kỳ so sánh một read model (hoặc bất kỳ bản sao nào) với nguồn dữ liệu gốc của nó và tạo ra các command làm cho bản sao khớp. Nó là lưới an toàn bên dưới nhất quán cuối cùng (bài 3.3): pipeline làm cho bản sao đúng nhanh chóng trong trường hợp bình thường, còn đối soát làm cho nó cuối cùng cũng đúng trong mọi trường hợp, kể cả những trường hợp không ai lường trước."),
         callout("info", "Khi nào bạn không cần nó",
             "Nếu \"read model\" có thể được tính từ nguồn lúc nó được đọc - một SQL view, hoặc một truy vấn trên replica - thì không có gì để sai lệch. Nếu nó đủ nhỏ để dựng lại hoàn toàn trong vài giây (dựng một bảng mới, rồi hoán đổi nó trong một transaction), một lần dựng lại hằng đêm đơn giản hơn một bộ đối soát. Đối soát xứng đáng có mặt khi read model lớn, nằm ở một store khác, hoặc có side effect (một chứng chỉ còn là một email và một file PDF) mà một lần dựng lại sẽ lặp lại."),
         h3("Quyết định bên nào thắng"),
@@ -79,7 +79,7 @@ LIMIT 5;
             "**Giá trị sai**: cả hai đều có hàng, nhưng giá trị khác nhau (XP vẫn tính một khóa học đã được hoàn tiền).",
         ]),
         h3("Bỏ qua những gì vẫn đang trên đường đi"),
-        p("Một chênh lệch trên một key có nguồn vừa thay đổi vài giây trước nhiều khả năng là một event chưa được áp dụng. Sửa nó ngay bây giờ là một cuộc đua: nếu projector áp dụng các phần tăng (`xp = xp + 40`) và bộ đối soát ghi giá trị tuyệt đối mà nó đã tính, người học có thể bị tính phần chênh lệch hai lần. Quy tắc thông dụng là một **khoảng ân hạn**: bỏ qua mọi key có nguồn thay đổi chưa tới N giây trước, báo cáo nó là đã hoãn, và xem lại ở lần chạy tiếp theo. N phải dài hơn độ trễ đầu-cuối bình thường của pipeline (bài 5.2 chỉ cách đo nó) - và dài hơn độ trễ replica nếu bộ đối soát đọc từ một replica, vì một replica cũ trông giống hệt sai lệch."),
+        p("Một chênh lệch trên một key có nguồn vừa thay đổi vài giây trước nhiều khả năng là một event chưa được áp dụng. Sửa nó ngay bây giờ là một cuộc đua: nếu projector áp dụng các phần tăng (`xp = xp + 40`) và bộ đối soát ghi giá trị tuyệt đối mà nó đã tính, người học có thể bị tính phần chênh lệch hai lần. Quy tắc thông dụng là một **khoảng ân hạn**: bỏ qua mọi key có nguồn thay đổi chưa tới N giây trước, báo cáo nó là đã hoãn, và xem lại ở lần chạy tiếp theo. N phải dài hơn độ trễ end-to-end bình thường của pipeline (bài 5.2 chỉ cách đo nó) - và dài hơn độ trễ replica nếu bộ đối soát đọc từ một replica, vì một replica cũ trông giống hệt sai lệch."),
         callout("tip", "Một cách thay thế chính xác hơn",
             "Nếu read model lưu, theo từng key, version hoặc offset của event cuối cùng nó đã áp dụng, và nguồn lưu version của thay đổi cuối cùng, bộ đối soát có thể chỉ so sánh các key có version khớp và bỏ qua các key khác. Cách đó loại bỏ phần phỏng đoán trong khoảng ân hạn, đổi lại phải có một cột version ở cả hai bên."),
         h3("Lập kế hoạch, rồi áp dụng từng chút"),
@@ -154,7 +154,7 @@ function reconcile(source: Source, model: ReadModel, opts: Options): Report {
             "**Cố ý gieo sai lệch.** Trong một database kiểm thử, xóa 10 chứng chỉ, thêm 3 chứng chỉ cho các lượt đăng ký học đã bị hủy, đổi 5 giá trị XP và chạm vào 2 hàng \"vừa xong\". Lần dry run phải báo cáo chính xác 18 chênh lệch đó, 2 trong số đó bị hoãn.",
             "**Chạy nó hai lần.** Sau một lần chạy áp dụng không có mức trần, lần chạy thứ hai không được tìm thấy gì mới ngoại trừ các key thay đổi ở giữa hai lần. Nếu nó lại tìm thấy cùng các chênh lệch, các command sửa không được áp dụng (hoặc projector đang hoàn tác chúng).",
             "**Theo dõi sai lệch tìm được mỗi lần chạy, không phải sai lệch còn lại sau đó.** \"0 còn mở sau lần chạy\" là điều một bộ đối soát hoạt động tốt luôn báo cáo. Con số tìm được mỗi lần chạy là sức khỏe của pipeline: nó nên gần bằng 0, và một tỷ lệ khác 0 đều đặn với một pattern (một khóa học, một client, một loại event) chỉ ra một lỗi ở phía trước.",
-            "**Cảnh báo theo các phanh.** Command vượt mức trần, số bị hoãn cứ tăng mãi (pipeline bị kẹt), hoặc một lần chạy tìm thấy hơn, chẳng hạn, 1% tổng số hàng khác nhau (có thể chính bộ đối soát sai) - mỗi trường hợp gọi một người thay vì áp dụng thêm.",
+            "**Cảnh báo theo các phanh.** Command vượt mức trần, số bị hoãn cứ tăng mãi (pipeline bị kẹt), hoặc một lần chạy tìm thấy hơn, chẳng hạn, 1% tổng số hàng khác nhau (có thể chính bộ đối soát sai) - mỗi trường hợp gọi người trực thay vì áp dụng thêm.",
         ]),
 
         h2("7. Lỗi thường gặp"),
@@ -180,6 +180,6 @@ function reconcile(source: Source, model: ReadModel, opts: Options): Report {
             "Bài 3.3 (nhất quán cuối cùng) và bài 5.2 (giám sát độ trễ, trùng lặp và sai lệch) của khóa học này.",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Viết báo cáo reconcile_findings cho một tuần chạy giả định và quyết định ngưỡng cảnh báo của bạn: bao nhiêu phát hiện mỗi lần chạy là bình thường, bao nhiêu key bị hoãn nghĩa là pipeline bị kẹt, và ở tỷ lệ hàng nào thì bộ đối soát phải dừng lại và gọi một người. Sau đó liệt kê những lần sửa nào trên CodeDev phải đi qua một command của service thay vì ghi trực tiếp, và vì sao."),
+            "Viết báo cáo reconcile_findings cho một tuần chạy giả định và quyết định ngưỡng cảnh báo của bạn: bao nhiêu phát hiện mỗi lần chạy là bình thường, bao nhiêu key bị hoãn nghĩa là pipeline bị kẹt, và ở tỷ lệ hàng nào thì bộ đối soát phải dừng lại và gọi người trực. Sau đó liệt kê những lần sửa nào trên CodeDev phải đi qua một command của service thay vì ghi trực tiếp, và vì sao."),
     ],
 });

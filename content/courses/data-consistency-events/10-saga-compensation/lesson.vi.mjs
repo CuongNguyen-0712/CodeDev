@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend trong team commerce, nền tảng học CodeDev",
         problem:
-            "Ticket hỗ trợ #8812, thứ Hai 09:40: \"Tôi đã trả 349.000 VND cho Data Consistency & Event-Driven Patterns hôm thứ Bảy. Ngân hàng của tôi hiện khoản trừ tiền, còn khóa học vẫn ghi Mua.\" Bảng payments có một thanh toán thẻ đã được capture cho đơn hàng đó. Bảng enrollments không có gì. Log của service checkout cho thấy lần trừ tiền thẻ thành công, sau đó POST /enrollments bị timeout sau 5 giây, và handler ghi log lỗi rồi trả về 502. Không ai hoàn tiền vào thẻ. Một truy vấn trên 30 ngày qua tìm ra 37 thanh toán đã capture mà không có lượt đăng ký học nào đang hoạt động; bộ phận hỗ trợ đã hoàn tiền bằng tay cho 12 trong số đó.",
+            "Ticket hỗ trợ #8812, thứ Hai 09:40: \"Tôi đã trả 349.000 VND cho Nhất quán dữ liệu & pattern hướng sự kiện hôm thứ Bảy. Ngân hàng của tôi hiện khoản trừ tiền, còn khóa học vẫn ghi Mua.\" Bảng payments có một thanh toán thẻ đã được capture cho đơn hàng đó. Bảng enrollments không có gì. Log của service checkout cho thấy lần trừ tiền thẻ thành công, sau đó POST /enrollments bị timeout sau 5 giây, và handler ghi log lỗi rồi trả về 502. Không ai hoàn tiền vào thẻ. Một truy vấn trên 30 ngày qua tìm ra 37 thanh toán đã capture mà không có lượt đăng ký học nào đang hoạt động; bộ phận hỗ trợ đã hoàn tiền bằng tay cho 12 trong số đó.",
     },
 
     content: [
@@ -79,7 +79,7 @@ ORDER BY p.created_at;
         p("Thứ tự ngược lại thu hẹp cửa sổ đó; nó không đóng được cửa sổ. Khi một trạng thái trung gian không được phép bị hành động dựa vào, hãy làm cho nó hiện rõ là trạng thái trung gian: tạo lượt đăng ký học ở trạng thái `pending` và chỉ chuyển nó sang `active` khi saga hoàn tất. Những bên đọc chỉ tin các hàng `active` sẽ bỏ qua nó. Đây được gọi là **semantic lock**, và là biện pháp đối phó thông dụng cho chữ I còn thiếu trong một saga."),
 
         h2("4. Orchestration: một nơi biết giao dịch mua đang ở đâu"),
-        p("Có hai cách điều khiển một saga. Với **choreography**, mỗi service phản ứng với event của service trước (`PaymentCaptured` khiến service đăng ký học tạo lượt đăng ký học, `EnrollmentCreated` khiến service entitlement cấp quyền...). Nó ổn với hai bước, và nhanh chóng trở nên khó theo dõi: luồng nằm rải trong bốn codebase và câu hỏi \"đơn hàng s_7f2 đang ở đâu?\" không có một câu trả lời duy nhất. Với **orchestration**, một thành phần - orchestrator - gọi từng bước, quyết định làm gì khi thất bại và lưu tiến trình. Với một giao dịch mua có dính tới tiền, CodeDev dùng một orchestrator."),
+        p("Có hai cách điều khiển một saga. Với **choreography**, mỗi service phản ứng với event của service trước (`PaymentCaptured` khiến service đăng ký học tạo lượt đăng ký học, `EnrollmentCreated` khiến service entitlement cấp quyền...). Nó ổn với hai bước, và nhanh chóng trở nên khó theo dõi: luồng nằm rải trong bốn codebase và câu hỏi \"đơn hàng s_7f2 đang ở đâu?\" không có một câu trả lời duy nhất. Với **orchestration**, một thành phần - orchestrator - gọi từng bước, quyết định làm gì khi thất bại và lưu tiến độ. Với một giao dịch mua có dính tới tiền, CodeDev dùng một orchestrator."),
         p("Tính chất quan trọng nhất của orchestrator là trạng thái của nó nằm trong database, không nằm trong bộ nhớ. Một tiến trình có thể chết giữa bất kỳ hai dòng nào. Bản ghi saga cho biết cái gì đã xong, cái gì đã được hoàn tác, và cần làm gì tiếp theo:"),
         code("sql", `
 CREATE TABLE saga_instances (
@@ -174,7 +174,7 @@ function runSaga(ctx: Ctx, order: Order): void {
 
         h2("8. Lỗi thường gặp"),
         bullets([
-            "**try/catch bao quanh các bước còn lại, không lưu gì cả.** Chính là sự cố. Cách nhận ra: một handler gọi nhiều service liên tiếp và không có bảng nào ghi lại tiến trình. Hãy hỏi \"chuyện gì xảy ra nếu tiến trình chết sau dòng 2?\"",
+            "**try/catch bao quanh các bước còn lại, không lưu gì cả.** Chính là sự cố. Cách nhận ra: một handler gọi nhiều service liên tiếp và không có bảng nào ghi lại tiến độ. Hãy hỏi \"chuyện gì xảy ra nếu tiến trình chết sau dòng 2?\"",
             "**Bù trừ theo thứ tự các bước đã chạy.** Nó đạt tới cùng trạng thái cuối, nhưng đi qua những trạng thái mà luồng xuôi không bao giờ tạo ra. Cách nhận ra: danh sách bù trừ được viết tay theo thứ tự xuôi, hoặc được duyệt mà không có `reverse()`.",
             "**Bước bù trừ không idempotent.** `balance = balance + amount` không có phép kiểm tra trạng thái. Cách nhận ra: chạy bước bù trừ hai lần trong một bài kiểm thử; lần chạy thứ hai không được thay đổi gì.",
             "**Bù trừ một bước không thể bù trừ.** Hoàn tiền một giao dịch mua vì email biên nhận thất bại, hoặc đặt email trước thanh toán. Cách nhận ra: liệt kê bước nào bù trừ được, bước nào là pivot và bước nào thử lại được; mọi thứ không đảo ngược được phải nằm sau pivot.",
