@@ -103,7 +103,7 @@ describe("autosave", () => {
         fireEvent.change(bodyField(), { target: { value: "mine" } });
         await act(() => vi.advanceTimersByTimeAsync(1600));
         expect(screen.getByRole("alertdialog")).toBeTruthy();
-        fireEvent.click(screen.getByRole("button", { name: "Use the server copy" }));
+        fireEvent.click(screen.getByRole("button", { name: "Use saved version" }));
         await act(() => vi.advanceTimersByTimeAsync(0));
         expect(screen.queryByRole("alertdialog")).toBeNull();
         expect(bodyField().value).toBe("server body");
@@ -196,7 +196,7 @@ describe("conflict copy", () => {
     it("is offered on the next open with its own wording", async () => {
         local.set("pst_1:conflict", { title: "Hello", body: "mine", tags: ["frontend"], coverUrl: null, baseVersion: 2, updatedAt: "2026-11-20T08:30:00.000Z" });
         await render(<PostEditor id="pst_1" />);
-        expect(screen.getByText(/^Your copy from before you chose the server copy/)).toBeTruthy();
+        expect(screen.getByText(/^Your text from before you used the saved version/)).toBeTruthy();
         expect(screen.getByRole("button", { name: "View" })).toBeTruthy();
     });
 });
@@ -298,8 +298,8 @@ describe("revision history in the editor", () => {
         fireEvent.click(screen.getByRole("button", { name: "Restore" }));
         await act(() => vi.advanceTimersByTimeAsync(0));
         await act(() => vi.advanceTimersByTimeAsync(500)); // the sheet leaves, then the dialog opens
-        expect(screen.getByText(/changed somewhere else/)).toBeTruthy();
-        fireEvent.click(screen.getByRole("button", { name: "Use the server copy" }));
+        expect(screen.getByText(/Saved somewhere else/)).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Use saved version" }));
         await act(() => vi.advanceTimersByTimeAsync(0));
         expect(bodyField().value).toBe("server body");
     });

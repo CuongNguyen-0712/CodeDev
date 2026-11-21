@@ -29,13 +29,11 @@ const { default: PostEditor } = await import("@/components/blog/postEditor");
 const { TooltipProvider } = await import("@/components/shadcn/tooltip");
 const render = (ui) => rtlRender(<TooltipProvider>{ui}</TooltipProvider>);
 
-// The datetime-local value for a moment `ms` from now, in local time.
-const localInput = (ms) => {
-    const at = new Date(Date.now() + ms);
-    const pad = (n) => String(n).padStart(2, "0");
-    return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}T${pad(at.getHours())}:${pad(at.getMinutes())}`;
-};
 const openMenu = () => fireEvent.keyDown(screen.getByRole("button", { name: "Publish options" }), { key: "Enter" });
+
+Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.releasePointerCapture ??= () => {};
+Element.prototype.scrollIntoView ??= () => {};
 
 beforeEach(() => {
     trusted = true;
@@ -44,26 +42,47 @@ beforeEach(() => {
 afterEach(() => { cleanup(); [showAlert, router.push, mutation.mutate, cancel.mutate].forEach((fn) => fn.mockClear()); });
 
 describe("schedule", () => {
-    it("a valid time commits with scheduleAt; 4 minutes ahead is refused", async () => {
+    it("a preset commits with scheduleAt in the browser zone", async () => {
         render(<PostEditor id="pst_1" />);
         openMenu();
         fireEvent.click(await screen.findByRole("menuitem", { name: "Schedule…" }));
         const dialog = await screen.findByRole("dialog", { name: "Schedule this post" });
         // The time zone comes from the browser, never a fixed one.
         expect(within(dialog).getByText(`Time zone: ${Intl.DateTimeFormat().resolvedOptions().timeZone}`)).toBeTruthy();
-        const field = within(dialog).getByLabelText("Publish at");
-        expect(field.getAttribute("type")).toBe("datetime-local");
-
-        fireEvent.change(field, { target: { value: localInput(4 * 60000) } });
-        expect(within(dialog).getByText("Pick a time at least 5 minutes from now.")).toBeTruthy();
-        expect(field.getAttribute("aria-invalid")).toBe("true");
+        expect(within(dialog).getByText("Pick a day and time")).toBeTruthy();
         expect(within(dialog).getByRole("button", { name: "Schedule" }).disabled).toBe(true);
 
-        const value = localInput(24 * 3600000);
-        fireEvent.change(field, { target: { value } });
+        fireEvent.click(within(dialog).getByRole("button", { name: "Tomorrow 09:00" }));
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        tomorrow.setHours(9, 0, 0, 0);
+        expect(within(dialog).getByRole("button", { name: "Tomorrow 09:00" }).getAttribute("aria-pressed")).toBe("true");
+        expect(within(dialog).getByText(/^Publishes /)).toBeTruthy();
         fireEvent.click(within(dialog).getByRole("button", { name: "Schedule" }));
         await waitFor(() => expect(mutation.mutate).toHaveBeenCalledTimes(1));
-        expect(mutation.mutate.mock.calls[0][0]).toMatchObject({ id: "pst_1", submit: true, scheduleAt: new Date(value).toISOString() });
+        expect(mutation.mutate.mock.calls[0][0]).toMatchObject({ id: "pst_1", submit: true, scheduleAt: tomorrow.toISOString() });
+    });
+
+    it("a time less than 5 minutes ahead is refused", async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date(2026, 10, 20, 10, 30));
+        try {
+            render(<PostEditor id="pst_1" />);
+            openMenu();
+            fireEvent.click(await screen.findByRole("menuitem", { name: "Schedule…" }));
+            const dialog = await screen.findByRole("dialog", { name: "Schedule this post" });
+            // Today is allowed from 10:35; the hour Select then moves it back to 09:35.
+            fireEvent.click(within(dialog).getByRole("button", { name: /November 20th, 2026/ }));
+            expect(within(dialog).getByRole("button", { name: "Schedule" }).disabled).toBe(false);
+            fireEvent.keyDown(within(dialog).getByRole("combobox", { name: "Hour" }), { key: "Enter" });
+            fireEvent.click(await screen.findByRole("option", { name: "09" }));
+            expect(within(dialog).getByText("Pick a time at least 5 minutes from now.")).toBeTruthy();
+            expect(within(dialog).getByRole("button", { name: "Schedule" }).disabled).toBe(true);
+            // Days before today cannot be picked at all.
+            expect(within(dialog).getByRole("button", { name: /November 19th, 2026/ }).disabled).toBe(true);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("tells an untrusted author the post is reviewed first", async () => {
