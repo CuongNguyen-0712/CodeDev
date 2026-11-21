@@ -73,14 +73,14 @@ WHERE flow = 'refund' AND created_at >= now() - interval '7 days';
             "**Kiểu lỗi.** Một bước của workflow hỏng tại một ranh giới bạn kiểm soát: trích xuất sai, lỗi validation, một fallback. Một agent thêm các kiểu lỗi mới: nó lặp vòng, gọi sai tool, dừng quá sớm, lặp lại một lời gọi, hoặc làm theo chỉ dẫn nó tìm thấy trong một ticket (chương 4).",
         ]),
         h3("Bắt đầu bằng workflow"),
-        p("Viết ra các bước bạn sẽ làm bằng tay. Nếu bạn viết ra được, hãy code chúng, và chỉ dùng model cho những bước code không làm tốt: hiểu văn bản tự do, trích xuất trường từ đó, viết câu trả lời. Đó là thiết kế đơn giản nhất mà vẫn chạy được, và nó cho bạn một mốc cơ sở để đo mọi thứ phức tạp hơn."),
+        p("Viết ra các bước bạn sẽ làm bằng tay. Nếu bạn viết ra được, hãy code chúng, và chỉ dùng model cho những bước code không làm tốt: hiểu văn bản tự do, trích xuất trường từ đó, viết câu trả lời. Đó là thiết kế đơn giản nhất mà vẫn chạy được, và nó cho bạn một baseline để đo mọi thứ phức tạp hơn."),
         h3("Khi nào một agent đáng có mặt"),
         p("Hãy dùng agent khi tất cả các điều sau đều đúng, và ghi rõ từng điều trong tài liệu thiết kế:"),
         numbered([
             "**Không thể liệt kê trước các bước.** Nhiệm vụ mở: xem gì tiếp theo phụ thuộc vào kết quả vừa rồi cho thấy gì, và số bước thay đổi nhiều giữa các nhiệm vụ. Điều tra \"vì sao tiến độ của tôi hiện 40% khi tôi đã học xong mọi bài?\" là như vậy; áp dụng chính sách hoàn tiền thì không.",
             "**Có nhiều tool, và chọn giữa chúng là phần khó.** Nếu mọi nhiệm vụ dùng cùng ba tool theo cùng một thứ tự, thứ tự đó là một workflow.",
             "**Sai lầm có thể khắc phục.** Các tool chỉ đọc, hoặc chạy trong sandbox, hoặc mọi thao tác ghi chờ con người duyệt. Một bước sai tốn chút thời gian, không tốn một lần hoàn tiền.",
-            "**Kiểm tra được thành công.** Test đạt, câu trả lời trích dẫn các bản ghi nó đã dùng, hoặc một người xem lại kết quả. Không có điều đó, bạn không đánh giá được agent, và không biết một thay đổi có làm nó tốt hơn không.",
+            "**Kiểm tra được thành công.** Bài kiểm thử đạt, câu trả lời trích dẫn các bản ghi nó đã dùng, hoặc một người xem lại kết quả. Không có điều đó, bạn không đánh giá được agent, và không biết một thay đổi có làm nó tốt hơn không.",
         ]),
         p("Và ngược lại, khi nào không dùng: quyết định là một chính sách cố định (tiền, quyền, điểm số), ngân sách độ trễ hẹp (một gợi ý trong trang phải hiện trong 2 giây), hoặc ai đó phải giải thích được mọi quyết định về sau. Trong những trường hợp đó, chính sách thuộc về code, nơi nó được đọc, kiểm thử và audit."),
         callout("info", "Dạng phổ biến trong production là kết hợp",
@@ -145,14 +145,14 @@ if (intent === "progress_problem") {
     const findings = await investigate(ticket, { tools: investigationTools, maxSteps: 12 }); // the agent (lessons 1.3 and 3.1)
     return { kind: "ask_human", why: findings.summary };                                  // a person decides what to do
 }`, "support/route.ts"),
-        p("Mọi điều kiện ở phần 3 đều đúng: các bước phụ thuộc vào kết quả của mỗi lần tra cứu, có nhiều tool để chọn, mọi tool đều chỉ đọc, và một người kiểm tra những gì agent tìm thấy. Sự tự do của agent là thật nhưng nhỏ, và phần còn lại của luồng ticket vẫn là một workflow."),
+        p("Mọi điều kiện ở mục 3 đều đúng: các bước phụ thuộc vào kết quả của mỗi lần tra cứu, có nhiều tool để chọn, mọi tool đều chỉ đọc, và một người kiểm tra những gì agent tìm thấy. Sự tự do của agent là thật nhưng nhỏ, và phần còn lại của luồng ticket vẫn là một workflow."),
 
         h2("5. Cách kiểm chứng lựa chọn"),
         p("\"Agent có vẻ thông minh hơn\" không phải là bằng chứng. Chạy cả hai thiết kế trên cùng các ticket đã ghi lại và so sánh số liệu:"),
         bullets([
             "**Một eval set từ ticket thật.** Lấy vài trăm ticket hoàn tiền đã đóng cùng quyết định đã được con người xác nhận (các kỹ thuật xây eval set từ khóa LLM Evaluation áp dụng trực tiếp). Chạy lại từng ticket qua cả hai thiết kế với kết quả tool đã ghi lại.",
             "**Quyết định đúng.** Tỷ lệ ticket mà quyết định của thiết kế khớp với quyết định đã xác nhận. Với bản thân chính sách thì bạn không cần eval: `refundPolicy` đã có unit test.",
-            "**Số lời gọi model, token, độ trễ, chi phí mỗi ticket**, ở trung vị và ở p95. Truy vấn ở phần 2 dùng được cho mọi thiết kế ghi một dòng cho mỗi lần chạy.",
+            "**Số lời gọi model, token, độ trễ, chi phí mỗi ticket**, ở trung vị và ở p95. Truy vấn ở mục 2 dùng được cho mọi thiết kế ghi một dòng cho mỗi lần chạy.",
             "**Độ biến thiên.** Chạy lại mỗi ticket năm lần và đếm số quyết định khác nhau. Một workflow với chính sách tất định phải cho ra một; nhiều hơn một là một phát hiện, không phải nhiễu.",
             "**Khả năng giải thích.** Đưa cho người review mười trace ngẫu nhiên và đo thời gian họ cần để nói vì sao mỗi quyết định được đưa ra. Trace có hình dạng cố định luôn thắng ở điểm này.",
         ]),
@@ -160,11 +160,11 @@ if (intent === "progress_problem") {
 
         h2("6. Lỗi thường gặp"),
         bullets([
-            "**Một agent cho một lưu đồ.** Nếu bạn vẽ được quyết định trên một trang giấy, đó là một workflow. Dấu hiệu: system prompt chứa các quy tắc chính sách (\"chỉ hoàn tiền nếu...\"): quy tắc nằm trong prompt là quy tắc không ai unit test được.",
-            "**Một workflow mà model đưa ra quyết định.** Một bước hỏi model \"hoàn tiền này có đủ điều kiện không?\" và thực hiện hoàn tiền theo câu trả lời là một agent với ít bước hơn. Dấu hiệu: một trường output của model như `approve` hay `eligible` được dùng trong một `if` ngay trước một thao tác ghi.",
-            "**Chọn agent \"để sau này linh hoạt\".** Sự linh hoạt bạn không dùng tốn token, độ trễ và tính dự đoán được ở mọi request. Dấu hiệu: không ticket nào trong eval set cần một bước nằm ngoài workflow.",
-            "**Đánh giá bằng một buổi demo.** Năm ticket chọn tay trong một cuộc họp không nói gì về độ trễ p95 hay độ biến thiên. Dấu hiệu: tài liệu thiết kế không có eval set và không có số liệu chạy lại.",
-            "**Một agent không có tường bao.** Không giới hạn số bước, không ngân sách, ghi mà không cần duyệt. Dấu hiệu: một `while (true)` quanh lời gọi model và một tool ghi không có bước duyệt; chương 3 và 4 sửa cả hai.",
+            "**Một agent cho một lưu đồ.** Nếu bạn vẽ được quyết định trên một trang giấy, đó là một workflow. Cách nhận ra: system prompt chứa các quy tắc chính sách (\"chỉ hoàn tiền nếu...\"): quy tắc nằm trong prompt là quy tắc không ai unit test được.",
+            "**Một workflow mà model đưa ra quyết định.** Một bước hỏi model \"hoàn tiền này có đủ điều kiện không?\" và thực hiện hoàn tiền theo câu trả lời là một agent với ít bước hơn. Cách nhận ra: một trường output của model như `approve` hay `eligible` được dùng trong một `if` ngay trước một thao tác ghi.",
+            "**Chọn agent \"để sau này linh hoạt\".** Sự linh hoạt bạn không dùng tốn token, độ trễ và tính dự đoán được ở mọi request. Cách nhận ra: không ticket nào trong eval set cần một bước nằm ngoài workflow.",
+            "**Đánh giá bằng một buổi demo.** Năm ticket chọn tay trong một cuộc họp không nói gì về độ trễ p95 hay độ biến thiên. Cách nhận ra: tài liệu thiết kế không có eval set và không có số liệu chạy lại.",
+            "**Một agent không có tường bao.** Không giới hạn số bước, không ngân sách, ghi mà không cần duyệt. Cách nhận ra: một `while (true)` quanh lời gọi model và một tool ghi không có bước duyệt; chương 3 và 4 sửa cả hai.",
         ]),
 
         h2("7. Tóm tắt"),
@@ -180,6 +180,6 @@ if (intent === "progress_problem") {
             "OWASP Top 10 for Large Language Model Applications 2025, LLM06 Excessive Agency - owasp.org/www-project-top-10-for-large-language-model-applications",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Liệt kê các tính năng AI của một sản phẩm bạn đang làm, hoặc các luồng hỗ trợ của CodeDev (hoàn tiền, đặt lại mật khẩu, câu hỏi về chứng chỉ, vấn đề tiến độ). Với mỗi tính năng, viết ra các bước một người sẽ làm. Đánh dấu các bước cần model (đọc hoặc viết văn bản tự do) và các bước là tra cứu hoặc quy tắc. Tính năng nào bạn viết ra được đầy đủ các bước là một workflow; với phần còn lại, ghi rõ điều kiện nào trong bốn điều kiện ở phần 3 đúng và tool nào có thể giữ ở dạng chỉ đọc."),
+            "Liệt kê các tính năng AI của một sản phẩm bạn đang làm, hoặc các luồng hỗ trợ của CodeDev (hoàn tiền, đặt lại mật khẩu, câu hỏi về chứng chỉ, vấn đề tiến độ). Với mỗi tính năng, viết ra các bước một người sẽ làm. Đánh dấu các bước cần model (đọc hoặc viết văn bản tự do) và các bước là tra cứu hoặc quy tắc. Tính năng nào bạn viết ra được đầy đủ các bước là một workflow; với phần còn lại, ghi rõ điều kiện nào trong bốn điều kiện ở mục 3 đúng và tool nào có thể giữ ở dạng chỉ đọc."),
     ],
 });

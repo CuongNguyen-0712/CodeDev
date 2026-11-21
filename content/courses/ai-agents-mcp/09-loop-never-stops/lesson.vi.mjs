@@ -8,12 +8,12 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Kỹ sư backend và người review code do AI viết, agent hỗ trợ của CodeDev",
         problem:
-            "Thứ Năm, API thanh toán trả về 503 trong khoảng một giờ. Phần lớn các cuộc hội thoại hỗ trợ về hoàn tiền chỉ đơn giản là chờ. Một trong số đó, một người học hỏi về khoản hoàn tiền cho đơn hàng o-1003 trong widget trợ giúp của https://app.codedev.test, đã giữ agent bận rộn suốt 40 phút: trace cho thấy hơn 700 lời gọi model với cùng một transcript và cùng một lời gọi get_refund_status sau mỗi lần, tất cả đều bị tính tiền. Người học đóng tab sau hai phút và mở một ticket hỗ trợ qua email. Vòng lặp đã được một trợ lý AI viết lại vào tuần trước, từ yêu cầu \"make the support agent retry tools until it gets an answer\", và các test của nó đều pass.",
+            "Thứ Năm, API thanh toán trả về 503 trong khoảng một giờ. Phần lớn các cuộc hội thoại hỗ trợ về hoàn tiền chỉ đơn giản là chờ. Một trong số đó, một người học hỏi về khoản hoàn tiền cho đơn hàng o-1003 trong widget trợ giúp của https://app.codedev.test, đã giữ agent bận rộn suốt 40 phút: trace cho thấy hơn 700 lời gọi model với cùng một transcript và cùng một lời gọi get_refund_status sau mỗi lần, tất cả đều bị tính tiền. Người học đóng tab sau hai phút và mở một ticket hỗ trợ qua email. Vòng lặp đã được một trợ lý AI viết lại vào tuần trước, từ yêu cầu \"hãy cho agent hỗ trợ thử lại tool cho tới khi có câu trả lời\", và các test của nó đều pass.",
     },
 
     content: [
         h2("1. Sự cố: \"cho tới khi có câu trả lời\""),
-        p("Agent hỗ trợ đôi khi thất bại khi một tool timeout, nên một lập trình viên đã hỏi trợ lý lập trình: **\"Make the support agent retry tools until it gets an answer.\"** Đây là những gì nó trả về, và đã được merge:"),
+        p("Agent hỗ trợ đôi khi thất bại khi một tool timeout, nên một lập trình viên đã hỏi trợ lý lập trình: **\"Hãy cho agent hỗ trợ thử lại tool cho tới khi có câu trả lời.\"** Đây là những gì nó trả về, và đã được merge:"),
         code("typescript", `
 function runSupportAgent(transcript: Message[], model: Model, tools: Tools, clock: Clock, policy: Policy): Outcome {
     // Keep going until the model has an answer for the learner.
@@ -130,11 +130,11 @@ if (outcome.status === "escalated") {
 
         h2("8. Lỗi thường gặp"),
         bullets([
-            "**Thử lại qua model.** Khối catch quay lại `model.next` với transcript không đổi. Dấu hiệu: một nhánh từ `catch` tới lời gọi model kế tiếp mà không thêm gì.",
-            "**Thử lại lỗi vĩnh viễn.** NOT_FOUND được thử lại ba lần với ba độ trễ. Dấu hiệu: một điều kiện thử lại nhìn vào số lần thử nhưng không nhìn vào lỗi.",
-            "**Nuốt lỗi cuối cùng.** Sau lần thử lại cuối, lỗi được log nhưng không đưa cho model, nên nó đề xuất cùng lời gọi đó. Dấu hiệu: transcript có một lời gọi của assistant mà không có kết quả tool nào theo sau.",
-            "**Độ trễ cố định.** `sleep(500)` trước mọi lần thử lại giữ áp lực không đổi lên một dịch vụ vốn đã chết. Dấu hiệu: độ trễ không phụ thuộc vào số lần thử lại.",
-            "**Dừng mà không chuyển cho người xử lý.** Vòng lặp giờ đã kết thúc, nhưng bằng một exception hoặc một câu trả lời rỗng, và không ai theo dõi tiếp. Dấu hiệu: không có kiểu kết cục nào cho \"một người cần tiếp quản\".",
+            "**Thử lại qua model.** Khối catch quay lại `model.next` với transcript không đổi. Cách nhận ra: một nhánh từ `catch` tới lời gọi model kế tiếp mà không thêm gì.",
+            "**Thử lại lỗi vĩnh viễn.** NOT_FOUND được thử lại ba lần với ba độ trễ. Cách nhận ra: một điều kiện thử lại nhìn vào số lần thử nhưng không nhìn vào lỗi.",
+            "**Nuốt lỗi cuối cùng.** Sau lần thử lại cuối, lỗi được log nhưng không đưa cho model, nên nó đề xuất cùng lời gọi đó. Cách nhận ra: transcript có một lời gọi của assistant mà không có kết quả tool nào theo sau.",
+            "**Độ trễ cố định.** `sleep(500)` trước mọi lần thử lại giữ áp lực không đổi lên một dịch vụ vốn đã chết. Cách nhận ra: độ trễ không phụ thuộc vào số lần thử lại.",
+            "**Dừng mà không chuyển cho người xử lý.** Vòng lặp giờ đã kết thúc, nhưng bằng một exception hoặc một câu trả lời rỗng, và không ai theo dõi tiếp. Cách nhận ra: không có kiểu kết cục nào cho \"một người cần tiếp quản\".",
         ]),
 
         h2("9. Tóm tắt"),

@@ -3,7 +3,7 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Ngân sách token & thời gian",
     description:
-        "Một cuộc hội thoại hỗ trợ tốn hơn cả trăm cuộc bình thường, và phép kiểm tra ngân sách lẽ ra phải chặn nó lại chạy sau mỗi lời gọi, nên nó chỉ nhận ra khi tiền đã tiêu xong. Bạn sẽ học chi phí của một agent đến từ đâu, cách đặt ngân sách token, chi phí, thời gian thực và số lời gọi tool cho mỗi phiên và cho mỗi người dùng mỗi ngày, cách kiểm tra trước mỗi lời gọi bằng một ước tính không thể bị vượt, và cách báo cáo phần còn lại và giới hạn nào đã dừng lần chạy.",
+        "Một cuộc hội thoại hỗ trợ tốn hơn cả trăm cuộc bình thường, và phép kiểm tra ngân sách lẽ ra phải chặn nó lại chạy sau mỗi lời gọi, nên nó chỉ nhận ra khi tiền đã tiêu xong. Bạn sẽ học chi phí của một agent đến từ đâu, cách đặt ngân sách token, chi phí, thời gian thực tế (wall time) và số lời gọi tool cho mỗi phiên và cho mỗi người dùng mỗi ngày, cách kiểm tra trước mỗi lời gọi bằng một ước tính không thể bị vượt, và cách báo cáo phần còn lại và giới hạn nào đã dừng lần chạy.",
 
     scenario: {
         role: "Kỹ sư backend phụ trách agent hỗ trợ của CodeDev",
@@ -128,16 +128,16 @@ if (session.costMicros + estimatedCost > limits.maxCostMicros) {
 
         h2("9. Lỗi thường gặp"),
         bullets([
-            "**Kiểm tra sau lời gọi.** Ngân sách bị vượt bằng kích thước của lời gọi cuối. Dấu hiệu: phép so sánh duy nhất với giới hạn nằm sau khi `usage` được cộng vào.",
-            "**Chỉ ước tính input.** Output bị quên trong ước tính, nên một lời gọi vừa nếu chỉ tính input vẫn có thể vượt ngân sách. Dấu hiệu: phép kiểm tra không tham chiếu tới mức trần output.",
-            "**Dùng token thay cho tiền.** Chuyển sang model lớn hơn hoặc một câu trả lời dài làm chi phí thay đổi trong khi ngân sách token trông vẫn ổn. Dấu hiệu: không có bảng giá, hoặc một giá chung cho input và output.",
-            "**Ngân sách ngày nằm trong phiên.** Nó được đặt lại mỗi lần người học mở một cuộc hội thoại mới. Dấu hiệu: bộ đếm ngày được tạo trong `startSession`, hoặc có key là session id.",
-            "**Ngân sách còn lại dưới 0.** Người học thấy \"-1,200 tokens left\". Dấu hiệu: `limit - used` mà không có `Math.max(0, ...)`, thường nằm cạnh một phép kiểm tra chạy sau lời gọi.",
+            "**Kiểm tra sau lời gọi.** Ngân sách bị vượt bằng kích thước của lời gọi cuối. Cách nhận ra: phép so sánh duy nhất với giới hạn nằm sau khi `usage` được cộng vào.",
+            "**Chỉ ước tính input.** Output bị quên trong ước tính, nên một lời gọi vừa nếu chỉ tính input vẫn có thể vượt ngân sách. Cách nhận ra: phép kiểm tra không tham chiếu tới mức trần output.",
+            "**Dùng token thay cho tiền.** Chuyển sang model lớn hơn hoặc một câu trả lời dài làm chi phí thay đổi trong khi ngân sách token trông vẫn ổn. Cách nhận ra: không có bảng giá, hoặc một giá chung cho input và output.",
+            "**Ngân sách ngày nằm trong phiên.** Nó được đặt lại mỗi lần người học mở một cuộc hội thoại mới. Cách nhận ra: bộ đếm ngày được tạo trong `startSession`, hoặc có key là session id.",
+            "**Ngân sách còn lại dưới 0.** Người học thấy \"-1,200 tokens left\". Cách nhận ra: `limit - used` mà không có `Math.max(0, ...)`, thường nằm cạnh một phép kiểm tra chạy sau lời gọi.",
         ]),
 
         h2("10. Tóm tắt"),
         numbered([
-            "Chi phí của một agent là tổng của nhiều lời gọi có input tăng sau mỗi bước; hãy đặt ngân sách cho token, chi phí, thời gian thực và số lời gọi theo từng tool, theo phiên và theo người dùng mỗi ngày.",
+            "Chi phí của một agent là tổng của nhiều lời gọi có input tăng sau mỗi bước; hãy đặt ngân sách cho token, chi phí, thời gian thực tế (wall time) và số lời gọi theo từng tool, theo phiên và theo người dùng mỗi ngày.",
             "Quyết định trước mỗi lời gọi bằng một ước tính cận trên (input đã biết cộng mức trần output, tính giá theo model), từ chối model không xác định, và cho lời gọi một hạn chót từ thời gian còn lại.",
             "Báo cáo những gì đã dùng, những gì còn lại và giới hạn nào đã dừng lần chạy, để câu trả lời, phương án dự phòng và metric đều biết vì sao agent dừng.",
         ]),

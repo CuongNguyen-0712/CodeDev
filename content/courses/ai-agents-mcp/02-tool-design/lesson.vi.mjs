@@ -161,11 +161,11 @@ call get_learner_enrollment {"course_slug":"minh.tran@example.com"}
 
         h2("6. Lỗi thường gặp"),
         bullets([
-            "**Ràng buộc chỉ nằm trong văn xuôi.** \"Phải là course slug\" trong mô tả nhưng schema chỉ có `type: \"string\"`: model có thể làm theo, validator thì không thể. Dấu hiệu: tìm \"must\", \"only\" và \"format\" trong các mô tả và kiểm tra schema có nói cùng điều đó không.",
-            "**Lỗi bị gộp thành kết quả rỗng.** `return res.ok ? data : null` giấu đầu vào sai và sự cố ngừng dịch vụ sau một \"không tìm thấy\" giả. Dấu hiệu: handler trả về `null`, `[]` hoặc `{}` từ một `catch` hoặc một nhánh không phải 2xx.",
-            "**Dừng ở vi phạm đầu tiên.** Model sửa một vấn đề mỗi lượt và mỗi lượt gửi lại toàn bộ transcript. Dấu hiệu: validator `return` bên trong vòng lặp qua các tham số.",
-            "**Tool chồng chéo.** Hai tool trả lời được cùng một câu hỏi với tên khác nhau. Dấu hiệu: với mỗi cặp tool, hỏi \"với ticket nào thì model sẽ chọn cái này thay vì cái kia?\" Nếu bạn không trả lời được, hãy gộp chúng.",
-            "**Sao chép spec vào danh sách.** Gửi nguyên file tool cho model làm lộ các trường nội bộ cùng khoảng trắng hay thứ tự key mà tác giả đã dùng. Dấu hiệu: code tạo danh sách là `JSON.stringify(spec)` thay vì một hàm dựng góc nhìn của model.",
+            "**Ràng buộc chỉ nằm trong văn xuôi.** \"Phải là course slug\" trong mô tả nhưng schema chỉ có `type: \"string\"`: model có thể làm theo, validator thì không thể. Cách nhận ra: tìm \"must\", \"only\" và \"format\" trong các mô tả và kiểm tra schema có nói cùng điều đó không.",
+            "**Lỗi bị gộp thành kết quả rỗng.** `return res.ok ? data : null` giấu đầu vào sai và sự cố ngừng dịch vụ sau một \"không tìm thấy\" giả. Cách nhận ra: handler trả về `null`, `[]` hoặc `{}` từ một `catch` hoặc một nhánh không phải 2xx.",
+            "**Dừng ở vi phạm đầu tiên.** Model sửa một vấn đề mỗi lượt và mỗi lượt gửi lại toàn bộ transcript. Cách nhận ra: validator `return` bên trong vòng lặp qua các tham số.",
+            "**Tool chồng chéo.** Hai tool trả lời được cùng một câu hỏi với tên khác nhau. Cách nhận ra: với mỗi cặp tool, hỏi \"với ticket nào thì model sẽ chọn cái này thay vì cái kia?\" Nếu bạn không trả lời được, hãy gộp chúng.",
+            "**Sao chép spec vào danh sách.** Gửi nguyên file tool cho model làm lộ các trường nội bộ cùng khoảng trắng hay thứ tự key mà tác giả đã dùng. Cách nhận ra: code tạo danh sách là `JSON.stringify(spec)` thay vì một hàm dựng góc nhìn của model.",
         ]),
 
         h2("7. Xây tool registry"),

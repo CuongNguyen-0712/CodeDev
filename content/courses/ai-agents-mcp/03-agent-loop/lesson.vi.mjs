@@ -77,11 +77,11 @@ async function runSupportAgent(ticket: Ticket): Promise<string> {
         h3("Kiểm thử vòng lặp bằng model giả"),
         p("Model là phần duy nhất không tất định, nên hãy thay nó bằng một kịch bản: lượt 1 đề xuất lời gọi này, lượt 2 đề xuất hai lời gọi kia, lượt 3 trả lời. Khóa Node.js AI dùng một model giả cho các request đơn lẻ; với một vòng lặp, model giả còn nên **kiểm tra giao thức** như nhà cung cấp làm, và throw khi một lời gọi không có kết quả. Khi đó bug tkt_9120 làm fail một unit test trong vài mili giây thay vì một trên mười ticket production."),
         callout("info", "Chưa có giới hạn số bước",
-            "Một model cứ gọi mãi một tool đang lỗi sẽ giữ vòng lặp này chạy mãi mãi. Bài 3.1 thêm giới hạn số bước và điều kiện dừng; trong bài tập của bài này, chính model giả từ chối trả lời quá 50 lượt, nên một lần chạy bị kẹt kết thúc bằng lỗi thay vì làm treo test."),
+            "Một model cứ gọi mãi một tool đang lỗi sẽ giữ vòng lặp này chạy mãi mãi. Bài 3.1 thêm giới hạn số bước và điều kiện dừng; trong bài tập của bài này, chính model giả từ chối trả lời quá 50 lượt, nên một lần chạy bị kẹt kết thúc bằng lỗi thay vì làm treo bài kiểm thử."),
 
         challenge("chal_quiz_aam_131"),
 
-        h2("4. Ví dụ minh họa: model giả và một test"),
+        h2("4. Ví dụ minh họa: model giả và một bài kiểm thử"),
         p("Các kiểu dữ liệu nhỏ. Bài tập giữ mọi thứ đồng bộ để các test tất định; trong production `next` và `run` trả về promise và vòng lặp await chúng, ngoài ra không gì thay đổi:"),
         code("typescript", `
 type ToolCall = { name: string; args: unknown };
@@ -170,11 +170,11 @@ test("a timeout is fed back, and both parallel calls get a result in order", () 
 
         h2("6. Lỗi thường gặp"),
         bullets([
-            "**Chỉ chạy lời gọi đầu tiên.** `reply.toolCalls[0]` chạy được cho tới khi model đề xuất hai. Dấu hiệu: bất kỳ phép truy cập theo chỉ số nào vào danh sách lời gọi, và bất kỳ vòng lặp qua các lời gọi nào có thể `break` hoặc `continue` mà không thêm kết quả.",
-            "**Để exception của tool thoát ra.** Một lần timeout biến thành một ticket thất bại. Dấu hiệu: một lời gọi handler không có `try`/`catch` bao quanh, hoặc các câu trả lời dự phòng trong log ngay sau một lỗi tool.",
-            "**Gửi thông tin nội bộ cho model.** `String(err.stack)` hoặc một object lỗi thô đưa đường dẫn file, SQL và hostname vào transcript. Dấu hiệu: thông báo lỗi được dựng từ bất kỳ thứ gì ngoài một đoạn văn bản ngắn, có chủ đích.",
+            "**Chỉ chạy lời gọi đầu tiên.** `reply.toolCalls[0]` chạy được cho tới khi model đề xuất hai. Cách nhận ra: bất kỳ phép truy cập theo chỉ số nào vào danh sách lời gọi, và bất kỳ vòng lặp qua các lời gọi nào có thể `break` hoặc `continue` mà không thêm kết quả.",
+            "**Để exception của tool thoát ra.** Một lần timeout biến thành một ticket thất bại. Cách nhận ra: một lời gọi handler không có `try`/`catch` bao quanh, hoặc các câu trả lời dự phòng trong log ngay sau một lỗi tool.",
+            "**Gửi thông tin nội bộ cho model.** `String(err.stack)` hoặc một object lỗi thô đưa đường dẫn file, SQL và hostname vào transcript. Cách nhận ra: thông báo lỗi được dựng từ bất kỳ thứ gì ngoài một đoạn văn bản ngắn, có chủ đích.",
             "**Tra cứu handler trên một object thường.** `handlers[call.name]` tìm thấy `constructor`, `toString` và những thứ tương tự. Hãy dùng `Map` (hoặc `Object.hasOwn`) và kiểm tra tên trước mọi thứ khác.",
-            "**Bắt mọi thứ, kể cả lỗi API của model.** Một `try`/`catch` quanh lời gọi model mà log rồi tiếp tục sẽ hỏi model cùng một câu hỏi đã bị từ chối mãi mãi, với giá đầy đủ. Dấu hiệu: `continue` trong một `catch` quanh `next` hoặc `chat`.",
+            "**Bắt mọi thứ, kể cả lỗi API của model.** Một `try`/`catch` quanh lời gọi model mà log rồi tiếp tục sẽ hỏi model cùng một câu hỏi đã bị từ chối mãi mãi, với giá đầy đủ. Cách nhận ra: `continue` trong một `catch` quanh `next` hoặc `chat`.",
         ]),
 
         h2("7. Viết agent loop"),

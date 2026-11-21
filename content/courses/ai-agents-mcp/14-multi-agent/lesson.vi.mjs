@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Kỹ sư backend review thiết kế trợ lý hỗ trợ của CodeDev",
         problem:
-            "Trợ lý hỗ trợ v2 được bật cho 10% cuộc hội thoại từ 2026-10-19. Thay vì một agent với sáu tool, nó có một orchestrator lập kế hoạch và giao việc, bốn worker (đăng ký học, thanh toán, nội dung khóa học, ticket) và một critic duyệt mọi câu trả lời. Một tuần sau: số token trung vị mỗi cuộc hội thoại tăng từ 7,8k lên 52k, độ trễ p95 từ 9 s lên 38 s, và cuộc hội thoại conv_5531 trả lời \"Order ord_8821 was charged once, there is no duplicate charge\" cho một người học đã viết về đơn hàng ord_8812 và đã bị trừ tiền hai lần.",
+            "Trợ lý hỗ trợ v2 được bật cho 10% cuộc hội thoại từ 2026-10-19. Thay vì một agent với sáu tool, nó có một orchestrator lập kế hoạch và giao việc, bốn worker (đăng ký học, thanh toán, nội dung khóa học, ticket) và một critic duyệt mọi câu trả lời. Một tuần sau: số token trung vị mỗi cuộc hội thoại tăng từ 7,8k lên 52k, độ trễ p95 từ 9 s lên 38 s, và cuộc hội thoại conv_5531 trả lời \"Đơn hàng ord_8821 đã bị tính tiền một lần, không có khoản tính trùng\" cho một người học đã viết về đơn hàng ord_8812 và đã bị trừ tiền hai lần.",
     },
 
     content: [
@@ -16,7 +16,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
         p("Tin nhắn của người học trong cuộc hội thoại `conv_5531` rất ngắn:"),
         code("text", `
 I was charged twice for the Rust course, order ord_8812. Can you check and refund one of them?`, "user message, conv_5531"),
-        p("Trợ lý trả lời trong 31 giây: \"I checked order ord_8821: it was charged once, so there is no duplicate charge. Is there anything else I can help with?\" Sao kê ngân hàng của người học có hai khoản trừ 349.000 VND. Một nhân viên hỗ trợ tìm ra khoản trừ thứ hai bằng tay vào sáng hôm sau."),
+        p("Trợ lý trả lời trong 31 giây: \"Tôi đã kiểm tra đơn hàng ord_8821: đơn đã bị tính tiền một lần, nên không có khoản tính trùng. Bạn cần tôi hỗ trợ gì thêm không?\" Sao kê ngân hàng của người học có hai khoản trừ 349.000 VND. Một nhân viên hỗ trợ tìm ra khoản trừ thứ hai bằng tay vào sáng hôm sau."),
         p("Phiên bản 1 của trợ lý, một agent với sáu tool hẹp, đã trả lời đúng những câu hỏi kiểu này suốt nhiều tháng. Phiên bản 2 được xây vì \"các agent chuyên biệt hẳn sẽ chính xác hơn\". Bài học này không dạy bạn xây một hệ multi-agent. Nó dạy bạn **đánh giá** một hệ như vậy: nhận ra các pattern, tính giá của chúng, và quyết định bài toán có thực sự cần chúng không."),
 
         h2("2. Đọc trace"),
@@ -141,7 +141,7 @@ type BillingTask = {
 
         h2("6. Cách kiểm chứng một thiết kế multi-agent"),
         bullets([
-            "**Cùng bộ kịch bản, cả hai thiết kế.** So sánh tỷ lệ thành công, token p50 và p95, số lời gọi model và độ trễ (bài 15). Một thiết kế không thắng agent đơn trên các kịch bản bạn quan tâm thì không được phát hành.",
+            "**Cùng bộ kịch bản, cả hai thiết kế.** So sánh tỷ lệ hoàn thành nhiệm vụ, token p50 và p95, số lời gọi model và độ trễ (bài 15). Một thiết kế không thắng agent đơn trên các kịch bản bạn quan tâm thì không được phát hành.",
             "**Cài lỗi vào một worker.** Cho một tool giả trả về id sai hoặc một lỗi và chạy kịch bản. Câu trả lời cuối phải báo vấn đề, không che nó sau một câu tự tin; một critic duyệt nó là không kiểm tra gì cả.",
             "**Cài lỗi cho critic.** Đưa nó mười bản nháp có lỗi đã biết. Nếu nó duyệt phần lớn, việc nó duyệt cho bạn biết rất ít.",
             "**Đọc trace để tìm handoff làm mất thông tin.** Với mỗi span delegate, so các id và số tiền trong nhiệm vụ với những cái trong tin nhắn của người dùng. Mọi khác biệt đều là bug, kể cả khi câu trả lời tình cờ đúng.",

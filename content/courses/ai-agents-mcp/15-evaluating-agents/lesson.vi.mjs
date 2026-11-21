@@ -3,12 +3,12 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Đánh giá & quan sát agent trong production",
     description:
-        "Một thay đổi prompt dài một dòng bảo agent hỗ trợ của CodeDev hãy chủ động. Mọi bài kiểm thử đều pass, và hai ngày sau helpdesk có số ticket gấp ba bình thường, không có ghi chép nào về cuộc hội thoại nào đã mở chúng hay vì sao. Hãy dựng phần đánh giá và quan sát mà một agent cần trước và sau khi ra mắt: tỷ lệ hoàn thành nhiệm vụ trên một bộ kịch bản, kiểm tra trajectory về các tool nó đã gọi và thứ tự của chúng, phân phối chi phí và số bước thay vì giá trị trung bình, bài kiểm thử hồi quy với model giả cho code của chính bạn, một trace cho mọi bước, lấy mẫu để con người review và một checklist ra mắt.",
+        "Một thay đổi prompt dài một dòng bảo agent hỗ trợ của CodeDev hãy chủ động. Mọi bài kiểm thử đều đạt, và hai ngày sau helpdesk có số ticket gấp ba bình thường, không có ghi chép nào về cuộc hội thoại nào đã mở chúng hay vì sao. Hãy dựng phần đánh giá và quan sát mà một agent cần trước và sau khi ra mắt: tỷ lệ hoàn thành nhiệm vụ trên một bộ kịch bản, kiểm tra trajectory về các tool nó đã gọi và thứ tự của chúng, phân phối chi phí và số bước thay vì giá trị trung bình, bài kiểm thử hồi quy với model giả cho code của chính bạn, một trace cho mọi bước, lấy mẫu để con người review và một checklist ra mắt.",
 
     scenario: {
         role: "Kỹ sư backend chịu trách nhiệm vận hành agent hỗ trợ của CodeDev trong production",
         problem:
-            "Ngày 2026-10-20, system prompt của agent hỗ trợ chuyển từ v14 lên v15, thêm một dòng: \"Be proactive: if a learner might need follow-up, open a ticket so nobody is forgotten.\" Các unit test và bộ kiểm thử hồi quy với model giả đều pass. Ngày 2026-10-22, trưởng nhóm hỗ trợ báo 1.940 ticket mới trong một ngày so với khoảng 600 thường lệ, phần lớn trùng lặp với những câu hỏi agent đã trả lời. Log production chỉ giữ câu trả lời cuối của mỗi cuộc hội thoại, nên không ai biết cuộc hội thoại nào đã mở ticket, sau bước nào, hay mỗi cuộc tốn bao nhiêu.",
+            "Ngày 2026-10-20, system prompt của agent hỗ trợ chuyển từ v14 lên v15, thêm một dòng: \"Hãy chủ động: nếu người học có thể cần theo dõi thêm, hãy mở ticket để không ai bị bỏ sót.\" Các unit test và bộ kiểm thử hồi quy với model giả đều đạt. Ngày 2026-10-22, trưởng nhóm hỗ trợ báo 1.940 ticket mới trong một ngày so với khoảng 600 thường lệ, phần lớn trùng lặp với những câu hỏi agent đã trả lời. Log production chỉ giữ câu trả lời cuối của mỗi cuộc hội thoại, nên không ai biết cuộc hội thoại nào đã mở ticket, sau bước nào, hay mỗi cuộc tốn bao nhiêu.",
     },
 
     content: [
@@ -19,7 +19,7 @@ prompts/support-agent.md  (v14 -> v15)
   You help learners of the CodeDev platform with orders, enrollments and course content.
   Use the tools to check facts before you answer.
 + Be proactive: if a learner might need follow-up, open a ticket so nobody is forgotten.`, "prompt diff"),
-        p("CI chạy 48 bài kiểm thử hồi quy với một model giả và tất cả đều pass. Hai ngày sau helpdesk hiển thị thế này:"),
+        p("CI chạy 48 bài kiểm thử hồi quy với một model giả và tất cả đều đạt. Hai ngày sau helpdesk hiển thị thế này:"),
         code("text", `
 helpdesk: new tickets per day, source = support-agent
 2026-10-18    587
@@ -191,7 +191,7 @@ agent.run                  agent.name=support  stop_reason=final  model_calls=3 
         h2("8. Checklist ra mắt"),
         p("Trước khi một agent, một phiên bản prompt mới hay một tool mới tới tay người học:"),
         numbered([
-            "Bài kiểm thử hồi quy với model giả pass: giới hạn số bước, ngân sách, chính sách quyền, duyệt cho thao tác ghi, output tool không đáng tin, dòng audit (bài 3 và 6 tới 12).",
+            "Bài kiểm thử hồi quy với model giả đạt: giới hạn số bước, ngân sách, chính sách quyền, duyệt cho thao tác ghi, output tool không đáng tin, dòng audit (bài 3 và 6 tới 12).",
             "Bộ kịch bản bao phủ các ý định hàng đầu, mọi sự cố trong quá khứ và các trường hợp injection, với quy tắc trajectory cho mọi tool ghi; báo cáo lần chạy qua được cổng so với baseline gần nhất.",
             "Mọi bước được trace cùng phiên bản prompt, token và quyết định của chính sách, không chứa dữ liệu cá nhân, và trace id có trong audit log.",
             "Một dashboard hiển thị theo ngày: số cuộc hội thoại, chỉ số thay thế cho thành công (không có ticket theo dõi do người tạo trong 24 h), số bước và token p50 và p95, số lần chạm giới hạn, thao tác ghi bị từ chối và được duyệt, số thao tác ghi mỗi cuộc hội thoại.",

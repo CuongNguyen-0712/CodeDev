@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Kỹ sư backend phụ trách agent hỗ trợ của CodeDev",
         problem:
-            "Thứ Hai, agent hỗ trợ đứng sau widget trợ giúp của https://app.codedev.test hiện biểu tượng đang tải gần bốn phút cho một người học hỏi \"Which of my orders can I still refund?\". Audit log của cuộc hội thoại đó có 212 lời gọi tool. Sau ba bước đầu, model cứ luân phiên giữa get_order cho o-1001 và get_order cho o-1003, lần nào cũng nhận lại hai câu trả lời như cũ. Lần chạy chỉ kết thúc khi HTTP request từ widget timeout, nên người học nhận được \"Something went wrong\", hai câu trả lời agent đã tìm ra bị vứt bỏ, và không ai được báo vì sao lần chạy dừng.",
+            "Thứ Hai, agent hỗ trợ đứng sau widget trợ giúp của https://app.codedev.test hiện biểu tượng đang tải gần bốn phút cho một người học hỏi \"Tôi còn hoàn tiền được những đơn hàng nào?\". Audit log của cuộc hội thoại đó có 212 lời gọi tool. Sau ba bước đầu, model cứ luân phiên giữa get_order cho o-1001 và get_order cho o-1003, lần nào cũng nhận lại hai câu trả lời như cũ. Lần chạy chỉ kết thúc khi HTTP request từ widget timeout, nên người học nhận được \"Đã có lỗi xảy ra\", hai câu trả lời agent đã tìm ra bị vứt bỏ, và không ai được báo vì sao lần chạy dừng.",
     },
 
     content: [
@@ -104,7 +104,7 @@ function toReply(result: RunResult): string {
     "A support person will check the rest and reply by email.",
   ].join("\\n");
 }`, "support/reply.ts"),
-        p("Lý do cũng được đưa vào metric. Một bộ đếm số lần chạy theo lý do dừng là dashboard agent hữu ích nhất: tỷ lệ `max_steps` hoặc `no_progress` tăng sau một thay đổi prompt hay tool là một regression bạn thấy được ngay trong ngày, rất lâu trước khi người học phàn nàn."),
+        p("Lý do cũng được đưa vào metric. Một bộ đếm số lần chạy theo lý do dừng là dashboard agent hữu ích nhất: tỷ lệ `max_steps` hoặc `no_progress` tăng sau một thay đổi prompt hay tool là một hồi quy bạn thấy được ngay trong ngày, rất lâu trước khi người học phàn nàn."),
         code("text", `
 agent_runs_total{agent="support", reason="final"}            9 412
 agent_runs_total{agent="support", reason="no_progress"}         61
@@ -126,17 +126,17 @@ agent_runs_total{agent="support", reason="no_final_answer"}      3`, "metrics, l
         bullets([
             "**Mỗi điều kiện một lần chạy theo kịch bản.** Một model giả chạy lại kịch bản làm mọi lần dừng tái hiện được: một model không bao giờ dừng, một model luân phiên hai lời gọi, một model gửi `{ \"final\": \"\" }`. Khẳng định lý do và số bước, không chỉ là lần chạy đã kết thúc.",
             "**Một test ở mỗi biên.** Một câu trả lời cuối đúng ở bước cuối cùng được phép phải được chấp nhận; một lời gọi tool ở đó không được chạy thêm bước nào. Lỗi lệch một trong giới hạn là bug phổ biến nhất và rẻ nhất để kiểm thử.",
-            "**Chạy lại trace thật.** Biến một lần chạy bị kẹt trong audit log (như support-8812) thành một kịch bản và giữ nó làm regression test.",
+            "**Chạy lại trace thật.** Biến một lần chạy bị kẹt trong audit log (như support-8812) thành một kịch bản và giữ nó làm bài kiểm thử hồi quy.",
             "**Theo dõi metric lý do dừng.** Sau khi triển khai giới hạn mới, tỷ lệ `final` không được giảm. Nếu giảm, các giới hạn đang cắt những lần chạy lẽ ra đã thành công: so số bước của các lần chạy đó với percentile bạn đã chọn.",
         ]),
 
         h2("7. Lỗi thường gặp"),
         bullets([
-            "**Chỉ có giới hạn số bước tối đa.** Nó giới hạn vòng lặp nhưng để một lần chạy bị kẹt đốt hết mọi bước được phép. Dấu hiệu: các lần chạy dừng đúng ở giới hạn với rất ít kết quả khác nhau.",
-            "**So JSON thô của tham số.** Thứ tự key khác nhau giữa các lượt và kiểm tra lời gọi lặp lại không bao giờ kích hoạt. Dấu hiệu: một trace có cùng tham số theo thứ tự khác, ba lần liên tiếp, mà không dừng.",
-            "**\"Không tiến triển\" mà không có định nghĩa.** Phép kiểm tra rốt cuộc so tên tool, hoặc không bao giờ đặt lại. Dấu hiệu: hỏi tác giả cái gì được tính là tiến triển; nếu câu trả lời không nằm trong code cạnh giới hạn, nó chưa được định nghĩa.",
-            "**Coi mọi final là thành công.** Một final rỗng hoặc không parse được tới tay người học thành một message trống. Dấu hiệu: `if (\"final\" in turn) return` mà không kiểm tra giá trị.",
-            "**Throw khi chạm giới hạn.** Lần chạy kết thúc thành lỗi, kết quả dở dang bị mất và lý do dừng vắng mặt trong metric. Dấu hiệu: `throw new Error(\"too many steps\")` bên trong vòng lặp.",
+            "**Chỉ có giới hạn số bước tối đa.** Nó giới hạn vòng lặp nhưng để một lần chạy bị kẹt đốt hết mọi bước được phép. Cách nhận ra: các lần chạy dừng đúng ở giới hạn với rất ít kết quả khác nhau.",
+            "**So JSON thô của tham số.** Thứ tự key khác nhau giữa các lượt và kiểm tra lời gọi lặp lại không bao giờ kích hoạt. Cách nhận ra: một trace có cùng tham số theo thứ tự khác, ba lần liên tiếp, mà không dừng.",
+            "**\"Không tiến triển\" mà không có định nghĩa.** Phép kiểm tra rốt cuộc so tên tool, hoặc không bao giờ đặt lại. Cách nhận ra: hỏi tác giả cái gì được tính là tiến triển; nếu câu trả lời không nằm trong code cạnh giới hạn, nó chưa được định nghĩa.",
+            "**Coi mọi final là thành công.** Một final rỗng hoặc không parse được tới tay người học thành một message trống. Cách nhận ra: `if (\"final\" in turn) return` mà không kiểm tra giá trị.",
+            "**Throw khi chạm giới hạn.** Lần chạy kết thúc thành lỗi, kết quả dở dang bị mất và lý do dừng vắng mặt trong metric. Cách nhận ra: `throw new Error(\"too many steps\")` bên trong vòng lặp.",
         ]),
 
         h2("8. Tóm tắt"),
@@ -152,6 +152,6 @@ agent_runs_total{agent="support", reason="no_final_answer"}      3`, "metrics, l
             "OWASP Top 10 for LLM Applications 2025: LLM10 Unbounded Consumption - owasp.org/www-project-top-10-for-large-language-model-applications",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Chạy truy vấn kết quả khác nhau ở phần 2 trên audit log của agent của bạn (hoặc trên trace của một tuần). Chọn một giới hạn số bước từ số bước của các lần chạy kết thúc bằng câu trả lời cuối, viết ra định nghĩa tiến triển của bạn, và biến ba lần chạy bị kẹt dài nhất thành regression test theo kịch bản cho vòng lặp của bạn."),
+            "Chạy truy vấn kết quả khác nhau ở mục 2 trên audit log của agent của bạn (hoặc trên trace của một tuần). Chọn một giới hạn số bước từ số bước của các lần chạy kết thúc bằng câu trả lời cuối, viết ra định nghĩa tiến triển của bạn, và biến ba lần chạy bị kẹt dài nhất thành bài kiểm thử hồi quy theo kịch bản cho vòng lặp của bạn."),
     ],
 });

@@ -22,7 +22,7 @@ plugins/ide-assistant/src/enrollment.ts:8:   name: "lookup_enrollment",   // arg
 
 $ git log --oneline -1 -- services/support-console/agent/tools.ts
 4be91c2 fix: lookup_enrollment ignores refunded enrollments (SUP-4302)`, "terminal"),
-        p("Mỗi ứng dụng host đã gắn cùng một khả năng vào agent của riêng nó: định nghĩa tool riêng, SQL riêng, thông tin đăng nhập database riêng. Bản sửa cho SUP-4302 chỉ vào một bản sao. Lượt đăng ký của cô đã được hoàn tiền rồi mua lại, nên console (ẩn các dòng đã hoàn tiền) và bot (đếm chúng) đọc những dòng khác nhau của cùng một bảng. Bug không nằm ở model; nó nằm ở cách các tool được chia sẻ."),
+        p("Mỗi ứng dụng host đã gắn cùng một khả năng vào agent của riêng nó: định nghĩa tool riêng, SQL riêng, thông tin xác thực database riêng. Bản sửa cho SUP-4302 chỉ vào một bản sao. Lượt đăng ký của cô đã được hoàn tiền rồi mua lại, nên console (ẩn các dòng đã hoàn tiền) và bot (đếm chúng) đọc những dòng khác nhau của cùng một bảng. Bug không nằm ở model; nó nằm ở cách các tool được chia sẻ."),
         p("Đây là vấn đề mà **Model Context Protocol (MCP)** giải quyết: viết khả năng đó một lần, dưới dạng một server, và để bất kỳ host nào nói được giao thức này sử dụng nó. Tuy vậy, trước khi áp dụng, bạn nên biết chính xác nó chuẩn hóa gì, không chuẩn hóa gì, và khi nào một hàm chạy trong cùng tiến trình vẫn là lựa chọn tốt hơn."),
 
         h2("2. Đọc bằng chứng: mỗi bản sao thực sự để lộ gì"),
@@ -40,7 +40,7 @@ $ git log --oneline -1 -- services/support-console/agent/tools.ts
   "parameters": { "type": "object", "properties": { "email": { "type": "string" }, "courseSlug": { "type": "string" } } } }`, "three-definitions.jsonc"),
         bullets([
             "Cùng tên, ba hợp đồng. Một transcript ghi `lookup_enrollment` không cho bạn biết hành vi nào đã chạy.",
-            "Ba bộ thông tin đăng nhập vào bảng enrollments, ba chỗ phải sửa bug tiếp theo, ba dấu vết audit (hoặc không có cái nào).",
+            "Ba bộ thông tin xác thực vào bảng enrollments, ba chỗ phải sửa bug tiếp theo, ba dấu vết audit (hoặc không có cái nào).",
             "Bản của chat bot không có danh sách `required`, nên model có thể gọi nó chỉ với một course id - và handler khi đó trả về dòng khớp đầu tiên của bất kỳ người dùng nào.",
         ]),
         p("Bạn có thể kiểm chứng sự lệch nhau mà không cần đọc code: hỏi mỗi trợ lý cùng một câu cho cùng một người học và so sánh tham số tool trong transcript của chúng. Các dạng tham số khác nhau cho cùng một tên tool là dấu hiệu của tool bị sao chép."),
@@ -50,7 +50,7 @@ $ git log --oneline -1 -- services/support-console/agent/tools.ts
         bullets([
             "**Host**: ứng dụng AI mà người dùng sử dụng - support console, chat bot, một IDE. Nó sở hữu model, cuộc hội thoại, danh tính người dùng và quyết định tin những server nào.",
             "**Client**: một connector bên trong host giữ **một** kết nối tới **một** server. Một host dùng ba server thì chạy ba client. Client nói giao thức; host quyết định làm gì với kết quả.",
-            "**Server**: một chương trình để lộ các khả năng - ở đây là server `codedev-enrollments` sở hữu SQL và thông tin đăng nhập database, chỉ một lần.",
+            "**Server**: một chương trình cung cấp các khả năng - ở đây là server `codedev-enrollments` sở hữu SQL và thông tin xác thực database, chỉ một lần.",
         ]),
         p("Một server cung cấp ba loại thứ, và khác biệt giữa chúng là **ai quyết định khi nào chúng được dùng**:"),
         bullets([
@@ -66,7 +66,7 @@ $ git log --oneline -1 -- services/support-console/agent/tools.ts
         p("MCP thêm một ranh giới tiến trình, một giao thức, một transport và (qua HTTP) một luồng ủy quyền. Nó đáng giá khi **cùng một khả năng được dùng bởi nhiều hơn một host**, hoặc khi bạn muốn cắm host của bên thứ ba vào dữ liệu của mình. Nó không đáng khi:"),
         bullets([
             "**Một ứng dụng, một agent, tool chạy trong cùng tiến trình.** Nếu chỉ support console dùng `lookup_enrollment`, một hàm có kiểu được đăng ký với agent loop (bài 1.3) đơn giản hơn, nhanh hơn và dễ kiểm thử hơn.",
-            "**Một workflow cố định làm được việc.** Bài 1.1 vẫn áp dụng: nếu đã biết các bước, hãy gọi thẳng API của bạn. MCP là một cách để lộ tool; nó không phải là lý do để có một agent.",
+            "**Một workflow cố định làm được việc.** Bài 1.1 vẫn áp dụng: nếu đã biết các bước, hãy gọi thẳng API của bạn. MCP là một cách cung cấp tool; nó không phải là lý do để có một agent.",
             "**Bạn cần một API công khai.** MCP server được xây cho các host AI. Các tích hợp cho con người hoặc giữa các service vẫn cần một HTTP API bình thường, có phiên bản, thứ mà một MCP server có thể bọc lại.",
         ]),
 
@@ -172,7 +172,7 @@ curl -s https://api.codedev.test/mcp \\
   -H "MCP-Protocol-Version: 2026-07-28" \\
   -H "Mcp-Method: tools/list" \\
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}'`, "terminal"),
-        p("Với CodeDev, server enrollments chạy như một service streamable HTTP cạnh API, nên console, bot và plugin IDE đều kết nối tới một bản deploy, với một bộ thông tin đăng nhập database và một chỗ để sửa SUP-4302."),
+        p("Với CodeDev, server enrollments chạy như một service streamable HTTP cạnh API, nên console, bot và plugin IDE đều kết nối tới một bản deploy, với một bộ thông tin xác thực database và một chỗ để sửa SUP-4302."),
 
         h3("Những gì thay đổi ở phiên bản 2026-07-28"),
         p("Các phiên bản trước mở mọi kết nối bằng một request `initialize` và một notification `notifications/initialized`, và HTTP transport giữ một session trong header `Mcp-Session-Id`. Phiên bản 2026-07-28 bỏ cả hai. Các request độc lập với nhau, nên một server đứng sau load balancer không cần sticky session, và trạng thái cần tồn tại giữa các lời gọi được truyền dưới dạng một handle tường minh trong tham số tool. `server/discover` thay thế bước bắt tay làm cách để biết phiên bản, capability và chỉ dẫn của một server. Nhiều server và SDK vẫn nói các phiên bản cũ hơn; đặc tả mô tả cách một client hỗ trợ cả hai gửi một request hiện đại trước (qua stdio là `server/discover`) và quay về `initialize` khi câu trả lời không phải là một kết quả hay lỗi theo kiểu hiện đại."),
@@ -188,16 +188,16 @@ curl -s https://api.codedev.test/mcp \\
 
         h2("7. Lỗi thường gặp"),
         bullets([
-            "**Nhầm host với client.** Các quyết định ủy quyền (người dùng là ai, server nào được phép) thuộc về host; client chỉ là một kết nối. Dấu hiệu: một server tin \"client nói người dùng là ai thì là người đó\" mà không có token đã xác thực.",
-            "**Cái gì cũng là tool.** Một syllabus người dùng muốn đính kèm là một resource; một yêu cầu dùng lại được là một prompt. Biến chúng thành tool là giao quyết định cho model và làm dài danh sách tool nó phải chọn. Dấu hiệu trong `tools/list`: các tool tên `get_*_document` không có tham số.",
-            "**Báo lỗi tool thành lỗi JSON-RPC.** Model không bao giờ thấy một thông báo hữu ích và không thể tự sửa. Dấu hiệu trong transcript: host hiện \"tool failed\" và model đoán lại với cùng tham số sai.",
-            "**Coi `readOnlyHint` là bảo mật.** Annotation là gợi ý cho UI và chính sách duyệt của host, và server có thể nói dối về chúng. Server phải tự thực thi quyền chỉ đọc (bài 2.2). Dấu hiệu: thứ duy nhất đánh dấu một tool là an toàn là annotation của nó.",
-            "**Log ra stdout trong một server stdio.** Client không parse được stream và ngắt kết nối. Dấu hiệu: các lần ngắt kết nối \"parse error\" không thường xuyên bắt đầu sau một commit debug.",
+            "**Nhầm host với client.** Các quyết định ủy quyền (người dùng là ai, server nào được phép) thuộc về host; client chỉ là một kết nối. Cách nhận ra: một server tin \"client nói người dùng là ai thì là người đó\" mà không có token đã xác thực.",
+            "**Cái gì cũng là tool.** Một syllabus người dùng muốn đính kèm là một resource; một yêu cầu dùng lại được là một prompt. Biến chúng thành tool là giao quyết định cho model và làm dài danh sách tool nó phải chọn. Cách nhận ra trong `tools/list`: các tool tên `get_*_document` không có tham số.",
+            "**Báo lỗi tool thành lỗi JSON-RPC.** Model không bao giờ thấy một thông báo hữu ích và không thể tự sửa. Cách nhận ra trong transcript: host hiện \"tool failed\" và model đoán lại với cùng tham số sai.",
+            "**Coi `readOnlyHint` là bảo mật.** Annotation là gợi ý cho UI và chính sách duyệt của host, và server có thể nói dối về chúng. Server phải tự thực thi quyền chỉ đọc (bài 2.2). Cách nhận ra: thứ duy nhất đánh dấu một tool là an toàn là annotation của nó.",
+            "**Log ra stdout trong một server stdio.** Client không parse được stream và ngắt kết nối. Cách nhận ra: các lần ngắt kết nối \"parse error\" không thường xuyên bắt đầu sau một commit debug.",
         ]),
 
         h2("8. Tóm tắt"),
         numbered([
-            "MCP cho phép một server để lộ tool (model chọn), resource (ứng dụng chọn) và prompt (người dùng chọn) cho nhiều host; mỗi host chạy một client cho mỗi server. Dùng nó khi nhiều hơn một host cần khả năng đó, không phải cho một agent chạy trong cùng tiến trình.",
+            "MCP cho phép một server cung cấp tool (model chọn), resource (ứng dụng chọn) và prompt (người dùng chọn) cho nhiều host; mỗi host chạy một client cho mỗi server. Dùng nó khi nhiều hơn một host cần khả năng đó, không phải cho một agent chạy trong cùng tiến trình.",
             "Mọi request là JSON-RPC 2.0 và mang phiên bản giao thức cùng capability của client trong `_meta`; `server/discover` cho client biết server cung cấp gì, rồi `tools/list` và `tools/call` làm việc. Chỉ dùng những gì bên kia đã khai báo.",
             "Lỗi tool nằm trong kết quả với `isError: true` để model phục hồi được; lỗi giao thức là cho các request hỏng. stdio hợp với server cục bộ, streamable HTTP hợp với server từ xa dùng chung; hãy xem spec hiện hành tại modelcontextprotocol.io.",
         ]),
@@ -209,6 +209,6 @@ curl -s https://api.codedev.test/mcp \\
             "OWASP Top 10 for LLM Applications 2025: LLM06 Excessive Agency - owasp.org/www-project-top-10-for-large-language-model-applications",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Với một trợ lý bạn đang dùng, ghi ra những host, client và server nào tham gia và khả năng nào của nó là tool, resource hay prompt. Rồi tự viết tay các request và kết quả JSON-RPC của server/discover, tools/list và một tools/call (kèm _meta của chúng) cho một tool bạn sẽ để lộ, và đối chiếu mọi trường với đặc tả hiện hành."),
+            "Với một trợ lý bạn đang dùng, ghi ra những host, client và server nào tham gia và khả năng nào của nó là tool, resource hay prompt. Rồi tự viết tay các request và kết quả JSON-RPC của server/discover, tools/list và một tools/call (kèm _meta của chúng) cho một tool bạn sẽ cung cấp, và đối chiếu mọi trường với đặc tả hiện hành."),
     ],
 });

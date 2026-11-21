@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Kỹ sư backend hỗ trợ nhóm vận hành hỗ trợ của CodeDev",
         problem:
-            "Nhóm vận hành hỗ trợ dựng một workflow \"Refund triage\" trong một công cụ workflow trực quan: một ticket helpdesk mới gắn tag refund đi tới một bước LLM quyết định nó có đủ điều kiện không, rồi một bước HTTP gọi API hoàn tiền bằng một admin token, rồi ticket được trả lời \"Your refund has been issued\" và đóng lại. Ngày 2026-10-23, API hoàn tiền trả 503 trong 40 phút khi đang deploy. Danh sách lần chạy của workflow hiển thị mọi lần chạy là Success, 14 người học được báo rằng tiền đã được hoàn, và không ai trong số họ có khoản hoàn tiền nào. Prompt của bước LLM đã bị sửa trong workflow production tối hôm trước, không qua review.",
+            "Nhóm vận hành hỗ trợ dựng một workflow \"Refund triage\" trong một công cụ workflow trực quan: một ticket helpdesk mới gắn tag refund đi tới một bước LLM quyết định nó có đủ điều kiện không, rồi một bước HTTP gọi API hoàn tiền bằng một admin token, rồi ticket được trả lời \"Khoản hoàn tiền của bạn đã được thực hiện\" và đóng lại. Ngày 2026-10-23, API hoàn tiền trả 503 trong 40 phút khi đang deploy. Danh sách lần chạy của workflow hiển thị mọi lần chạy là Success, 14 người học được báo rằng tiền đã được hoàn, và không ai trong số họ có khoản hoàn tiền nào. Prompt của bước LLM đã bị sửa trong workflow production tối hôm trước, không qua review.",
     },
 
     content: [
@@ -18,9 +18,9 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
             "**Trigger:** một ticket helpdesk mới có tag `refund`.",
             "**Bước LLM:** một prompt đọc ticket và trả về `{ eligible, orderId, amountVnd, reason }`.",
             "**Bước HTTP:** nếu đủ điều kiện và số tiền tối đa 500.000 VND, `POST https://api.codedev.test/admin/refunds` với credential tên `codedev-admin`.",
-            "**Bước helpdesk:** trả lời \"Your refund has been issued\" và đóng ticket.",
+            "**Bước helpdesk:** trả lời \"Khoản hoàn tiền của bạn đã được thực hiện\" và đóng ticket.",
         ]),
-        p("Thứ Sáu 2026-10-23, dịch vụ thanh toán được deploy, và API hoàn tiền trả `503 Service Unavailable` từ 17:00 tới 17:40. Thứ Hai, hộp thư hỗ trợ có 14 phản hồi cùng một kiểu: \"You told me my refund was issued. My bank shows nothing.\" Họ đúng. Không có dòng hoàn tiền nào cho bất kỳ ticket nào trong 14 ticket."),
+        p("Thứ Sáu 2026-10-23, dịch vụ thanh toán được deploy, và API hoàn tiền trả `503 Service Unavailable` từ 17:00 tới 17:40. Thứ Hai, hộp thư hỗ trợ có 14 phản hồi cùng một kiểu: \"Bạn nói khoản hoàn tiền của tôi đã được thực hiện. Ngân hàng của tôi không thấy gì.\" Họ đúng. Không có dòng hoàn tiền nào cho bất kỳ ticket nào trong 14 ticket."),
         p("Không có gì ở đây là lỗi của model. Model phân loại ticket đúng như được bảo. Lỗi nằm ở phần kỹ thuật bao quanh workflow: một bước thất bại được xử lý thế nào, ai được sửa prompt, bước đó giữ credential nào và làm sao ai đó nhận ra. Những câu hỏi đó giống nhau dù các bước nằm trên canvas hay trong một file TypeScript. Bài học này là về việc trả lời chúng trước khi chọn nơi đặt các bước."),
 
         h2("2. Đọc bằng chứng"),
@@ -52,7 +52,7 @@ Workflow "Refund triage" - executions, 2026-10-23 (times UTC+7)
         bullets([
             "**`onError: continue` trên một bước ghi.** Ai đó đặt nó vào tháng Năm khi API helpdesk chập chờn và workflow liên tục dừng. Trên bước hoàn tiền, nó biến một lần hoàn tiền thất bại thành một lần chạy thành công, và bước kế tiếp nói với người học điều ngược lại với sự thật.",
             "**Credential.** `codedev-admin` là một admin API token lưu một lần trong workspace dùng chung. Mọi workflow trong workspace đó đều dùng được nó, và nó làm được nhiều hơn hẳn việc tạo khoản hoàn tiền. Đó là hình dạng mà OWASP gọi là LLM06 Excessive Agency: một bước do model điều khiển giữ những quyền nó không cần.",
-            "**Prompt.** Lịch sử phiên bản ghi \"Saved by ops-lan, 2026-10-22 17:41\". Các chữ \"Be generous with annual plans\" được thêm vào trong workflow production. Không ai review thay đổi đó, và không có bộ eval nào cho thấy tác động của nó.",
+            "**Prompt.** Lịch sử phiên bản ghi \"Đã lưu bởi ops-lan, 2026-10-22 17:41\". Các chữ \"Hãy hào phóng với gói trả theo năm\" được thêm vào trong workflow production. Không ai review thay đổi đó, và không có bộ eval nào cho thấy tác động của nó.",
         ]),
         p("Mục lịch sử có ích sau khi sự việc đã xảy ra: nó cho bạn biết ai đã đổi gì và khi nào. Nó không ngăn thay đổi tới production, và không ai thấy diff cho tới khi một người học phàn nàn."),
 
@@ -187,7 +187,7 @@ test("a token without the scope is refused", () => {
         bullets([
             "Bước HTTP gọi `POST https://api.codedev.test/support/refund-requests` bằng credential riêng của workflow và gửi ticket id làm idempotency key.",
             "Thiết lập lỗi của bước là \"dừng workflow\", và workflow có một nhánh lỗi gắn tag `refund-failed` cho ticket và cảnh báo người sở hữu. Một request thất bại không còn tới được bước trả lời.",
-            "Câu trả lời nói đúng sự thật: \"We received your refund request. A staff member will confirm it within 2 working days.\"",
+            "Câu trả lời nói đúng sự thật: \"Chúng tôi đã nhận yêu cầu hoàn tiền của bạn. Một nhân viên sẽ xác nhận trong vòng 2 ngày làm việc.\"",
         ]),
         p("Admin token bị thu hồi, và file export của workflow được commit vào `ops/workflows/refund-triage.json` sau mỗi thay đổi, nên lần sửa prompt tiếp theo hiện ra như một diff mà ai đó đọc được."),
 

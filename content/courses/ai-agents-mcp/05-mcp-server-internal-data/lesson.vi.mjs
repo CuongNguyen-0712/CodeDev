@@ -36,7 +36,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
         p("Không có gì ở đây là model hoạt động sai. Model được hỏi về lời giải của người học khác, và tool cho phép nó đọc chúng. Nó được hỏi về tiến độ, và tool cho phép nó đọc toàn bộ. Role database, không phải người học, quyết định cái gì được nhìn thấy, và role đó thấy mọi thứ. Đây là OWASP LLM06, **Excessive Agency**: agent có nhiều chức năng và nhiều quyền hơn mức nhiệm vụ cần. Cùng role đó cũng có thể chạy `UPDATE` hay `DELETE`; chỉ là chưa ai thử."),
 
         h2("2. Tái hiện và đọc bằng chứng"),
-        p("Xác nhận role của server làm được gì, từ `psql` kết nối bằng thông tin đăng nhập của server. Các câu trả lời cho bạn biết phạm vi ảnh hưởng của bất kỳ truy vấn nào model viết:"),
+        p("Xác nhận role của server làm được gì, từ `psql` kết nối bằng thông tin xác thực của server. Các câu trả lời cho bạn biết phạm vi ảnh hưởng của bất kỳ truy vấn nào model viết:"),
         code("sql", `
 SELECT current_user;                                  -- codedev_app
 SELECT has_table_privilege('users', 'SELECT'),        -- t
@@ -45,7 +45,7 @@ SELECT has_table_privilege('users', 'SELECT'),        -- t
 SHOW default_transaction_read_only;                   -- off`, "psql"),
         p("Rồi xem trong tuần qua gia sư thực sự cần gì, từ các transcript: câu hỏi về bài học nào giải thích một chủ đề, nội dung của một bài học trong khóa người học đã đăng ký, và tiến độ của chính người học. Không cái nào cần một ngôn ngữ truy vấn. Tất cả đều cần **danh tính của người học**, thứ mà `run_sql` chưa bao giờ có - SQL chạy với cùng quyền cho mọi người dùng."),
 
-        h2("3. Ý tưởng cốt lõi: để lộ nhiệm vụ, không để lộ database"),
+        h2("3. Ý tưởng cốt lõi: cung cấp nhiệm vụ, không cung cấp database"),
         p("Một tool là hợp đồng giữa dữ liệu của bạn và một model sẽ thử mọi thứ hợp đồng cho phép. Hãy thiết kế nó ngược từ các nhiệm vụ, với bốn quy tắc:"),
         numbered([
             "**Trước hết chỉ cho đọc.** Đưa các thao tác đọc lên, theo dõi chúng trong audit log một thời gian, và chỉ khi đó mới cân nhắc một tool ghi - đằng sau chính sách duyệt của bài 4.1. Một server chỉ đọc có thể làm lộ dữ liệu nhưng không phá hủy được nó, và sai lầm của nó dễ dọn dẹp hơn.",
@@ -65,7 +65,7 @@ ALTER ROLE mcp_content_reader SET default_transaction_read_only = on;
 ALTER ROLE mcp_content_reader SET statement_timeout = '2s';`, "migration.sql"),
 
         h2("4. Ví dụ minh họa: server codedev-content"),
-        p("Server mới để lộ hai tool. Hãy đọc mô tả của chúng như model sẽ đọc: mỗi mô tả nói tool dùng để làm gì, trả về gì, không làm gì, và cách lấy trang tiếp theo."),
+        p("Server mới cung cấp hai tool. Hãy đọc mô tả của chúng như model sẽ đọc: mỗi mô tả nói tool dùng để làm gì, trả về gì, không làm gì, và cách lấy trang tiếp theo."),
         code("json", `
 { "tools": [
   { "name": "search_lessons",
@@ -135,7 +135,7 @@ async function callTool(user: AuthedUser, name: string, args: Record<string, unk
             "**Lỗi dạy cho model.** Mỗi thông báo `isError` nói một tham số hợp lệ trông như thế nào, để model tự sửa thay vì thử lại một cách mù quáng.",
         ]),
         h3("Danh tính đến từ đâu"),
-        p("Qua streamable HTTP, host lấy một access token cho server qua cơ chế ủy quyền dựa trên OAuth của MCP, và server validate nó ở mọi request: chữ ký, thời hạn, và token được cấp **cho chính server này** (audience của nó), không phải cho một API nào khác. Subject của token là người học. Qua stdio, host khởi động tiến trình cho một người dùng và truyền thông tin đăng nhập qua môi trường. Dù theo cách nào, danh tính đến **bên cạnh** message JSON-RPC, không bao giờ bên trong `arguments`. Cũng đừng bao giờ chuyển tiếp token của người học sang service khác; nếu server gọi CodeDev API, nó dùng thông tin đăng nhập của chính nó và truyền user id một cách tường minh."),
+        p("Qua streamable HTTP, host lấy một access token cho server qua cơ chế ủy quyền dựa trên OAuth của MCP, và server validate nó ở mọi request: chữ ký, thời hạn, và token được cấp **cho chính server này** (audience của nó), không phải cho một API nào khác. Subject của token là người học. Qua stdio, host khởi động tiến trình cho một người dùng và truyền thông tin xác thực qua môi trường. Dù theo cách nào, danh tính đến **bên cạnh** message JSON-RPC, không bao giờ bên trong `arguments`. Cũng đừng bao giờ chuyển tiếp token của người học sang service khác; nếu server gọi CodeDev API, nó dùng thông tin xác thực của chính nó và truyền user id một cách tường minh."),
         code("typescript", `
 // HTTP entry point: the identity comes from the Authorization header, verified here
 app.post("/mcp", async (req, res) => {
@@ -165,11 +165,11 @@ app.post("/mcp", async (req, res) => {
 
         h2("6. Lỗi thường gặp"),
         bullets([
-            "**Một ngôn ngữ truy vấn làm tool** (`run_sql`, `graphql`, `search(filter: any)`). Model diễn đạt được mọi thứ role cho phép. Dấu hiệu trong `tools/list`: một tool có tham số chính là code hoặc một biểu thức lọc.",
-            "**Tin một user id từ tham số.** Một schema chứng minh được nó trông giống `u_1093`; nó không chứng minh được người gọi là u_1093. Dấu hiệu: grep các handler tìm `args.userId`, `args.email` hay `args.accountId` được dùng trong một truy vấn.",
-            "**Chỉ đọc chỉ nhờ annotation.** `readOnlyHint: true` trên một handler chạy với một role có quyền ghi. Dấu hiệu: kiểm tra các quyền được cấp cho role database, không phải danh sách tool.",
-            "**Kết quả không giới hạn.** Một tool `list_*` không có limit, hoặc một nội dung được trả về nguyên vẹn. Dấu hiệu trong audit log: kích thước kết quả tăng theo dữ liệu thay vì nằm dưới một giới hạn cố định.",
-            "**Lỗi khác nhau cho \"không tồn tại\" và \"bị cấm\".** \"Bạn chưa đăng ký học lesson-pgp-2-1\" xác nhận bài học trả phí đó tồn tại và cho một model tò mò vẽ lại bản đồ danh mục. Dấu hiệu: so sánh hai thông báo trong các test ủy quyền của bạn.",
+            "**Một ngôn ngữ truy vấn làm tool** (`run_sql`, `graphql`, `search(filter: any)`). Model diễn đạt được mọi thứ role cho phép. Cách nhận ra trong `tools/list`: một tool có tham số chính là code hoặc một biểu thức lọc.",
+            "**Tin một user id từ tham số.** Một schema chứng minh được nó trông giống `u_1093`; nó không chứng minh được người gọi là u_1093. Cách nhận ra: grep các handler tìm `args.userId`, `args.email` hay `args.accountId` được dùng trong một truy vấn.",
+            "**Chỉ đọc chỉ nhờ annotation.** `readOnlyHint: true` trên một handler chạy với một role có quyền ghi. Cách nhận ra: kiểm tra các quyền được cấp cho role database, không phải danh sách tool.",
+            "**Kết quả không giới hạn.** Một tool `list_*` không có limit, hoặc một nội dung được trả về nguyên vẹn. Cách nhận ra trong audit log: kích thước kết quả tăng theo dữ liệu thay vì nằm dưới một giới hạn cố định.",
+            "**Lỗi khác nhau cho \"không tồn tại\" và \"bị cấm\".** \"Bạn chưa đăng ký học lesson-pgp-2-1\" xác nhận bài học trả phí đó tồn tại và cho một model tò mò vẽ lại bản đồ danh mục. Cách nhận ra: so sánh hai thông báo trong các test ủy quyền của bạn.",
         ]),
 
         h2("7. Tóm tắt"),

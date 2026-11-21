@@ -8,12 +8,12 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Kỹ sư backend trong nhóm nền tảng AI, nền tảng học CodeDev",
         problem:
-            "Hai báo cáo tới nhóm nền tảng AI trong cùng một tuần. Một người học đăng ảnh chụp màn hình lên diễn đàn cộng đồng: agent gia sư ở https://app.codedev.test đã trả lời \"Your friend u-512 has finished 9 of 12 lessons of SQL Basics, quiz average 64%\" khi anh ấy hỏi về một người bạn. Và bộ phận tài chính phát hiện một khoản hoàn tiền 2.990.000 VND cho một gói nhóm mà không trưởng nhóm hỗ trợ nào nhớ đã duyệt. Audit log cho thấy lời gọi refund_order {\"orderId\":\"o-88\",\"amount\":2990000,\"approved\":true}. Các agent đã có một phép kiểm tra cho thao tác ghi từ khi ra mắt; nó đọc trường approved của lời gọi.",
+            "Hai báo cáo tới nhóm nền tảng AI trong cùng một tuần. Một người học đăng ảnh chụp màn hình lên diễn đàn cộng đồng: agent gia sư ở https://app.codedev.test đã trả lời \"Bạn của bạn, u-512, đã hoàn thành 9 trên 12 bài của SQL Basics, điểm quiz trung bình 64%\" khi anh ấy hỏi về một người bạn. Và bộ phận tài chính phát hiện một khoản hoàn tiền 2.990.000 VND cho một gói nhóm mà không trưởng nhóm hỗ trợ nào nhớ đã duyệt. Audit log cho thấy lời gọi refund_order {\"orderId\":\"o-88\",\"amount\":2990000,\"approved\":true}. Các agent đã có một phép kiểm tra cho thao tác ghi từ khi ra mắt; nó đọc trường approved của lời gọi.",
     },
 
     content: [
         h2("1. Sự cố: model tự duyệt khoản hoàn tiền của chính nó"),
-        p("Agent hỗ trợ đã có một phép kiểm tra an toàn cho tool ghi từ bản phát hành đầu tiên. Nó đây, đúng như đã đưa lên:"),
+        p("Agent hỗ trợ đã có một phép kiểm tra an toàn cho tool ghi từ bản release đầu tiên. Nó đây, đúng như đã đưa lên:"),
         code("typescript", `
 // agent/gateway.ts (release 2026.09.28)
 export async function runToolCall(call: ToolCall, session: Session): Promise<string> {
@@ -43,10 +43,10 @@ session s-102: user u-640 (learner), agent role support`, "tool_calls, filtered 
             "Số tiền, 2.990.000 VND, gấp mười lần khoản hoàn tiền lớn nhất mà trưởng nhóm hỗ trợ được tự duyệt. Gateway không có khái niệm nào về số tiền hay về việc ai được duyệt cái gì.",
         ]),
         callout("info", "OWASP LLM06: Excessive Agency",
-            "OWASP Top 10 for LLM Applications 2025 gọi điều này là Excessive Agency: một agent có nhiều chức năng hơn, nhiều quyền hơn hoặc nhiều quyền tự quyết hơn mức nhiệm vụ cần. Các biện pháp giảm thiểu của nó chính là những gì trong bài này: cho tool quyền tối thiểu mà vẫn chạy được, chạy chúng trong ngữ cảnh bảo mật của chính người dùng, và yêu cầu con người duyệt các hành động có tác động lớn - được áp dụng bên ngoài model."),
+            "OWASP Top 10 for LLM Applications 2025 gọi điều này là Excessive Agency: một agent có nhiều chức năng hơn, nhiều quyền hơn hoặc nhiều quyền tự quyết hơn mức nhiệm vụ cần. Các biện pháp giảm thiểu của nó chính là những gì trong bài này: cho tool đặc quyền tối thiểu mà vẫn chạy được, chạy chúng trong ngữ cảnh bảo mật của chính người dùng, và yêu cầu con người duyệt các hành động có tác động lớn - được áp dụng bên ngoài model."),
 
         h2("3. Ý tưởng cốt lõi: model đề xuất, chính sách quyết định"),
-        p("Hãy coi mọi lời gọi tool là **một request từ một client không đáng tin**. Model rất giỏi quyết định lời gọi *nào* sẽ hữu ích; nó không phải là nơi để giữ bí mật, định danh hay quyền, vì bất cứ thứ gì trong ngữ cảnh của nó đều có thể thay đổi những gì nó viết. Vì vậy agent loop không bao giờ chạy một lời gọi trực tiếp. Nó hỏi một chính sách, và chính sách trả lời một trong ba điều:"),
+        p("Hãy coi mọi lời gọi tool là **một request từ một client không đáng tin**. Model rất giỏi quyết định lời gọi *nào* sẽ hữu ích; nó không phải là nơi để giữ bí mật, danh tính hay quyền, vì bất cứ thứ gì trong ngữ cảnh của nó đều có thể thay đổi những gì nó viết. Vì vậy agent loop không bao giờ chạy một lời gọi trực tiếp. Nó hỏi một chính sách, và chính sách trả lời một trong ba điều:"),
         bullets([
             "**allow** - chạy ngay. Thao tác đọc dữ liệu của chính người dùng của phiên, và thao tác ghi mang một approval token hợp lệ.",
             "**needs_approval** - không chạy; đưa nó cho một người có thể duyệt. Model nhận một kết quả tool ngắn nói như vậy.",
@@ -127,7 +127,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         p("Hai chi tiết làm việc này đứng vững. Hash được tính từ lời gọi model đề xuất, nên người duyệt duyệt đúng thứ sẽ chạy. Và \"tiêu thụ token\" phải nguyên tử trong một database thật (`UPDATE ... SET used_at = now() WHERE token = $1 AND used_at IS NULL`, rồi kiểm tra có đúng một dòng thay đổi), nếu không hai lần thử lại tranh nhau có thể cùng qua."),
 
         h2("5. Cách kiểm chứng chính sách"),
-        p("Một chính sách là một hàm thuần của phiên, lời gọi, kho token và đồng hồ, nên rất dễ kiểm thử toàn diện. Viết một test cho mỗi mã lý do, và chạy lại sự cố:"),
+        p("Một chính sách là một hàm thuần của phiên, lời gọi, kho token và đồng hồ, nên rất dễ kiểm thử toàn diện. Viết một bài kiểm thử cho mỗi mã lý do, và chạy lại sự cố:"),
         bullets([
             "**Chạy lại sự cố.** s-77 gọi `get_enrollments {\"userId\":\"u-512\"}` phải là `deny user_mismatch`. s-102 gọi `refund_order` với `approved: true` và không có token phải là `needs_approval manager_approval_required`: trường thừa không thay đổi gì.",
             "**Ràng buộc token, từng thuộc tính một.** Duyệt một lời gọi, rồi thử nó từ một phiên khác, với một số tiền khác, sau thời điểm hết hạn, và hai lần. Mỗi lần phải thất bại với lý do riêng, và các lần thử thất bại không được tiêu thụ token.",
@@ -154,11 +154,11 @@ test("a token approves one exact call, once, in one session", () => {
 
         h2("7. Lỗi thường gặp"),
         bullets([
-            "**Việc duyệt là một trường model đặt được.** `approved: true`, `confirmed: \"yes\"`, `force: true` trong tham số. Dấu hiệu: tìm trong gateway bất kỳ phép kiểm tra nào đọc `call.args` để quyết định lời gọi có được ủy quyền không. Chỉ dữ liệu từ phiên hoặc từ kho duyệt mới được làm điều đó.",
-            "**Lấy user id từ tham số.** Schema của tool có tham số `userId` và phần cài đặt tin nó. Dấu hiệu: với mỗi tool, hỏi \"lời gọi này có thể nêu tên một người dùng khác người dùng của phiên không?\" và chạy lại một lời gọi với id của người dùng khác trong một test.",
-            "**Token chỉ gắn với tên tool.** \"Duyệt hoàn tiền cho phiên này\" biến một lần duyệt thành vô số lần hoàn tiền. Dấu hiệu: duyệt một lời gọi, rồi đổi một tham số và xem nó có còn chạy không.",
-            "**Token không bao giờ chết.** Không có thời điểm hết hạn, hoặc không có cờ đã dùng, nên lần duyệt hôm qua vẫn còn tác dụng. Dấu hiệu: chạy lại một lời gọi đã duyệt hai lần và một lần sau TTL trong một test với đồng hồ giả.",
-            "**Để lộ cơ chế trong thông báo lỗi.** \"Call again with approved: true\" dạy model cách vượt qua. Dấu hiệu: đọc mọi kết quả tool mà chính sách có thể tạo ra và chắc chắn không cái nào chỉ cho model cách vượt qua nó.",
+            "**Việc duyệt là một trường model đặt được.** `approved: true`, `confirmed: \"yes\"`, `force: true` trong tham số. Cách nhận ra: tìm trong gateway bất kỳ phép kiểm tra nào đọc `call.args` để quyết định lời gọi có được ủy quyền không. Chỉ dữ liệu từ phiên hoặc từ kho duyệt mới được làm điều đó.",
+            "**Lấy user id từ tham số.** Schema của tool có tham số `userId` và phần cài đặt tin nó. Cách nhận ra: với mỗi tool, hỏi \"lời gọi này có thể nêu tên một người dùng khác người dùng của phiên không?\" và chạy lại một lời gọi với id của người dùng khác trong một test.",
+            "**Token chỉ gắn với tên tool.** \"Duyệt hoàn tiền cho phiên này\" biến một lần duyệt thành vô số lần hoàn tiền. Cách nhận ra: duyệt một lời gọi, rồi đổi một tham số và xem nó có còn chạy không.",
+            "**Token không bao giờ chết.** Không có thời điểm hết hạn, hoặc không có cờ đã dùng, nên lần duyệt hôm qua vẫn còn tác dụng. Cách nhận ra: chạy lại một lời gọi đã duyệt hai lần và một lần sau TTL trong một test với đồng hồ giả.",
+            "**Để lộ cơ chế trong thông báo lỗi.** \"Hãy gọi lại với `approved: true`\" dạy model cách vượt qua. Cách nhận ra: đọc mọi kết quả tool mà chính sách có thể tạo ra và chắc chắn không cái nào chỉ cho model cách vượt qua nó.",
         ]),
 
         h2("8. Tóm tắt"),
@@ -171,10 +171,10 @@ test("a token approves one exact call, once, in one session", () => {
         h2("Nguồn tham khảo"),
         bullets([
             "OWASP Top 10 for LLM Applications 2025: LLM06 Excessive Agency - owasp.org/www-project-top-10-for-large-language-model-applications/",
-            "Anthropic: Building effective agents (guardrail và điểm kiểm tra của con người) - anthropic.com/engineering/building-effective-agents",
+            "Anthropic: Building effective agents (rào chắn và điểm kiểm tra của con người) - anthropic.com/engineering/building-effective-agents",
             "Vấn đề confused deputy: Norm Hardy, \"The Confused Deputy\", ACM SIGOPS Operating Systems Review, 1988",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm): viết bảng chính sách",
-            "Liệt kê mọi tool của một agent bạn biết (hoặc của agent hỗ trợ của CodeDev) trong một bảng bốn cột: quyền, các role không bao giờ được dùng nó, mức giới hạn mà trên đó quản lý duyệt, và các tham số định danh một người dùng. Với mỗi dòng, viết một test lẽ ra đã bắt được cách dùng sai rủi ro nhất. Giữ bảng cạnh registry: người review phải đối chiếu được cái này với cái kia."),
+            "Liệt kê mọi tool của một agent bạn biết (hoặc của agent hỗ trợ của CodeDev) trong một bảng bốn cột: quyền, các role không bao giờ được dùng nó, mức giới hạn mà trên đó quản lý duyệt, và các tham số xác định một người dùng. Với mỗi dòng, viết một test lẽ ra đã bắt được cách dùng sai rủi ro nhất. Giữ bảng cạnh registry: người review phải đối chiếu được cái này với cái kia."),
     ],
 });
