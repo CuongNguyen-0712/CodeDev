@@ -100,10 +100,10 @@ describe("search box", () => {
         rerender(ui(null));
         expect(screen.getByRole("searchbox").value).toBe("");
     });
-    it("hides the browser's own cancel button: the clear link is the only one", () => {
+    it("hides the browser's own cancel button: the clear button is the only one", () => {
         render(<QueryClientProvider client={new QueryClient()}><Blog initial={{ items: [post("a")], nextCursor: null }} filters={{ ...filters, q: "react" }} topics={topics} featured={null} /></QueryClientProvider>);
         expect(screen.getByRole("searchbox").className).toContain("[&::-webkit-search-cancel-button]:appearance-none");
-        expect(screen.getAllByRole("link", { name: "Clear search" }).length).toBeGreaterThan(0);
+        expect(screen.getByRole("button", { name: "Clear search" })).toBeTruthy();
     });
 });
 

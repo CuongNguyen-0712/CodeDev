@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useState } from "react";
+import { useOptimistic, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 
@@ -47,6 +47,13 @@ export default function BlogFilters({ filters, topics }) {
         setText(q || "");
     }
 
+    const inputRef = useRef(null);
+    const clear = () => {
+        setText("");
+        inputRef.current?.focus();
+        if (q) go(blogHref({ tag, sort }));
+    };
+
     const submit = (event) => {
         event.preventDefault();
         const value = text.trim();
@@ -67,6 +74,7 @@ export default function BlogFilters({ filters, topics }) {
                         <InputGroupAddon aria-hidden="true"><LuSearch /></InputGroupAddon>
                         <InputGroupInput
                             id="blog-search"
+                            ref={inputRef}
                             name="q"
                             type="search"
                             value={text}
@@ -79,11 +87,12 @@ export default function BlogFilters({ filters, topics }) {
                             minLength={2}
                             maxLength={100}
                         />
-                        {q && (
+                        {text && (
                             <InputGroupAddon align="inline-end">
-                                <Link href={blogHref({ tag, sort })} aria-label={t("clearSearch")} className="rounded-full p-1 text-muted-foreground hover:text-foreground">
-                                    <LuX className="size-4" aria-hidden="true" />
-                                </Link>
+                                {/* Empties the box at once and, when a search is applied, drops it from the URL; focus stays in the box for the next query. */}
+                                <InputGroupButton size="icon-xs" className="rounded-full" aria-label={t("clearSearch")} onClick={clear}>
+                                    <LuX aria-hidden="true" />
+                                </InputGroupButton>
                             </InputGroupAddon>
                         )}
                     </InputGroup>
