@@ -1,3 +1,4 @@
+import { LanguageLogo } from "@/components/ui/languageLogo";
 import { useState, useTransition } from "react";
 import { preload } from "react-dom";
 import { useTranslations } from "next-intl";
@@ -136,18 +137,11 @@ export const CourseItem = ({ item, priority = false }) => {
             <div className="flex flex-1 flex-col gap-3.5 p-4">
                 <div className="flex min-w-0 items-start gap-3">
                     <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-background">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                            src={item.language_logo || '/image/static/default.svg'}
-                            alt=""
-                            width={22}
-                            height={22}
+                        <LanguageLogo
+                            src={item.language_logo}
+                            size={22}
                             loading="lazy"
                             className="size-[22px] object-contain"
-                            onError={(e) => {
-                                e.currentTarget.onerror = null;
-                                e.currentTarget.src = '/image/static/default.svg';
-                            }}
                         />
                     </span>
                     <div className="min-w-0 flex-1">

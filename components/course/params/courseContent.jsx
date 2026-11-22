@@ -5,11 +5,12 @@ import { Suspense } from "react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
+import { LanguageLogo } from "@/components/ui/languageLogo";
 import ExpandableText from "../../ui/expandableText";
 
 import CommentPage from "./commentPage";
 import RatingSection from "./ratingSection";
-import { BackToCourses, CopyCourseLink, CourseActions, CourseCover, EnrollmentBadge, LanguageLogo, MobilePurchaseActions } from "./courseIslands";
+import { BackToCourses, CopyCourseLink, CourseActions, CourseCover, EnrollmentBadge, MobilePurchaseActions } from "./courseIslands";
 import { LEVEL_ICON, formatDuration, levelLabel } from "../courseMeta";
 
 import { isPremium, offersOf } from "@/components/commerce/format";
@@ -227,7 +228,7 @@ export function CourseContent({ course, courseId }) {
             <section aria-labelledby="course-title" className="flex flex-col gap-5">
                 <div className="flex min-w-0 items-center gap-3">
                     <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-card">
-                        <LanguageLogo src={course.language_logo} />
+                        <LanguageLogo src={course.language_logo} size={24} className="size-6 object-contain" />
                     </span>
                     <p className="truncate tabular text-xs text-muted-foreground">
                         {[course.language_name, course.category_name].filter(Boolean).join(' / ') || t('general')}

@@ -79,7 +79,7 @@ describe("coverPublicId", () => {
     });
 
     it("ignores non-Cloudinary URLs", () => {
-        expect(coverPublicId("/image/static/default.svg")).toBeNull();
+        expect(coverPublicId("/image/static/logo.svg")).toBeNull();
         expect(coverPublicId("http://localhost:3000/api/media/file/x.png")).toBeNull();
         expect(coverPublicId(null)).toBeNull();
     });

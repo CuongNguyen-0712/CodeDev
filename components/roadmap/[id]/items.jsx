@@ -1,4 +1,5 @@
 'use client';
+import { LanguageLogo } from "@/components/ui/languageLogo";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
@@ -8,8 +9,6 @@ import { Badge } from '@/components/shadcn/badge';
 import { Progress } from '@/components/shadcn/progress';
 
 import { LuBookOpen, LuCheck, LuChevronRight } from 'react-icons/lu';
-
-const FALLBACK_LOGO = '/image/static/no_image.png';
 
 // Status is always shown as a tinted badge with a text label, never colour alone.
 export const NODE_STATUS = {
@@ -157,18 +156,11 @@ function CourseRow({ course }) {
                 className="group flex items-start gap-3 rounded-lg border bg-background px-3 py-3 outline-none transition-colors hover:border-primary/40 hover:bg-primary-soft/40 focus-visible:ring-2 focus-visible:ring-ring active:bg-primary-soft/60"
             >
                 <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-background">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                        src={course.logo || FALLBACK_LOGO}
-                        alt=""
-                        width={20}
-                        height={20}
+                    <LanguageLogo
+                        src={course.logo}
+                        size={20}
                         loading="lazy"
                         className="size-5 object-contain"
-                        onError={(e) => {
-                            e.currentTarget.onerror = null;
-                            e.currentTarget.src = FALLBACK_LOGO;
-                        }}
                     />
                 </span>
                 <span className="min-w-0 flex-1 space-y-1.5">

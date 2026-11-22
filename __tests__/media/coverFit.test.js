@@ -13,7 +13,7 @@ describe("coverSrcSet", () => {
     });
 
     it("leaves other URLs alone", () => {
-        expect(coverSrcSet("/image/static/default.svg")).toBeUndefined();
+        expect(coverSrcSet("/image/static/logo.svg")).toBeUndefined();
         expect(coverSrcSet("https://res.cloudinary.com/demo/image/upload/v1/x.png")).toBeUndefined();
         expect(coverSrcSet(null)).toBeUndefined();
     });

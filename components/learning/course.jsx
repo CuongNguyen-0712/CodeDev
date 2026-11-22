@@ -1,4 +1,5 @@
 'use client'
+import { LanguageLogo } from "@/components/ui/languageLogo";
 import { useRef, useState, useTransition } from "react"
 import { useTranslations } from "next-intl"
 import { Link } from "@/i18n/navigation"
@@ -132,17 +133,10 @@ export default function LearningCourse({ item, index = 0 }) {
             <TableCell className="max-lg:col-span-2 max-lg:p-0 lg:w-full lg:max-w-0 lg:py-3 lg:pl-4">
                 <div className="flex min-w-0 items-center gap-3">
                     <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-background">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                            src={item.language_logo || '/image/static/default.svg'}
-                            alt=""
-                            width={22}
-                            height={22}
+                        <LanguageLogo
+                            src={item.language_logo}
+                            size={22}
                             className="size-[22px] object-contain"
-                            onError={(e) => {
-                                e.currentTarget.onerror = null
-                                e.currentTarget.src = '/image/static/default.svg'
-                            }}
                         />
                     </span>
                     <div className="min-w-0">

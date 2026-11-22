@@ -1,5 +1,6 @@
 'use client';
 
+import { LanguageLogo } from "@/components/ui/languageLogo";
 import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
@@ -148,15 +149,11 @@ export function RecommendationCard({ item, compact = false, onClickGuard, maxRea
             <div className={cn("flex flex-1 flex-col gap-2.5", compact ? "p-3" : "p-3.5")}>
                 <div className="flex min-w-0 items-center gap-2">
                     <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-sm border bg-background">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                            src={course.languageLogo || FALLBACK_IMAGE}
-                            alt=""
-                            width={16}
-                            height={16}
+                        <LanguageLogo
+                            src={course.languageLogo}
+                            size={16}
                             draggable={false}
                             className="size-4 object-contain"
-                            onError={handleImageError}
                         />
                     </span>
                     <span className="min-w-0 flex-1 truncate tabular text-xs text-muted-foreground">

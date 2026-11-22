@@ -1,5 +1,6 @@
 'use client';
 
+import { LanguageLogo } from "@/components/ui/languageLogo";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -26,15 +27,9 @@ import {
     LuLibrary,
 } from "react-icons/lu";
 
-const FALLBACK_IMAGE = '/image/static/no_image.png';
 const SKILLS_COLLAPSED_COUNT = 3;
 // Status rows on the progress panel: what to continue, then what to start, then what is done.
 const STATUS_ORDER = ["in_progress", "enrolled", "completed"];
-
-function handleImageError(e) {
-    e.currentTarget.onerror = null;
-    e.currentTarget.src = FALLBACK_IMAGE;
-}
 
 function clampPercent(value) {
     const number = Number(value);
@@ -239,14 +234,10 @@ export default function HomeLearning({ viewerId }) {
                                         >
                                             <div className="flex min-w-0 items-center gap-3">
                                                 <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-background">
-                                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                    <img
-                                                        src={course.language_logo || FALLBACK_IMAGE}
-                                                        alt=""
-                                                        width={18}
-                                                        height={18}
+                                                    <LanguageLogo
+                                                        src={course.language_logo}
+                                                        size={18}
                                                         className="size-[18px] object-contain"
-                                                        onError={handleImageError}
                                                     />
                                                 </span>
                                                 <div className="min-w-0">
@@ -325,14 +316,10 @@ export default function HomeLearning({ viewerId }) {
                                     <li key={item.name || index} className="flex flex-col gap-2.5 px-4 py-3">
                                         <div className="flex min-w-0 items-center gap-3">
                                             <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-background">
-                                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                <img
-                                                    src={item.logo || FALLBACK_IMAGE}
-                                                    alt=""
-                                                    width={18}
-                                                    height={18}
+                                                <LanguageLogo
+                                                    src={item.logo}
+                                                    size={18}
                                                     className="size-[18px] object-contain"
-                                                    onError={handleImageError}
                                                 />
                                             </span>
                                             <div className="min-w-0 flex-1">

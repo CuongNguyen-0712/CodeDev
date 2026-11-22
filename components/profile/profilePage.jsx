@@ -1,5 +1,6 @@
 'use client';
 
+import { LanguageLogo } from "@/components/ui/languageLogo";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
@@ -133,17 +134,10 @@ export function CourseList({ status, courses, total }) {
                                 className="group/course flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                             >
                                 <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-background">
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img
-                                        src={course.language_logo || '/image/static/default.svg'}
-                                        alt=""
-                                        width={22}
-                                        height={22}
+                                    <LanguageLogo
+                                        src={course.language_logo}
+                                        size={22}
                                         className="size-[22px] object-contain"
-                                        onError={(e) => {
-                                            e.currentTarget.onerror = null;
-                                            e.currentTarget.src = '/image/static/default.svg';
-                                        }}
                                     />
                                 </span>
                                 <span className="min-w-0 flex-1">
@@ -199,17 +193,10 @@ export function LanguageList({ languages }) {
                 return (
                     <li key={lang.name || 'unknown'} className="flex flex-col gap-2">
                         <div className="flex items-center gap-2">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                                src={lang.logo || '/image/static/default.svg'}
-                                alt=""
-                                width={16}
-                                height={16}
+                            <LanguageLogo
+                                src={lang.logo}
+                                size={16}
                                 className="size-4 shrink-0 object-contain"
-                                onError={(e) => {
-                                    e.currentTarget.onerror = null;
-                                    e.currentTarget.src = '/image/static/default.svg';
-                                }}
                             />
                             <span className="min-w-0 flex-1 truncate text-sm font-medium">
                                 {lang.name || t("otherLanguage")}

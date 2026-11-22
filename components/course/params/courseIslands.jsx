@@ -165,20 +165,3 @@ export function CourseCover({ src }) {
         </div>
     );
 }
-
-export function LanguageLogo({ src }) {
-    return (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-            src={src || '/image/static/default.svg'}
-            alt=""
-            width={24}
-            height={24}
-            className="size-6 object-contain"
-            onError={(e) => {
-                e.currentTarget.onerror = null;
-                e.currentTarget.src = '/image/static/default.svg';
-            }}
-        />
-    );
-}

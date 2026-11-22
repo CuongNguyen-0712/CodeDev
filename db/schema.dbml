@@ -1109,7 +1109,7 @@ Table community.team {
   name varchar(20) [not null]
   size int [not null]
   created_at timestamp [default: `now()`]
-  image_url text [default: '/image/static/default.svg']
+  image_url text [default: '/image/static/logo.svg']
   description text
   updated_at timestamp
   host_id bigint [not null]

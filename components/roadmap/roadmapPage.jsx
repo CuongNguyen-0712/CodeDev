@@ -1,5 +1,6 @@
 'use client';
 
+import { LanguageLogo } from "@/components/ui/languageLogo";
 import { Fragment, useMemo } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from "@/i18n/navigation";
@@ -30,8 +31,6 @@ const filterMapping = (tCatalog) => [
         items: LEVELS.map((value) => ({ name: catalogLevelLabel(tCatalog, value), value })),
     },
 ];
-
-const FALLBACK_LOGO = '/image/static/no_image.png';
 
 function RoadmapRowSkeleton() {
     return (
@@ -78,18 +77,12 @@ function LanguageStack({ languages }) {
                     key={lang.id}
                     className="flex size-9 items-center justify-center overflow-hidden rounded-md border bg-background"
                 >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                        src={lang.logo || FALLBACK_LOGO}
+                    <LanguageLogo
+                        src={lang.logo}
                         alt={lang.name || ''}
-                        width={20}
-                        height={20}
+                        size={20}
                         loading="lazy"
                         className="size-5 object-contain"
-                        onError={(e) => {
-                            e.currentTarget.onerror = null;
-                            e.currentTarget.src = FALLBACK_LOGO;
-                        }}
                     />
                 </span>
             ))}

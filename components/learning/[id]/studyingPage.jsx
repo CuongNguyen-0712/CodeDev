@@ -1,4 +1,5 @@
 'use client'
+import { LanguageLogo } from "@/components/ui/languageLogo";
 import { useState, useEffect, useRef, useTransition } from "react"
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -560,17 +561,10 @@ export default function StudyingPage({ params }) {
                 <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4" />
 
                 <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                        src={data?.language_logo || '/image/static/default.svg'}
-                        alt=""
-                        width={18}
-                        height={18}
+                    <LanguageLogo
+                        src={data?.language_logo}
+                        size={18}
                         className="size-[18px] shrink-0 object-contain max-sm:hidden"
-                        onError={(e) => {
-                            e.currentTarget.onerror = null;
-                            e.currentTarget.src = '/image/static/default.svg';
-                        }}
                     />
                     {isLoading ? (
                         <Skeleton className="h-4 w-48" />
@@ -684,17 +678,10 @@ export default function StudyingPage({ params }) {
                             <>
                                 <div className="space-y-3">
                                     <span className="flex size-10 items-center justify-center rounded-md border bg-background">
-                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                        <img
-                                            src={data?.language_logo || '/image/static/default.svg'}
-                                            alt=""
-                                            width={24}
-                                            height={24}
+                                        <LanguageLogo
+                                            src={data?.language_logo}
+                                            size={24}
                                             className="size-6 object-contain"
-                                            onError={(e) => {
-                                                e.currentTarget.onerror = null;
-                                                e.currentTarget.src = '/image/static/default.svg';
-                                            }}
                                         />
                                     </span>
                                     <h2 className="text-lg font-semibold tracking-tight">{data?.title}</h2>
