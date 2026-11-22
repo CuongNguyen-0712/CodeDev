@@ -165,7 +165,7 @@ async function pump() {
     }
     rendering = false;
 }`),
-        p("Tối đa `WINDOW` bản xem trước đang bay giữa worker và hàng đợi, nên giới hạn được giữ từ đầu đến cuối - từ khâu render, qua hàng đợi, đến uploader."),
+        p("Tối đa `WINDOW` bản xem trước đang bay (in flight) giữa worker và hàng đợi, nên giới hạn được giữ từ đầu đến cuối - từ khâu render, qua hàng đợi, đến uploader."),
         callout("warning", "Mỗi chặng không giới hạn đều phá vỡ giới hạn",
             "Một hàng đợi có giới hạn chỉ bảo vệ bộ nhớ nếu mọi tầng phía trước nó cũng chờ. Một postMessage không giới hạn, một push() không được await, hay một event listener push mà không kiểm tra kết quả - mỗi thứ đều tái tạo lại cái mảng ban đầu."),
 

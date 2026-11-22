@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge 
     scenario: {
         role: "Kỹ sư frontend, cổng tài liệu của một nền tảng cho lập trình viên",
         problem:
-            "Ô tìm package trên cổng tài liệu hiện kết quả không khớp với từ khóa. Một người dùng gõ \"react\" và nhận danh sách cho \"reac\" - gồm cả \"reactive-cache\" và \"reach-router\" - trong khi ô nhập vẫn ghi \"react\". Các bản session replay cho thấy nó xảy ra ở 3,8% lượt tìm kiếm trên di động và gần như không bao giờ trên Wi-Fi văn phòng. Thêm nữa, đóng lớp phủ tìm kiếm khi một request đang bay sẽ log một lần cập nhật state trên một component đã unmount, và mỗi lần gõ phím đều tải về trọn một trang kết quả 80 KB mà không ai sẽ nhìn thấy.",
+            "Ô tìm package trên cổng tài liệu hiện kết quả không khớp với từ khóa. Một người dùng gõ \"react\" và nhận danh sách cho \"reac\" - gồm cả \"reactive-cache\" và \"reach-router\" - trong khi ô nhập vẫn ghi \"react\". Các bản session replay cho thấy nó xảy ra ở 3,8% lượt tìm kiếm trên di động và gần như không bao giờ trên Wi-Fi văn phòng. Thêm nữa, đóng lớp phủ tìm kiếm khi một request đang bay (in flight) sẽ log một lần cập nhật state trên một component đã unmount, và mỗi lần gõ phím đều tải về trọn một trang kết quả 80 KB mà không ai sẽ nhìn thấy.",
     },
 
     content: [

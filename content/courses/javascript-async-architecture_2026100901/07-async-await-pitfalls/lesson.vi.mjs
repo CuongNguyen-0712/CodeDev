@@ -6,7 +6,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge 
         "async/await đọc giống code đồng bộ, và chính vì thế mà các kiểu lỗi của nó lọt qua review. Bạn sẽ học khi nào return cần await, vì sao try/catch và finally chỉ thấy những gì bạn await, vòng lặp và forEach tuần tự hóa hay đánh mất công việc ra sao, cách khởi tạo một thứ bất đồng bộ đúng một lần, và cách bọc lỗi mà không mất nguyên nhân gốc.",
 
     scenario: {
-        role: "Kỹ sư frontend, dashboard tài khoản của một sản phẩm thanh toán SaaS",
+        role: "Kỹ sư frontend, dashboard tài khoản của một sản phẩm billing SaaS",
         problem:
             "Release 4.2 của dashboard tài khoản được đưa lên vào thứ Hai. Tới thứ Tư: khi API profile trả về 503, người dùng gặp crash toàn trang thay vì profile trong cache mà code rõ ràng có dùng làm dự phòng; \"Export invoices\" báo \"Done\" trong khi các lượt upload vẫn đang chạy; dashboard mất 6 giây để tải dù mọi widget đều trả lời dưới 200 ms; và nhà cung cấp feature flag tính tiền gấp ba số kết nối dự kiến, trong khi Sentry đầy những dòng \"Client initialisation failed\" và không có gì khác. Mọi hàm kể trên đều đã qua code review.",
     },
@@ -50,7 +50,7 @@ async function loadDashboard(widgets) {
             alt: "Hai dòng thời gian cho loadProfile khi fetchProfile reject sau 300 ms. Với return fetchProfile(), khối try và finally xong ở 0 ms, spinner ẩn ngay lập tức và lần reject tới bên gọi ở 300 ms mà không đi qua catch. Với return await fetchProfile(), hàm tạm dừng bên trong try, lần reject được bắt ở 300 ms, profile trong cache được trả về và finally chạy sau cùng.",
             caption: "try/catch/finally chỉ bao phủ khoảng thời gian hàm của bạn ở bên trong chúng. Không có await, khoảng thời gian đó bằng không.",
         }),
-        p("Vậy nên `try/catch` và `finally` chỉ bảo vệ những gì bạn **await** bên trong chúng. Không có `await`, hàm rời khỏi khối `try` ngay khi promise được tạo: `catch` không bao giờ thấy lần reject và `finally` chạy trước khi request xong - spinner biến mất trong khi request vẫn đang bay."),
+        p("Vậy nên `try/catch` và `finally` chỉ bảo vệ những gì bạn **await** bên trong chúng. Không có `await`, hàm rời khỏi khối `try` ngay khi promise được tạo: `catch` không bao giờ thấy lần reject và `finally` chạy trước khi request xong - spinner biến mất trong khi request vẫn đang bay (in flight)."),
         code("javascript", `
 async function loadProfile(userId) {
     showSpinner();

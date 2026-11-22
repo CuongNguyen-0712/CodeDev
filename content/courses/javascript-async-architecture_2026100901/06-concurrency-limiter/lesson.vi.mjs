@@ -40,7 +40,7 @@ const urls = await Promise.all(files.map(uploadPhoto));`, "bulkUpload.js"),
             "**Rate limit.** 2.000 lời gọi presign trong một giây vượt giới hạn 100 request mỗi giây cho mỗi IP của API; API trả về 429 và chặn văn phòng trong mười phút.",
             "**Mọi thứ khác cũng phải chờ.** Các lời gọi API của chính trang tin đăng xếp hàng sau 2.000 lượt upload tới cùng origin, nên trình soạn thảo trông như bị treo trong khi upload \"chạy nền\".",
         ]),
-        p("Cách sửa không phải làm từng bước nhanh hơn, mà là giới hạn số lượt upload **đang chạy** (in flight) tại mọi thời điểm - một bộ giới hạn concurrency, còn gọi là **worker pool**: N slot, một hàng đợi các task đang chờ, và một quy tắc rằng task chỉ bắt đầu khi có slot trống."),
+        p("Cách sửa không phải làm từng bước nhanh hơn, mà là giới hạn số lượt upload **đang bay** (in flight) tại mọi thời điểm - một bộ giới hạn concurrency, còn gọi là **worker pool**: N slot, một hàng đợi các task đang chờ, và một quy tắc rằng task chỉ bắt đầu khi có slot trống."),
         callout("info", "Giới hạn concurrency khác rate limit",
             "Giới hạn concurrency chặn trần số thao tác chạy cùng lúc; rate limit chặn trần số thao tác bắt đầu mỗi giây. Chúng liên hệ với nhau qua định luật Little: số đang chạy = tốc độ x độ trễ. Với một lời gọi presign 300 ms và giới hạn 100 req/s, có thể có tới 30 lời gọi đang chạy. Một bộ giới hạn 4-6 lượt upload nằm xa dưới mức đó và chừa chỗ cho phần còn lại của ứng dụng trong trình duyệt."),
 

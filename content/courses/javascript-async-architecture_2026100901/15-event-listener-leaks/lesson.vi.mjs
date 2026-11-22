@@ -151,7 +151,7 @@ useEffect(() => {
 
         h2("7. Checklist"),
         bullets([
-            "Mỗi lần mount có một lần dỡ bỏ tương ứng nhả listener, subscription, timer, observer và các request đang bay.",
+            "Mỗi lần mount có một lần dỡ bỏ tương ứng nhả listener, subscription, timer, observer và các request đang bay (in flight).",
             "Listener được gỡ với cùng tham chiếu hàm và cùng cờ capture - hoặc, tốt hơn, được đăng ký với một `AbortSignal` riêng cho mỗi instance.",
             "`once: true` cho sự kiện chỉ xảy ra một lần, nhưng không bao giờ là cách dọn dẹp duy nhất cho những sự kiện có thể không bắn.",
             "Hàm unsubscribe mà store và channel trả về được giữ lại và gọi; việc dỡ bỏ là idempotent.",

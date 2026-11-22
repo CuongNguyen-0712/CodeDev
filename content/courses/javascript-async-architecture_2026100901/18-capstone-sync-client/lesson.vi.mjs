@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge 
     scenario: {
         role: "Trưởng nhóm frontend, ứng dụng web dịch vụ hiện trường (PWA cài đặt được cho kỹ thuật viên điều hòa - HVAC)",
         problem:
-            "Chế độ offline v1 đã phát hành hai tuần trước: các chỉnh sửa đi vào một mảng trong bộ nhớ và được phát lại từng cái một khi trình duyệt bắn \"online\". Danh sách lỗi: chỉnh sửa biến mất khi kỹ thuật viên đóng ứng dụng dưới tầng hầm; bộ phận điều phối thấy công việc nhảy từ \"done\" về lại \"on-site\"; một công việc bị lỗi validation đã chặn toàn bộ việc đồng bộ suốt một buổi chiều; và một khách hàng bị tính tiền linh kiện hai lần sau một lần thử lại. Product owner muốn có chế độ offline v2 trước mùa đông.",
+            "Chế độ offline v1 đã ra mắt hai tuần trước: các chỉnh sửa đi vào một mảng trong bộ nhớ và được phát lại từng cái một khi trình duyệt bắn \"online\". Danh sách lỗi: chỉnh sửa biến mất khi kỹ thuật viên đóng ứng dụng dưới tầng hầm; bộ phận điều phối thấy công việc nhảy từ \"done\" về lại \"on-site\"; một công việc bị lỗi validation đã chặn toàn bộ việc đồng bộ suốt một buổi chiều; và một khách hàng bị tính tiền linh kiện hai lần sau một lần thử lại. Product owner muốn có chế độ offline v2 trước mùa đông.",
     },
 
     content: [
@@ -39,7 +39,7 @@ window.addEventListener("online", replay);       // a second replay() can start 
         p("Mỗi lỗi trong danh sách ứng với một tính chất còn thiếu:"),
         bullets([
             "**Mất chỉnh sửa** - hàng đợi không được lưu bền. Đóng tab, hệ điều hành kill vì thiếu bộ nhớ hay một bản cập nhật đều xóa nó.",
-            "**\"done\" nhảy về \"on-site\"** - hai event `online` khởi động hai vòng `replay()`. Cả hai gửi chỉnh sửa của cùng một công việc cùng lúc, và server áp dụng chúng theo bất kỳ thứ tự nào chúng đến.",
+            "**\"done\" nhảy về \"on-site\"** - hai sự kiện `online` khởi động hai vòng `replay()`. Cả hai gửi chỉnh sửa của cùng một công việc cùng lúc, và server áp dụng chúng theo bất kỳ thứ tự nào chúng đến.",
             "**Một công việc hỏng chặn mọi thứ** - một lỗi 422 bị thử lại mãi mãi ở đầu một hàng đợi duy nhất, nên không gì phía sau nó được gửi đi (head-of-line blocking).",
             "**Bị tính tiền hai lần** - server đã áp dụng một request mà response của nó bị mất, và lần thử lại áp dụng nó thêm lần nữa. Không có id thì một lần thử lại không thể phân biệt với một chỉnh sửa mới.",
         ]),
@@ -81,7 +81,7 @@ export async function saveJob(job, patch) {
         h2("3. Thứ tự theo bản ghi, concurrency giữa các bản ghi"),
         p("Hai chỉnh sửa của cùng một công việc phải đến server theo đúng thứ tự, từng cái một - nếu không \"on-site\" có thể vượt lên trước \"done\". Chỉnh sửa của các công việc khác nhau thì độc lập, nên có thể gửi song song. Điều đó cho sync client hình dạng của nó: **một lane cho mỗi bản ghi**, và một giới hạn chung về số lane chạy cùng lúc (cùng ý tưởng với worker pool ở bài 2.3)."),
         image("sync-client-architecture", {
-            alt: "Các chỉnh sửa từ form công việc được ghi vào một outbox IndexedDB, nơi các chỉnh sửa chưa gửi của cùng một công việc được gộp lại. Sync client đọc outbox theo thứ tự và chạy một lane cho mỗi công việc: job-17 và job-18 đang bay, job-21 chờ một slot trống vì maxInFlight là 2, và job-30 bị giữ lại sau một lỗi 503. Các lời gọi đi đến API jobs, nơi khử trùng lặp theo mutation id. Mutation thành công bị xóa, lỗi tạm thời ở lại cho lần flush sau, lỗi vĩnh viễn bị gác lại trong mục Needs attention. Các trigger - online, tab hiển thị, timer backoff, Sync now - khởi động một lần flush, và client báo trạng thái của nó ngược lại cho UI.",
+            alt: "Các chỉnh sửa từ form công việc được ghi vào một outbox IndexedDB, nơi các chỉnh sửa chưa gửi của cùng một công việc được gộp lại. Sync client đọc outbox theo thứ tự và chạy một lane cho mỗi công việc: job-17 và job-18 đang bay (in flight), job-21 chờ một slot trống vì maxInFlight là 2, và job-30 bị giữ lại sau một lỗi 503. Các lời gọi đi đến API jobs, nơi khử trùng lặp theo mutation id. Mutation thành công bị xóa, lỗi tạm thời ở lại cho lần flush sau, lỗi vĩnh viễn bị gác lại trong mục Needs attention. Các trigger - online, tab hiển thị, timer backoff, Sync now - khởi động một lần flush, và client báo trạng thái của nó ngược lại cho UI.",
             caption: "Một lane cho mỗi bản ghi giữ các chỉnh sửa của một công việc theo đúng thứ tự; maxInFlight giới hạn số lane; mỗi kết quả có đúng một nơi để đi.",
         }),
         p("Hai chi tiết quyết định thành bại:"),
@@ -114,7 +114,7 @@ async function sendMutation({ id, recordId, patch }) {
         challenge("chal_coding_js_632", "Theo dõi, cho từng mục, xem nó có đang bay không và đã từng được thử chưa. Sau mỗi lời gọi settle, quét outbox từ đầu và khởi động mọi mục có bản ghi không bận và không bị giữ lại, trong khi số đang bay còn dưới maxInFlight. Resolve khi không còn gì đang bay. Giữ promise của lần flush đang chạy trong một biến và trả nó cho các bên gọi đồng thời."),
 
         h2("5. Mutation id idempotent trên server"),
-        p("Client đảm bảo phân phối **at-least-once**: một chỉnh sửa được thử lại cho đến khi server xác nhận. Server biến điều đó thành **tác động exactly-once** bằng cách ghi nhớ những mutation id nào nó đã áp dụng. Phép kiểm tra và phép cập nhật phải là một bước nguyên tử, nếu không hai lần thử lại đến cùng lúc đều có thể vượt qua phép kiểm tra:"),
+        p("Client đảm bảo việc gửi theo kiểu **at-least-once**: một chỉnh sửa được thử lại cho đến khi server xác nhận. Server biến điều đó thành **tác động exactly-once** bằng cách ghi nhớ những mutation id nào nó đã áp dụng. Phép kiểm tra và phép cập nhật phải là một bước nguyên tử, nếu không hai lần thử lại đến cùng lúc đều có thể vượt qua phép kiểm tra:"),
         code("sql", `
 WITH first_time AS (
     INSERT INTO processed_mutations (mutation_id, job_id)

@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge 
     scenario: {
         role: "Kỹ sư frontend, cổng tài khoản khách hàng của một nhà mạng viễn thông",
         problem:
-            "Thứ Hai, 09:05 - giờ bận rộn nhất trong tuần. Service ưu đãi của nhóm marketing bắt đầu trả HTTP 500 sau một lần deploy lỗi. Trong vòng hai phút bộ phận hỗ trợ có 400 ticket: khách hàng không xem được số dư, gói cước hay lượng sử dụng của mình, vì cả trang tài khoản chỉ hiện \"Something went wrong\". Banner ưu đãi là thứ ít quan trọng nhất trên trang. Vào ngày bình thường trang cũng chậm: nó chờ activity feed, có độ trễ p99 là 9 giây.",
+            "Thứ Hai, 09:05 - giờ bận rộn nhất trong tuần. Service ưu đãi của team marketing bắt đầu trả HTTP 500 sau một lần deploy lỗi. Trong vòng hai phút bộ phận hỗ trợ có 400 ticket: khách hàng không xem được số dư, gói cước hay lượng sử dụng của mình, vì cả trang tài khoản chỉ hiện \"Something went wrong\". Banner ưu đãi là thứ ít quan trọng nhất trên trang. Vào ngày bình thường trang cũng chậm: nó chờ activity feed, có độ trễ p99 là 9 giây.",
     },
 
     content: [

@@ -30,7 +30,7 @@ test("refreshes every 20 ms", async () => {
 
     expect(load).toHaveBeenCalledTimes(3);
 });`, "poller.test.js"),
-        p("Bài kiểm thử giả định rằng 50 ms thời gian thực chứa đúng ba nhịp 20 ms cộng lời gọi đầu tiên. Trên một runner CI đang tải nặng, timer bắn muộn, một lần dừng để garbage collection ngốn 15 ms, và số lần gọi là 2. Tăng sleep lên 500 ms thì nó trở nên chậm thay vì chập chờn - và vẫn sai, vì giờ số lần gọi phụ thuộc vào việc timer trôi muộn bao nhiêu."),
+        p("Bài kiểm thử giả định rằng 50 ms thời gian thực tế (wall time) chứa đúng ba nhịp 20 ms cộng lời gọi đầu tiên. Trên một runner CI đang tải nặng, timer bắn muộn, một lần dừng để garbage collection ngốn 15 ms, và số lần gọi là 2. Tăng sleep lên 500 ms thì nó trở nên chậm thay vì chập chờn - và vẫn sai, vì giờ số lần gọi phụ thuộc vào việc timer trôi muộn bao nhiêu."),
         p("Gần như mọi bài kiểm thử async chập chờn đều có một trong những nguyên nhân sau:"),
         bullets([
             "**Dùng thời gian thực làm công cụ đồng bộ**: `await sleep(n)` nghĩa là \"tôi hy vọng đến lúc đó công việc đã xong\". Hy vọng không mở rộng được cho 140 bài kiểm thử trên một runner dùng chung.",
@@ -70,7 +70,7 @@ test("refreshes every 20 ms", async () => {
             "Mặc định Vitest làm giả các hàm timer và Date, nhưng để queueMicrotask và process.nextTick là thật trừ khi bạn chủ động bật bằng tùy chọn toFake. Promise không bao giờ bị làm giả: callback của một promise đã resolve vẫn chạy dưới dạng microtask. Đó chính là lý do mục tiếp theo quan trọng."),
         p("Các nút điều khiển chính bạn sẽ dùng:"),
         bullets([
-            "`advanceTimersByTime(ms)` / `advanceTimersByTimeAsync(ms)` - đẩy đồng hồ tới `ms`, bắn mọi thứ đến hạn.",
+            "`advanceTimersByTime(ms)` / `advanceTimersByTimeAsync(ms)` - đẩy đồng hồ tới thêm `ms`, bắn mọi thứ đến hạn.",
             "`advanceTimersToNextTimer()` - nhảy thẳng đến timer được lập lịch kế tiếp; hữu ích cho backoff khi bạn không muốn tính độ trễ trong bài kiểm thử.",
             "`runOnlyPendingTimers()` - bắn những gì đang được lập lịch lúc này, nhưng không bắn các timer mà các callback đó tạo ra; an toàn với interval.",
             "`runAllTimers()` / `runAllTimersAsync()` - tiếp tục bắn cho đến khi hàng đợi rỗng; với một interval không bao giờ bị xóa, việc này dừng ở một giới hạn vòng lặp và throw.",
@@ -99,9 +99,9 @@ test("retries once after 1 s", async () => {
         h3("Lỗi 2: đẩy đồng hồ đồng bộ băng qua một await"),
         p("Phần lớn code thực tế không lập lịch mọi timer ngay từ đầu. Nó await một thứ gì đó - một request, một lần kiểm tra trạng thái - và chỉ sau đó mới lập lịch timer kế tiếp. Hãy dự đoán một đồng hồ giả làm gì với loại code đó."),
         challenge("chal_quiz_js_613"),
-        p("`advanceTimersByTime` đồng bộ chạy từ đầu đến cuối mà không nhường lượt, nên các continuation của promise không thể chạy giữa chừng - và các timer mà chúng sẽ tạo ra chưa tồn tại. Biến thể async tạm dừng sau mỗi timer và để microtask queue xả hết trước khi tìm timer kế tiếp."),
+        p("`advanceTimersByTime` đồng bộ chạy từ đầu đến cuối mà không nhường lượt, nên các phần tiếp theo (continuation) của promise không thể chạy giữa chừng - và các timer mà chúng sẽ tạo ra chưa tồn tại. Biến thể async tạm dừng sau mỗi timer và để microtask queue xả hết trước khi tìm timer kế tiếp."),
         image("fake-timers-sync-vs-async", {
-            alt: "Hai làn. Ở làn đồng bộ, đồng hồ nhảy từ 0 đến 3000 ms trong khi continuation của promise lẽ ra lập lịch lần poll kế tiếp phải chờ đến sau lần đẩy đồng hồ. Ở làn async, lần đẩy đồng hồ tạm dừng sau mỗi timer, microtask chạy và lập lịch timer kế tiếp, và bốn lần poll xảy ra.",
+            alt: "Hai làn. Ở làn đồng bộ, đồng hồ nhảy từ 0 đến 3000 ms trong khi phần tiếp theo của promise lẽ ra lập lịch lần poll kế tiếp phải chờ đến sau lần đẩy đồng hồ. Ở làn async, lần đẩy đồng hồ tạm dừng sau mỗi timer, microtask chạy và lập lịch timer kế tiếp, và bốn lần poll xảy ra.",
             caption: "advanceTimersByTime bắn timer nhưng không bao giờ nhường lượt; advanceTimersByTimeAsync để các callback của promise chạy giữa các timer.",
         }),
         callout("tip", "Mặc định dùng các biến thể async",
@@ -204,7 +204,7 @@ export function createPoller(load, { intervalMs, clock = globalThis }) {
 const clock = createFakeClock();
 const poller = createPoller(load, { intervalMs: 20, clock });`, "src/poller.js"),
         callout("success", "Kết quả cho bộ kiểm thử của dashboard",
-            "Sau khi thay các lần sleep bằng fake timer và deferred, 140 bài kiểm thử chạy trong 9 giây thay vì bốn phút, và 500 lần chạy CI liên tiếp đều xanh. Bài kiểm thử backoff giờ assert đúng các độ trễ - 1000, 2000, 4000 ms - nên cơn bão thử lại 50 ms kia đã làm nó thất bại ngay lần chạy đầu tiên."),
+            "Sau khi thay các lần sleep bằng fake timer và deferred, 140 bài kiểm thử chạy trong 9 giây thay vì bốn phút, và 500 lần chạy CI liên tiếp đều xanh. Bài kiểm thử backoff giờ assert đúng các độ trễ - 1000, 2000, 4000 ms - nên cơn bão thử lại 50 ms kia hẳn đã khiến nó thất bại ngay từ lần chạy đầu tiên."),
 
         h2("7. Checklist"),
         bullets([

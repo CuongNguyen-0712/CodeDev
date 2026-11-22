@@ -6,7 +6,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge 
         "Lời gọi fire-and-forget, forEach(async ...), event listener async và handler gắn quá muộn đều tạo ra những promise reject mà không ai lắng nghe. Bạn sẽ học khi nào runtime báo một lần reject là unhandled, cách chủ ý xử lý mọi promise chạy nền, dọn dẹp bằng finally, cài một lưới an toàn toàn cục, và để linter bắt các floating promise trước khi production bắt được.",
 
     scenario: {
-        role: "Kỹ sư frontend, nhóm checkout của một cửa hàng trực tuyến",
+        role: "Kỹ sư frontend, team checkout của một cửa hàng trực tuyến",
         problem:
             "Hóa đơn của dịch vụ theo dõi lỗi tăng gấp đôi, và hạn mức sự kiện hằng tháng cạn vào ngày 9. 1,8 triệu sự kiện mỗi ngày ghi \"Unhandled promise rejection: TypeError: Failed to fetch\", gần như toàn bộ đến từ một lời gọi analytics bị trình chặn quảng cáo chặn. Vì hạn mức, các lỗi thật giờ bị lấy mẫu bỏ đi - và suốt một tuần không ai nhận ra rằng một số đơn hàng được xác nhận dù việc giữ hàng trong kho đã thất bại, và một đơn hàng lỗi khiến spinner quay mãi.",
     },
@@ -55,7 +55,7 @@ submitButton.addEventListener("click", async () => {
         code("javascript", `
 analytics.track("checkout_submitted").catch(() => {});          // best-effort: ignore
 api.markAsRead(threadId).catch((error) => reportNonFatal("mark-as-read", error));`),
-        h3("forEach, map và các anh em"),
+        h3("forEach, map và các hàm tương tự"),
         p("`forEach` gọi callback của bạn và bỏ qua giá trị trả về, nên một callback async sinh ra một floating promise cho mỗi phần tử. `map` trả về các promise, nhưng chỉ có ích nếu bạn làm gì đó với chúng:"),
         code("javascript", `
 // Floating: nobody waits, nobody handles.

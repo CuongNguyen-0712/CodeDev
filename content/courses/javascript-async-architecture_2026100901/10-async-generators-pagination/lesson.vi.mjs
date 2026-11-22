@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge 
     scenario: {
         role: "Kỹ sư frontend, dashboard back-office của một sàn thương mại điện tử",
         problem:
-            "Thứ Hai, 09:10. Đội chống gian lận mở \"Flagged orders\", nơi lẽ ra hiện 50 đơn hàng gần nhất bị gắn cờ cần xem xét. Panel quay suốt 40 giây, tab vượt quá 900 MB và Chrome kill nó trên những chiếc laptop 8 GB của đội hỗ trợ. API gateway cũng bắn cảnh báo rate limit: mỗi lần mở panel lại request toàn bộ 1.900 trang của /api/orders. Panel chỉ bao giờ hiển thị 50 hàng.",
+            "Thứ Hai, 09:10. Team chống gian lận mở \"Flagged orders\", nơi lẽ ra hiện 50 đơn hàng gần nhất bị gắn cờ cần xem xét. Panel quay suốt 40 giây, tab vượt quá 900 MB và Chrome kill nó trên những chiếc laptop 8 GB của team hỗ trợ. API gateway cũng bắn cảnh báo rate limit: mỗi lần mở panel lại request toàn bộ 1.900 trang của /api/orders. Panel lúc nào cũng chỉ hiển thị 50 hàng.",
     },
 
     content: [
@@ -70,7 +70,7 @@ for await (const n of countdown(3, 100)) {
 }`),
         p("`for await...of` làm bốn việc cho bạn: gọi `[Symbol.asyncIterator]()`, await mọi `next()`, dừng khi `done` là `true`, và gọi `return()` khi vòng lặp bị rời sớm. Nó cũng chạy được trên sync iterable thông thường chứa promise (một mảng các lời gọi `fetch`), await từng phần tử theo thứ tự."),
         callout("info", "Kéo, không phải đẩy",
-            "Không có gì xảy ra giữa hai lần gọi next(). Bên tiêu thụ đặt nhịp: một renderer chậm đơn giản là xin ít thường xuyên hơn, và bên sinh dữ liệu không làm việc gì trước nó. Đó là tính chất mà sự cố kia thiếu."),
+            "Không có gì xảy ra giữa hai lần gọi next(). Bên tiêu thụ đặt nhịp: một renderer chậm chỉ đơn giản là xin thưa hơn, và bên sinh dữ liệu không làm việc gì trước nó. Đó là tính chất mà sự cố kia thiếu."),
 
         h2("3. Async generator: iterator không cần boilerplate"),
         p("Viết `next()` và `return()` bằng tay rất dễ sai. Một `async function*` dựng iterator cho bạn: `await` hoạt động như bình thường, mỗi `yield` trao một giá trị cho bên tiêu thụ rồi **tạm dừng** hàm cho đến lần gọi `next()` kế tiếp."),
@@ -100,11 +100,11 @@ for await (const entry of auditLog()) {
         bullets([
             "Gọi `auditLog()` **không** chạy dòng nào của thân hàm. Nó trả về một generator object; request đầu tiên được gửi ở lần `next()` đầu tiên.",
             "Mỗi lúc chỉ một trang nằm trong bộ nhớ: `rows` của trang hiện tại.",
-            "`yield*` ủy quyền cho một iterable khác, nên `yield* rows` là dạng ngắn hơn của vòng `for...of` bên trong.",
+            "`yield*` chuyển giao việc duyệt cho một iterable khác, nên `yield* rows` là dạng ngắn hơn của vòng `for...of` bên trong.",
             "Lỗi thì bình thường: một `fetch` bị reject khiến `next()` đang chờ reject, và vòng `for await` throw ở phía bên tiêu thụ.",
         ]),
         callout("tip", "Ưu tiên cursor hơn offset",
-            "Với phân trang offset, một hàng được chèn lên đầu trong lúc người dùng cuộn sẽ đẩy mọi trang sau lệch đi một: bạn thấy một hàng trùng hoặc bỏ sót một hàng. Một cursor mờ (\"tiếp tục sau id o-48213\") vẫn ổn định khi dữ liệu thay đổi, và server có thể phục vụ nó từ một index."),
+            "Với phân trang offset, một hàng được chèn lên đầu trong lúc người dùng cuộn sẽ đẩy mọi trang sau lệch đi một: bạn thấy một hàng trùng hoặc bỏ sót một hàng. Một cursor opaque (\"tiếp tục sau id o-48213\") vẫn ổn định khi dữ liệu thay đổi, và server có thể phục vụ nó từ một index."),
 
         h2("4. Thoát sớm: break, return() và finally"),
         p("Khi bên tiêu thụ rời vòng lặp bằng `break`, `return` hoặc một exception, `for await` gọi `return()` của generator. Generator tiếp tục tại `yield` đang tạm dừng **như thể ở đó có một câu lệnh return**: code sau `yield` không chạy, nhưng mọi khối `finally` bao quanh thì có. Đó là nơi việc dọn dẹp nằm."),
@@ -160,7 +160,7 @@ for await (const row of rows) table.append(row);`, "pipeline.js"),
 
         h2("6. Các vấn đề khi chạy production"),
         h3("Hủy"),
-        p("Truyền một `AbortSignal` vào generator và tiếp xuống `fetch`. Khi người dùng đóng panel, abort signal sẽ reject request đang bay, `next()` đang chờ reject, và vòng `for await` thoát theo đường lỗi - với các khối `finally` của generator chạy trên đường ra."),
+        p("Truyền một `AbortSignal` vào generator và tiếp xuống `fetch`. Khi người dùng đóng panel, abort signal sẽ reject request đang bay (in flight), `next()` đang chờ reject, và vòng `for await` thoát theo đường lỗi - với các khối `finally` của generator chạy trên đường ra."),
         code("javascript", `
 const controller = new AbortController();
 panel.onClose(() => controller.abort());

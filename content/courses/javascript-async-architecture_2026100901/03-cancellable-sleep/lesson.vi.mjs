@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge 
     scenario: {
         role: "Kỹ sư frontend, tính năng theo dõi đơn hàng trong một cửa hàng single-page",
         problem:
-            "Từ khi màn hình \"Order history\" ra mắt, lưu lượng vào GET /orders/:id/status đã tăng 9 lần. Mỗi trang đơn hàng khởi động một vòng polling, và rời trang không làm nó dừng: một nhân viên hỗ trợ bấm qua 40 đơn hàng sẽ giữ 40 vòng lặp còn sống, và tab của một nhân viên được đo ở mức 240 request mỗi phút. Người dùng thấy toast \"Your order was delivered\" cho đơn #1 trong khi đang xem đơn #7. Bản vá đầu tiên thêm một cờ cancelled - lưu lượng giảm, nhưng các vòng lặp vẫn ngủ cho hết lượt, và các request đang bay vẫn đổ dữ liệu vào nhầm trang.",
+            "Từ khi màn hình \"Order history\" ra mắt, lưu lượng vào GET /orders/:id/status đã tăng 9 lần. Mỗi trang đơn hàng khởi động một vòng polling, và rời trang không làm nó dừng: một nhân viên hỗ trợ bấm qua 40 đơn hàng sẽ giữ 40 vòng lặp còn sống, và tab của một nhân viên được đo ở mức 240 request mỗi phút. Người dùng thấy toast \"Your order was delivered\" cho đơn #1 trong khi đang xem đơn #7. Bản vá đầu tiên thêm một cờ cancelled - lưu lượng giảm, nhưng các vòng lặp vẫn ngủ cho hết lượt, và các request đang bay (in flight) vẫn đổ dữ liệu vào nhầm trang.",
     },
 
     content: [

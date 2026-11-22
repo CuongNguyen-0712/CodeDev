@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge 
     scenario: {
         role: "Kỹ sư frontend, dashboard dành cho người bán của một nền tảng thương mại điện tử",
         problem:
-            "Sau khi trình soạn thảo sản phẩm mới được đưa lên, đội API đã gọi người trực frontend: lưu lượng PUT /products/:id tăng gấp 40 lần. Ô mô tả tự động lưu ở mỗi sự kiện input, nên một người bán gõ một đoạn văn gửi khoảng 300 request, và một số request về không theo thứ tự, ghi đè văn bản mới bằng văn bản cũ. Trên cùng trang đó, header dính tính lại layout ở mỗi sự kiện scroll và trang bị giật trên các laptop tầm trung. Và hai lần trong tuần này, một khách hàng bấm đúp \"Place order\" trên cửa hàng và nhận về hai đơn hàng.",
+            "Sau khi trình soạn thảo sản phẩm mới được đưa lên, team API đã gọi người trực frontend: lưu lượng PUT /products/:id tăng gấp 40 lần. Ô mô tả tự động lưu ở mỗi sự kiện input, nên một người bán gõ một đoạn văn gửi khoảng 300 request, và một số request về không theo thứ tự, ghi đè văn bản mới bằng văn bản cũ. Trên cùng trang đó, header sticky tính lại layout ở mỗi sự kiện scroll và trang bị giật trên các laptop tầm trung. Và hai lần trong tuần này, một khách hàng bấm đúp \"Place order\" trên cửa hàng và nhận về hai đơn hàng.",
     },
 
     content: [
@@ -34,7 +34,7 @@ window.addEventListener("scroll", () => {
             "**Vô tình lặp lại một hành động chỉ làm một lần** (bấm đúp nút submit): chạy lần đầu và nuốt các tiếng vọng - một **leading-edge debounce**, có server idempotent đứng sau.",
         ]),
         callout("info", "Điều tiết tốc độ không phải là hủy",
-            "Debounce và throttle quyết định handler của bạn bắt đầu bao nhiêu lần. Chúng không làm gì với các request đã đang bay. Hãy ghi nhớ sự phân biệt đó - mục 5 sẽ quay lại điều này."),
+            "Debounce và throttle quyết định handler của bạn bắt đầu bao nhiêu lần. Chúng không làm gì với các request đã đang bay (in flight). Hãy ghi nhớ sự phân biệt đó - mục 5 sẽ quay lại điều này."),
 
         h2("2. Debounce và throttle trên cùng một dòng thời gian"),
         p("Một **debounce** gom các lời gọi thành từng đợt. Một đợt bắt đầu với lời gọi đầu tiên và kết thúc khi `wait` mili giây trôi qua mà không có lời gọi nào khác. Một **throttle** đảm bảo handler chạy nhiều nhất một lần mỗi khoảng, bất kể dòng sự kiện kéo dài bao lâu."),
@@ -136,8 +136,8 @@ const runSearch = debounce(async (query) => {
 
 input.addEventListener("input", () => runSearch(input.value));`, "typeahead.js"),
         challenge("chal_quiz_js_513"),
-        callout("success", "Quy tắc ngón tay cái",
-            "Debounce quyết định bắt đầu công việc, throttle công việc theo dõi một giá trị liên tục, và hủy công việc mà kết quả không còn được cần nữa. Hầu hết input handler trong production cần hai trong ba điều này."),
+        callout("success", "Quy tắc kinh nghiệm",
+            "Hãy debounce quyết định bắt đầu công việc, throttle công việc bám theo một giá trị liên tục, và hủy công việc mà kết quả không còn ai cần nữa. Hầu hết input handler trong production cần hai trong ba điều này."),
 
         h2("6. Chọn con số"),
         bullets([

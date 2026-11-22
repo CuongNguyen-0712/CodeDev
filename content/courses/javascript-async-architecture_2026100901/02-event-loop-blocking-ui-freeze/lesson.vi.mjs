@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge 
     scenario: {
         role: "Kỹ sư frontend, công cụ nội bộ cho bộ phận tuân thủ",
         problem:
-            "Công cụ audit cho phép nhóm tuân thủ thả log API của một ngày (khoảng 500.000 dòng, 60 MB) vào trình duyệt và nhận bản tóm tắt lỗi và request chậm. Trên laptop của lập trình viên, tab treo 7 giây; trên laptop do công ty quản lý của nhóm, con số là 19 giây, Chrome hiện \"Page Unresponsive\", và một nửa người dùng bấm \"Exit page\" rồi mất hết bộ lọc. Thanh tiến trình không bao giờ nhúc nhích và nút Cancel không làm gì cho tới khi audit xong.",
+            "Công cụ audit cho phép team tuân thủ thả log API của một ngày (khoảng 500.000 dòng, 60 MB) vào trình duyệt và nhận bản tóm tắt lỗi và request chậm. Trên laptop của lập trình viên, tab treo 7 giây; trên laptop do công ty quản lý của nhóm, con số là 19 giây, Chrome hiện \"Page Unresponsive\", và một nửa người dùng bấm \"Exit page\" rồi mất hết bộ lọc. Thanh tiến trình không bao giờ nhúc nhích và nút Cancel không làm gì cho tới khi audit xong.",
     },
 
     content: [
@@ -45,7 +45,7 @@ runButton.addEventListener("click", () => {
             "Đánh dấu một hàm là async, bọc công việc trong một promise hay await một giá trị đã resolve sẵn chỉ lên lịch microtask. Microtask checkpoint chạy hết chúng trước khi trình duyệt tới lượt, nên công việc vẫn là một long task. Chỉ một task mới - một timer, một message, scheduler.yield() - mới cho trình duyệt chen vào."),
 
         h2("3. Đo trước khi cắt"),
-        p("Bắt đầu với panel **Performance** của DevTools: ghi lại tương tác với CPU throttling ở mức 4x (gần với laptop của nhóm tuân thủ hơn) và tìm các task có góc đỏ. Chế độ xem bottom-up cho thấy hàm nào tốn thời gian - ở đây là `JSON.parse` và `tally`."),
+        p("Bắt đầu với panel **Performance** của DevTools: ghi lại tương tác với CPU throttling ở mức 4x (gần với laptop của team tuân thủ hơn) và tìm các task có góc đỏ. Chế độ xem bottom-up cho thấy hàm nào tốn thời gian - ở đây là `JSON.parse` và `tally`."),
         p("Ở production, trình duyệt báo các long task cho một `PerformanceObserver`, nên bạn có thể thấy chúng trên máy của người dùng thật:"),
         code("javascript", `
 new PerformanceObserver((list) => {
@@ -88,7 +88,7 @@ async function runAudit(lines, chunkSize = 1000) {
             alt: "Ba dòng thời gian trong 8 giây. Một vòng lặp: một long task duy nhất dài 7 giây, một cú click Cancel phải chờ 6 giây. Chia phần và nhường lượt: hai mươi task ngắn với các lần paint xen giữa, cú click được xử lý trong vòng một phần. Web Worker: main thread vẫn rảnh với các lần paint đều đặn trong khi một worker thread làm 7 giây công việc.",
             caption: "Chia phần không làm audit nhanh hơn - nó tốn thêm vài phần trăm - nhưng nó tạo ra khoảng trống cho input và frame. Một worker đưa hẳn công việc ra khỏi main thread.",
         }),
-        p("Lần thử chia phần đầu tiên của nhóm được đưa lên kèm hai bug mà nhóm tuân thủ phát hiện chỉ trong một ngày. Chúng là bài tập của bạn: harness đóng vai trình duyệt, gõ vào trang trong khi audit đang chạy, và kiểm tra rằng mọi lần gõ phím đều được xử lý giữa các phần."),
+        p("Lần thử chia phần đầu tiên của team được đưa lên kèm hai bug mà team tuân thủ phát hiện chỉ trong một ngày. Chúng là bài tập của bạn: harness đóng vai trình duyệt, gõ vào trang trong khi audit đang chạy, và kiểm tra rằng mọi lần gõ phím đều được xử lý giữa các phần."),
         challenge("chal_fix_102", "Một microtask không phải ranh giới task: hãy dùng yieldToMain được inject vào. Sau đó kiểm tra điều gì xảy ra với tiến độ khi số mục không phải bội số của chunkSize, và hàm có chờ thêm một lần sau phần cuối cùng hay không."),
 
         h2("5. Hủy tại các điểm nhường lượt"),

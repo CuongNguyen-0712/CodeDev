@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge 
     scenario: {
         role: "Kỹ sư frontend, dashboard analytics sản phẩm",
         problem:
-            "Thứ Năm, 16:30. Một khách hàng lớn mở bản xem trước của lần export 2 triệu sự kiện. Dashboard gọi await res.json() trên một response 380 MB: tab đơ một phút rồi crash. Bản viết lại \"streaming\" của sprint trước đã sửa được lỗi crash, nhưng đội hỗ trợ giờ có hai ticket mới: khoảng 0,3% số hàng bị thiếu trong mọi bản xem trước lớn, và trong các bản export từ khu vực Việt Nam, tên khách hàng hiện thành \"Nguy��n\" thay vì \"Nguyễn\". Các bản export nhỏ trông hoàn hảo, nên không ai phát hiện ra ở khâu QA.",
+            "Thứ Năm, 16:30. Một khách hàng lớn mở bản xem trước của lần export 2 triệu sự kiện. Dashboard gọi await res.json() trên một response 380 MB: tab đơ một phút rồi crash. Bản viết lại \"streaming\" của sprint trước đã sửa được lỗi crash, nhưng bộ phận hỗ trợ giờ có hai ticket mới: khoảng 0,3% số hàng bị thiếu trong mọi bản xem trước lớn, và trong các bản export từ khu vực Việt Nam, tên khách hàng hiện thành \"Nguy��n\" thay vì \"Nguyễn\". Các bản export nhỏ trông hoàn hảo, nên không ai phát hiện ra ở khâu QA.",
     },
 
     content: [

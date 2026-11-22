@@ -122,7 +122,7 @@ function transition(state, event) {
         numbered([
             "Khi người dùng nhập: `dispatch({ type: \"FETCH\" })`, rồi bắt đầu request cho `requestId` của state mới với một `AbortController` mới.",
             "Khi request settle: dispatch `RESOLVE` kèm dữ liệu hoặc `REJECT` kèm thông báo lỗi, mỗi cái đều có `requestId`.",
-            "Khi `CANCEL` (nút Back, panel bị đóng): dispatch nó và abort request đang bay.",
+            "Khi `CANCEL` (nút Back, panel bị đóng): dispatch nó và abort request đang bay (in flight).",
             "Khi state trở thành `error` và vẫn còn lượt thử, controller có thể lập lịch `RETRY` sau một khoảng backoff - retry engine từ bài 3.3 cắm vào đây mà không cần sửa.",
         ]),
         p("Một máy trạng thái đúng vẫn có thể bị đưa vào event sai. Controller của panel trông ổn khi review, vậy mà ticket thứ ba cứ quay lại:"),

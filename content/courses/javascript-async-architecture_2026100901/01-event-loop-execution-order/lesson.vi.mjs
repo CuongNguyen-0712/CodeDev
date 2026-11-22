@@ -138,7 +138,7 @@ function checkpoint(onError) {
     // Run each one guarded, so one exception does not end the checkpoint.
 }`),
         callout("info", "Bạn sẽ dùng lại mô hình này",
-            "Fake timer trong các framework kiểm thử chính là thứ này: một đồng hồ ảo cộng các hàng đợi mà bạn có thể đi qua từng bước. Bài 6.1 dùng chúng để kiểm thử retry và debounce mà không phải chờ thời gian thật."),
+            "Fake timer trong các framework kiểm thử chính là thứ này: một đồng hồ ảo cộng các hàng đợi mà bạn có thể đi qua từng bước. Bài 6.1 dùng chúng để kiểm thử việc thử lại và debounce mà không phải chờ thời gian thật."),
         challenge("chal_coding_js_112", "Gán cho mỗi timer một số thứ tự tăng dần và chọn timer kế tiếp theo (thời điểm đến hạn, số thứ tự). Làm rỗng microtask bằng một vòng while kiểm tra lại độ dài hàng đợi, và bọc mọi callback trong try/catch có gọi onError."),
 
         h2("7. Checklist"),
@@ -147,7 +147,7 @@ function checkpoint(onError) {
             "Sau mỗi task, mọi microtask chạy (phản ứng promise, code sau `await`, `queueMicrotask`), rồi trình duyệt có thể render, rồi task kế tiếp chạy.",
             "`setTimeout(fn, 0)` nghĩa là \"một task nào đó về sau\", không bao giờ là \"ngay sau dòng này\"; nó không phải công cụ đồng bộ hóa.",
             "Không code nào đọc lại DOM hoặc state dùng chung mà một task khác được kỳ vọng đã cập nhật; hãy suy ra giá trị từ state bạn đang giữ, hoặc await thao tác tạo ra chúng.",
-            "Các lần cập nhật gộp được flush bằng `queueMicrotask` hoặc `requestAnimationFrame`, nên không frame nào hiện state áp dụng dở.",
+            "Các lần cập nhật gộp được flush bằng `queueMicrotask` hoặc `requestAnimationFrame`, nên không frame nào hiện trạng thái áp dụng dở.",
             "Chuỗi microtask luôn chạm tới một ranh giới bất đồng bộ thật; một chuỗi microtask vô tận làm treo trang như một vòng lặp vô hạn.",
             "Lời gọi fire-and-forget (analytics, logging) không được await trên đường đi mà người dùng nhìn thấy.",
         ]),

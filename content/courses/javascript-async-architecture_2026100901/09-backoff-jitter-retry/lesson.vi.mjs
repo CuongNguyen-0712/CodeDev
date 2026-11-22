@@ -73,7 +73,7 @@ function isRetryable(error) {
             "**Không bao giờ thử lại một lần hủy.** Một `AbortError` (hay bất kỳ lỗi nào trong lúc signal của người dùng đã bị abort) nghĩa là \"dừng\", không phải \"thử lại\".",
         ]),
         h3("Retry-After"),
-        p("Một response `429 Too Many Requests` hoặc `503 Service Unavailable` có thể kèm header `Retry-After` - tính bằng giây hoặc dưới dạng một ngày HTTP. Server đang cho bạn biết khi nào nó sẽ nhận bạn lại; backoff bạn tự tính chỉ là phỏng đoán. Hãy parse nó ở rìa HTTP và gắn vào lỗi, để retry engine có thể dùng:"),
+        p("Một response `429 Too Many Requests` hoặc `503 Service Unavailable` có thể kèm header `Retry-After` - tính bằng giây hoặc dưới dạng một HTTP date (ngày giờ). Server đang cho bạn biết khi nào nó sẽ nhận bạn lại; backoff bạn tự tính chỉ là phỏng đoán. Hãy parse nó ở rìa HTTP và gắn vào lỗi, để retry engine có thể dùng:"),
         code("javascript", `
 function parseRetryAfter(header, now = Date.now()) {
     if (!header) return undefined;
@@ -90,7 +90,7 @@ if (!res.ok) {
     });
 }`, "http.js"),
         callout("warning", "Thử lại một thanh toán cần idempotency key",
-            "Thử lại chỉ an toàn nếu thực hiện thao tác hai lần có cùng hiệu ứng như thực hiện một lần. Thao tác đọc vốn idempotent; một lần xác nhận thanh toán thì không - trừ khi client gửi cùng một header Idempotency-Key ở mọi lần thử và server khử trùng lặp theo nó. Dự án cuối khóa (bài 6.3) xây tiếp trên ý này; khóa Node.js High Performance đề cập phía server, với retry budget và circuit breaker."),
+            "Thử lại chỉ an toàn nếu thực hiện thao tác hai lần có cùng tác động như thực hiện một lần. Thao tác đọc vốn idempotent; một lần xác nhận thanh toán thì không - trừ khi client gửi cùng một header Idempotency-Key ở mọi lần thử và server khử trùng lặp theo nó. Dự án cuối khóa (bài 6.3) xây tiếp trên ý này; khóa Node.js High Performance đề cập phía server, với retry budget và circuit breaker."),
 
         h2("5. Tự xây: một retry engine dùng lại được"),
         p("Đặt các quyết định vào một chỗ thay vì rải các vòng `while` khắp codebase. Engine nhận thao tác và chính sách, và sở hữu vòng lặp:"),
@@ -136,7 +136,7 @@ const order = await retry(
             "Chỉ lỗi tạm thời mới được thử lại: lỗi mạng, timeout, 408, 429 và 5xx; lỗi phía client và việc hủy thì không bao giờ.",
             "`Retry-After` được parse ở rìa HTTP và ghi đè backoff tự tính.",
             "Thao tác không idempotent chỉ được thử lại kèm một idempotency key mà server dùng để khử trùng lặp.",
-            "`AbortSignal` của người dùng dừng cả thao tác đang bay lẫn lần chờ giữa các lần thử, và không để lại timer nào.",
+            "`AbortSignal` của người dùng dừng cả thao tác đang bay (in flight) lẫn lần chờ giữa các lần thử, và không để lại timer nào.",
             "Đúng một tầng thử lại; UI hiện tiến trình thử lại và có \"Try now\" và \"Cancel\".",
             "Engine nhận `random` và các timer làm tùy chọn để độ trễ của nó được kiểm thử một cách tất định.",
         ]),
