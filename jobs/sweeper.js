@@ -6,7 +6,7 @@ import { announcementService } from "@/services/announcement.service";
 import { challengeService } from "@/services/challenge.service";
 
 /**
- * Every hour, in one step (each step is a billed execution):
+ * Every hour, recover announcements independently of other maintenance:
  *   - code runs stuck long past their deadline end as cancelled / timeout;
  *   - queued runs and outbox rows whose Inngest event never went out are sent again;
  *   - suspensions that ended are lifted (identity.users.status_until);
@@ -16,16 +16,21 @@ import { challengeService } from "@/services/challenge.service";
  */
 export const sweeper = inngest.createFunction(
     { id: "sweeper", triggers: [{ cron: "0 * * * *" }], concurrency: 1, retries: 1 },
-    async ({ step }) => step.run("sweep", async () => {
-        const codeRuns = await challengeService.sweepCodeRuns();
-        let outbox = 0;
-        if (outboxViaInngest()) {
-            const ids = await sessionDb.listStaleOutbox();
-            await publishAuthOutbox(ids);
-            outbox = ids.length;
-        }
-        const suspensionsLifted = await adminUserService.liftEndedSuspensions();
-        const announcements = await announcementService.sweepOverdue();
-        return { ...codeRuns, outbox, suspensionsLifted, announcements };
-    })
+    async ({ step }) => {
+        const [announcements, maintenance] = await Promise.all([
+            step.run("announcement-recovery", () => announcementService.sweepOverdue()),
+            step.run("sweep", async () => {
+                const codeRuns = await challengeService.sweepCodeRuns();
+                let outbox = 0;
+                if (outboxViaInngest()) {
+                    const ids = await sessionDb.listStaleOutbox();
+                    await publishAuthOutbox(ids);
+                    outbox = ids.length;
+                }
+                const suspensionsLifted = await adminUserService.liftEndedSuspensions();
+                return { ...codeRuns, outbox, suspensionsLifted };
+            }),
+        ]);
+        return { ...maintenance, announcements };
+    }
 );

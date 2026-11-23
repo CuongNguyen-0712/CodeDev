@@ -14,7 +14,7 @@ Cập nhật: 2026-10-30, bản 5. **Đã chọn Hướng B** (so sánh các hư
 
 ## Trạng thái triển khai (2026-10-30)
 
-P0–P4 đã có code và test. Inngest chỉ hoạt động khi có `INNGEST_EVENT_KEY` + `INNGEST_SIGNING_KEY` (hoặc `INNGEST_DEV=1`). Khi chưa có key, mọi việc chạy inline như trước: outbox xử lý ngay sau commit, bài chấm chạy trong request. Riêng cron hằng ngày thì **không chạy** trên Vercel cho tới khi có key, vì `vercel.json` đã bị xoá.
+P0–P4 đã có code và test. Inngest chỉ hoạt động khi có `WORKFLOW_INNGEST_EVENT_KEY` + `WORKFLOW_INNGEST_SIGNING_KEY` (hoặc `INNGEST_DEV=1`). Khi chưa có key, mọi việc chạy inline như trước: outbox xử lý ngay sau commit, bài chấm chạy trong request. Riêng cron hằng ngày thì **không chạy** trên Vercel cho tới khi có key, vì `vercel.json` đã bị xoá.
 
 | Phần | File chính |
 |---|---|
@@ -113,7 +113,7 @@ fn dead-letter-sink ◄── inngest/function.failed, inngest/function.cancelle
 - Gói `inngest`. `lib/inngest.js` (client, `id: 'codedev'`).
 - `app/api/inngest/route.js`: `serve({ client, functions })` và `export const maxDuration = 300`.
 - `inngest/functions/`: `codeRun.js`, `outboxDeliver.js`, `sweeper.js`, `accountMaintenance.js`, `expAudit.js`, `deadLetterSink.js`.
-- Env: `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`. Chỉ nằm trên Vercel, hoặc trong container `app` khi chạy Docker.
+- Env: `WORKFLOW_INNGEST_EVENT_KEY`, `WORKFLOW_INNGEST_SIGNING_KEY`. Chỉ nằm trên Vercel, hoặc trong container `app` khi chạy Docker.
 - Dev: `npx inngest-cli@latest dev`, thêm service `inngest` vào compose profile `dev`.
 - Cờ fallback:
   - `CODE_EXEC_MODE=sync`: giữ luồng chấm bài đồng bộ hiện tại.
@@ -296,7 +296,7 @@ inngest.createFunction({
 - `/api/inngest` dùng `serve()`, tự xác thực chữ ký. Không tự viết.
 - Sandbox giữ `networkPolicy: "deny-all"` (đã có). Code học viên không có secret nào.
 - Payload event chỉ có id; output test ghi vào Postgres, không trả về Inngest.
-- `INNGEST_SIGNING_KEY` chỉ có trên Vercel, hoặc container `app`.
+- `WORKFLOW_INNGEST_SIGNING_KEY` chỉ có trên Vercel, hoặc container `app`.
 
 ---
 
@@ -495,7 +495,7 @@ Còn lại: R4, R7, R9, R11–R15.
 - **Hiện tượng:** ở chế độ dev, `serve()` nhận request không có chữ ký. Nếu biến này lọt vào env production, ai cũng gọi được `/api/inngest` để chạy các step. Ví dụ: huỷ run của người khác, chạy `account-maintenance` nhiều lần (gửi email nhắc lặp lại).
 - **Khắc phục:** trong `lib/envCheck.mjs`, khi production:
   - `INNGEST_DEV` có giá trị: đưa vào `fatal`.
-  - Thiếu `INNGEST_SIGNING_KEY` trong lúc có `INNGEST_EVENT_KEY`: đưa vào `errors`.
+  - Thiếu `WORKFLOW_INNGEST_SIGNING_KEY` trong lúc có `WORKFLOW_INNGEST_EVENT_KEY`: đưa vào `errors`.
   - Thêm test cho cả hai.
 
 **R3. Giới hạn hàng đợi không gắn với năng lực xử lý**
@@ -523,7 +523,7 @@ Còn lại: R4, R7, R9, R11–R15.
   - `vercel.json` đã bị xoá: chưa đặt key Inngest thì cron hằng ngày không chạy.
 - **Khắc phục:** thêm vào checklist ở README, theo đúng thứ tự:
   1. `npm run db:migrate:prod -- --yes`, rồi `npm run db:compare` báo "in sync".
-  2. Đặt `INNGEST_EVENT_KEY` và `INNGEST_SIGNING_KEY` trên Vercel (hoặc dùng tích hợp Inngest–Vercel).
+  2. Đặt `WORKFLOW_INNGEST_EVENT_KEY` và `WORKFLOW_INNGEST_SIGNING_KEY` trên Vercel (hoặc dùng tích hợp Inngest–Vercel).
   3. Deploy.
   4. Kiểm tra app đã sync trên dashboard Inngest và `/api/health` có `jobs.inngest: true`.
 

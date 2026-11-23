@@ -54,7 +54,7 @@ const users = JSON.parse(fs.readFileSync(path.join(root, "tests/loadtest/users.j
 if (needsN(a.profile, a.n)) die("--n <N> required for soak/spike (the capacity measured by stress)");
 const n = a.n === undefined ? null : Number(a.n);
 const inngest = inngestMode(env);
-if (inngest !== "inline") die(`Refusing: ${a.env} sets INNGEST_DEV / INNGEST_EVENT_KEY (Inngest server mode is not supported yet); leave both empty`);
+if (inngest !== "inline") die(`Refusing: ${a.env} sets INNGEST_DEV / WORKFLOW_INNGEST_EVENT_KEY (Inngest server mode is not supported yet); leave both empty`);
 const maxVus = Number(a["max-vus"]);
 const peak = peakSessions(a.profile, { n, maxVus });
 const sessions = Number(a.sessions ?? peak);

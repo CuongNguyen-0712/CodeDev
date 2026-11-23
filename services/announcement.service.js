@@ -43,6 +43,14 @@ function view(row) {
         audience: row.audience,
         status: row.status,
         sendAt: row.send_at,
+        startedAt: row.started_at,
+        canRetry: ["queued", "scheduled", "sending"].includes(row.status) && new Date(row.next_retry_at) <= Date.now()
+            && (Boolean(row.dispatch_error) || new Date(row.send_at) <= Date.now()),
+        attempts: row.dispatch_attempts,
+        lastAttemptAt: row.last_attempt_at,
+        nextRetryAt: row.next_retry_at,
+        dispatchError: row.dispatch_error,
+        eventId: row.event_id,
         sentAt: row.sent_at,
         recipients: row.recipients,
         readCount: row.read_count ?? null,
@@ -81,22 +89,34 @@ async function pingRecipients(announcement) {
     await publish(channels.broadcast(), events.ANNOUNCEMENT, { id: announcement.id });
 }
 
-/** Queues the send (Inngest dedupes the event id), or runs it now when the queue is off. */
-async function dispatch(row, { scheduled }) {
-    if (!inngestEnabled()) {
-        await announcementService.deliver(row.id);
-        return;
-    }
+async function dispatch(row) {
+    const attempt = row.dispatch_attempts;
+    let eventId = null;
+    let errorCode = null;
     try {
-        await inngest.send({
-            id: `announcement-${row.id}`,
+        const result = await inngest.send({
+            id: `announcement-${row.id}-${attempt}`,
             name: "announcement/send",
-            data: { id: row.id, sendAt: scheduled ? new Date(row.send_at).toISOString() : null },
+            data: { id: row.id, sendAt: row.status === "scheduled" ? new Date(row.send_at).toISOString() : null },
         });
-    } catch (error) {
-        // The hourly sweeper sends overdue announcements again.
-        console.error("[announcement] queue send failed, the sweeper will retry:", row.id, error?.message);
+        eventId = result.ids[0];
+        if (!eventId) throw new Error("Missing acknowledgement");
+    } catch {
+        errorCode = "QUEUE_UNCONFIRMED";
+        console.error("[announcement] dispatch unconfirmed", { id: row.id, attempt });
     }
+    await announcementDb.recordDispatch(row.id, attempt, eventId, errorCode);
+}
+
+async function claimRetry(id, actor, ip) {
+    return withTransaction(async client => {
+        const claim = await announcementDb.claimDispatch(client, id);
+        if (claim && actor) await adminDb.audit(client, {
+            actorId: actor.id, action: "announcement.retry", targetType: "announcement", targetId: id,
+            after: { attempt: claim.dispatch_attempts }, ip,
+        });
+        return claim;
+    });
 }
 
 export const announcementService = {
@@ -137,11 +157,13 @@ export const announcementService = {
                 after: { title: input.title, audience, recipients, sendAt: scheduled ? sendAt.toISOString() : null },
                 ip,
             });
-            return created;
+            const claim = inngestEnabled() ? await announcementDb.claimDispatch(client, created.id, true) : null;
+            return { created, claim };
         });
 
-        await dispatch(row, { scheduled });
-        return view((await announcementDb.get(row.id)) || row);
+        if (row.claim) await dispatch(row.claim);
+        else await announcementService.deliver(row.created.id);
+        return view((await announcementDb.get(row.created.id)) || row.created);
     },
 
     /** The whole send: start, every batch, finish. Inline mode and tests; the Inngest job runs the same steps. */
@@ -163,6 +185,7 @@ export const announcementService = {
      * the return value: it becomes the Inngest step output.
      */
     deliverBatch: async (announcement, afterId) => {
+        await announcementDb.heartbeat(announcement.id);
         const { userIds, ...batch } = await announcementDb.deliverBatch({ announcement, afterId, limit: BATCH });
         if (userIds?.length) {
             await pushToUsers(userIds, { title: announcement.title, body: announcement.body, link: announcement.link || null });
@@ -178,8 +201,8 @@ export const announcementService = {
 
     cancel: async ({ actor, id, ip = null }) => {
         await withTransaction(async (client) => {
-            const row = await announcementDb.transition(client, { id, from: ["scheduled"], to: "cancelled" });
-            if (!row) throw new ApiError("Only a scheduled announcement that has not started can be cancelled.", 409, { code: "NOT_SCHEDULED" });
+            const row = await announcementDb.transition(client, { id, from: ["queued", "scheduled"], to: "cancelled" });
+            if (!row) throw new ApiError("Only an announcement awaiting delivery can be cancelled.", 409, { code: "NOT_SCHEDULED" });
             await adminDb.audit(client, { actorId: actor.id, action: "announcement.cancel", targetType: "announcement", targetId: id, ip });
         });
         return view(await announcementDb.get(id));
@@ -211,13 +234,25 @@ export const announcementService = {
         };
     },
 
-    /** Sweeper: due scheduled sends whose event never went out are queued again (same event id). */
+    retry: async ({ actor, id, ip }) => {
+        if (!inngestEnabled()) throw new ApiError("The background queue is disabled.", 503);
+        const row = await claimRetry(id, actor, ip);
+        if (!row) throw new ApiError("This announcement is no longer eligible for retry.", 409);
+        await dispatch(row);
+        return view(await announcementDb.get(id));
+    },
+
     sweepOverdue: async () => {
         if (!inngestEnabled()) return 0;
         const { rows } = await announcementDb.listOverdue();
-        if (rows.length) {
-            await inngest.send(rows.map((row) => ({ id: `announcement-${row.id}`, name: "announcement/send", data: { id: row.id, sendAt: null } })));
+        let claimed = 0;
+        for (const { id } of rows) {
+            const row = await claimRetry(id);
+            if (row) {
+                await dispatch(row);
+                claimed++;
+            }
         }
-        return rows.length;
+        return claimed;
     },
 };

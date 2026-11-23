@@ -67,6 +67,28 @@ describe.skipIf(!hasDb)("admin announcements (PostgreSQL)", () => {
         await sql(`DELETE FROM identity.users WHERE id = ANY($1::bigint[])`, [userIds]);
     });
 
+    it("lets only one concurrent retry claim a queued announcement", async () => {
+        const row = await create({ type: "users", userIds: [a.publicId] });
+        expect(row.status).toBe("queued");
+        const claim = () => withTransaction(client => announcementDb.claimDispatch(client, row.id));
+        const claims = await Promise.all([claim(), claim()]);
+        expect(claims.filter(Boolean)).toHaveLength(1);
+        await announcementDb.recordDispatch(row.id, 1, null, "QUEUE_UNCONFIRMED");
+        expect(await claim()).toBeFalsy();
+        expect(await announcementDb.get(row.id)).toMatchObject({ dispatch_attempts: 1, dispatch_error: "QUEUE_UNCONFIRMED" });
+    });
+
+    it("keeps the worker heartbeat when queue acknowledgement arrives after start", async () => {
+        const row = await create({ type: "users", userIds: [a.publicId] });
+        await withTransaction(client => announcementDb.claimDispatch(client, row.id));
+        await announcementDb.startSending(row.id);
+        const started = await announcementDb.get(row.id);
+        await announcementDb.recordDispatch(row.id, 1, "event-1", null);
+        expect(await announcementDb.get(row.id)).toMatchObject({
+            status: "sending", next_retry_at: started.next_retry_at, event_id: "event-1",
+        });
+    });
+
     it("counts only active accounts in each audience", async () => {
         expect(await announcementDb.countAudience({ type: "users", userIds: [a.publicId, b.publicId, suspended.publicId] })).toBe(2);
         expect(await announcementDb.countAudience({ type: "course", courseId: course.public_id })).toBe(1);

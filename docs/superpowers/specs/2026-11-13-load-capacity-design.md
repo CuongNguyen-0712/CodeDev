@@ -104,7 +104,7 @@ Session hết access sau 15 phút: VU xử lý như trình duyệt — gặp 401
 - Giới hạn container app **1 vCPU / 2 GB** (gần một function Vercel) để N là con số "mỗi instance" có nghĩa.
 - Code runner: `sandbox-gateway` của compose như hiện tại.
 - Realtime (Pusher) không đo ở local; đo ở pha Vercel.
-- *(Quyết định của người viết spec)* **Inngest giống production**: trước pha local, đọc **tên** biến env của Vercel production (không đọc giá trị). Có `INNGEST_EVENT_KEY` thì local chạy thêm service `inngest` (compose profile `dev`) và đặt `INNGEST_DEV=1`. Không có thì để chạy inline như production. Báo cáo ghi rõ chạy kiểu nào.
+- *(Quyết định của người viết spec)* **Inngest giống production**: trước pha local, đọc **tên** biến env của Vercel production (không đọc giá trị). Có `WORKFLOW_INNGEST_EVENT_KEY` thì local chạy thêm service `inngest` (compose profile `dev`) và đặt `INNGEST_DEV=1`. Không có thì để chạy inline như production. Báo cáo ghi rõ chạy kiểu nào.
 - *(Quyết định của người viết spec)* **Nội dung lesson**: dùng Sanity như staging. `lib/lessonContent.js` cache body lesson trong Redis (`TTL.LESSON_CONTENT`), nên mỗi lesson chỉ gọi Sanity khoảng một lần mỗi TTL. Tải lên Sanity không đáng kể. Seed chỉ ghi danh vào khoá có trong `db/seeds`; người làm kiểm tra các lesson id đó có trên Sanity dataset của staging.
 - *(Quyết định của người viết spec)* **Code runner**: production dùng Vercel Sandbox (`CODE_RUNNER_PROVIDER=vercel`), local dùng `sandbox-gateway` Docker. Ở local, `coderun.js` chỉ đo admission, hàng đợi và poll của app, không đo sức chịu của runner thật. Runner thật đo ở pha Vercel với số run có trần (`--max-runs`), vì mỗi run tốn tiền.
 

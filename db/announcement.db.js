@@ -30,7 +30,7 @@ function audienceClause(audience, params) {
     }
 }
 
-const COLUMNS = `a.id, a.title, a.body, a.link, a.audience, a.status, a.send_at, a.recipients, a.sent_at, a.created_at,
+const COLUMNS = `a.id, a.title, a.body, a.link, a.audience, a.status, a.send_at, a.recipients, a.sent_at, a.created_at, a.dispatch_attempts, a.last_attempt_at, a.next_retry_at, a.dispatch_error, a.event_id, a.started_at,
                  creator.username AS created_by`;
 
 export const announcementDb = {
@@ -58,8 +58,8 @@ export const announcementDb = {
 
     create: async (client, { title, body, link, audience, sendAt, createdBy }) => {
         const { rows } = await client.query(
-            `INSERT INTO ops.announcement (title, body, link, audience, send_at, created_by)
-             VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, now()), $6)
+            `INSERT INTO ops.announcement (title, body, link, audience, send_at, created_by, status)
+             VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, now()), $6, CASE WHEN $5::timestamptz IS NULL THEN 'queued' ELSE 'scheduled' END)
              RETURNING id, title, body, link, audience, status, send_at, recipients, sent_at, created_at`,
             [title, body, link, JSON.stringify(audience), sendAt, createdBy]
         );
@@ -109,8 +109,8 @@ export const announcementDb = {
     /** scheduled / sending -> sending once due; null when cancelled, retracted or not due yet. */
     startSending: async (id) => {
         const { rows } = await sql(
-            `UPDATE ops.announcement SET status = 'sending', updated_at = now()
-             WHERE id = $1 AND status IN ('scheduled', 'sending') AND send_at <= now() + interval '5 seconds'
+            `UPDATE ops.announcement SET status = 'sending', started_at = COALESCE(started_at, now()), updated_at = now(), dispatch_error = NULL, next_retry_at = now() + interval '10 minutes'
+             WHERE id = $1 AND status IN ('queued', 'scheduled', 'sending') AND send_at <= now() + interval '5 seconds'
              RETURNING id, title, body, link, audience`,
             [id]
         );
@@ -172,12 +172,34 @@ export const announcementDb = {
         );
     },
 
-    /** Scheduled sends that are due but never started (the queue was down when they were sent). */
-    listOverdue: async () => {
-        return sql(
-            `SELECT id, send_at FROM ops.announcement
-             WHERE status = 'scheduled' AND send_at < now() - interval '5 minutes'
-             ORDER BY send_at LIMIT 100`
+    // Compare and claim in one UPDATE, shared by admin retries and the sweeper.
+    claimDispatch: async (client, id, initial = false) => {
+        const { rows } = await client.query(
+            `UPDATE ops.announcement SET dispatch_attempts = dispatch_attempts + 1,
+                 last_attempt_at = now(), next_retry_at = now() + interval '5 minutes', dispatch_error = NULL
+             WHERE id = $1 AND status IN ('queued','scheduled','sending') AND next_retry_at <= now()
+               AND ($2::boolean OR send_at <= now() OR dispatch_error IS NOT NULL)
+             RETURNING id, send_at, status, dispatch_attempts`, [id, initial]
         );
+        return rows[0];
     },
+
+    recordDispatch: (id, attempt, eventId, error) => sql(
+        `UPDATE ops.announcement SET event_id = COALESCE($3, event_id),
+             dispatch_error = CASE WHEN status IN ('queued','scheduled') THEN $4 ELSE dispatch_error END,
+             next_retry_at = CASE WHEN status NOT IN ('queued','scheduled') THEN next_retry_at
+                                  WHEN $4::text IS NULL THEN GREATEST(send_at, now()) + interval '5 minutes'
+                                  ELSE now() + interval '1 minute' * LEAST(60, dispatch_attempts) END
+         WHERE id = $1 AND dispatch_attempts = $2`,
+        [id, attempt, eventId, error]
+    ),
+
+    heartbeat: (id) => sql(
+        `UPDATE ops.announcement SET next_retry_at = now() + interval '10 minutes' WHERE id = $1 AND status = 'sending'`, [id]
+    ),
+
+    listOverdue: () => sql(
+        `SELECT id FROM ops.announcement WHERE status IN ('queued','scheduled','sending') AND next_retry_at <= now()
+           AND (send_at <= now() OR dispatch_error IS NOT NULL) ORDER BY next_retry_at, id LIMIT 100`
+    ),
 };

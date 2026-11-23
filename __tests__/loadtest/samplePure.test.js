@@ -27,9 +27,9 @@ it("picks the peak VUs each profile needs", () => {
 });
 it("derives the inngest mode from the env file", () => {
     expect(inngestMode({})).toBe("inline");
-    expect(inngestMode({ INNGEST_DEV: "", INNGEST_EVENT_KEY: "" })).toBe("inline");
+    expect(inngestMode({ INNGEST_DEV: "", WORKFLOW_INNGEST_EVENT_KEY: "" })).toBe("inline");
     expect(inngestMode({ INNGEST_DEV: "1" })).toBe("server");
-    expect(inngestMode({ INNGEST_EVENT_KEY: "k" })).toBe("server");
+    expect(inngestMode({ WORKFLOW_INNGEST_EVENT_KEY: "k" })).toBe("server");
 });
 it("requires n only for soak and spike", () => {
     expect(needsN("soak", undefined)).toBe(true);

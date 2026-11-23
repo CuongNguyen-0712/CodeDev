@@ -81,7 +81,7 @@ Mỗi lần chạy `run.mjs` tự `DROP DATABASE loadtest_run; CREATE DATABASE l
 
 Trước khi chạy:
 
-- **Inngest**: chỉ chế độ `inline` được hỗ trợ (`--inngest inline`). Trong `.env.loadtest` để trống `INNGEST_DEV` và `INNGEST_EVENT_KEY`, tuyệt đối không đặt event key thật. `run.mjs` từ chối `--inngest server` và từ chối env file có một trong hai biến. Chế độ server chưa hỗ trợ vì service `inngest` trong `compose.yml` gọi `host.docker.internal:3000` (server dev của bạn, không phải container app tải) và `INNGEST_DEV` trong container app trỏ `localhost:8288`, nơi không có gì chạy. Giá trị ghi vào `meta.json` và báo cáo.
+- **Inngest**: chỉ chế độ `inline` được hỗ trợ (`--inngest inline`). Trong `.env.loadtest` để trống `INNGEST_DEV` và `WORKFLOW_INNGEST_EVENT_KEY`, tuyệt đối không đặt event key thật. `run.mjs` từ chối `--inngest server` và từ chối env file có một trong hai biến. Chế độ server chưa hỗ trợ vì service `inngest` trong `compose.yml` gọi `host.docker.internal:3000` (server dev của bạn, không phải container app tải) và `INNGEST_DEV` trong container app trỏ `localhost:8288`, nơi không có gì chạy. Giá trị ghi vào `meta.json` và báo cáo.
 - **Lesson trên Sanity**: các khoá đã seed phải có lesson trên dataset mà `.env.loadtest` trỏ tới. Mở thử một `/learning/<id>?lesson=<lesson>` bằng một session (body không rỗng) rồi mới chạy.
 - App phải dừng khi seed lại `loadtest_base`; `run.mjs` tự dừng app, tạo lại `loadtest_run`, bật lại app.
 - Trong Git Bash, chạy k6 tay cần `MSYS_NO_PATHCONV=1`.

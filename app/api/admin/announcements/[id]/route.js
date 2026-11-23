@@ -16,6 +16,7 @@ export const PATCH = apiRoute(
         if (!UUID.test(String(params.id))) throw new ApiError("Invalid id", 400);
         const input = parseOrThrow(adminAnnouncementActionSchema, await readJson(req));
         const ip = RateLimiter.getClientIp(req);
+        if (input.action === "retry") return announcementService.retry({ actor, id: params.id, ip });
         return input.action === "cancel"
             ? announcementService.cancel({ actor, id: params.id, ip })
             : announcementService.retract({ actor, id: params.id, reason: input.reason || null, ip });

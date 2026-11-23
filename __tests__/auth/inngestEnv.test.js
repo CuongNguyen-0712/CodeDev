@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { checkEnvironment } from "@/lib/envCheck.mjs";
 
@@ -15,16 +15,29 @@ const production = {
 };
 
 describe("Inngest settings in the start-up check", () => {
+    it("uses the workflow keys for event submission and request verification", async () => {
+        vi.stubEnv("WORKFLOW_INNGEST_EVENT_KEY", "test-event");
+        vi.stubEnv("WORKFLOW_INNGEST_SIGNING_KEY", "test-signing");
+        try {
+            const { inngest, inngestEnabled } = await import("@/lib/inngest");
+            expect(inngestEnabled()).toBe(true);
+            expect(inngest.eventKey).toBe("test-event");
+            expect(inngest.signingKey).toBe("test-signing");
+        } finally {
+            vi.unstubAllEnvs();
+        }
+    });
+
     it("refuses INNGEST_DEV in production: it turns off request signing", () => {
-        const { fatal } = checkEnvironment({ ...production, INNGEST_DEV: "1", INNGEST_EVENT_KEY: "k", INNGEST_SIGNING_KEY: "s" });
+        const { fatal } = checkEnvironment({ ...production, INNGEST_DEV: "1", WORKFLOW_INNGEST_EVENT_KEY: "k", WORKFLOW_INNGEST_SIGNING_KEY: "s" });
         expect(fatal.some((m) => m.includes("INNGEST_DEV"))).toBe(true);
         expect(checkEnvironment({ ...production, INNGEST_DEV: "0" }).fatal.some((m) => m.includes("INNGEST_DEV"))).toBe(false);
     });
 
     it("reports an event key without a signing key, and warns when Inngest is not configured", () => {
-        expect(checkEnvironment({ ...production, INNGEST_EVENT_KEY: "k" }).errors.some((m) => m.includes("INNGEST_SIGNING_KEY"))).toBe(true);
-        expect(checkEnvironment(production).warnings.some((m) => m.includes("INNGEST_EVENT_KEY"))).toBe(true);
-        const ok = checkEnvironment({ ...production, INNGEST_EVENT_KEY: "k", INNGEST_SIGNING_KEY: "s" });
+        expect(checkEnvironment({ ...production, WORKFLOW_INNGEST_EVENT_KEY: "k" }).errors.some((m) => m.includes("WORKFLOW_INNGEST_SIGNING_KEY"))).toBe(true);
+        expect(checkEnvironment(production).warnings.some((m) => m.includes("WORKFLOW_INNGEST_EVENT_KEY"))).toBe(true);
+        const ok = checkEnvironment({ ...production, WORKFLOW_INNGEST_EVENT_KEY: "k", WORKFLOW_INNGEST_SIGNING_KEY: "s" });
         expect([...ok.fatal, ...ok.errors, ...ok.warnings].some((m) => m.includes("INNGEST"))).toBe(false);
     });
 

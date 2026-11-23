@@ -142,8 +142,8 @@ Set in the Vercel project (Production scope), with values distinct from developm
 `AWS_SECRET_ACCESS_KEY`, `S3_BUCKET`, `S3_PRIVATE_BUCKET`, `DATABASE_URL`, `REDIS_URL` /
 `REDIS_TOKEN`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `REFRESH_TOKEN_HASH_SECRET`,
 `REFRESH_TOKEN_RECOVERY_KEY`, `AUTH_JWT_ISSUER`, `AUTH_JWT_AUDIENCE`, `AGENTMAIL_API_KEY`,
-`AGENTMAIL_FROM` (the AgentMail inbox), `MAIL_FROM` + `MAIL_PASSWORD` (the Gmail fallback; see [auth.md](auth.md)), `INNGEST_EVENT_KEY` and
-`INNGEST_SIGNING_KEY` (background jobs and the daily crons, [queue-execution-plan.md](queue-execution-plan.md)),
+`AGENTMAIL_FROM` (the AgentMail inbox), `MAIL_FROM` + `MAIL_PASSWORD` (the Gmail fallback; see [auth.md](auth.md)), `WORKFLOW_INNGEST_EVENT_KEY` and
+`WORKFLOW_INNGEST_SIGNING_KEY` (background jobs and the daily crons, [queue-execution-plan.md](queue-execution-plan.md)),
 `CRON_SECRET` (only to run `/api/internal/*` by hand), `HEALTH_TOKEN` (Bearer token for the full
 `GET /api/health` report; without it the endpoint answers only `{ status }`),
 `SANITY_WEBHOOK_SECRET` (see below) and `ADMIN_MFA_KEY` (32+ random characters, its own value for

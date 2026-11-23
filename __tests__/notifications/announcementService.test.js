@@ -16,13 +16,16 @@ const db = {
     transition: vi.fn(),
     retractCopies: vi.fn(async () => ({ rowCount: 2 })),
     list: vi.fn(),
+    heartbeat: vi.fn(),
+    claimDispatch: vi.fn(async () => ({ id: "a1", status: "scheduled", send_at: new Date().toISOString(), dispatch_attempts: 1 })),
+    recordDispatch: vi.fn(),
     listOverdue: vi.fn(async () => ({ rows: [] })),
 };
 vi.mock("@/db/announcement.db", () => ({ announcementDb: db }));
 vi.mock("@/db/admin.db", () => ({ adminDb: { audit: vi.fn(async () => {}) } }));
 vi.mock("@/lib/dbTransaction", () => ({ withTransaction: (fn) => fn({}) }));
 let queueOn = false;
-const send = vi.fn(async () => {});
+const send = vi.fn(async () => ({ ids: ["evt"] }));
 vi.mock("@/lib/inngest", () => ({ inngest: { send: (...a) => send(...a) }, inngestEnabled: () => queueOn }));
 const publish = vi.fn();
 const publishToUser = vi.fn();
@@ -65,9 +68,24 @@ describe("create", () => {
 
         queueOn = true;
         await announcementService.create({ actor, input: input({ sendAt: later }) });
-        expect(send).toHaveBeenCalledWith(expect.objectContaining({ id: "announcement-a1", name: "announcement/send", data: expect.objectContaining({ id: "a1" }) }));
+        expect(send).toHaveBeenCalledWith(expect.objectContaining({ id: "announcement-a1-1", name: "announcement/send", data: expect.objectContaining({ id: "a1" }) }));
         expect(send.mock.calls[0][0].data.sendAt).not.toBeNull();
         expect(db.startSending).not.toHaveBeenCalled();
+    });
+
+    it("persists a missing queue acknowledgement without a second inline delivery", async () => {
+        queueOn = true;
+        send.mockRejectedValueOnce(new Error("timeout"));
+        await announcementService.create({ actor, input: input() });
+        expect(db.recordDispatch).toHaveBeenCalledWith("a1", 1, null, "QUEUE_UNCONFIRMED");
+        expect(db.startSending).not.toHaveBeenCalled();
+    });
+
+    it("rejects a retry already claimed by another caller", async () => {
+        queueOn = true;
+        db.claimDispatch.mockResolvedValueOnce(null);
+        await expect(announcementService.retry({ actor, id: "a1" })).rejects.toMatchObject({ status: 409 });
+        expect(send).not.toHaveBeenCalled();
     });
 
     it("refuses a schedule more than 30 days ahead", async () => {

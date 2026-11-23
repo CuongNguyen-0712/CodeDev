@@ -122,7 +122,8 @@ export default function AnnouncementComposer() {
         },
         {
             onSuccess: (row) => {
-                showAlert(200, row?.status === "scheduled" ? "Announcement scheduled" : "Announcement sent");
+                if (row?.dispatchError) showAlert(503, "Announcement saved. Queue receipt unconfirmed.");
+                else showAlert(200, { scheduled: "Announcement scheduled", sent: "Announcement sent", sending: "Sending announcement" }[row?.status] || "Announcement queued");
                 router.push("/admin/announcements");
             },
             onError: (error) => showAlert(error?.status || 500, error?.message || "The announcement was not sent"),

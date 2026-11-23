@@ -17,9 +17,10 @@ import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { Skeleton } from "@/components/shadcn/skeleton";
 
-import { LuBan, LuPlus, LuUndo2 } from "react-icons/lu";
+import { LuBan, LuPlus, LuRefreshCw, LuUndo2 } from "react-icons/lu";
 
 const STATUS = {
+    queued: { label: "Queued", variant: "info" },
     scheduled: { label: "Scheduled", variant: "info" },
     sending: { label: "Sending", variant: "primary" },
     sent: { label: "Sent", variant: "success" },
@@ -57,6 +58,9 @@ export default function AnnouncementsPage() {
         getNextPageParam: (page) => page.nextCursor,
         ...QUERY_TIMES.live,
         retry: retryTransient,
+        refetchInterval: (query) => query.state.data?.pages.some(page =>
+            page.items.some(item => ["queued", "scheduled", "sending"].includes(item.status))) ? 15000 : false,
+        refetchIntervalInBackground: false,
     });
 
     const items = (query.data?.pages || []).flatMap((page) => page.items);
@@ -69,7 +73,7 @@ export default function AnnouncementsPage() {
     const run = (item, input, done) => update.mutate(
         { id: item.id, ...input },
         {
-            onSuccess: () => showAlert(200, done),
+            onSuccess: (row) => row?.dispatchError ? showAlert(503, "Queue receipt unconfirmed. Check the announcement before retrying.") : showAlert(200, done),
             onError: (error) => showAlert(error?.status || 500, error?.message || "The announcement was not changed"),
         }
     );
@@ -109,9 +113,18 @@ export default function AnnouncementsPage() {
                                         </p>
                                         <p className="text-sm font-medium break-words">{item.title}</p>
                                         <p className="line-clamp-2 text-sm break-words whitespace-pre-line text-muted-foreground">{item.body}</p>
+                                        {item.dispatchError && <p className="text-xs text-destructive">Queue receipt unconfirmed.</p>}
+                                        {item.canRetry && <p className="text-xs text-muted-foreground">Delivery needs attention.</p>}
+                                        {item.lastAttemptAt && <p className="text-xs text-muted-foreground">
+                                            Attempt {item.attempts} at {formatDateTime(item.lastAttemptAt)}
+                                        </p>}
                                         {reach(item) && <p className="text-xs text-muted-foreground tabular-nums">{reach(item)}</p>}
                                     </div>
-                                    {item.status === "scheduled" && (
+                                    {item.canRetry && query.data?.pages[0]?.queue && (
+                                        <RowAction icon={LuRefreshCw} label="Retry delivery" target={item.title} disabled={update.isPending}
+                                            onClick={() => setDialog({ kind: "retry", item })} />
+                                    )}
+                                    {["queued", "scheduled"].includes(item.status) && (
                                         <RowAction icon={LuBan} label="Cancel" target={item.title} tone="warning" disabled={update.isPending} onClick={() => setDialog({ kind: "cancel", item })} />
                                     )}
                                     {item.status === "sent" && (
@@ -132,6 +145,14 @@ export default function AnnouncementsPage() {
                 </div>
             )}
 
+            <ConfirmDialog
+                open={dialog?.kind === "retry"}
+                onOpenChange={(open) => !open && setDialog(null)}
+                title="Retry delivery?"
+                description={`Queue "${dialog?.item?.title}" again for the original audience.`}
+                confirmLabel="Retry delivery"
+                onConfirm={() => run(dialog.item, { action: "retry" }, "Retry submitted")}
+            />
             <ConfirmDialog
                 open={dialog?.kind === "cancel"}
                 onOpenChange={(open) => !open && setDialog(null)}

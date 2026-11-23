@@ -208,7 +208,7 @@ used. Storage tests run against the local MinIO when it is reachable and skip ot
 ## Deployment
 
 **Vercel** hosts the production site. Background work runs on **Inngest** (functions in `jobs/`,
-served at `/api/inngest`; set `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY`): queued code runs,
+served at `/api/inngest`; set `WORKFLOW_INNGEST_EVENT_KEY` and `WORKFLOW_INNGEST_SIGNING_KEY`): queued code runs,
 outbox delivery (email, storage, sessions), an hourly sweeper, account maintenance
 (daily 03:00 UTC) and the EXP audit (daily 03:30 UTC). The routes under `/api/internal/` still run
 those two daily jobs by hand. Coding submissions are graded on Vercel Sandbox
@@ -219,7 +219,7 @@ Release checklist (in this order: the code reads columns a migration adds, and t
 only run once Inngest is connected):
 
 1. `npm run db:migrate:prod -- --yes`, then `npm run db:compare` must report "in sync".
-2. Inngest keys in the Vercel project: `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY` (or the
+2. Inngest keys in the Vercel project: `WORKFLOW_INNGEST_EVENT_KEY` and `WORKFLOW_INNGEST_SIGNING_KEY` (or the
    Inngest Vercel integration). Never `INNGEST_DEV` in production: the start-up check refuses it.
 3. Push the branch; Vercel builds from it.
 4. In the Inngest dashboard the `codedev` app is synced with its functions (re-sync after a deploy

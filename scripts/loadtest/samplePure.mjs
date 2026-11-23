@@ -35,7 +35,7 @@ export function peakSessions(profile, { n, maxVus }) {
 
 // "server" when the env file points the app at an Inngest server (dev server or cloud keys), else functions run inline.
 export function inngestMode(env) {
-    return env.INNGEST_DEV || env.INNGEST_EVENT_KEY ? "server" : "inline";
+    return env.INNGEST_DEV || env.WORKFLOW_INNGEST_EVENT_KEY ? "server" : "inline";
 }
 
 // Soak and spike are relative to the N that stress measured: refuse to guess it.

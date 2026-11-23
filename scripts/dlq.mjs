@@ -36,11 +36,11 @@ const db = new Client({ connectionString: process.env.DATABASE_URL });
 await db.connect();
 const one = async (text, params) => (await db.query(text, params)).rows[0];
 
-/** Sends an event to Inngest: the event API with INNGEST_EVENT_KEY, or the local dev server. */
+/** Sends an event to Inngest: the event API with WORKFLOW_INNGEST_EVENT_KEY, or the local dev server. */
 async function sendEvent(event) {
-    const key = process.env.INNGEST_EVENT_KEY;
+    const key = process.env.WORKFLOW_INNGEST_EVENT_KEY;
     const base = key ? "https://inn.gs" : process.env.INNGEST_BASE_URL || "http://127.0.0.1:8288";
-    if (!key && !process.env.INNGEST_DEV) throw new Error("Set INNGEST_EVENT_KEY (or INNGEST_DEV=1 for the dev server)");
+    if (!key && !process.env.INNGEST_DEV) throw new Error("Set WORKFLOW_INNGEST_EVENT_KEY (or INNGEST_DEV=1 for the dev server)");
     const res = await fetch(`${base}/e/${key || "dev"}`, {
         method: "POST",
         headers: { "content-type": "application/json" },

@@ -32,7 +32,7 @@ data volumes are kept under their old names, so nothing is lost.
   `http://host.docker.internal:${APP_DEV_PORT:-3000}/api/inngest` and syncs the functions on its
   own (dashboard at http://127.0.0.1:8288). Docker Desktop resolves `host.docker.internal` by itself;
   on Linux add `extra_hosts: ["host.docker.internal:host-gateway"]` to the service. The app
-  container (profile `app`) uses Inngest Cloud through `INNGEST_EVENT_KEY` / `INNGEST_SIGNING_KEY`,
+  container (profile `app`) uses Inngest Cloud through `WORKFLOW_INNGEST_EVENT_KEY` / `WORKFLOW_INNGEST_SIGNING_KEY`,
   not this dev server.
 
 ## Volumes
