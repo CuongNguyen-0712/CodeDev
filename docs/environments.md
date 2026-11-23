@@ -155,8 +155,8 @@ ID) plus `BEAMS_SECRET_KEY` (the Primary key, server only); without them the Set
 (Vercel: Redeploy without the build cache). A 503 from `/api/pusher/beams-auth` means the two
 server variables are missing in that deployment.
 Outside Vercel, `CLIENT_IP_HEADER` names the one header the proxy sets to the client address.
-`DB_POOL_MAX` is optional: the pool defaults to 3 connections
-per instance on Vercel and 10 elsewhere; point `DATABASE_URL` at the Neon `-pooler` host.
+`DB_POOL_MAX` and `DB_IDLE_TIMEOUT_MS` are optional: the pool (transactions only) defaults to 2 connections and a 5 s idle timeout
+per instance on Vercel, 10 and 30 s elsewhere; point `DATABASE_URL` at the Neon `-pooler` host.
 Never set `MINIO_*` there.
 
 Sanity lesson webhook (sanity.io/manage > API > Webhooks), so a published lesson edit reaches
