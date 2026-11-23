@@ -1,10 +1,11 @@
-import { useMutation } from "@tanstack/react-query";
-import { signOut } from "next-auth/react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useSession } from "next-auth/react";
+import { cleanupSession, leaveSignedOut, LANDING_PATH } from "@/lib/authNavigation";
+import { logoutState, startLogout, measureLogout } from "@/lib/logoutState";
 
 import { authClient } from "@/clients/auth.client";
-import { markSigningOut } from "@/lib/authSignal";
-import { announceLoggedOut } from "@/lib/authRefresh";
-import { devLog } from "@/lib/userMessage";
+
+import { announceLoggedOut, interruptRefresh } from "@/lib/authRefresh";
 
 export function useLogin() {
     return useMutation({
@@ -15,31 +16,51 @@ export function useLogin() {
     });
 }
 
-/**
- * Revokes the server session, then clears the cookies. The cookies are cleared even when the
- * revoke call fails (offline, 5xx): the user asked to leave, so never keep them signed in.
- * Other tabs are told to leave too. The caller finishes with `leaveSignedOut` (lib/authNavigation),
- * which drops every client cache and loads the landing page.
- * Resolves to `{ ok, revoked }` — `revoked: false` means the server session may still be alive.
- */
-export function useLogOut() {
+// A confirmed logout response already expires both HttpOnly cookies.
+export function useLogOut(target = LANDING_PATH) {
+    const queryClient = useQueryClient();
+    const { data: session } = useSession();
+    const sessionId = session?.user?.sessionId;
     return useMutation({
-        mutationFn: async () => {
-            markSigningOut();
-
-            let revoked = true;
-            try {
-                await authClient.logout();
-            } catch (error) {
-                revoked = false;
-                devLog("[auth] Server logout failed, clearing the local session anyway:", error?.message);
+        networkMode: "always",
+        mutationFn: () => startLogout(sessionId, async operation => {
+            if (!sessionId) {
+                window.location.reload();
+                return;
             }
-
-            await signOut({ redirect: false });
-            announceLoggedOut();
-
-            return { ok: true, revoked };
-        },
-        onError: () => markSigningOut(false),
+            interruptRefresh(sessionId);
+            void queryClient.cancelQueries({ predicate: ({ queryKey: [group, view] }) =>
+                !((group === "course" && ["list", "filters"].includes(view)) ||
+                    (["blog", "roadmap"].includes(group) && view === "list"))
+            });
+            const revoke = async () => {
+                if (logoutState() !== operation) return;
+                const result = await authClient.logout(sessionId);
+                if (result?.success !== true) throw new Error("Unconfirmed logout");
+            };
+            try {
+                if (navigator.locks?.request) await navigator.locks.request("cd-auth-refresh", revoke);
+                else await revoke();
+            } catch (error) {
+                if (error.response?.data?.code === "SESSION_CHANGED") {
+                    window.location.reload();
+                    return;
+                }
+                throw error;
+            }
+            if (logoutState() !== operation) return;
+            measureLogout("confirmed");
+            announceLoggedOut(sessionId);
+            const identity = { sessionId, userId: session?.user?.id };
+            if (typeof target === "function") {
+                await cleanupSession(queryClient, identity);
+                if (logoutState() === operation) {
+                    try { await target(); }
+                    catch { leaveSignedOut(queryClient, { ...identity, target: "/auth" }); }
+                }
+            } else {
+                leaveSignedOut(queryClient, { ...identity, target });
+            }
+        }),
     });
 }

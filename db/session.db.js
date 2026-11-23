@@ -195,6 +195,22 @@ export const sessionDb = {
 
             if (now >= new Date(token.expires_at).getTime()) return { ...base, status: TOKEN.EXPIRED };
 
+            // Headers (including Set-Cookie) can arrive before the response body is lost.
+            // Retrying with the replacement cookie must return the original rotation result.
+            const previous = await client.query(
+                `SELECT id::text, recovery_sealed FROM identity.refresh_tokens
+                 WHERE session_id = $1 AND replaced_by_id = $2 AND recovery_key_hash = $3
+                   AND recovery_expires_at > now() AND recovery_sealed IS NOT NULL LIMIT 1;`,
+                [session.session_id, token.id, idempotencyKeyHash]
+            );
+            if (previous.rows.length) {
+                return {
+                    ...base, status: TOKEN.RECOVERED, consumedTokenId: previous.rows[0].id,
+                    sealed: previous.rows[0].recovery_sealed, refreshExpiresAt: token.expires_at,
+                    absoluteExpiresAt: session.absolute_expires_at,
+                };
+            }
+
             const sealed = idempotencyKeyHash ? seal({ sessionId: session.session_id, tokenId: token.id }) : null;
 
             await client.query(

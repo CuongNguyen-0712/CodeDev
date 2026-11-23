@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+import { withAuthAudit, auditAuth } from "@/lib/authAudit";
+import { after, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/session";
 
-import { errorResponse } from "@/lib/error/apiError";
+import { ApiError, errorResponse } from "@/lib/error/apiError";
 import { assertSameOrigin } from "@/lib/requestGuard";
 import { clearRefreshCookie, clearSessionCookie } from "@/lib/authCookies";
 
@@ -14,7 +15,8 @@ import { authService } from "@/services/auth.service";
  * Idempotent: signing out of a session that is already gone (revoked elsewhere, expired, access
  * token expired) still succeeds so the client can always finish.
  */
-export async function POST(req) {
+async function handlePOST(req) {
+    let stage = "request";
     try {
         assertSameOrigin(req);
 
@@ -23,15 +25,27 @@ export async function POST(req) {
         const userId = session?.user?.id;
         const sessionId = session?.user?.sessionId;
 
+        const expected = req.headers.get("x-session-id");
+        if (expected && sessionId && expected !== String(sessionId)) {
+            throw new ApiError("Session changed.", 409, { code: "SESSION_CHANGED" });
+        }
         if (userId && sessionId) {
-            await authService.logout({ userId, sessionId });
+            stage = "postgres";
+            await authService.logout({ userId, sessionId }, after);
         }
 
+        stage = "cookies";
         await clearRefreshCookie();
         await clearSessionCookie();
 
         return NextResponse.json({ success: true }, { status: 200, headers: { "Cache-Control": "no-store" } });
     } catch (error) {
+        if (!(error instanceof ApiError)) {
+            auditAuth("logout.failed", { stage, reason: "unavailable", retryable: true });
+            error = new ApiError("Authentication temporarily unavailable.", 503, { code: "AUTH_UNAVAILABLE", expose: true, retryAfter: 1 });
+        }
         return errorResponse(error, "api/auth/logout");
     }
 }
+
+export const POST = withAuthAudit(handlePOST);

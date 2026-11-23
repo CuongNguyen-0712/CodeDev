@@ -12,7 +12,7 @@ import {
     setRefreshCookie, clearRefreshCookie, setLinkCookie,
     readLinkIntentCookie, clearLinkIntentCookie, setLinkConflictCookie,
 } from "@/lib/authCookies";
-import { auditAuth } from "@/lib/authAudit";
+import { auditAuth, withAuthAudit } from "@/lib/authAudit";
 import { readAuthToken } from "@/lib/session";
 import { verifiedProviderEmail } from "@/lib/oauthEmail";
 import { splitDisplayName, usernameBase } from "@/lib/username";
@@ -32,10 +32,6 @@ import { SESSION_ERROR, isFatalSessionError } from "@/constants/auth";
  *     revocation every SESSION_CHECK_INTERVAL_MS and upgrades legacy cookies.
  */
 
-const LOGIN_ERROR = {
-    INVALID: "Invalid username or password.",
-    UNAVAILABLE: "Sign-in is temporarily unavailable, please try again.",
-};
 
 async function requestMeta() {
     try {
@@ -97,9 +93,9 @@ async function providerSignIn({ user, account, profile }) {
     let email;
     try {
         email = await verifiedProviderEmail({ provider, account, profile });
-    } catch (err) {
-        console.error(`[auth] ${provider} email lookup failed:`, err?.message);
-        return authError("OAuthCallback");
+    } catch {
+        auditAuth("login.failed", { provider, stage: "provider_email", reason: "unavailable", retryable: true });
+        return authError("ProviderUnavailable");
     }
     if (!email) {
         auditAuth("login.failed", { ip: meta.ip, provider, reason: "email_unverified" });
@@ -147,12 +143,11 @@ async function providerSignIn({ user, account, profile }) {
             return "/auth/link";
         }
 
-        auditAuth("login.succeeded", { userId: dbUser.id, sessionId: dbUser.session.sessionId, ip: meta.ip, provider });
 
         user.codedev = dbUser;
         return true;
-    } catch (err) {
-        console.error(`[auth] ${provider} sign-in failed:`, err);
+    } catch {
+        auditAuth("login.failed", { provider, stage: "provider_signin", reason: "unavailable", retryable: true });
         return authError("Callback");
     }
 }
@@ -160,7 +155,14 @@ async function providerSignIn({ user, account, profile }) {
 // Claims of a freshly signed-in session. The refresh token itself goes to its cookie only.
 async function startSession(token, user) {
     const session = user.session;
-    await setRefreshCookie(session.refreshToken, session.refreshExpiresAt);
+    const fields = { userId: user.id, sessionId: session.sessionId, stage: "refresh_cookie" };
+    try {
+        await setRefreshCookie(session.refreshToken, session.refreshExpiresAt);
+        auditAuth("login.cookie_prepared", fields);
+    } catch {
+        auditAuth("login.failed", { ...fields, reason: "cookie_write", retryable: true });
+        throw new Error("AUTH_UNAVAILABLE");
+    }
 
     const now = Date.now();
     return {
@@ -192,6 +194,11 @@ export const authOptions = {
         decode: decodeAuthJwt,
     },
 
+    logger: {
+        error(code) { auditAuth("nextauth.failed", { stage: "nextauth", reason: code }); },
+        warn(code) { auditAuth("nextauth.warning", { stage: "nextauth", reason: code }); },
+        debug() {},
+    },
     providers: [
         GithubProvider({
             clientId: process.env.GITHUB_ID,
@@ -225,7 +232,7 @@ export const authOptions = {
                 const password = String(credentials?.password || "");
 
                 if (!username || !password) {
-                    throw new Error("Enter your username and password.");
+                    throw new Error("INVALID_CREDENTIALS");
                 }
 
                 const ip = RateLimiter.getClientIp(req);
@@ -233,7 +240,7 @@ export const authOptions = {
                 const ipCheck = await rateLimiters.auth.check(ip);
                 if (!ipCheck.success) {
                     auditAuth("login.failed", { ip, reason: "rate_limited" });
-                    throw new Error(`Too many sign-in attempts. Try again in ${ipCheck.retryAfter} seconds.`);
+                    throw new Error(`RATE_LIMITED:${ipCheck.retryAfter}`);
                 }
 
                 const pair = `${username}|${ip}`;
@@ -241,8 +248,7 @@ export const authOptions = {
                 const lock = pairLock.locked ? pairLock : accountLock;
                 if (lock.locked) {
                     auditAuth("login.failed", { ip, reason: "account_locked" });
-                    const minutes = Math.ceil(lock.retryAfter / 60);
-                    throw new Error(`This account is temporarily locked after several failed attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`);
+                    throw new Error(`RATE_LIMITED:${lock.retryAfter}`);
                 }
 
                 try {
@@ -255,21 +261,21 @@ export const authOptions = {
 
                     // Only this pair: the account backstop decays by itself, so a guesser cannot clear it by signing in elsewhere.
                     await failureGuards.loginIp.reset(pair);
-                    auditAuth("login.succeeded", { userId: user.id, sessionId: user.session.sessionId, ip, provider: "credentials" });
                     return user;
                 } catch (err) {
                     if (err instanceof ApiError && err.status === 401) {
                         await Promise.all([failureGuards.loginIp.fail(pair), failureGuards.login.fail(username)]);
                         auditAuth("login.failed", { ip, reason: "invalid_credentials" });
-                        throw new Error(LOGIN_ERROR.INVALID);
+                        throw new Error("INVALID_CREDENTIALS");
                     }
 
                     if (err instanceof ApiError && err.status < 500) {
-                        throw new Error(err.message);
+                        auditAuth("login.failed", { stage: "credentials", reason: "access_denied", status: err.status });
+                        throw new Error("ACCESS_DENIED");
                     }
 
-                    console.error("[auth] Credentials sign-in failed:", err);
-                    throw new Error(LOGIN_ERROR.UNAVAILABLE);
+                    auditAuth("login.failed", { stage: "credentials", reason: "unavailable", retryable: true });
+                    throw new Error("AUTH_UNAVAILABLE");
                 }
             }
         }),
@@ -318,8 +324,8 @@ export const authOptions = {
             if (trigger === "update") {
                 try {
                     token = { ...token, verifyLockAt: await authService.getVerifyLockAt(token.id) };
-                } catch (err) {
-                    console.error("[auth] Lock check failed:", err?.message);
+                } catch {
+                    auditAuth("session.lock_check.failed", { stage: "postgres", reason: "unavailable", retryable: true });
                 }
             }
 
@@ -331,9 +337,9 @@ export const authOptions = {
                         return { ...token, error: SESSION_ERROR.REVOKED };
                     }
                     return { ...token, checkedAt: now };
-                } catch (err) {
+                } catch {
                     // Cannot verify right now (503): keep the session, check again next poll.
-                    console.error("[auth] Session check failed:", err?.message);
+                    auditAuth("session.session_check.failed", { stage: "postgres", reason: "unavailable", retryable: true });
                 }
             }
 
@@ -366,11 +372,11 @@ export const authOptions = {
         async signOut({ token }) {
             const sessionId = tokenSessionId(token);
             if (token?.id && sessionId) {
-                await authService.logout({ userId: token.id, sessionId }).catch((err) => {
-                    console.error("[auth] signOut revoke failed:", err?.message);
+                await authService.logout({ userId: token.id, sessionId }).catch(() => {
+                    auditAuth("session.revoke.failed", { stage: "postgres", reason: "unavailable", retryable: true });
                 });
             }
-            await clearRefreshCookie().catch(() => { });
+            await clearRefreshCookie().catch(() => auditAuth("logout.failed", { stage: "refresh_cookie", reason: "cookie_write" }));
         },
     },
 
@@ -380,5 +386,5 @@ export const authOptions = {
     }
 };
 
-const handler = NextAuth(authOptions);
+const handler = withAuthAudit(NextAuth(authOptions));
 export { handler as GET, handler as POST };

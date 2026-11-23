@@ -1,5 +1,6 @@
 'use client';
 
+import { useLogoutState } from "./logoutStatus";
 import { useSession } from "next-auth/react";
 
 /**
@@ -10,5 +11,6 @@ import { useSession } from "next-auth/react";
  */
 export function SignedIn({ children }) {
     const { status } = useSession();
-    return status === "authenticated" ? children : null;
+    const logout = useLogoutState();
+    return !logout && status === "authenticated" ? children : null;
 }

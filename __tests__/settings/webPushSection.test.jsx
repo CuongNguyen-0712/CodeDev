@@ -61,7 +61,7 @@ describe("WebPushSection", () => {
         enableWebPush.mockImplementation(async () => { state = "on"; return "on"; });
         fireEvent.click(toggle());
         await screen.findByText("On: this device shows a notification when CodeDev is not open.");
-        expect(enableWebPush).toHaveBeenCalledWith("P1");
+        expect(enableWebPush).toHaveBeenCalledWith("P1", undefined);
         expect(toggle().getAttribute("aria-checked")).toBe("true");
     });
 

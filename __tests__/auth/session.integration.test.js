@@ -103,6 +103,13 @@ describe.skipIf(!hasDb)("session lifecycle (PostgreSQL)", () => {
         expect((await tokensOf(sessionId))).toHaveLength(2);
     });
 
+    it("recovers when the browser received Set-Cookie but lost the response body", async () => {
+        const session = await newSession();
+        const first = await rotate(session.refreshToken, "body-lost-00000001", session.sessionId);
+        const retry = await rotate(first.refreshToken, "body-lost-00000001", session.sessionId);
+        expect(retry).toMatchObject({ status: "RECOVERED", refreshToken: first.refreshToken });
+    });
+
     it("replaying a consumed token with another key revokes the whole session", async () => {
         const { sessionId, refreshToken } = await newSession();
         const first = await rotate(refreshToken, "key-replay-0000001", sessionId);
@@ -218,6 +225,10 @@ describe.skipIf(!hasDb)("session lifecycle (PostgreSQL)", () => {
         expect(event.processed_at).toBeNull();
         expect(event.attempts).toBe(1);
         expect(event.last_error).toContain("redis down");
+
+        // A delayed reader on another instance could still have a positive entry.
+        await redis.set(`session:${sessionId}`, { status: "active", userId, idleExpiresAt: Date.now() + 60000, absoluteExpiresAt: Date.now() + 60000 });
+        expect(await authService.getSessionStatus(sessionId)).toBeNull();
 
         // The worker picks it up once it is due again.
         await sql(`UPDATE identity.auth_outbox SET available_at = now() WHERE id = $1`, [event.id]);

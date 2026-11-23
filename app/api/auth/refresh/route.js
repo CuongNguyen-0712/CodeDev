@@ -1,3 +1,4 @@
+import { withAuthAudit, auditAuth } from "@/lib/authAudit";
 import { NextResponse } from "next/server";
 
 import { ApiError, errorResponse } from "@/lib/error/apiError";
@@ -27,7 +28,8 @@ const NO_STORE = { "Cache-Control": "no-store" };
  * 503: rotation outcome unknown (commit not acknowledged) — retry with the SAME key; if it did
  *      commit, the retry gets the same token back instead of tripping replay detection.
  */
-export async function POST(req) {
+async function handlePOST(req) {
+    let stage = "request";
     try {
         assertSameOrigin(req);
 
@@ -43,6 +45,11 @@ export async function POST(req) {
         const token = await readAuthToken();
         const sessionId = tokenSessionId(token);
 
+        const expected = req.headers.get("x-session-id");
+        if (expected && sessionId && expected !== String(sessionId)) {
+            return NextResponse.json({ code: "SESSION_CHANGED" }, { status: 409, headers: NO_STORE });
+        }
+
         if (!token?.id || !sessionId || isFatalSessionError(token.error)) {
             await clearRefreshCookie();
             throw new ApiError("Please sign in again.", 401, { code: AUTH_ERROR.UNAUTHENTICATED });
@@ -54,11 +61,13 @@ export async function POST(req) {
             throw new ApiError("Please sign in again.", 401, { code: AUTH_ERROR.REFRESH_TOKEN_MISSING });
         }
 
+        stage = "rotation";
         let result;
         try {
             result = await authService.rotateRefreshToken({ refreshToken, idempotencyKey, expectedSessionId: sessionId, ip });
         } catch (error) {
             if (error?.commitUncertain) {
+                auditAuth("refresh.failed", { stage, reason: "commit_uncertain", retryable: true });
                 throw new ApiError("The session refresh could not be confirmed. Please retry.", 503, { expose: true, retryAfter: 1 });
             }
             throw error;
@@ -72,6 +81,7 @@ export async function POST(req) {
             );
         }
 
+        stage = "cookies";
         // PostgreSQL has committed: from here on the response must succeed.
         await setRefreshCookie(result.refreshToken, result.refreshExpiresAt);
 
@@ -94,6 +104,12 @@ export async function POST(req) {
             },
         }, { status: 200, headers: { ...NO_STORE, ...limit.headers } });
     } catch (error) {
+        if (!(error instanceof ApiError)) {
+            auditAuth("refresh.failed", { stage, reason: "unavailable", retryable: true });
+            error = new ApiError("Authentication temporarily unavailable.", 503, { code: "AUTH_UNAVAILABLE", expose: true, retryAfter: 1 });
+        }
         return errorResponse(error, "api/auth/refresh");
     }
 }
+
+export const POST = withAuthAudit(handlePOST);

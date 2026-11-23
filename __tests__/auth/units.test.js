@@ -116,18 +116,28 @@ describe("client refresh (lib/authRefresh)", () => {
     let mod;
     let fetchMock;
 
-    const ok = (accessExpiresAt) => ({ ok: true, status: 200, headers: new Headers(), json: async () => ({ success: true, data: { accessExpiresAt } }) });
+    const ok = (accessExpiresAt) => ({ ok: true, status: 200, headers: new Headers(), json: async () => ({ success: true, data: { accessExpiresAt, sessionId: "s1" } }) });
     const fail = (status, code) => ({ ok: false, status, headers: new Headers(), json: async () => ({ success: false, code, message: code }) });
 
     beforeEach(async () => {
         vi.resetModules();
         globalThis.window = globalThis;
         fetchMock = vi.fn();
-        globalThis.fetch = fetchMock;
+        const values = new Map();
+        vi.stubGlobal("navigator", { locks: { request: (_name, _options, run) => run() } });
+        vi.stubGlobal("localStorage", {
+            getItem: (key) => values.get(key) ?? null,
+            setItem: (key, value) => values.set(key, value),
+            removeItem: (key) => values.delete(key),
+        });
+        vi.stubGlobal("fetch", (url, init) => url === "/api/auth/status"
+            ? Promise.resolve({ ok: true, json: async () => ({ sessionId: "s1", recoveryWindowMs: 120000, accessExpiresAt: 1 }) })
+            : fetchMock(url, init));
         mod = await import("@/lib/authRefresh");
     });
 
     afterEach(() => {
+        vi.unstubAllGlobals();
         delete globalThis.window;
     });
 
@@ -150,6 +160,52 @@ describe("client refresh (lib/authRefresh)", () => {
         const keys = fetchMock.mock.calls.map(([, init]) => init.headers["Idempotency-Key"]);
         expect(keys).toHaveLength(3);
         expect(new Set(keys).size).toBe(1);
+    });
+
+    it("retains an uncertain rotation across exhausted attempts and a reload", async () => {
+        fetchMock.mockRejectedValue(new Error("offline"));
+        await expect(mod.refreshSession({ force: true })).rejects.toThrow();
+        vi.resetModules();
+        mod = await import("@/lib/authRefresh");
+        fetchMock.mockResolvedValue(ok(Date.now() + 900000));
+        await mod.refreshSession({ force: true });
+        expect(new Set(fetchMock.mock.calls.map(([, init]) => init.headers["Idempotency-Key"])).size).toBe(1);
+    });
+
+    it("does not send a new rotation after recovery expires", async () => {
+        localStorage.setItem("cd:pending-refresh", JSON.stringify({ sessionId: "s1", idempotencyKey: "old-pending-key-001",
+            startedAt: Date.now() - 121000, accessExpiresAt: 1 }));
+        await expect(mod.refreshSession()).rejects.toMatchObject({ terminal: true, code: "REFRESH_RECOVERY_EXPIRED" });
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("refuses uncoordinated rotation when storage is unavailable", async () => {
+        vi.stubGlobal("localStorage", { getItem() { throw new Error("storage blocked"); } });
+        await expect(mod.refreshSession()).rejects.toMatchObject({ code: "REFRESH_STORAGE_UNAVAILABLE" });
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("drains a sent refresh before releasing the lock for logout", async () => {
+        let respond;
+        fetchMock.mockImplementation(() => new Promise(resolve => { respond = resolve; }));
+        const inflight = mod.refreshSession({ force: true });
+        await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+        mod.interruptRefresh("s1");
+        expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(false);
+        respond(ok(Date.now() + 900000));
+        await expect(inflight).rejects.toMatchObject({ name: "AbortError" });
+        expect(mod.getKnownAccessExpiry()).toBe(0);
+    });
+
+    it("releases the refresh lock during backoff when logout starts", async () => {
+        const throttled = fail(429);
+        throttled.headers.set("retry-after", "60");
+        fetchMock.mockResolvedValue(throttled);
+        const inflight = mod.refreshSession({ force: true });
+        await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+        mod.interruptRefresh("s1");
+        await expect(inflight).rejects.toMatchObject({ name: "AbortError" });
+        expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
     it("skips the network when a refresh already happened after the failed request", async () => {

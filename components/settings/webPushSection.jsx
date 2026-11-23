@@ -36,7 +36,7 @@ export default function WebPushSection() {
     const toggle = async (on) => {
         setPending(true);
         try {
-            if (on) await enableWebPush(userId);
+            if (on) await enableWebPush(userId, session?.user?.sessionId);
             else await disableWebPush(userId);
         } catch {
             showAlert(500, on ? t("enableFailed") : t("disableFailed"));

@@ -5,13 +5,13 @@ import { Link } from "@/i18n/navigation";
 import { usePathname } from "@/i18n/navigation";
 
 import { useSession } from "next-auth/react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
+import { LogoutStatus, useLogoutState } from "@/components/auth/logoutStatus";
 import { useLogOut } from "@/mutations/auth.mutation";
 import { useApp } from "@/contexts/appContext";
 import { useTheme } from "@/contexts/themeContext";
 import { userQueries } from "@/queries/user.query";
-import { leaveSignedOut, LANDING_PATH } from "@/lib/authNavigation";
 import { useQueryParams } from "@/router/useQueryParams";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
@@ -160,7 +160,6 @@ function AccountMenu() {
   const { showAlert: alert } = useApp();
   const { status } = useSession();
   const updateQuery = useQueryParams();
-  const queryClient = useQueryClient();
   const logoutMutation = useLogOut();
 
   const { data, isLoading, error, isError } = useQuery(userQueries.me(status));
@@ -174,24 +173,7 @@ function AccountMenu() {
     event.preventDefault();
     if (logoutMutation.isPending) return;
 
-    // mutateAsync, not mutate(…, { onSuccess }): signing out unmounts this menu (status flips to
-    // unauthenticated) before the mutation resolves, and React Query drops callbacks of an unmounted mutate.
-    logoutMutation.mutateAsync().then(
-      ({ revoked }) => {
-        // Full page load to the landing page: drops React Query, the router cache (which still
-        // holds /home and the signed-in `/` redirect) and this history entry.
-        leaveSignedOut(queryClient, {
-          target: LANDING_PATH,
-          notice: revoked ? null : {
-            status: 503,
-            message: t('shell.navbar.errors.signedOutOffline'),
-          },
-        });
-      },
-      (error) => {
-        alert(error.status || 500, error.message || t('shell.navbar.errors.signOutFailed'));
-      }
-    );
+    logoutMutation.mutate();
   };
 
   const name = data?.username || data?.email || t('shell.navbar.menu.account');
@@ -467,8 +449,9 @@ function ThemeToggle() {
   );
 }
 
-export default function Navbar() {
+export default function Navbar({ showLogoutStatus = true }) {
   const t = useTranslations('shell.navbar');
+  const logout = useLogoutState();
   const { status } = useSession();
 
   return (
@@ -488,8 +471,9 @@ export default function Navbar() {
       <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
         <LocaleSwitcher variant="ghost" size="sm" />
         <ThemeToggle />
-        {status === 'authenticated' && <NotificationCenter />}
-        {status === 'authenticated' && <MessagesNavButton />}
+        {logout && showLogoutStatus && <LogoutStatus />}
+        {!logout && status === 'authenticated' && <NotificationCenter />}
+        {!logout && status === 'authenticated' && <MessagesNavButton />}
         {status === 'loading' && (
           <div className="flex items-center gap-1.5 sm:gap-2" aria-hidden="true">
             <Skeleton className="size-8 rounded-md" />
@@ -497,8 +481,8 @@ export default function Navbar() {
             <Skeleton className="h-8 w-28 rounded-md" />
           </div>
         )}
-        {status === 'authenticated' && <AccountMenu />}
-        {status === 'unauthenticated' && (
+        {!logout && status === 'authenticated' && <AccountMenu />}
+        {!logout && status === 'unauthenticated' && (
           <Button asChild size="sm">
             <Link href="/auth"><LuLogIn />{t('signIn')}</Link>
           </Button>

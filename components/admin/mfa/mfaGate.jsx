@@ -3,10 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 
 import { adminClient } from "@/clients/premium.client";
-import { leaveSignedOut } from "@/lib/authNavigation";
+import { LogoutStatus, useLogoutState } from "@/components/auth/logoutStatus";
 import { useLogOut } from "@/mutations/auth.mutation";
 import { LogoMark } from "@/components/ui/logo";
 import { Button } from "@/components/shadcn/button";
@@ -94,14 +93,12 @@ function Enroll() {
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
     const [freshSignIn, setFreshSignIn] = useState(false);
-    const queryClient = useQueryClient();
-    const logout = useLogOut();
+    const logout = useLogOut("/auth?next=/admin");
 
     // Enrolment needs a sign-in from the last 10 minutes: sign out, then come back to /admin after signing in.
     const signInAgain = () => {
         if (logout.isPending) return;
-        const back = () => leaveSignedOut(queryClient, { target: "/auth?next=/admin" });
-        logout.mutateAsync().then(back, back);
+        logout.mutate();
     };
 
     const start = async () => {
@@ -199,5 +196,7 @@ function Verify() {
 
 /** Shown by the admin layout instead of the admin screens until this session passed the second factor. */
 export default function MfaGate({ mode }) {
+    const logout = useLogoutState();
+    if (logout) return <main className="flex min-h-dvh"><LogoutStatus centered /></main>;
     return mode === "enroll" ? <Enroll /> : <Verify />;
 }

@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useSyncExternalStore } from "react";
-import { QueryClient, QueryClientProvider, useMutation } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 /**
  * Signing out flips the session to unauthenticated before the logout mutation resolves, which
@@ -14,22 +14,18 @@ const listeners = new Set();
 const setStatus = (next) => { status = next; listeners.forEach((l) => l()); };
 const useStatus = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => status);
 
-vi.mock("next-auth/react", () => ({ useSession: () => ({ status: useStatus(), data: { user: { id: "u1" } } }) }));
+vi.mock("next-auth/react", () => ({ useSession: () => ({ status: useStatus(), data: { user: { id: "u1", sessionId: "s1" } } }) }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/home", useSearchParams: () => new URLSearchParams(), useRouter: () => ({}) }));
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
     ...(await importOriginal()),
     useQuery: () => ({ data: { username: "linh", level: 1, points: 0 }, isLoading: false, isError: false }),
 }));
-vi.mock("@/mutations/auth.mutation", () => ({
-    // Like the real hook: next-auth's signOut updates the session before the mutation resolves.
-    useLogOut: () => useMutation({
-        mutationFn: async () => {
-            setStatus("unauthenticated");
-            await new Promise((resolve) => setTimeout(resolve, 0));
-            return { ok: true, revoked: true };
-        },
-    }),
-}));
+const logout = vi.fn(async () => {
+    setStatus("unauthenticated");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return { success: true };
+});
+vi.mock("@/clients/auth.client", () => ({ authClient: { logout: (...args) => logout(...args) } }));
 const leaveSignedOut = vi.fn();
 vi.mock("@/lib/authNavigation", () => ({ leaveSignedOut: (...args) => leaveSignedOut(...args), LANDING_PATH: "/" }));
 vi.mock("@/components/shadcn/dropdown-menu", () => {
@@ -58,12 +54,26 @@ vi.mock("@/components/shadcn/tooltip", () => ({
 const { default: Navbar } = await import("@/components/ui/navbar");
 
 describe("navbar sign out", () => {
-    afterEach(cleanup);
+    afterEach(async () => { cleanup(); (await import("@/lib/logoutState")).resetLogout(); });
 
     it("leaves for the landing page although the account menu unmounts first", async () => {
         render(<QueryClientProvider client={new QueryClient()}><Navbar /></QueryClientProvider>);
         await act(async () => fireEvent.click(screen.getByRole("button", { name: /log out/i })));
         await waitFor(() => expect(leaveSignedOut).toHaveBeenCalledTimes(1));
-        expect(leaveSignedOut.mock.calls[0][1]).toEqual({ target: "/", notice: null });
+        expect(leaveSignedOut.mock.calls[0][1]).toEqual({ target: "/", userId: "u1", sessionId: "s1" });
+    });
+
+    it("requires confirmation before leaving after a network failure", async () => {
+        setStatus("authenticated");
+        leaveSignedOut.mockClear();
+        logout.mockRejectedValueOnce(new TypeError("offline"));
+
+        render(<QueryClientProvider client={new QueryClient()}><Navbar /></QueryClientProvider>);
+        fireEvent.click(screen.getByRole("button", { name: /log out/i }));
+        const retry = await screen.findByRole("button", { name: "Retry sign-out" });
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(leaveSignedOut).not.toHaveBeenCalled();
+        await act(async () => fireEvent.click(retry));
+        await waitFor(() => expect(leaveSignedOut).toHaveBeenCalledTimes(1));
     });
 });

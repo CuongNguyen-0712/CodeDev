@@ -23,19 +23,13 @@ import { Spinner } from "@/components/shadcn/spinner"
 import { LuLock, LuLogIn, LuUser } from "react-icons/lu"
 import { SiGithub, SiGoogle } from "react-icons/si"
 
-// Known failures get the translated sentence; anything else is the server's own message.
-function formatLoginError(t, error) {
-    const raw = String(error || "")
-    if (raw.includes("CredentialsSignin") || raw.includes("check your credentials") || raw.includes("401")) {
-        return t("login.errors.credentials")
-    }
-    if (raw.includes("429") || raw.includes("Too many")) {
-        return t("login.errors.tooMany")
-    }
-    if (raw.includes("500") || raw.includes("fetch failed") || raw.includes("Network")) {
-        return t("login.errors.network")
-    }
-    return error || t("login.errors.generic")
+function formatLoginError(t, code) {
+    const limit = /^RATE_LIMITED:(\d+)$/.exec(code);
+    if (limit) return t("login.errors.retryAfter", { seconds: Number(limit[1]) });
+    if (code === "INVALID_CREDENTIALS" || code === "CredentialsSignin") return t("login.errors.credentials");
+    if (code === "AUTH_UNAVAILABLE") return t("login.errors.unavailable");
+    if (code === "ACCESS_DENIED") return t("login.errors.denied");
+    return t("login.errors.generic");
 }
 
 const PROVIDER_LABEL = { github: "GitHub", google: "Google" }
@@ -78,7 +72,7 @@ export default function Login({ active, changeForm, initialUsername = '' }) {
 
         loginMutation.mutate(formData, {
             onSuccess: (response) => {
-                if (!response?.ok) {
+                if (!response?.ok || response.error) {
                     setServerError(formatLoginError(t, response?.error))
                     return
                 }
@@ -87,8 +81,8 @@ export default function Login({ active, changeForm, initialUsername = '' }) {
                 enterSignedIn(queryClient, target)
             },
 
-            onError: (error) => {
-                setServerError(formatLoginError(t, error?.message || error?.status))
+            onError: () => {
+                setServerError(t("login.errors.network"))
             },
 
             onSettled: () => {
@@ -151,15 +145,15 @@ export default function Login({ active, changeForm, initialUsername = '' }) {
             // The browser is already on its way to the provider.
             if (response?.redirecting) return
 
-            if (!response?.ok) {
-                setServerError(response?.error || t("providerSignInFailed", { provider: PROVIDER_LABEL[value] }))
+            if (!response?.ok || response.error) {
+                setServerError(t("providerSignInFailed", { provider: PROVIDER_LABEL[value] }))
                 return
             }
 
             alert(200, t("signedInRedirecting"))
             enterSignedIn(queryClient, target)
         } catch (error) {
-            setServerError(error?.message || t("providerSignInFailed", { provider: PROVIDER_LABEL[value] }))
+            setServerError(t("providerSignInFailed", { provider: PROVIDER_LABEL[value] }))
         } finally {
             setIsPending(null)
         }

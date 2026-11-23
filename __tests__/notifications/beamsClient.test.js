@@ -259,3 +259,12 @@ describe("stopWebPush", () => {
         expect(localStorage.getItem("webpush:P1")).toBe("1");
     });
 });
+
+it("ignores delayed cleanup for the previous session after the new session binds", async () => {
+    permission = "granted";
+    localStorage.setItem("webpush:P2", "1");
+    await client.resumeWebPush("P2", "session-b");
+    sdk.getUserId.mockResolvedValue("P2");
+    await client.stopWebPush({ sessionId: "session-a", userId: "P1" });
+    expect(sdk.stop).not.toHaveBeenCalled();
+});

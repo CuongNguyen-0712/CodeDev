@@ -23,9 +23,7 @@ import { events } from "@/lib/realtime";
  *   - without Inngest: processed inline; the in-process worker below retries failures with
  *     exponential backoff, up to max_attempts, then marks the event dead.
  *
- * Consistency limit: until an event is processed, Redis may still say "active" for a revoked
- * session. Session cache entries live at most AUTH_SESSION_CACHE_MAX_TTL_SECONDS, so even if
- * Redis stays unreachable for writes a revocation is enforced within that bound.
+ * PostgreSQL enforces revocation immediately. The outbox caches denials and notifies clients.
  */
 
 const WORKER_INTERVAL_MS = 15_000;
@@ -63,8 +61,7 @@ const handlers = {
 
     "session.revoked": async (payload, { attempts }) => {
         for (const sessionId of payload.sessionIds || []) {
-            // Overwrite (not delete) so a reader that fetched "active" just before the revoke
-            // cannot repopulate it for longer than the marker's TTL.
+            // A negative cache hit saves a database read.
             await redis.setOrThrow(
                 cacheKeys.session(sessionId),
                 { sessionId: String(sessionId), status: "inactive" },

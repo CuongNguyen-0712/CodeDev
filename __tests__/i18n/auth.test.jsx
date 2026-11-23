@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { setTestLocale } from "@/__tests__/helpers/intl";
 
 let search = "";
+const submitLogin = vi.fn();
 vi.mock("next/navigation", () => ({
     usePathname: () => "/auth",
     useSearchParams: () => new URLSearchParams(search),
@@ -13,7 +14,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}) }));
 vi.mock("@/contexts/appContext", () => ({ useApp: () => ({ showAlert: vi.fn() }) }));
 vi.mock("@/clients/auth.client", () => ({ authClient: {} }));
-vi.mock("@/mutations/auth.mutation", () => ({ useLogin: () => ({ isPending: false, mutate: vi.fn() }) }));
+vi.mock("@/mutations/auth.mutation", () => ({ useLogin: () => ({ isPending: false, mutate: submitLogin }) }));
 vi.mock("@/mutations/user.mutation", () => ({ useSignUp: () => ({ isPending: false, mutate: vi.fn() }) }));
 
 describe("auth strings in vi", () => {
@@ -33,6 +34,21 @@ describe("auth strings in vi", () => {
         expect(screen.getByText("Vui lòng nhập mật khẩu")).toBeTruthy();
         expect(container.textContent).not.toMatch(/validation\./);
         expect(screen.getByText("Bạn chưa có tài khoản?")).toBeTruthy();
+    });
+
+    it.each([
+        ["RATE_LIMITED:12", "Vui lòng thử lại sau 12 giây."],
+        ["AUTH_UNAVAILABLE", "Dịch vụ đăng nhập tạm thời gián đoạn. Vui lòng thử lại."],
+        ["ACCESS_DENIED", "Tài khoản chưa được phép đăng nhập."],
+    ])("localizes the credential response %s", async (error, message) => {
+        submitLogin.mockImplementationOnce((_data, callbacks) => callbacks.onSuccess({ ok: false, error }));
+        const { default: Login } = await import("@/components/auth/login");
+        const { container } = render(<Login active changeForm={() => {}} />);
+        for (const [name, value] of [["username", "testuser"], ["password", "Example123!"]]) {
+            fireEvent.change(container.querySelector(`input[name="${name}"]`), { target: { value } });
+        }
+        fireEvent.submit(container.querySelector("form"));
+        expect(screen.getByText(message)).toBeTruthy();
     });
 
     it("translates the sign-up step 1 errors", async () => {

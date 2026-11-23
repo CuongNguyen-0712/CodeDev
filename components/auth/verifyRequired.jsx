@@ -9,7 +9,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { authClient } from "@/clients/auth.client"
 import { updateUserProfileAction } from "@/actions/user.actions"
 import { callWithAuthRetry, unwrapActionResult } from "@/lib/actionResult"
-import { leaveSignedOut, LANDING_PATH } from "@/lib/authNavigation"
 import { EMAIL_PATTERN } from "@/lib/definition"
 import { maskEmail } from "@/lib/utils"
 import { isVerifyLocked, safeNextPath, stripLocale } from "@/lib/verifyLock"
@@ -127,8 +126,7 @@ export default function VerifyRequired() {
 
     const handleSignOut = () => {
         if (logoutMutation.isPending) return
-        // mutateAsync: a callback passed to mutate is dropped if this page unmounts when the session ends.
-        logoutMutation.mutateAsync().catch(() => { }).then(() => leaveSignedOut(queryClient, { target: LANDING_PATH }))
+        logoutMutation.mutate()
     }
 
     return (

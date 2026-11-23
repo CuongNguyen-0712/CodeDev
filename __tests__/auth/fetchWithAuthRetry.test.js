@@ -14,7 +14,7 @@ describe("fetchWithAuthRetry (lib/authRefresh)", () => {
     const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
     const ok = (body = {}) => json(200, body);
     const fail = (status, code) => json(status, { success: false, code, message: code });
-    const okRefresh = () => ok({ success: true, data: { accessExpiresAt: Date.now() + 900_000 } });
+    const okRefresh = () => ok({ success: true, data: { sessionId: "s1", accessExpiresAt: Date.now() + 900_000 } });
     // A fresh Response per call: a body can be read only once.
     const answers = (...makers) => {
         let i = 0;
@@ -26,13 +26,20 @@ describe("fetchWithAuthRetry (lib/authRefresh)", () => {
         globalThis.window = globalThis;
         target = vi.fn();
         refresh = vi.fn();
-        globalThis.fetch = vi.fn((url, init) => (String(url) === "/api/auth/refresh" ? refresh(url, init) : target(url, init)));
+        const store = new Map();
+        vi.stubGlobal("localStorage", { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value), removeItem: key => store.delete(key) });
+        vi.stubGlobal("navigator", { locks: { request: (_name, _options, run) => run() } });
+        vi.stubGlobal("fetch", (url, init) => {
+            if (url === "/api/auth/status") return Promise.resolve(ok({ sessionId: "s1", accessExpiresAt: 1, recoveryWindowMs: 120000 }));
+            return url === "/api/auth/refresh" ? refresh(url, init) : target(url, init);
+        });
         mod = await import("@/lib/authRefresh");
     });
 
     afterEach(() => {
         delete globalThis.window;
         vi.restoreAllMocks();
+        vi.unstubAllGlobals();
     });
 
     it("retries once after refreshing on 401 ACCESS_TOKEN_EXPIRED", async () => {

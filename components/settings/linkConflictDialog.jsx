@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from "react";
-import { signIn, signOut, useSession } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { userClient } from "@/clients/user.client";
@@ -34,7 +34,7 @@ export default function LinkConflictDialog({ conflict, onClose }) {
     const format = useFormatter();
     const id = useId();
     const { data: session } = useSession();
-    const logout = useLogOut();
+
     const [step, setStep] = useState("choose");
     const [confirm, setConfirm] = useState("");
     const [error, setError] = useState("");
@@ -46,11 +46,11 @@ export default function LinkConflictDialog({ conflict, onClose }) {
     // An ordinary sign-in with that provider account lands in its owner's account.
     const continueWithProvider = () => signIn(conflict.provider, { callbackUrl: localizeTarget(HOME_PATH) });
 
-    const handleSwitch = async () => {
+    const logout = useLogOut(continueWithProvider);
+
+    const handleSwitch = () => {
         setBusy("switch");
-        // useLogOut clears the local session even when the server call fails.
-        await logout.mutateAsync().catch(() => { });
-        await continueWithProvider();
+        logout.mutate();
     };
 
     const handleDelete = async () => {
@@ -68,8 +68,7 @@ export default function LinkConflictDialog({ conflict, onClose }) {
             return;
         }
         // The server already ended every session of the deleted account.
-        await signOut({ redirect: false }).catch(() => { });
-        await continueWithProvider();
+        logout.mutate();
     };
 
     return (

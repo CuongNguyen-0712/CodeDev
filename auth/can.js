@@ -25,7 +25,7 @@ export function hasPermission(user, permission) {
     return true;
 }
 
-function findRoute(pathname) {
+export function findRoute(pathname) {
     return routeConfig.find(route => (
         match(route.path, { decode: decodeURIComponent })(pathname)
     ));

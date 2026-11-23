@@ -26,26 +26,6 @@ ensureAuthOutboxWorker();
 
 const toMs = (value) => (value ? new Date(value).getTime() : 0);
 
-/**
- * Redis session cache: `session:{sessionId}` -> { sessionId, userId, status, idleExpiresAt,
- * absoluteExpiresAt }. Written only after PostgreSQL committed. The TTL never outlives the
- * session and is capped (AUTH_SESSION_CACHE_MAX_TTL_SECONDS) so PostgreSQL is re-read regularly.
- * Best effort: a failed write only costs a PostgreSQL lookup later.
- */
-async function cacheActiveSession({ sessionId, userId, idleExpiresAt, absoluteExpiresAt }) {
-    const endsAt = Math.min(toMs(idleExpiresAt), toMs(absoluteExpiresAt));
-    const remaining = Math.floor((endsAt - Date.now()) / 1000);
-    if (remaining <= 0) return;
-
-    await redis.set(cacheKeys.session(sessionId), {
-        sessionId: String(sessionId),
-        userId,
-        status: "active",
-        idleExpiresAt: toMs(idleExpiresAt),
-        absoluteExpiresAt: toMs(absoluteExpiresAt),
-    }, { ex: Math.min(remaining, AUTH.SESSION_CACHE_MAX_TTL_SEC) });
-}
-
 async function cacheInactiveSession(sessionId) {
     await redis.set(cacheKeys.session(sessionId), { sessionId: String(sessionId), status: "inactive" }, { ex: INACTIVE_CACHE_TTL_SEC });
 }
@@ -163,7 +143,7 @@ export const authService = {
     },
 
     /**
-     * Login: PostgreSQL commit first (session + first refresh token), then Redis.
+     * Login commits the session and its first refresh token together.
      * @returns {{ sessionId, refreshToken, refreshExpiresAt, absoluteExpiresAt }} — the refresh
      *   token goes straight into the HttpOnly cookie and nowhere else.
      */
@@ -187,13 +167,6 @@ export const authService = {
             throw new ApiError("Failed to create session, try again", 500);
         }
 
-        await cacheActiveSession({
-            sessionId,
-            userId,
-            idleExpiresAt: created.idle_expires_at,
-            absoluteExpiresAt: created.absolute_expires_at,
-        }).catch(() => { });
-
         auditAuth("session.created", { userId, sessionId, ip });
 
         return {
@@ -206,7 +179,7 @@ export const authService = {
 
     /**
      * Refresh-token rotation (see sessionDb.rotateRefreshToken for the transaction).
-     * Redis is only updated after the commit, and a Redis failure never fails the refresh.
+     * A successful rotation is returned after the PostgreSQL commit.
      *
      * @returns {Promise<
      *   { ok: true, status, sessionId, userId, refreshToken, refreshExpiresAt, absoluteExpiresAt } |
@@ -239,13 +212,6 @@ export const authService = {
                 return { ok: false, status: TOKEN.INVALID, ...FAILURE[TOKEN.INVALID] };
             }
 
-            await cacheActiveSession({
-                sessionId: result.sessionId,
-                userId: result.userId,
-                idleExpiresAt: result.idleExpiresAt,
-                absoluteExpiresAt: result.absoluteExpiresAt,
-            }).catch(() => { });
-
             auditAuth(result.status === TOKEN.REFRESH ? "session.refreshed" : "session.refresh.recovered", {
                 userId: result.userId,
                 sessionId: result.sessionId,
@@ -276,10 +242,15 @@ export const authService = {
         return { ok: false, status: result.status, ...(FAILURE[result.status] || FAILURE[TOKEN.INVALID]) };
     },
 
-    logout: async ({ userId, sessionId }) => {
+    logout: async ({ userId, sessionId }, afterResponse) => {
         const result = await sessionDb.revokeSessions({ userPublicId: userId, sessionIds: [String(sessionId)], reason: "logout" });
         auditAuth("session.logout", { userId, sessionId, count: result.sessionIds.length });
-        await dispatchOutbox(result.outboxId);
+        if (result.outboxId && afterResponse) {
+            // The outbox row is already durable. Protected reads consult PostgreSQL immediately.
+            afterResponse(() => dispatchOutbox(result.outboxId));
+        } else {
+            await dispatchOutbox(result.outboxId);
+        }
         return result.sessionIds.length > 0;
     },
 
@@ -311,7 +282,7 @@ export const authService = {
 
     /**
      * @returns {Promise<object|null>} the active session, or null when revoked / expired / unknown.
-     * @throws ApiError(503, AUTH_UNAVAILABLE) when PostgreSQL cannot answer and Redis has no entry:
+     * @throws ApiError(503, AUTH_UNAVAILABLE) when PostgreSQL cannot answer and the session has no cached denial:
      *   an outage is reported as such, never as "signed out".
      */
     getSessionStatus: async (sessionId) => {
@@ -320,16 +291,12 @@ export const authService = {
         // redis.get never throws: when Redis is down it answers from the in-process fallback.
         const cached = await redis.get(cacheKeys.session(sessionId));
         if (cached?.status === "inactive") return null;
-        if (cached?.status === "active") {
-            const endsAt = Math.min(Number(cached.idleExpiresAt) || 0, Number(cached.absoluteExpiresAt) || 0);
-            if (endsAt > Date.now()) return cached;
-        }
 
         let row;
         try {
             row = await sessionDb.getSessionState({ sessionId });
-        } catch (error) {
-            console.error("[Session] PostgreSQL session lookup failed:", error?.message);
+        } catch {
+            auditAuth("session.check.failed", { sessionId, stage: "postgres", reason: "unavailable", retryable: true });
             throw new ApiError("Authentication is temporarily unavailable, please try again shortly.", 503, {
                 code: AUTH_ERROR.AUTH_UNAVAILABLE,
                 expose: true,
@@ -351,7 +318,6 @@ export const authService = {
             absoluteExpiresAt: toMs(row.absolute_expires_at),
         };
 
-        await cacheActiveSession(active).catch(() => { });
         return active;
     },
 

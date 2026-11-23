@@ -34,7 +34,7 @@ export default async function Page({ params }) {
 
     return (
         <PageMessages namespaces={["learning", "challenge", "workspace"]}>
-            <DefaultLayout enter={false}>
+            <DefaultLayout privatePage enter={false}>
                 <Suspense fallback={<WorkspaceSkeleton />}>
                     <StydyingPage
                         params={{ id }}

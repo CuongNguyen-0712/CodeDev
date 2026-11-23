@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 
 import {
     Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset,
@@ -18,9 +17,8 @@ import CommandPalette from "@/components/admin/shell/commandPalette";
 import { useTheme } from "@/contexts/themeContext";
 import { ADMIN_FOOTER_NAV, ADMIN_NAV, SETTINGS_SECTIONS, activeNavKey } from "@/lib/adminPermissions";
 import { cn } from "@/lib/utils";
-import { leaveSignedOut, LANDING_PATH } from "@/lib/authNavigation";
+import { LogoutStatus, useLogoutState } from "@/components/auth/logoutStatus";
 import { useLogOut } from "@/mutations/auth.mutation";
-import { useApp } from "@/contexts/appContext";
 import { useAdminTimeZoneStore } from "@/stores/adminTimeZoneStore";
 
 import {
@@ -125,8 +123,6 @@ function NavGroups({ items, activeKey }) {
 
 /** The signed-in admin with their role, and a sign-out button that asks first (a slip would end the MFA session). */
 function Account({ username, rank }) {
-    const queryClient = useQueryClient();
-    const { showAlert: alert } = useApp();
     const logout = useLogOut();
     const [confirming, setConfirming] = useState(false);
     const signingOut = logout.isPending;
@@ -134,17 +130,7 @@ function Account({ username, rank }) {
 
     const signOut = () => {
         if (signingOut) return;
-        // mutateAsync: a callback passed to mutate is dropped if this shell unmounts when the session ends.
-        logout.mutateAsync().then(
-            ({ revoked }) => leaveSignedOut(queryClient, {
-                target: LANDING_PATH,
-                notice: revoked ? null : {
-                    status: 503,
-                    message: "Signed out on this device, but the server could not be reached. Use Settings > Active sessions on another device to end this session remotely.",
-                },
-            }),
-            (error) => alert(error.status || 500, error.message || "Could not sign out, please try again."),
-        );
+        logout.mutate();
     };
 
     return (
@@ -188,6 +174,7 @@ export default function AdminShell({ permissions, environment, user, children })
     const pathname = usePathname();
     const { theme, toggleTheme } = useTheme();
     const env = ENVIRONMENTS[environment] || ENVIRONMENTS.development;
+    const logout = useLogoutState();
     const granted = new Set(permissions);
     // An item may name several permissions: any one of them shows it.
     const visible = (items) => items.filter((item) => [].concat(item.permission).some((code) => granted.has(code)));
@@ -240,7 +227,7 @@ export default function AdminShell({ permissions, environment, user, children })
                             </SidebarMenu>
                         </div>
                         <div className="flex items-center gap-1 rounded-lg border border-sidebar-border bg-background p-2">
-                            <Account username={user?.username} rank={user?.rank} />
+                            {!logout && <Account username={user?.username} rank={user?.rank} />}
                             <button
                                 type="button"
                                 onClick={toggleTheme}
@@ -275,12 +262,12 @@ export default function AdminShell({ permissions, environment, user, children })
                     </header>
                     {/* SidebarInset is already the page's <main>; this is the skip link's scroll target. */}
                     <div id="admin-main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto outline-none">
-                        <div key={`${pathname}|${zone}`} data-admin-view className="@container mx-auto w-full max-w-[1280px] px-4 py-6 md:px-6">{children}</div>
+                        {logout ? <div className="flex min-h-full"><LogoutStatus centered /></div> : <div key={`${pathname}|${zone}`} data-admin-view className="@container mx-auto w-full max-w-[1280px] px-4 py-6 md:px-6">{children}</div>}
                     </div>
                 </SidebarInset>
             </SidebarProvider>
-            <StepUpDialog />
-            <CommandPalette permissions={permissions} open={paletteOpen} onOpenChange={setPaletteOpen} />
+            {!logout && <StepUpDialog />}
+            <CommandPalette permissions={permissions} open={!logout && paletteOpen} onOpenChange={setPaletteOpen} />
         </AdminProvider>
     );
 }

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
-import { signOut, useSession } from "next-auth/react";
+import { authClient } from "@/clients/auth.client";
+import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { usePusherChannel } from "@/hooks/usePusherChannel";
@@ -92,8 +93,9 @@ export function UserRealtimeBridge() {
                 const target = reason === "logout"
                     ? LANDING_PATH
                     : `/auth/error?error=${SESSION_ERROR.REVOKED}`;
-                await signOut({ redirect: false }).catch(() => { });
-                leaveSignedOut(queryClient, { target });
+                const result = await authClient.clearEndedSession(sessionId);
+                if (result === "changed") return window.location.reload();
+                leaveSignedOut(queryClient, { target, sessionId, userId });
             },
 
             [events.PROGRESS_UPDATED]: ({ courseId } = {}) => {

@@ -1,4 +1,11 @@
 {
+  "authRecovery": {
+    "retrySignOut": "Thử đăng xuất lại",
+    "checking": "Đang kiểm tra phiên…",
+    "logout": "Chưa xác nhận đăng xuất.",
+    "unavailable": "Chưa thể xác minh phiên của bạn.",
+    "retry": "Thử lại"
+  },
   "skipToContent": "Chuyển đến nội dung",
   "a11y": {
     "breadcrumb": "đường dẫn trang",

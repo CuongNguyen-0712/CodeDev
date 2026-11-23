@@ -29,7 +29,7 @@ export default async function Page({ params }) {
     return (
         <PageMessages namespaces={["commerce"]}>
             <Suspense fallback={<LoadingRedirect />}>
-                <DefaultLayout>
+                <DefaultLayout privatePage>
                     <main className="w-full">
                         <MockCheckoutPage orderId={orderId} />
                     </main>

@@ -1,4 +1,11 @@
 {
+  "authRecovery": {
+    "retrySignOut": "Retry sign-out",
+    "checking": "Checking your session…",
+    "logout": "Sign-out has not been confirmed.",
+    "unavailable": "Your session could not be verified.",
+    "retry": "Retry"
+  },
   "skipToContent": "Skip to content",
   "a11y": {
     "breadcrumb": "breadcrumb",

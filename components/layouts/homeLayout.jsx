@@ -1,4 +1,7 @@
 'use client'
+import { LogoutStatus, LogoutViewer, useLogoutState } from '@/components/auth/logoutStatus';
+import { findRoute } from '@/auth/can';
+import { ACCESS } from '@/auth/access';
 import Navbar from '@/components/ui/navbar';
 import Dashboard from '@/components/ui/dashboard';
 import dynamic from 'next/dynamic';
@@ -37,7 +40,11 @@ function LayoutContent({ children, footer }) {
     const isSidebarOpen = useUiStore((s) => s.isSidebarOpen);
     const setSidebarOpen = useUiStore((s) => s.setSidebarOpen);
     // The chat is a full-height app screen: no site footer under it.
-    const onMessages = usePathname().startsWith("/messages");
+    const pathname = usePathname();
+    const logout = useLogoutState();
+    const onMessages = pathname.startsWith("/messages");
+    const access = logout && findRoute(pathname)?.access;
+    const hideContent = access === ACCESS.PRIVATE || access === ACCESS.PROTECTED || (logout && pathname === "/blog/me");
 
     return (
         <SidebarProvider
@@ -54,7 +61,7 @@ function LayoutContent({ children, footer }) {
             <Dashboard />
 
             <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
-                <Navbar />
+                <Navbar showLogoutStatus={!hideContent} />
                 <SignedIn><VerifyEmailBanner /></SignedIn>
 
                 {/* The page scroller: hooks/useInfiniteScroll observes it by id. The page is at least a
@@ -66,15 +73,15 @@ function LayoutContent({ children, footer }) {
                 <section
                     id='container'
                     tabIndex={-1}
-                    className='page-enter [&>:not(footer)]:min-h-dvh [&>:not(footer)]:shrink-0 outline-none flex min-h-0 w-full flex-1 flex-col items-center overflow-x-hidden overflow-y-auto overscroll-y-contain bg-background [overflow-anchor:none] **:[overflow-anchor:none]'
+                    className={`${hideContent ? '' : 'page-enter [&>:not(footer)]:min-h-dvh [&>:not(footer)]:shrink-0'} outline-none flex min-h-0 w-full flex-1 flex-col items-center overflow-x-hidden overflow-y-auto overscroll-y-contain bg-background [overflow-anchor:none] **:[overflow-anchor:none]`}
                 >
-                    {children}
-                    {!onMessages && footer}
+                    {hideContent ? <LogoutStatus centered /> : <LogoutViewer>{children}</LogoutViewer>}
+                    {!hideContent && !onMessages && footer}
                 </section>
             </SidebarInset>
 
             <Suspense fallback={null}>
-                <FeedbackGate />
+                {!logout && <FeedbackGate />}
             </Suspense>
             {/* Toasts: rendered once by the root providers (AppToaster), not per page layout. */}
         </SidebarProvider>

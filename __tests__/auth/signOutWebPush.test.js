@@ -29,6 +29,21 @@ describe("leaveSignedOut and web push", () => {
         expect(replace).toHaveBeenCalledWith("/");
     });
 
+    it("runs shared cleanup only once per session, including a switch without navigation", async () => {
+        const { useChatOutboxStore } = await import("@/stores/chatOutboxStore");
+        useChatOutboxStore.getState().addUnsent("room", { clientId: "previous" });
+        const stop = vi.fn(async () => {});
+        const disconnect = vi.fn();
+        nav.setWebPushStop(stop);
+        nav.setRealtimeDisconnect(disconnect);
+        const identity = { sessionId: "old", userId: "user" };
+        await Promise.all([nav.cleanupSession(null, identity), nav.cleanupSession(null, identity)]);
+        expect(useChatOutboxStore.getState().byConversation).toEqual({});
+        expect(stop).toHaveBeenCalledTimes(1);
+        expect(disconnect).toHaveBeenCalledTimes(1);
+        expect(replace).not.toHaveBeenCalled();
+    });
+
     it("waits for the unbind before leaving", async () => {
         let done;
         nav.setWebPushStop(() => new Promise((resolve) => { done = resolve; }));

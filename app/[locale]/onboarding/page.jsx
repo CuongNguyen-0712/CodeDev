@@ -22,7 +22,7 @@ export default function Page() {
     return (
         <PageMessages namespaces={["auth", "onboarding"]}>
             <Suspense fallback={<LoadingRedirect />}>
-                <DefaultLayout>
+                <DefaultLayout privatePage>
                     <main className="w-full">
                         <OnboardingPage />
                     </main>

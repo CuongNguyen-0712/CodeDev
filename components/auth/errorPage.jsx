@@ -8,7 +8,7 @@ import { LuHouse, LuInfo, LuRefreshCw, LuTriangleAlert } from 'react-icons/lu';
 import { Button } from '@/components/shadcn/button';
 
 // Codes with copy in `auth.errorPage.codes`; any other value in ?error= shows Default.
-const ERROR_CODES = ["Configuration", "AccessDenied", "Verification", "Callback", "SessionInvalid", "SessionRevoked", "OAuthSignin", "OAuthCallback", "OAuthAccountNotLinked", "OAuthEmailUnverified", "OAuthAccountInUse", "LinkExpired", "CredentialsSignin", "SessionRequired", "SessionExpired"];
+const ERROR_CODES = ["ProviderUnavailable", "Configuration", "AccessDenied", "Verification", "Callback", "SessionInvalid", "SessionRevoked", "OAuthSignin", "OAuthCallback", "OAuthAccountNotLinked", "OAuthEmailUnverified", "OAuthAccountInUse", "LinkExpired", "CredentialsSignin", "SessionRequired", "SessionExpired"];
 
 export default function ErrorPage() {
     const t = useTranslations("auth.errorPage");

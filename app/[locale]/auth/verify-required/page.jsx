@@ -17,7 +17,7 @@ export async function generateMetadata({ params }) {
 
 export default function Page() {
     return (
-        <DefaultLayout>
+        <DefaultLayout privatePage>
             <main className="flex min-h-[70dvh] w-full items-center justify-center px-4 py-16 sm:px-6">
                 {/* useSearchParams needs a Suspense boundary for static rendering. */}
                 <Suspense>

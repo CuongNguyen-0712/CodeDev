@@ -5,7 +5,7 @@ import PageMessages from "@/components/layouts/pageMessages";
 export default function Layout({ children }) {
     return (
         <PageMessages namespaces={["blog"]}>
-            <DefaultLayout enter={false}>{children}</DefaultLayout>
+            <DefaultLayout privatePage enter={false}>{children}</DefaultLayout>
         </PageMessages>
     );
 }

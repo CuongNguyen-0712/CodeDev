@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { signOut, useSession } from "next-auth/react";
+import { authClient } from "@/clients/auth.client";
+import { useSession } from "next-auth/react";
 
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -17,6 +18,11 @@ import {
     setKnownAccessExpiry,
 } from "@/lib/authRefresh";
 
+import { AuthRecoveryDialog } from "./authRecoveryDialog";
+import { retryLogout, resetLogout, logoutState } from "@/lib/logoutState";
+import { useLogoutState } from "./logoutStatus";
+import { beginRecovery } from "@/lib/authRecovery";
+import { readSessionStatus } from "@/lib/authRefresh";
 import dynamic from "next/dynamic";
 
 // The private channel exists only for a signed-in user, so pusher-js loads only then.
@@ -45,12 +51,13 @@ export function SessionWatcher() {
     // Bumped when a refresh (this or another tab) raised the known access expiry.
     const [refreshCount, setRefreshCount] = useState(0);
     const statusRef = useRef(status);
+    const previousSessionId = useRef(session?.user?.sessionId);
 
     const leave = useCallback((target) => {
         if (handlingRef.current) return;
         handlingRef.current = true;
-        leaveSignedOut(queryClient, { target });
-    }, [queryClient]);
+        leaveSignedOut(queryClient, { target, sessionId: previousSessionId.current, userId: session?.user?.id });
+    }, [queryClient, session?.user?.id]);
 
     // The server ended the session: clear the cookies, then leave for the error page.
     const endSession = useCallback((error) => {
@@ -58,9 +65,8 @@ export function SessionWatcher() {
 
         markSigningOut();
         const target = `/auth/error?error=${encodeURIComponent(error)}`;
-        signOut({ redirect: false })
-            .catch(() => { /* the proxy clears the cookies of a dead session on the next load */ })
-            .finally(() => leave(target));
+        authClient.clearEndedSession(previousSessionId.current)
+            .then(result => result === "changed" ? window.location.reload() : leave(target));
     }, [leave]);
 
     // Message left by the previous page's sign out (e.g. the server could not be reached).
@@ -80,44 +86,75 @@ export function SessionWatcher() {
     useEffect(() => {
         const previous = statusRef.current;
         statusRef.current = status;
-        if (previous === "authenticated" && status === "unauthenticated" && !isSigningOut()) {
-            leave(LANDING_PATH);
+        if (status === "authenticated") {
+            const id = session?.user?.sessionId;
+            if (logoutState()?.sessionId && id && logoutState().sessionId !== id) resetLogout();
+            previousSessionId.current = id;
         }
-    }, [status, leave]);
+        if (previous === "authenticated" && status === "unauthenticated" && !isSigningOut()) {
+            // NextAuth also reports unauthenticated when its session fetch fails.
+            window.dispatchEvent(new Event("cd:verify-session"));
+        }
+    }, [status, session?.user?.sessionId]);
 
     useEffect(() => onAuthEvent((message, { local } = {}) => {
         if (message?.type === "refreshed") setRefreshCount((n) => n + 1);
         if (message?.type === "signed-out") endSession(SESSION_ERROR.EXPIRED);
         // The user logged out in another tab: this tab follows to the landing page.
-        if (message?.type === "logged-out" && !local) leave(LANDING_PATH);
+        if (message?.type === "logged-out" && !local && message.sessionId && message.sessionId === previousSessionId.current) {
+            if (logoutState()?.sessionId === message.sessionId) retryLogout();
+            else leave(LANDING_PATH);
+        }
     }), [endSession, leave]);
 
     // Back / forward cache: a page frozen while signed in can be restored after the user signed
     // out (in this or another tab). Ask the server before showing it again.
     useEffect(() => {
+        let checking = false;
         const onPageShow = async (event) => {
-            if (!event.persisted || statusRef.current !== "authenticated") return;
+            const lostSession = event.type === "cd:verify-session";
+            if (!lostSession && (!event.persisted || statusRef.current !== "authenticated")) return;
+            if (checking || isSigningOut()) return;
+            checking = true;
+            const gate = beginRecovery("checking");
             try {
-                const response = await fetch("/api/auth/session", { cache: "no-store", credentials: "same-origin" });
-                const current = response.ok ? await response.json() : null;
-                if (!current?.user || isFatalSessionError(current?.error)) leave(LANDING_PATH);
-            } catch {
-                // Offline: the next request will surface the session state.
+                for (;;) {
+                    try {
+                        const current = await readSessionStatus();
+                        if (!current || String(current.sessionId) !== String(previousSessionId.current)) {
+                            leave(LANDING_PATH);
+                            return;
+                        }
+                        if (lostSession) window.location.reload();
+                        break;
+                    } catch {
+                        await gate.wait("unavailable");
+                    }
+                }
+            } finally {
+                if (!handlingRef.current) gate.finish();
+                checking = false;
             }
         };
         window.addEventListener("pageshow", onPageShow);
-        return () => window.removeEventListener("pageshow", onPageShow);
+        window.addEventListener("cd:verify-session", onPageShow);
+        return () => {
+            window.removeEventListener("pageshow", onPageShow);
+            window.removeEventListener("cd:verify-session", onPageShow);
+        };
     }, [leave]);
+
 
     // Proactive refresh: REFRESH_MARGIN_MS before expiry, or as soon as the tab becomes visible.
     useEffect(() => {
         if (status !== "authenticated") return;
         // Known access expiry: from the session, raised by refreshes in this or another tab.
-        setKnownAccessExpiry(session?.accessExpiresAt);
+        setKnownAccessExpiry(session?.accessExpiresAt, session?.user?.sessionId);
         const accessExpiresAt = getKnownAccessExpiry();
         if (!accessExpiresAt) return;
 
         const refreshIfDue = () => {
+            if (isSigningOut()) return;
             if (document.visibilityState !== "visible") return;
             if (getKnownAccessExpiry() - Date.now() > REFRESH_MARGIN_MS) return;
             refreshSession().catch((error) => {
@@ -133,26 +170,32 @@ export function SessionWatcher() {
             clearTimeout(timer);
             document.removeEventListener("visibilitychange", refreshIfDue);
         };
-    }, [session?.accessExpiresAt, status, refreshCount]);
+    }, [session?.accessExpiresAt, session?.user?.sessionId, status, refreshCount]);
 
     return null;
 }
 
 export function AuthSessionWatcher() {
     const { data: session, status } = useSession();
+    const logout = useLogoutState();
+    useEffect(() => {
+        window.addEventListener("online", retryLogout);
+        return () => window.removeEventListener("online", retryLogout);
+    }, []);
     const pushUserId = status === "authenticated" && !session?.error ? session?.user?.id ?? null : null;
 
     // Web push: bind this device again for a user who turned it on here, or unbind a device left
     // bound to someone else / to nobody. lib/beamsClient loads the Beams SDK only when needed.
     useEffect(() => {
-        if (status === "loading") return;
-        import("@/lib/beamsClient").then((m) => m.resumeWebPush(pushUserId)).catch(() => { });
-    }, [status, pushUserId]);
+        if (status === "loading" || logout) return;
+        import("@/lib/beamsClient").then((m) => m.resumeWebPush(pushUserId, session?.user?.sessionId)).catch(() => { });
+    }, [status, pushUserId, session?.user?.sessionId, logout]);
 
     return (
         <>
+            <AuthRecoveryDialog />
             <SessionWatcher />
-            {status === "authenticated" && <UserRealtimeBridge />}
+            {!logout && status === "authenticated" && <UserRealtimeBridge />}
         </>
     );
 }

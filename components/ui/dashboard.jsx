@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { LogoMark, LogoWordmark } from "@/components/ui/logo";
 import { usePathname } from "@/i18n/navigation";
 
+import { useLogoutState } from "@/components/auth/logoutStatus";
 import { useSession } from "next-auth/react";
 import { useQueryParams } from "@/router/useQueryParams";
 
@@ -70,9 +71,10 @@ function hrefFor(value, session) {
 }
 
 export default function Dashboard() {
+  const logout = useLogoutState();
   const t = useTranslations();
   const { data, status } = useSession();
-  const session = data?.user ? data : null;
+  const session = !logout && data?.user ? data : null;
   const pathname = usePathname();
   const updateQuery = useQueryParams();
   const { isMobile, setOpenMobile } = useSidebar();

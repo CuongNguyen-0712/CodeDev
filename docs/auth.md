@@ -11,7 +11,7 @@ The JWT is a JWE (`dir` + `A256GCM`, key derived from `NEXTAUTH_SECRET`) with `i
 
 ## Flows
 
-**Login** — `authService.createSession` inserts the session and its first refresh token in one PostgreSQL transaction, then caches the session in Redis, then the refresh cookie is set.
+**Login** — `authService.createSession` inserts the session and its first refresh token in one PostgreSQL transaction, then the refresh cookie is set.
 
 **OAuth sign-in (GitHub / Google)** — decided in the next-auth `signIn` callback (`app/api/auth/[...nextauth]/route.js`); `jwt` only turns the result into a session. Plan and rationale: [email-verification-plan.md](email-verification-plan.md) sections 10 and 11.
 1. `lib/oauthEmail.js` gets the email the provider verified: Google `email_verified`, GitHub `/user/emails` (`primary && verified`, else any verified, never `users.noreply.github.com`). None → `/auth/error?error=OAuthEmailUnverified`.
@@ -49,20 +49,20 @@ Audit events: `account.linked` (`reason`: `claim` | `email` | `settings`), `acco
 - UI: banner under the navbar (`components/auth/verifyEmailBanner.jsx`) while `/api/user/me` says `email_verified: false`; "Send verification email" next to the badge in Settings.
 - Gate: `commerceService.checkout` / `redeem` → `403 EMAIL_NOT_VERIFIED` until verified. Everything else works unverified.
 
-**API request** — `lib/session.js` decrypts the JWT, rejects an expired access state with `401 ACCESS_TOKEN_EXPIRED`, then checks the session (Redis `session:{id}`, PostgreSQL on miss). Both down → `503 AUTH_UNAVAILABLE`.
+**API request** — `lib/session.js` decrypts the JWT, rejects an expired access state with `401 ACCESS_TOKEN_EXPIRED`, then checks PostgreSQL unless Redis already records the session as inactive. PostgreSQL unavailable → `503 AUTH_UNAVAILABLE`.
 
-**Refresh** — `POST /api/auth/refresh` (same origin + `Idempotency-Key`). One transaction (`db/session.db.js → rotateRefreshToken`): lock session row, then token row; validate revocation / idle / absolute expiry; consume the token, insert its replacement (unique index: one current token per session), store the AEAD-sealed new token for idempotent recovery, slide the idle expiry (never past absolute). Commit, then Redis, then cookies.
+**Refresh** — `POST /api/auth/refresh` (same origin + `Idempotency-Key`). One transaction (`db/session.db.js → rotateRefreshToken`): lock session row, then token row; validate revocation / idle / absolute expiry; consume the token, insert its replacement (unique index: one current token per session), store the AEAD-sealed new token for idempotent recovery, slide the idle expiry (never past absolute). Commit, then write cookies.
 - Same token + same key within `AUTH_REFRESH_RECOVERY_TTL_SECONDS` → the same new token (lost response).
 - Consumed token otherwise → replay: session and all its tokens revoked, outbox event written.
 - Commit not acknowledged → `503`, client retries with the same key.
 
-**Logout / revoke** — revoke + outbox event in one transaction; the event (Redis invalidation, realtime notice) is processed right after commit. With Inngest the other outbox events (email, storage) are delivered by `outbox-deliver` and retried there, up to `max_attempts`, then kept in `ops.dead_letters`; without Inngest the in-process worker retries every 15 s.
+**Logout / revoke** — revoke + outbox event in one transaction; the logout endpoint schedules Redis invalidation and the realtime notice after its response. With Inngest the other outbox events (email, storage) are delivered by `outbox-deliver` and retried there, up to `max_attempts`, then kept in `ops.dead_letters`; without Inngest the in-process worker retries every 15 s.
 
-**Client** — `lib/authRefresh.js`: single-flight per tab, Web Lock across tabs, BroadcastChannel to share results, same key across retries. Refresh 60 s before expiry while the tab is visible, or on demand after `ACCESS_TOKEN_EXPIRED` (axios interceptor / `callWithAuthRetry`), retrying the original request once. Terminal refresh errors sign every tab out.
+**Client** — `lib/authRefresh.js`: single-flight per tab, Web Lock across tabs, BroadcastChannel to share results, a session-bound pending key in localStorage across retries and reloads. GET /api/auth/status checks the session and supplies the configured recovery window. Refresh 60 s before expiry while the tab is visible, or on demand after `ACCESS_TOKEN_EXPIRED` (axios interceptor / `callWithAuthRetry`), retrying the original request once. Terminal refresh errors sign every tab out.
 
 ## Revocation consistency
 
-Revocation is committed in PostgreSQL first. Redis may say "active" until the outbox event is processed; Redis session entries live at most `AUTH_SESSION_CACHE_MAX_TTL_SECONDS` (5 min), so a revocation is enforced everywhere within that bound even if Redis writes keep failing. Access JWTs are re-checked against the session store on every API call, so an access token does not outlive its session's revocation by more than that bound.
+A protected request starting after a committed revocation checks the primary PostgreSQL database. Redis and in-process caches can reject a known inactive session. Delayed outbox delivery does not postpone revocation.
 
 ## Configuration
 
@@ -75,7 +75,7 @@ Revocation is committed in PostgreSQL first. Redis may say "active" until the ou
 | `AUTH_SESSION_IDLE_TTL_SECONDS` | 1209600 (14 d) | |
 | `AUTH_SESSION_ABSOLUTE_TTL_SECONDS` | 2592000 (30 d) | |
 | `AUTH_REFRESH_RECOVERY_TTL_SECONDS` | 120 | |
-| `AUTH_SESSION_CACHE_MAX_TTL_SECONDS` | 300 | revocation staleness bound |
+| `AUTH_SESSION_CACHE_MAX_TTL_SECONDS` | 300 | revocation marker TTL |
 | `AUTH_JWT_ISSUER` / `AUTH_JWT_AUDIENCE` | `codedev` / `codedev-web` | use distinct values per environment |
 | `AUTH_ALLOWED_ORIGINS` | — | extra origins for refresh / logout |
 | `AUTH_ACCEPT_LEGACY_JWT` | `true` | set `false` 30 days after deploying (all pre-iss/aud cookies expired) |

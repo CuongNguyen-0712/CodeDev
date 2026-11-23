@@ -57,7 +57,16 @@ export const authClient = {
         return await apiClient.post('/auth/verify-email/resend');
     },
 
-    logout: async () => {
-        return await apiClient.post('/auth/logout');
+    // The expected session id prevents a delayed revocation from clearing a new login.
+    clearEndedSession: async (sessionId) => {
+        if (!sessionId) return;
+        try { await authClient.logout(sessionId); }
+        catch (error) {
+            if (error.response?.data?.code === "SESSION_CHANGED") return "changed";
+        }
+    },
+
+    logout: async (sessionId) => {
+        return await apiClient.post('/auth/logout', {}, { headers: sessionId ? { 'X-Session-Id': sessionId } : {} });
     }
 };
