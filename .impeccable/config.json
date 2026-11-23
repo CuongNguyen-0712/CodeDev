@@ -1,0 +1,170 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          ".superpowers/brainstorm/1799-1795149959/content/blog-index.html"
+        ],
+        "createdAt": "2026-11-20T04:47:14.870Z",
+        "reason": "Claude: scaled-down wireframe mockups in the brainstorm companion, not shipped UI"
+      },
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          ".superpowers/brainstorm/1799-1795149959/content/blog-index.html"
+        ],
+        "createdAt": "2026-11-20T04:47:37.427Z",
+        "reason": "Claude: scaled-down wireframe mockups in the brainstorm companion, not shipped UI"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          ".superpowers/brainstorm/1799-1795149959/content/blog-index.html"
+        ],
+        "createdAt": "2026-11-20T04:47:37.959Z",
+        "reason": "Claude: placeholder image blocks in a throwaway mockup; violet is CodeDev's existing --primary (#7C3AED)"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          ".superpowers/brainstorm/1799-1795149959/content/editor.html"
+        ],
+        "createdAt": "2026-11-20T04:59:21.274Z",
+        "reason": "Claude: scaled-down wireframe mockups in the brainstorm companion, not shipped UI"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          ".superpowers/brainstorm/1799-1795149959/content/editor.html"
+        ],
+        "createdAt": "2026-11-20T04:59:35.808Z",
+        "reason": "Claude: scaled-down wireframe mockups in the brainstorm companion, not shipped UI"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          ".superpowers/brainstorm/1799-1795149959/content/blog-index-v2.html"
+        ],
+        "createdAt": "2026-11-20T07:48:36.272Z",
+        "reason": "Claude: scaled-down wireframe mockups in the brainstorm companion, not shipped UI"
+      },
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          ".superpowers/brainstorm/1799-1795149959/content/blog-index-v2.html"
+        ],
+        "createdAt": "2026-11-20T07:48:36.272Z",
+        "reason": "Claude: scaled-down wireframe mockups in the brainstorm companion, not shipped UI"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          ".superpowers/brainstorm/1799-1795149959/content/blog-index-v2.html"
+        ],
+        "createdAt": "2026-11-20T07:48:36.272Z",
+        "reason": "Claude: placeholder image blocks in a throwaway mockup; violet is CodeDev existing --primary (#7C3AED)"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          ".superpowers/brainstorm/1799-1795149959/content/post-page-v2.html"
+        ],
+        "createdAt": "2026-11-20T07:48:36.272Z",
+        "reason": "Claude: scaled-down wireframe mockups in the brainstorm companion, not shipped UI"
+      },
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          ".superpowers/brainstorm/1799-1795149959/content/post-page-v2.html"
+        ],
+        "createdAt": "2026-11-20T07:48:36.272Z",
+        "reason": "Claude: scaled-down wireframe mockups in the brainstorm companion, not shipped UI"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          ".superpowers/brainstorm/1799-1795149959/content/post-page-v2.html"
+        ],
+        "createdAt": "2026-11-20T07:48:36.272Z",
+        "reason": "Claude: placeholder image blocks in a throwaway mockup; violet is CodeDev existing --primary (#7C3AED)"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          ".superpowers/brainstorm/1799-1795149959/content/editor-v2.html"
+        ],
+        "createdAt": "2026-11-20T07:57:21.830Z",
+        "reason": "Claude: scaled-down wireframe mockup in the brainstorm companion, not shipped UI"
+      },
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          ".superpowers/brainstorm/1799-1795149959/content/editor-v2.html"
+        ],
+        "createdAt": "2026-11-20T07:57:21.834Z",
+        "reason": "Claude: scaled-down wireframe mockup in the brainstorm companion, not shipped UI"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          ".superpowers/brainstorm/1799-1795149959/content/editor-v2.html"
+        ],
+        "createdAt": "2026-11-20T07:57:21.834Z",
+        "reason": "Claude: scaled-down wireframe mockup in the brainstorm companion, not shipped UI"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          ".superpowers/brainstorm/1799-1795149959/content/editor-v2.html"
+        ],
+        "createdAt": "2026-11-20T07:57:21.834Z",
+        "reason": "Claude: scaled-down wireframe mockup in the brainstorm companion, not shipped UI"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          ".claude/worktrees/blog-redesign/components/blog/readingToc.jsx"
+        ],
+        "createdAt": "2026-11-20T15:45:59.047Z",
+        "reason": "Claude: ToC sliding active-section marker (left bar) required by approved spec §2 and user's reference; nav list, not a card"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "components/blog/blogFilters.jsx"
+        ],
+        "createdAt": "2026-11-20T09:37:08.402Z",
+        "reason": "Claude: topic nav list with left rule and primary marker on the active item, per approved spec §1 and the user's reference image; not a card"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "components/blog/readingToc.jsx"
+        ],
+        "createdAt": "2026-11-20T11:54:40.167Z",
+        "reason": "Claude: table-of-contents active-section marker (left bar + primary-soft) required by approved spec §2 and the user's reference image; not a card"
+      }
+    ]
+  }
+}
