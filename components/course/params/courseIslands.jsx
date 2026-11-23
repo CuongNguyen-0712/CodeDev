@@ -12,7 +12,7 @@ import { useApp } from "@/contexts/appContext";
 import { useRouterActions } from "@/router/useRouterActions";
 import { useCourseDetails } from "@/hooks/useCourseDetails";
 import { useCourseFavorite, useCourseUnfavorite } from "@/mutations/course.mutation";
-import { coverSrcSet, fitCover } from "@/lib/coverFit";
+import { CoverImage } from "@/components/ui/coverImage";
 import { PAGE_COVER_SIZES } from "../courseMeta";
 import { cn } from "@/lib/utils";
 import { PurchaseActions } from "@/components/commerce/purchaseActions";
@@ -145,22 +145,14 @@ export function CourseCover({ src }) {
     return (
         // The frame owns the 16:9 box, so nothing shifts while the image loads.
         <div className="aspect-video overflow-hidden rounded-lg border bg-muted">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-                ref={fitCover}
+            <CoverImage
                 src={src}
-                srcSet={coverSrcSet(src)}
                 sizes={PAGE_COVER_SIZES}
                 // The cover is the page's largest paint.
                 fetchPriority="high"
                 alt=""
                 decoding="async"
                 className="size-full object-cover data-[fit=contain]:object-contain data-[fit=contain]:p-[10%]"
-                onLoad={(e) => fitCover(e.currentTarget)}
-                onError={(e) => {
-                    // A broken cover adds nothing; hide the frame instead of a placeholder.
-                    e.currentTarget.parentElement.hidden = true;
-                }}
             />
         </div>
     );

@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { imageSource } from "@/lib/media/imageSource"
 import { Avatar as AvatarPrimitive } from "radix-ui"
 
 function Avatar({
@@ -24,12 +25,14 @@ function Avatar({
 
 function AvatarImage({
   className,
+  src,
   ...props
 }) {
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
       className={cn("aspect-square size-full", className)}
+      src={imageSource(src)}
       {...props}
     />
   )

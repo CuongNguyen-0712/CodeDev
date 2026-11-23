@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Cropper from "react-easy-crop";
 import { useTranslations } from "next-intl";
+import { imageSource } from "@/lib/media/imageSource";
 
 import { Button } from "@/components/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/shadcn/dialog";
@@ -48,6 +49,7 @@ async function cropToFile(src, area, source) {
 export default function AvatarCropDialog({ file, src, open, onApply, onCancel }) {
     const t = useTranslations("settings.crop");
     const [pending, setPending] = useState(false);
+    const source = imageSource(src);
 
     return (
         <Dialog open={open} onOpenChange={(next) => !next && !pending && onCancel()}>
@@ -57,7 +59,7 @@ export default function AvatarCropDialog({ file, src, open, onApply, onCancel })
                     <DialogDescription>{t("description")}</DialogDescription>
                 </DialogHeader>
                 {/* Keyed per image so position and zoom start fresh for each pick. */}
-                {src && <CropBody key={src} file={file} src={src} pending={pending} setPending={setPending} onApply={onApply} onCancel={onCancel} />}
+                {source && <CropBody key={source} file={file} src={source} pending={pending} setPending={setPending} onApply={onApply} onCancel={onCancel} />}
             </DialogContent>
         </Dialog>
     );

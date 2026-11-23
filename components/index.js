@@ -11,7 +11,7 @@ import { PrismLight as SyntaxHighlighter } from "react-syntax-highlighter";
 import javascript from "react-syntax-highlighter/dist/esm/languages/prism/javascript";
 
 import { levelLabel } from "@/components/course/courseMeta";
-import { coverSrcSet, fitCover } from "@/lib/coverFit";
+import { CoverImage } from "@/components/ui/coverImage";
 
 import { Button } from "@/components/shadcn/button";
 import { syntaxTheme } from "@/lib/syntaxTheme";
@@ -225,20 +225,14 @@ export function CourseShelf({
                     <li key={course.id} className="animate-enter" style={{ "--enter-index": index }}>
                         <Link href={`/course/${course.id}`} prefetch className="group/shelf flex flex-col gap-3 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
                             <span className="block aspect-video overflow-hidden rounded-md bg-muted">
-                                {course.image && (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img
-                                        ref={fitCover}
-                                        src={course.image}
-                                        srcSet={coverSrcSet(course.image)}
-                                        sizes="(min-width: 1024px) 270px, (min-width: 640px) 50vw, 100vw"
-                                        alt=""
-                                        loading="lazy"
-                                        draggable={false}
-                                        className="block size-full object-cover transition-transform duration-300 ease-out group-hover/shelf:scale-[1.03] data-[fit=contain]:object-contain data-[fit=contain]:p-[12%]"
-                                        onLoad={(e) => fitCover(e.currentTarget)}
-                                    />
-                                )}
+                                <CoverImage
+                                    src={course.image}
+                                    sizes="(min-width: 1024px) 270px, (min-width: 640px) 50vw, 100vw"
+                                    alt=""
+                                    loading="lazy"
+                                    draggable={false}
+                                    className="block size-full object-cover transition-transform duration-300 ease-out group-hover/shelf:scale-[1.03] data-[fit=contain]:object-contain data-[fit=contain]:p-[12%]"
+                                />
                             </span>
                             <span className="text-base leading-snug font-semibold text-foreground group-hover/shelf:text-primary-ink">
                                 {course.title}

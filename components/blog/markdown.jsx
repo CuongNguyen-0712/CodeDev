@@ -1,6 +1,7 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import CodeBlock from "@/components/ui/codeBlock";
+import { ImageWithFallback } from "@/components/ui/imageWithFallback";
 import { isAllowedMediaUrl } from "@/lib/media/mediaOrigins.mjs";
 import { parseCodeFence } from "@/lib/blog/codeFence.mjs";
 import { rehypeHeadingIds } from "@/lib/blog/headings.mjs";
@@ -96,7 +97,7 @@ export default function BlogMarkdown({ body, origins, className, skipImage }) {
                 // Learner uploads come in any size: never upscale past the file's own width, centre a small one.
                 // No frame: the image itself carries the rounded corners and a hairline border.
                 <figure className="lesson_image_wrapper">
-                    <img src={src} alt={alt || ""} loading="lazy" decoding="async" className="mx-auto h-auto w-auto max-w-full rounded-lg border" />
+                    <ImageWithFallback src={src} alt={alt || ""} loading="lazy" decoding="async" className="mx-auto h-auto w-auto max-w-full rounded-lg border" />
                     {/* The caption repeats the alt text for sighted readers; "image" is only the editor's placeholder. */}
                     {hasCaption(alt) && <figcaption className="lesson_image_caption" aria-hidden="true">{alt}</figcaption>}
                 </figure>

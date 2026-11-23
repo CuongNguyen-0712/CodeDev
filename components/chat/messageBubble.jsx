@@ -16,6 +16,7 @@ import ReportDialog from "@/components/chat/reportDialog";
 import UserAvatar from "@/components/chat/userAvatar";
 import { showAlert } from "@/components/ui/alert";
 import ImageLightbox from "@/components/ui/imageLightbox";
+import { ImageWithFallback } from "@/components/ui/imageWithFallback";
 
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -129,8 +130,7 @@ export default function MessageBubble({ message, mine = false, meId, others, sho
                                             const sized = images.length === 1 && a.width && a.height;
                                             const tile = images.length > 1 && "block aspect-square odd:last:col-span-2 odd:last:aspect-[2/1]";
                                             const img = (
-                                                // eslint-disable-next-line @next/next/no-img-element -- the route 302s to a short-lived signed URL; previewUrl is a local blob while sending
-                                                <img
+                                                <ImageWithFallback
                                                     src={gallery[index].src}
                                                     alt={gallery[index].alt}
                                                     width={a.width || undefined}

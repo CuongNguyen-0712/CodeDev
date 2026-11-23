@@ -6,35 +6,37 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/shadcn/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/shadcn/field";
 import { Spinner } from "@/components/shadcn/spinner";
+import { ImageWithFallback } from "@/components/ui/imageWithFallback";
+import { imageSource } from "@/lib/media/imageSource";
 
 // The cover is one of the post's images or a fresh upload; the server only accepts the author's own uploads.
 export default function CoverPicker({ value, bodyImages, onChange, onUpload, disabled, uploading }) {
     const t = useTranslations("blog.editor");
     const fileRef = useRef(null);
+    const cover = imageSource(value);
+    const images = bodyImages.map(imageSource).filter(Boolean);
     return (
         // The label names the group, not the Upload button, so that button keeps its own name.
         <Field className="gap-2" aria-labelledby="post-cover-label" aria-describedby="post-cover-note">
             <FieldLabel id="post-cover-label">{t("cover.label")}</FieldLabel>
-            {value ? (
-                // eslint-disable-next-line @next/next/no-img-element -- the author's own upload, shown as is
-                <img src={value} alt={t("cover.current")} className="aspect-video w-full rounded-lg border bg-muted object-cover" />
+            {cover ? (
+                <ImageWithFallback src={cover} alt={t("cover.current")} className="aspect-video w-full rounded-lg border bg-muted object-cover" />
             ) : (
-                <p className="text-xs text-muted-foreground">{bodyImages.length ? t("cover.none") : t("cover.noneNoImages")}</p>
+                <p className="text-xs text-muted-foreground">{images.length ? t("cover.none") : t("cover.noneNoImages")}</p>
             )}
-            {bodyImages.length > 0 && (
+            {images.length > 0 && (
                 <ul className="grid list-none grid-cols-3 gap-1.5 p-0" aria-label={t("cover.fromPost")}>
-                    {bodyImages.map((url, index) => (
+                    {images.map((url, index) => (
                         <li key={url}>
                             <button
                                 type="button"
                                 aria-label={t("cover.use", { n: index + 1 })}
-                                aria-pressed={url === value}
+                                aria-pressed={url === cover}
                                 disabled={disabled}
                                 className="block aspect-square w-full cursor-pointer overflow-hidden rounded-md border focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 aria-pressed:ring-2 aria-pressed:ring-primary"
                                 onClick={() => onChange(url)}
                             >
-                                {/* eslint-disable-next-line @next/next/no-img-element -- thumbnails of the post's own images */}
-                                <img src={url} alt="" className="size-full object-cover" />
+                                <ImageWithFallback src={url} className="size-full object-cover" />
                             </button>
                         </li>
                     ))}
@@ -45,7 +47,7 @@ export default function CoverPicker({ value, bodyImages, onChange, onUpload, dis
                     {uploading && <Spinner />}
                     {t("cover.upload")}
                 </Button>
-                {value && <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={() => onChange(null)}>{t("cover.remove")}</Button>}
+                {cover && <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={() => onChange(null)}>{t("cover.remove")}</Button>}
             </div>
             <FieldDescription id="post-cover-note" className="text-xs">{t("cover.note")}</FieldDescription>
             <input

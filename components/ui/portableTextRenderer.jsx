@@ -6,6 +6,8 @@ import { PortableText } from "@portabletext/react";
 import createImageUrlBuilder from "@sanity/image-url";
 import CodeBlock from "@/components/ui/codeBlock";
 import { ImageLightbox } from "@/components/ui/imageLightbox";
+import { ImageWithFallback } from "@/components/ui/imageWithFallback";
+import { imageSource } from "@/lib/media/imageSource";
 import { isAllowedMediaUrl } from "@/lib/media/mediaOrigins.mjs";
 
 import {
@@ -25,7 +27,11 @@ const imageBuilder = (projectId && dataset) ? createImageUrlBuilder({ projectId,
 
 function urlForImage(source) {
     if (!imageBuilder || !source?.asset) return null;
-    return imageBuilder.image(source).auto("format").fit("max").url();
+    try {
+        return imageBuilder.image(source).auto("format").fit("max").url();
+    } catch {
+        return null;
+    }
 }
 
 
@@ -92,14 +98,14 @@ function ImageBlock({ value }) {
     const t = useTranslations("shell.portableText");
     const tl = useTranslations("shell.lightbox");
     const { alt, caption } = value || {};
-    const imageUrl = urlForImage(value) || value?.asset?.url || value?.url;
+    const imageUrl = imageSource(urlForImage(value)) || imageSource(value?.asset?.url) || imageSource(value?.url);
 
     if (!imageUrl) return null;
 
     return (
         <figure className="lesson_image_wrapper">
             <ImageLightbox src={imageUrl} alt={alt || t("figure")} caption={caption} label={tl("viewLarger")} className="lesson_image_button">
-                <img
+                <ImageWithFallback
                     src={imageUrl}
                     alt={alt || t("figure")}
                     loading="lazy"
@@ -121,7 +127,7 @@ function MediaImage({ value }) {
     return (
         <figure className="lesson_image_wrapper">
             <ImageLightbox src={url} alt={alt || ""} caption={caption} label={alt ? t("viewLargerAlt", { alt }) : tl("viewLarger")} className="lesson_image_button">
-                <img
+                <ImageWithFallback
                     src={url}
                     alt={alt || ""}
                     width={width || undefined}

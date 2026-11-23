@@ -7,8 +7,10 @@ import { useQuery } from "@tanstack/react-query";
 
 import { commerceQueries } from "@/queries/premium.query";
 import { cn } from "@/lib/utils";
+import { imageSource } from "@/lib/media/imageSource";
 
 import { ErrorReload } from "@/components/ui/error";
+import { ImageWithFallback } from "@/components/ui/imageWithFallback";
 
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
@@ -106,6 +108,7 @@ export default function OrderStatusPage({ orderId }) {
         variant: ORDER_STATUS[order.status]?.variant ?? 'muted',
     } : null;
     const courseId = order?.course?.id;
+    const courseImage = imageSource(order?.course?.image);
 
     const amount = order
         ? order.method === 'points' ? format.points(order.points) : format.money(order.amountMinor, order.currency)
@@ -157,9 +160,8 @@ export default function OrderStatusPage({ orderId }) {
                     </div>
 
                     <div className="flex items-center gap-3 rounded-md border p-3">
-                        {order.course?.image ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={order.course.image} alt="" width={85} height={48} className="aspect-video h-12 w-auto shrink-0 rounded-md border bg-muted object-cover" />
+                        {courseImage ? (
+                            <ImageWithFallback src={courseImage} width={85} height={48} className="aspect-video h-12 w-auto shrink-0 rounded-md border bg-muted object-cover" />
                         ) : (
                             <span className="flex size-12 shrink-0 items-center justify-center rounded-md border bg-muted text-muted-foreground">
                                 <LuReceipt className="size-5" aria-hidden="true" />

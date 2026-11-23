@@ -13,7 +13,9 @@ import { useCourseRegister } from "@/mutations/course.mutation";
 import { commerceQueries } from "@/queries/premium.query";
 import { userQueries } from "@/queries/user.query";
 import { courseFit, levelOverride, recommendedLevel } from "@/lib/levels";
-import { coverSrcSet, fitCover } from "@/lib/coverFit";
+import { CoverImage } from "@/components/ui/coverImage";
+import { coverSrcSet } from "@/lib/coverFit";
+import { imageSource } from "@/lib/media/imageSource";
 import { CARD_COVER_SIZES, LEVEL_ICON, formatDuration, levelLabel } from "./courseMeta";
 
 import { Badge } from "@/components/shadcn/badge";
@@ -40,8 +42,9 @@ export const CourseItem = ({ item, priority = false }) => {
     const tRatings = useTranslations("course.ratings");
     // A first-row cover is the catalog's largest paint: fetched from the <head>, not when the parser
     // reaches it deep in a 200 KB page.
-    if (priority && item.image) {
-        preload(item.image, { as: "image", fetchPriority: "high", imageSrcSet: coverSrcSet(item.image), imageSizes: CARD_COVER_SIZES });
+    const cover = imageSource(item.image);
+    if (priority && cover) {
+        preload(cover, { as: "image", fetchPriority: "high", imageSrcSet: coverSrcSet(cover), imageSizes: CARD_COVER_SIZES });
     }
 
     const levelText = levelLabel(tCatalog, LEVEL_ICON[item.level] ? item.level : 'beginner');
@@ -114,25 +117,18 @@ export const CourseItem = ({ item, priority = false }) => {
 
     return (
         <article className="group/course flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground transition-[border-color,box-shadow,translate] duration-(--duration-fast) ease-spring hover:border-primary/50 hover:shadow-sm motion-safe:hover:-translate-y-0.5">
-            {item.image && (
-                // Decorative duplicate of the title link below, so it stays out of the tab order and screen readers.
-                <Link href={`/course/${item.id}`} tabIndex={-1} aria-hidden="true" className="block aspect-video overflow-hidden border-b bg-muted">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                        ref={fitCover}
-                        src={item.image}
-                        srcSet={coverSrcSet(item.image)}
-                        sizes={CARD_COVER_SIZES}
-                        alt=""
-                        loading={priority ? "eager" : "lazy"}
-                        fetchPriority={priority ? "high" : "auto"}
-                        draggable={false}
-                        className="block size-full object-cover transition-transform duration-300 ease-out group-hover/course:scale-[1.03] data-[fit=contain]:object-contain data-[fit=contain]:p-[12%]"
-                        onLoad={(e) => fitCover(e.currentTarget)}
-                        onError={(e) => { e.currentTarget.parentElement.hidden = true; }}
-                    />
-                </Link>
-            )}
+            {/* Decorative duplicate of the title link below. */}
+            <Link href={`/course/${item.id}`} tabIndex={-1} aria-hidden="true" className="block aspect-video overflow-hidden border-b bg-muted">
+                <CoverImage
+                    src={cover}
+                    sizes={CARD_COVER_SIZES}
+                    alt=""
+                    loading={priority ? "eager" : "lazy"}
+                    fetchPriority={priority ? "high" : "auto"}
+                    draggable={false}
+                    className="block size-full object-cover transition-transform duration-300 ease-out group-hover/course:scale-[1.03] data-[fit=contain]:object-contain data-[fit=contain]:p-[12%]"
+                />
+            </Link>
 
             <div className="flex flex-1 flex-col gap-3.5 p-4">
                 <div className="flex min-w-0 items-start gap-3">

@@ -8,7 +8,7 @@ import { Link } from "@/i18n/navigation";
 import { levelMapping } from "@/constants/constants";
 import { cn } from "@/lib/utils";
 import { levelLabel } from "./choiceFields";
-import { coverSrcSet, fitCover } from "@/lib/coverFit";
+import { CoverImage } from "@/components/ui/coverImage";
 
 import { Badge } from "@/components/shadcn/badge";
 import { Skeleton } from "@/components/shadcn/skeleton";
@@ -23,13 +23,6 @@ import {
     LuSparkles,
     LuStar,
 } from "react-icons/lu";
-
-const FALLBACK_IMAGE = "/image/static/no_image.png";
-
-function handleImageError(e) {
-    e.currentTarget.onerror = null;
-    e.currentTarget.src = FALLBACK_IMAGE;
-}
 
 function courseLevelLabel(tCatalog, level) {
     if (!level) return null;
@@ -130,18 +123,13 @@ export function RecommendationCard({ item, compact = false, onClickGuard, maxRea
         >
             {!compact && (
                 <div className="aspect-video w-full overflow-hidden border-b bg-muted">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                        ref={fitCover}
-                        src={course.image || FALLBACK_IMAGE}
-                        srcSet={coverSrcSet(course.image)}
+                    <CoverImage
+                        src={course.image}
                         sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                         alt=""
                         loading="lazy"
                         draggable={false}
                         className="block size-full object-cover data-[fit=contain]:object-contain data-[fit=contain]:p-[12%]"
-                        onLoad={(e) => fitCover(e.currentTarget)}
-                        onError={handleImageError}
                     />
                 </div>
             )}

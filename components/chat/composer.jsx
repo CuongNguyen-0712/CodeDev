@@ -9,6 +9,7 @@ import { previewLabel } from "@/lib/chat/previewLabel";
 import { localizeUserMessage, userMessage } from "@/lib/userMessage";
 
 import FileIcon from "@/components/chat/fileIcon";
+import { ImageWithFallback } from "@/components/ui/imageWithFallback";
 import { showAlert } from "@/components/ui/alert";
 import { useCreateChatUpload, useTypingPing } from "@/mutations/chat.mutation";
 
@@ -238,8 +239,7 @@ export default function Composer({ conversationId, imagesAllowed = false, optimi
                         </li>
                     ) : (
                         <li key={image.key} className="relative size-16 overflow-hidden rounded-md border bg-muted">
-                            {/* eslint-disable-next-line @next/next/no-img-element -- a local blob: preview */}
-                            <img src={image.url} alt={image.name} className="size-full object-cover" />
+                            <ImageWithFallback src={image.url} alt={image.name} className="size-full object-cover" />
                             {image.status === "uploading" && (
                                 <Progress value={Math.round(image.progress * 100)} aria-label={t("uploading", { name: image.name })} className="absolute inset-x-1 bottom-1 h-1 w-auto" />
                             )}

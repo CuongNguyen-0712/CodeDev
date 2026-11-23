@@ -60,6 +60,16 @@ describe("ImageLightbox gallery", () => {
         expect(screen.getByText("This image could not be loaded.")).toBeTruthy();
     });
 
+    it("keeps the gallery index when an attachment has an empty preview URL", async () => {
+        const dialog = await open({ images: [{ src: "" }, images[1]] });
+        expect(dialog.querySelector("img")).toBeNull();
+        expect(screen.getByRole("alert").textContent).toBe("This image could not be loaded.");
+        expect(screen.getByText("1 / 2")).toBeTruthy();
+
+        fireEvent.click(screen.getByRole("button", { name: "Next image" }));
+        expect(dialog.querySelector("img").getAttribute("src")).toBe("/b.png");
+    });
+
     it("tries a failed image again after moving away and back, and after reopening", async () => {
         const dialog = await open({ index: 0 });
         fireEvent.error(dialog.querySelector("img"));

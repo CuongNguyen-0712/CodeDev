@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { imageSource } from "@/lib/media/imageSource";
+import { ImageWithFallback } from "@/components/ui/imageWithFallback";
 
 import { Button } from "@/components/shadcn/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/shadcn/dialog";
@@ -62,11 +64,13 @@ export function ImageLightbox({ src, alt = "", images, index = 0, label: labelPr
     const [current, setCurrent] = useState(index);
     // The src that failed; cleared on open and on each move, so a short-lived URL gets another try.
     const [failedSrc, setFailedSrc] = useState(null);
-    const list = images?.length ? images : src ? [{ src, alt }] : [];
+    const source = imageSource(src);
+    const list = images?.length ? images : source ? [{ src: source, alt }] : [];
     if (!list.length) return children;
     const avatar = variant === "avatar";
     const at = Math.min(Math.max(current, 0), list.length - 1);
     const shown = list[at];
+    const shownSrc = imageSource(shown?.src);
     const many = list.length > 1;
     const go = (step) => { setCurrent((at + step + list.length) % list.length); setZoomed(false); setFailedSrc(null); };
 
@@ -92,9 +96,8 @@ export function ImageLightbox({ src, alt = "", images, index = 0, label: labelPr
                     <DialogTitle className="sr-only">{label}</DialogTitle>
                     <DialogDescription className="sr-only">{alt || caption || label}</DialogDescription>
                     <div className="relative">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                            src={largeImageUrl(src)}
+                        <ImageWithFallback
+                            src={shownSrc ? largeImageUrl(shownSrc) : undefined}
                             alt={alt}
                             className="size-[min(80vw,22rem)] rounded-full border-4 border-background bg-background object-cover shadow-xl"
                         />
@@ -118,7 +121,7 @@ export function ImageLightbox({ src, alt = "", images, index = 0, label: labelPr
                 >
                     <div className="flex items-center justify-end gap-2 px-4 py-3">
                         <DialogTitle className="sr-only">{label}</DialogTitle>
-                        {shown.original && (
+                        {shown?.original && (
                             <Button asChild variant="secondary" size="sm" className="mr-auto shadow-md">
                                 <a href={shown.original} target="_blank" rel="noopener noreferrer"><LuExternalLink aria-hidden="true" />{t("openOriginal")}</a>
                             </Button>
@@ -132,7 +135,7 @@ export function ImageLightbox({ src, alt = "", images, index = 0, label: labelPr
                     >
                         {many && navButton(t("previous"), LuChevronLeft, () => go(-1), "left-2 sm:left-6")}
                         {many && navButton(t("next"), LuChevronRight, () => go(1), "right-2 sm:right-6")}
-                        {failedSrc === shown.src ? (
+                        {!shownSrc || failedSrc === shownSrc ? (
                             <p role="alert" className="text-sm text-white/80">{t("loadFailed")}</p>
                         ) : (
                         // Fitted to the screen; a tap shows it at full size to pan around (wide diagrams on phones).
@@ -147,10 +150,10 @@ export function ImageLightbox({ src, alt = "", images, index = 0, label: labelPr
                         >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
-                                key={shown.src}
-                                src={shown.src}
+                                key={shownSrc}
+                                src={shownSrc}
                                 alt={shown.alt ?? ""}
-                                onError={() => setFailedSrc(shown.src)}
+                                onError={() => setFailedSrc(shownSrc)}
                                 className={zoomed ? "max-w-none" : "size-full object-contain"}
                             />
                         </button>
