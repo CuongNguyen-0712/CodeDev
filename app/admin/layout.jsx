@@ -9,6 +9,7 @@ import MfaGate from "@/components/admin/mfa/mfaGate";
 
 import { adminEnabled, adminIpAllowed } from "@/lib/adminMode";
 import { adminEnvironment, adminTitlePrefix, getAdminActor, getAdminSession } from "@/lib/adminActor";
+import { signInHref } from "@/lib/verifyLock";
 import { RateLimiter } from "@/lib/rateLimit";
 import { adminMfaService, mfaRequiredFor } from "@/services/adminMfa.service";
 
@@ -30,18 +31,20 @@ export async function generateMetadata() {
  */
 async function AdminGate({ children }) {
     if (!adminEnabled()) notFound();
-    if (!adminIpAllowed(RateLimiter.getClientIp(await headers(), { trustedOnly: true }))) notFound();
+    const requestHeaders = await headers();
+    if (!adminIpAllowed(RateLimiter.getClientIp(requestHeaders, { trustedOnly: true }))) notFound();
 
+    const loginHref = signInHref(requestHeaders.get("x-admin-return-path") || "/admin");
     const session = await getAdminSession();
-    if (!session?.user?.id) redirect("/auth?next=/admin");
+    if (!session?.user?.id) redirect(loginHref);
 
     const actor = await getAdminActor();
     if (!actor?.permissions.has("admin.read")) return <Forbidden />;
 
     if (mfaRequiredFor(actor)) {
         const factor = await adminMfaService.status({ actor, sessionId: session.user.sessionId ? String(session.user.sessionId) : null });
-        if (!factor.enrolled) return <MfaGate mode="enroll" />;
-        if (!factor.verified) return <MfaGate mode="verify" />;
+        if (!factor.enrolled) return <MfaGate loginHref={loginHref} mode="enroll" />;
+        if (!factor.verified) return <MfaGate loginHref={loginHref} mode="verify" />;
     }
 
     return (

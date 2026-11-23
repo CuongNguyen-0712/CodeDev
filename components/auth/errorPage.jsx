@@ -1,5 +1,6 @@
 'use client';
 
+import { signInHref } from "@/lib/verifyLock";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from 'next/navigation';
@@ -50,7 +51,7 @@ export default function ErrorPage() {
 
                 <div className="flex flex-wrap gap-2">
                     <Button asChild>
-                        <Link href="/auth">
+                        <Link href={signInHref(searchParams.get("next"))}>
                             <LuRefreshCw />
                             {t("tryAgain")}
                         </Link>

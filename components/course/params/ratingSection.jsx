@@ -1,7 +1,7 @@
 'use client'
 
+import SignInLink from "@/components/auth/signInLink";
 import { useState } from "react";
-import { Link } from "@/i18n/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
@@ -115,7 +115,7 @@ export default function RatingSection({ courseId }) {
 
                         {data.reason === 'signin' ? (
                             <Button asChild variant="outline" size="sm" className="self-start sm:self-auto">
-                                <Link href="/auth"><LuLogIn />{t("signIn")}</Link>
+                                <SignInLink><LuLogIn />{t("signIn")}</SignInLink>
                             </Button>
                         ) : data.reason === 'enroll' || data.reason === 'progress' ? (
                             <p className="text-sm text-muted-foreground">{t(REASON_KEY[data.reason])}</p>

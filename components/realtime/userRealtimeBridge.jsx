@@ -1,5 +1,6 @@
 "use client";
 
+import { currentPagePath, safeNextPath } from "@/lib/verifyLock";
 import { useCallback, useEffect, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
@@ -92,7 +93,7 @@ export function UserRealtimeBridge() {
                 // A logout of this session (from another tab or device) lands on the landing page.
                 const target = reason === "logout"
                     ? LANDING_PATH
-                    : `/auth/error?error=${SESSION_ERROR.REVOKED}`;
+                    : `/auth/error?error=${SESSION_ERROR.REVOKED}&next=${encodeURIComponent(safeNextPath(currentPagePath()))}`;
                 const result = await authClient.clearEndedSession(sessionId);
                 if (result === "changed") return window.location.reload();
                 leaveSignedOut(queryClient, { target, sessionId, userId });

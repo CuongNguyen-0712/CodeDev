@@ -1,5 +1,6 @@
 'use client';
 
+import SignInLink from "@/components/auth/signInLink";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -109,10 +110,10 @@ export default function HomeOverview({ viewerId }) {
                 </div>
                 <div className="flex flex-wrap gap-2">
                     <Button asChild>
-                        <Link href="/auth">
+                        <SignInLink>
                             <LuLogIn />
                             {t("signIn")}
-                        </Link>
+                        </SignInLink>
                     </Button>
                     <Button asChild variant="outline">
                         <Link href="/course">

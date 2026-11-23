@@ -1,5 +1,6 @@
 "use client";
 
+import SignInLink from "@/components/auth/signInLink";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -102,10 +103,10 @@ function CommentForm({ postId, slug }) {
             <div className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm text-muted-foreground">{t("signInPrompt")}</p>
                 <Button asChild variant="outline" size="sm" className="self-start max-sm:h-10 sm:self-auto">
-                    <Link href={`/auth?next=${encodeURIComponent(`/blog/${slug}#comments`)}`}>
+                    <SignInLink hash="#comments">
                         <LuLogIn aria-hidden="true" />
                         {t("signInToComment")}
-                    </Link>
+                    </SignInLink>
                 </Button>
             </div>
         );

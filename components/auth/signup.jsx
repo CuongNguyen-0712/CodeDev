@@ -2,7 +2,8 @@ import { useState } from "react"
 import { useTranslations } from "next-intl"
 
 import { useQueryClient } from "@tanstack/react-query"
-import { enterSignedIn, HOME_PATH } from "@/lib/authNavigation"
+import { loginReturnPath } from "@/lib/verifyLock"
+import { enterSignedIn } from "@/lib/authNavigation"
 import { useSignUp } from "@/mutations/user.mutation"
 import { SignUpSchema, SignUpStep1Schema, SignUpStep2Schema } from "@/lib/definition"
 import { validate } from "@/lib/validate"
@@ -42,7 +43,7 @@ export default function Signup({ active, changeForm, onSignedUp }) {
     const [step, setStep] = useState(0)
 
     const { showAlert: alert } = useApp()
-    // After sign-in: full page load to /home (guest caches and prefetched redirects dropped).
+    // After sign-in: full page load to the requested page (guest caches and prefetched redirects dropped).
     const queryClient = useQueryClient()
 
     const signUpMutation = useSignUp()
@@ -205,7 +206,7 @@ export default function Signup({ active, changeForm, onSignedUp }) {
         setServerError(null)
 
         try {
-            const response = await authClient.loginWithProvider(value)
+            const response = await authClient.loginWithProvider(value, loginReturnPath(window.location))
 
             // The browser is already on its way to the provider.
             if (response?.redirecting) return
@@ -216,7 +217,7 @@ export default function Signup({ active, changeForm, onSignedUp }) {
             }
 
             alert(200, t("signedInRedirecting"))
-            enterSignedIn(queryClient, HOME_PATH)
+            enterSignedIn(queryClient, loginReturnPath(window.location))
         } catch (error) {
             setServerError(error?.message || t("providerSignInFailed", { provider: PROVIDER_LABEL[value] }))
         } finally {

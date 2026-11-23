@@ -1,5 +1,6 @@
 "use client";
 
+import SignInLink from "@/components/auth/signInLink";
 import { useState } from "react";
 
 import { useFormatter, useTranslations } from "next-intl";
@@ -275,10 +276,10 @@ export default function IndexPage({ stats = null, courses = [] }) {
                         </p>
                         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center sm:gap-6">
                             <Button asChild size="lg">
-                                <Link href="/auth">
+                                <SignInLink>
                                     {t("hero.cta")}
                                     <LuArrowRight />
-                                </Link>
+                                </SignInLink>
                             </Button>
                             <Link
                                 href="/course"
@@ -348,10 +349,10 @@ export default function IndexPage({ stats = null, courses = [] }) {
                         {t("cta.title")}
                     </h2>
                     <Button asChild size="lg">
-                        <Link href="/auth">
+                        <SignInLink>
                             {t("hero.cta")}
                             <LuArrowRight />
-                        </Link>
+                        </SignInLink>
                     </Button>
                 </div>
             </section>

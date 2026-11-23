@@ -1,5 +1,6 @@
 'use client';
 
+import SignInLink from "@/components/auth/signInLink";
 import { LanguageLogo } from "@/components/ui/languageLogo";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -372,7 +373,7 @@ export default function ProfilePage({ viewerId }) {
                     </EmptyHeader>
                     <EmptyContent>
                         <Button asChild size="sm">
-                            <Link href="/auth">{t("signIn")}</Link>
+                            <SignInLink>{t("signIn")}</SignInLink>
                         </Button>
                     </EmptyContent>
                 </Empty>

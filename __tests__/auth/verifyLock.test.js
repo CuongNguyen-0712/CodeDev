@@ -16,7 +16,7 @@ vi.mock("@/services/auth.service", () => ({
     authService: { getSessionStatus: vi.fn(async () => ({ userId: "u1" })) },
 }));
 
-const { isVerifyLocked, safeNextPath, stripLocale, goToVerifyRequired } = await import("@/lib/verifyLock");
+const { isVerifyLocked, safeNextPath, loginReturnPath, stripLocale, goToVerifyRequired } = await import("@/lib/verifyLock");
 const { getAuthSession, requireAuthSession } = await import("@/lib/session");
 const { default: proxy } = await import("@/proxy");
 
@@ -29,6 +29,14 @@ describe("verify lock claim", () => {
         expect(isVerifyLocked(tokenWith(Date.now() + HOUR))).toBe(false);
         expect(isVerifyLocked(tokenWith(null))).toBe(false);
         expect(isVerifyLocked({ id: "u1" })).toBe(false); // cookies minted before the claim existed
+    });
+
+    it("uses the original fragment and supports a same-origin OAuth callback", () => {
+        const read = (query) => loginReturnPath(new URL("https://example.test/auth" + query));
+        expect(read("?next=%2Fvi%2Fcourse%3Fx%3D1#lesson")).toBe("/vi/course?x=1#lesson");
+        expect(read("?callbackUrl=https%3A%2F%2Fexample.test%2Fadmin%3Ftab%3D1")).toBe("/admin?tab=1");
+        expect(read("?callbackUrl=https%3A%2F%2Felsewhere.test")).toBe("/home");
+        expect(read("?next=%2Fcourse%2F..%2Fauth")).toBe("/home");
     });
 
     it("keeps `next` on this site", () => {

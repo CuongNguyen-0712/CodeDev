@@ -12,7 +12,7 @@ import { isFatalSessionError } from "@/constants/auth";
 import { adminEnabled, adminIpAllowed, isAdminPath } from "@/lib/adminMode";
 import { ADMIN_CSP_HEADER, adminCsp, isAdminPage } from "@/lib/adminCsp";
 import { decodeAuthJwt } from "@/lib/authJwt";
-import { isVerifyLocked, VERIFY_REQUIRED_PATH } from "@/lib/verifyLock";
+import { isVerifyLocked, safeNextPath, VERIFY_REQUIRED_PATH } from "@/lib/verifyLock";
 import { pageExists } from "@/lib/pageExistence";
 import { RateLimiter } from "@/lib/rateLimit";
 import { DEFAULT_LOCALE, splitLocale, withLocale } from "@/lib/localization/locale.config";
@@ -115,6 +115,7 @@ export default async function proxy(req) {
         if (!csp) return NextResponse.next()
         const headers = new Headers(req.headers)
         headers.set(ADMIN_CSP_HEADER, csp.value)
+        headers.set("x-admin-return-path", pathname + req.nextUrl.search)
         const res = NextResponse.next({ request: { headers } })
         res.headers.set(ADMIN_CSP_HEADER, csp.value)
         return res
@@ -126,7 +127,10 @@ export default async function proxy(req) {
     }
 
     if (route.access === ACCESS.GUEST && token) {
-        return NextResponse.redirect(new URL(withLocale('/home', locale), req.url))
+        const target = safeNextPath(req.nextUrl.searchParams.get('next'))
+        const targetPath = target.split(/[?#]/, 1)[0]
+        const href = splitLocale(targetPath).prefixed || isUnlocalized(targetPath) ? target : withLocale(target, locale)
+        return NextResponse.redirect(new URL(href, req.url))
     }
 
     if (route.access === ACCESS.PRIVATE || route.access === ACCESS.PROTECTED) {
@@ -135,7 +139,7 @@ export default async function proxy(req) {
                 ? new URL(withLocale(`/auth/error?error=${encodeURIComponent(rawToken.error)}`, locale), req.url)
                 : new URL(withLocale('/auth', locale), req.url)
             // Learner and admin pages come back to where they were after sign-in (login reads it through safeNextPath).
-            if (!deadSession) target.searchParams.set('next', pathname + req.nextUrl.search)
+            target.searchParams.set('next', pathname + req.nextUrl.search)
 
             const res = NextResponse.redirect(target)
             return deadSession ? clearSessionCookie(req, res) : res

@@ -1,5 +1,6 @@
 "use client";
 
+import { currentPagePath, safeNextPath } from "@/lib/verifyLock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authClient } from "@/clients/auth.client";
 import { useSession } from "next-auth/react";
@@ -64,7 +65,7 @@ export function SessionWatcher() {
         if (handlingRef.current || isSigningOut()) return;
 
         markSigningOut();
-        const target = `/auth/error?error=${encodeURIComponent(error)}`;
+        const target = `/auth/error?error=${encodeURIComponent(error)}&next=${encodeURIComponent(safeNextPath(currentPagePath()))}`;
         authClient.clearEndedSession(previousSessionId.current)
             .then(result => result === "changed" ? window.location.reload() : leave(target));
     }, [leave]);

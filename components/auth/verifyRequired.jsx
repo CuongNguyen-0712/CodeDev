@@ -11,7 +11,7 @@ import { updateUserProfileAction } from "@/actions/user.actions"
 import { callWithAuthRetry, unwrapActionResult } from "@/lib/actionResult"
 import { EMAIL_PATTERN } from "@/lib/definition"
 import { maskEmail } from "@/lib/utils"
-import { isVerifyLocked, safeNextPath, stripLocale } from "@/lib/verifyLock"
+import { isVerifyLocked, safeNextPath, signInHref, stripLocale } from "@/lib/verifyLock"
 import { useLogOut } from "@/mutations/auth.mutation"
 import { userKeys } from "@/keys/user.keys"
 import { userQueries } from "@/queries/user.query"
@@ -74,7 +74,7 @@ export default function VerifyRequired() {
         return (
             <section className="flex w-full max-w-md flex-col items-start gap-4">
                 <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t("verifyRequired.signInTitle")}</h1>
-                <Button asChild><Link href="/auth">{t("signIn")}</Link></Button>
+                <Button asChild><Link href={signInHref(next)}>{t("signIn")}</Link></Button>
             </section>
         )
     }

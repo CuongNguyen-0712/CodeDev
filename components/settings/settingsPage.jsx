@@ -1,5 +1,6 @@
 'use client';
 
+import SignInLink from "@/components/auth/signInLink";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
@@ -605,7 +606,7 @@ export default function SettingsPage({ viewerId }) {
                     </EmptyHeader>
                     <EmptyContent>
                         <Button asChild size="sm">
-                            <Link href="/auth">{t("signIn")}</Link>
+                            <SignInLink>{t("signIn")}</SignInLink>
                         </Button>
                     </EmptyContent>
                 </Empty>

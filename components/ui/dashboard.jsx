@@ -1,4 +1,5 @@
 'use client';
+import SignInLink from "@/components/auth/signInLink";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -220,10 +221,10 @@ export default function Dashboard() {
                 tooltip={t('shell.navbar.signIn')}
                 className={cn("bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground active:bg-primary-hover active:text-primary-foreground dark:text-white dark:hover:text-white", hit)}
               >
-                <Link href="/auth" onClick={closeOnMobile}>
+                <SignInLink onClick={closeOnMobile}>
                   <LuLogIn />
                   <span>{t('shell.navbar.signIn')}</span>
-                </Link>
+                </SignInLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
           )}

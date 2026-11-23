@@ -1,5 +1,6 @@
 'use client';
 
+import SignInLink from "@/components/auth/signInLink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
@@ -696,7 +697,7 @@ export default function OnboardingPage() {
                     <p className="text-sm text-muted-foreground">{t("page.signInDesc")}</p>
                 </div>
                 <Button asChild size="sm">
-                    <Link href="/auth">{tAuth("signIn")}</Link>
+                    <SignInLink>{tAuth("signIn")}</SignInLink>
                 </Button>
             </div>
         );

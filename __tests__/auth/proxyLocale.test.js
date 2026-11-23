@@ -145,6 +145,9 @@ describe("proxy locale routing", () => {
     it("keeps the locale on guest redirects", async () => {
         getToken.mockResolvedValue(token);
         expect(locationOf(await call("/vi/auth")).pathname).toBe("/vi/home");
+        const target = locationOf(await call("/vi/auth?next=%2Fcourse%3Ftab%3D1"));
+        expect(target.pathname + target.search).toBe("/vi/course?tab=1");
+        expect(locationOf(await call("/vi/auth?next=%2Fadmin%2Fusers")).pathname).toBe("/admin/users");
     });
 
     it("redirects to the browser language on a first visit", async () => {

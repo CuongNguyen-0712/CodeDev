@@ -1,4 +1,5 @@
 'use client';
+import SignInLink from "@/components/auth/signInLink";
 import { Fragment, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -484,7 +485,7 @@ export default function Navbar({ showLogoutStatus = true }) {
         {!logout && status === 'authenticated' && <AccountMenu />}
         {!logout && status === 'unauthenticated' && (
           <Button asChild size="sm">
-            <Link href="/auth"><LuLogIn />{t('signIn')}</Link>
+            <SignInLink><LuLogIn />{t('signIn')}</SignInLink>
           </Button>
         )}
       </div>

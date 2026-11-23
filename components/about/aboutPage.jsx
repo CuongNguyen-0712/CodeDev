@@ -1,5 +1,6 @@
 "use client";
 
+import SignInLink from "@/components/auth/signInLink";
 import { useFormatter, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
@@ -147,7 +148,7 @@ export default function AboutPage({ stats = null, courses = [] }) {
                         </Link>
                     </Button>
                     <Button asChild variant="outline">
-                        <Link href="/auth">{t("cta.create")}</Link>
+                        <SignInLink>{t("cta.create")}</SignInLink>
                     </Button>
                 </div>
             </section>

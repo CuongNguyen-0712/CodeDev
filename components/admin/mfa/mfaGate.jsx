@@ -85,7 +85,7 @@ function CodeForm({ label, hint, submitLabel, onSubmit, allowRecovery = false })
     );
 }
 
-function Enroll() {
+function Enroll({ loginHref }) {
     const router = useRouter();
     const [setup, setSetup] = useState(null);
     const [codes, setCodes] = useState(null);
@@ -93,7 +93,7 @@ function Enroll() {
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
     const [freshSignIn, setFreshSignIn] = useState(false);
-    const logout = useLogOut("/auth?next=/admin");
+    const logout = useLogOut(loginHref);
 
     // Enrolment needs a sign-in from the last 10 minutes: sign out, then come back to /admin after signing in.
     const signInAgain = () => {
@@ -195,8 +195,8 @@ function Verify() {
 }
 
 /** Shown by the admin layout instead of the admin screens until this session passed the second factor. */
-export default function MfaGate({ mode }) {
+export default function MfaGate({ mode, loginHref = "/auth?next=/admin" }) {
     const logout = useLogoutState();
     if (logout) return <main className="flex min-h-dvh"><LogoutStatus centered /></main>;
-    return mode === "enroll" ? <Enroll /> : <Verify />;
+    return mode === "enroll" ? <Enroll loginHref={loginHref} /> : <Verify />;
 }

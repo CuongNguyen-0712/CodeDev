@@ -15,6 +15,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/shadcn/field";
 import { Spinner } from "@/components/shadcn/spinner";
 import { Textarea } from "@/components/shadcn/textarea";
 import { useApp } from "@/contexts/appContext";
+import { currentPagePath, signInHref } from "@/lib/verifyLock";
 import { nextLikeState } from "@/lib/blog/likeState.mjs";
 import { cn } from "@/lib/utils";
 import { useReportPost, useSetLike } from "@/mutations/blog.mutation";
@@ -32,7 +33,7 @@ const errorText = (error, fallback) => (error?.message || fallback).replace(/^re
 function useSignedIn() {
     const { status, data } = useSession();
     const router = useRouter();
-    const toSignIn = () => router.push(`/auth?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+    const toSignIn = () => router.push(signInHref(currentPagePath()));
     // session.user.id is the user's public id, the same kind as post.author.id.
     return { signedIn: status === "authenticated", loading: status === "loading", userId: data?.user?.id ?? null, toSignIn };
 }

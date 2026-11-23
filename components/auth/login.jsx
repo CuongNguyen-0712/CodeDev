@@ -1,10 +1,9 @@
 import { useState } from "react"
-import { useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 
 import { useQueryClient } from '@tanstack/react-query'
 import { enterSignedIn } from '@/lib/authNavigation'
-import { safeNextPath } from "@/lib/verifyLock"
+import { loginReturnPath } from "@/lib/verifyLock"
 import { validate } from "@/lib/validate"
 import { translateIssue } from "@/lib/localization/translateIssue"
 import { useApp } from "@/contexts/appContext"
@@ -51,7 +50,6 @@ export default function Login({ active, changeForm, initialUsername = '' }) {
     // After sign-in: full page load to ?next= when it is an internal path (e.g. /admin/users), else /home
     // (guest caches and prefetched redirects dropped).
     const queryClient = useQueryClient()
-    const target = safeNextPath(useSearchParams().get("next"))
     const { showAlert: alert } = useApp()
     const loginMutation = useLogin()
 
@@ -78,7 +76,7 @@ export default function Login({ active, changeForm, initialUsername = '' }) {
                 }
 
                 alert(200, t("signedInRedirecting"))
-                enterSignedIn(queryClient, target)
+                enterSignedIn(queryClient, loginReturnPath(window.location))
             },
 
             onError: () => {
@@ -140,7 +138,7 @@ export default function Login({ active, changeForm, initialUsername = '' }) {
         setServerError(null)
 
         try {
-            const response = await authClient.loginWithProvider(value, target)
+            const response = await authClient.loginWithProvider(value, loginReturnPath(window.location))
 
             // The browser is already on its way to the provider.
             if (response?.redirecting) return
@@ -151,7 +149,7 @@ export default function Login({ active, changeForm, initialUsername = '' }) {
             }
 
             alert(200, t("signedInRedirecting"))
-            enterSignedIn(queryClient, target)
+            enterSignedIn(queryClient, loginReturnPath(window.location))
         } catch (error) {
             setServerError(t("providerSignInFailed", { provider: PROVIDER_LABEL[value] }))
         } finally {

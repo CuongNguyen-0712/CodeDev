@@ -1,5 +1,6 @@
 'use client'
 
+import SignInLink from "@/components/auth/signInLink";
 import { useRef, useState, useTransition } from "react";
 import { Link } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
@@ -140,10 +141,10 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
         return (
             <div className={cn("flex flex-wrap items-center gap-2", className)}>
                 <Button asChild>
-                    <Link href="/auth">
+                    <SignInLink>
                         <LuLogIn aria-hidden="true" />
                         {t("signIn")}
-                    </Link>
+                    </SignInLink>
                 </Button>
             </div>
         );

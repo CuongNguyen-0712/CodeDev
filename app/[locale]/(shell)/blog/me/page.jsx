@@ -3,6 +3,7 @@ import { Link, redirect } from "@/i18n/navigation";
 
 import MyPosts from "@/components/blog/myPosts";
 import { Button } from "@/components/shadcn/button";
+import { signInHref, pageWithQuery } from "@/lib/verifyLock";
 import { getAuthSession } from "@/lib/session";
 
 import { LuNewspaper, LuPenLine } from "react-icons/lu";
@@ -16,10 +17,10 @@ export async function generateMetadata({ params }) {
 // Signed-in only, decided per request.
 export const instant = false;
 
-export default async function Page({ params }) {
+export default async function Page({ params, searchParams }) {
     const { locale } = await params;
     const session = await getAuthSession({ soft: true });
-    if (!session?.user?.id) redirect({ href: "/auth", locale });
+    if (!session?.user?.id) redirect({ href: signInHref(pageWithQuery("/blog/me", await searchParams)), locale });
     const t = await getTranslations({ locale, namespace: "blog.feed" });
 
     return (
