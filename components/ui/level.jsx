@@ -266,7 +266,7 @@ export function RankUpWatcher() {
         const before = last.current?.userId === userId ? last.current.ranks : readRankBaseline(userId);
         for (const up of rankUps(before, data)) {
             // rankUps only yields BOARDS, each of which has a shell.level.boards key.
-            notify(200, t("rankUp", { title: up.title, board: t(`boards.${up.board}`) }), { id: `rank-up-${up.board}-${up.title}` });
+            notify(200, t("rankUp", { title: up.title, board: t(`boards.${up.board}`) }), { id: `rank-up-${up.board}-${up.title}`, kind: "rank" });
         }
         last.current = { userId, ranks: data };
         writeRankBaseline(userId, data);
@@ -277,12 +277,13 @@ export function RankUpWatcher() {
         useRewardsStore.getState().clearToasts();
         for (const { achievement: a, title, points, exp, id } of toasts) {
             if (a) {
-                notify(200, t(a.exp > 0 ? "reward.achievementExp" : "reward.achievement", { title: a.title, exp: a.exp }), { id: `achievement:${a.code}` });
+                notify(200, t(a.exp > 0 ? "reward.achievementExp" : "reward.achievement", { title: a.title, exp: a.exp }), { id: `achievement:${a.code}`, kind: "achievement" });
                 continue;
             }
-            const key = (title ? "title" : "") + (points > 0 ? "Points" : "") + (exp > 0 ? "Exp" : "");
-            const name = key === "title" ? null : key.charAt(0).toLowerCase() + key.slice(1);
-            notify(200, name ? t(`reward.${name}`, { title, points, exp }) : title, { id });
+            // The amounts are the headline; what earned them (lesson, challenge, post) is the line under it.
+            const key = (points > 0 ? "points" : "") + (exp > 0 ? (points > 0 ? "Exp" : "exp") : "");
+            if (key) notify(200, t(`reward.${key}`, { points, exp }), { id, kind: "reward", description: title || undefined });
+            else notify(200, title, { id, kind: "reward" });
         }
     }, [toasts, t]);
 

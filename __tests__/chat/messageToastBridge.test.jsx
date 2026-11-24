@@ -28,10 +28,10 @@ beforeEach(() => { nav.pathname = "/learning"; nav.push.mockReset(); notify.mock
 afterEach(cleanup);
 
 describe("new-message toast in the user bridge", () => {
-    it("shows Name: preview with an Open action to the conversation", async () => {
+    it("shows sender and preview with an Open action to the conversation", async () => {
         mount();
         await fire(event());
-        expect(notify).toHaveBeenCalledWith(0, "Ada: hello", expect.objectContaining({ id: "chat-toast:cnv_1", actionLabel: "Open" }));
+        expect(notify).toHaveBeenCalledWith(0, "Ada", expect.objectContaining({ description: "hello", preview: true, id: "chat-toast:cnv_1", actionLabel: "Open", kind: "message" }));
         notify.mock.calls[0][2].callback();
         expect(nav.push).toHaveBeenCalledWith("/messages/cnv_1");
     });

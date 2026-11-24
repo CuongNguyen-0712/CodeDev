@@ -138,8 +138,15 @@ export function UserRealtimeBridge() {
                 // Outside /messages and in a visible tab only; a later message of the same conversation replaces the toast.
                 const toast = messageToast({ pathname, visible: document.visibilityState === "visible", meId: userId, payload, requestTitle: tChat("toast.request") });
                 if (toast) {
-                    const text = toast.description ? `${toast.title}: ${previewLabel(toast.description, tChat)}` : toast.title;
-                    notify(0, text, { id: toast.id, callback: () => router.push(toast.href), actionLabel: t("open") });
+                    notify(0, toast.title, {
+                        id: toast.id,
+                        description: toast.description ? previewLabel(toast.description, tChat) : undefined,
+                        preview: true,
+                        callback: () => router.push(toast.href),
+                        actionLabel: t("open"),
+                        kind: "message",
+                        image: toast.image,
+                    });
                 }
                 return chatHandlers["chat-message"](payload);
             },

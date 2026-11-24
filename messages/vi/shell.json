@@ -98,9 +98,6 @@
       "points": "+{points} điểm",
       "exp": "+{exp} EXP",
       "pointsExp": "+{points} điểm · +{exp} EXP",
-      "titlePoints": "{title} · +{points} điểm",
-      "titleExp": "{title} · +{exp} EXP",
-      "titlePointsExp": "{title} · +{points} điểm · +{exp} EXP",
       "achievement": "Mở khóa thành tựu: {title}",
       "achievementExp": "Mở khóa thành tựu: {title} · +{exp} EXP"
     },

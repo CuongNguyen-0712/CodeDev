@@ -18,6 +18,7 @@
   "teamBadge": "Nhóm",
   "cancel": "Hủy",
   "composer": {
+    "cannotAttach": "Không thể đính kèm tệp",
     "uploadFailed": "Không thể tải tệp lên.",
     "imageUnreadable": "Không thể đọc ảnh này.",
     "refusedType": "{name}: không thể gửi loại tệp này.",

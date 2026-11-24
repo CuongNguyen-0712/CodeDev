@@ -45,7 +45,7 @@ export const chatRealtime = {
         const title = conversationKind === "team" ? conversation.teamName : message.sender.nickname || message.sender.username;
         const inline = { conversationId, conversationKind, title, message, preview };
         const payload = fits(inline)
-            ? inline : { conversationId, conversationKind, title, messageId: message.id, preview, seq: message.seq, senderId: message.sender.id, createdAt: message.createdAt };
+            ? inline : { conversationId, conversationKind, title, messageId: message.id, preview, seq: message.seq, senderId: message.sender.id, senderImage: message.sender.image ?? null, createdAt: message.createdAt };
         const pending = recipients.filter((r) => r.state === "pending").map((r) => r.publicId);
         const accepted = recipients.filter((r) => r.state !== "pending").map((r) => r.publicId);
         const sends = [send([...accepted, senderId], events.CHAT_MESSAGE, payload, socketId)];

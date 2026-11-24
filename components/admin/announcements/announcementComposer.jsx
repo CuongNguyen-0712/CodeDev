@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -61,6 +62,7 @@ export default function AnnouncementComposer() {
     const id = useId();
     const router = useRouter();
     const searchParams = useSearchParams();
+    const tDelivery = useTranslations("common.announcementDelivery");
     const { showAlert } = useApp();
     const create = useAdminCreateAnnouncement();
 
@@ -122,7 +124,7 @@ export default function AnnouncementComposer() {
         },
         {
             onSuccess: (row) => {
-                if (row?.dispatchError) showAlert(503, "Announcement saved. Queue receipt unconfirmed.");
+                if (row?.dispatchError) showAlert(503, tDelivery("saved"), undefined, { severity: "warning", description: tDelivery("unconfirmed") });
                 else showAlert(200, { scheduled: "Announcement scheduled", sent: "Announcement sent", sending: "Sending announcement" }[row?.status] || "Announcement queued");
                 router.push("/admin/announcements");
             },

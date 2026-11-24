@@ -24,7 +24,8 @@ describe("reward toasts in vi", () => {
             announceRewards({ awardedPoints: 50, awardedExp: 20, achievements: [{ code: "first", title: "Bước đầu", exp: 10 }] }, { title: "Bài 1" });
         });
         const texts = toast.success.mock.calls.map((c) => c[0]);
-        expect(texts).toContain("Bài 1 · +50 điểm · +20 EXP");
+        // The amounts are the title; what earned them is the description.
+        expect(toast.success).toHaveBeenCalledWith("+50 điểm · +20 EXP", expect.objectContaining({ description: "Bài 1", className: "toast-kind-reward" }));
         expect(texts).toContain("Mở khóa thành tựu: Bước đầu · +10 EXP");
     });
 });

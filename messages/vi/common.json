@@ -20,5 +20,11 @@
   "all": "Tất cả",
   "free": "Miễn phí",
   "premium": "Premium",
-  "notifications": "Thông báo"
+  "announcementDelivery": {
+    "saved": "Đã lưu thông báo",
+    "unconfirmed": "Chưa xác nhận thông báo đã vào hàng đợi",
+    "checkBeforeRetry": "Hãy kiểm tra thông báo trước khi thử lại."
+  },
+  "notifications": "Thông báo",
+  "activityNotifications": "Thông báo hoạt động"
 }
