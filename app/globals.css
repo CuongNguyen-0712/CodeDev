@@ -747,3 +747,93 @@
         background-color: var(--primary-soft);
     }
 }
+
+/* ==========================================================
+   TOASTER NOTIFICATION (Sonner UI/UX polish)
+   Compact padding, refined typography & proper icon alignment
+   ========================================================== */
+[data-sonner-toaster] {
+    font-family: var(--font-sans) !important;
+}
+
+[data-sonner-toast][data-styled='true'] {
+    padding: 10px 14px !important;
+    gap: 10px !important;
+    align-items: flex-start !important;
+    font-family: var(--font-sans) !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.05) !important;
+    border-radius: calc(var(--radius) + 2px) !important;
+}
+
+.dark [data-sonner-toast][data-styled='true'] {
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3) !important;
+}
+
+[data-sonner-toast][data-styled='true'] [data-icon] {
+    margin-top: 2px !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+[data-sonner-toast][data-styled='true'] [data-title] {
+    font-size: 0.8125rem !important; /* 13px */
+    line-height: 1.25rem !important; /* 20px */
+    font-weight: 500 !important;
+    letter-spacing: -0.01em;
+    color: var(--popover-foreground) !important;
+}
+
+[data-sonner-toast][data-styled='true'] [data-description] {
+    font-size: 0.75rem !important; /* 12px */
+    line-height: 1.125rem !important; /* 18px */
+    color: var(--muted-foreground) !important;
+    margin-top: 2px !important;
+}
+
+[data-sonner-toast][data-styled='true'] [data-close-button] {
+    color: var(--muted-foreground) !important;
+    background: var(--popover) !important;
+    border-color: var(--border) !important;
+    transition: background-color 150ms ease, color 150ms ease !important;
+}
+
+[data-sonner-toast][data-styled='true']:hover [data-close-button]:hover {
+    background: var(--muted) !important;
+    color: var(--foreground) !important;
+    border-color: var(--border) !important;
+}
+
+[data-sonner-toast][data-styled='true'] [data-button] {
+    height: 26px !important;
+    padding: 0 10px !important;
+    border-radius: var(--radius) !important;
+    font-size: 0.75rem !important; /* 12px */
+    font-weight: 500 !important;
+    transition: all 150ms ease !important;
+}
+
+[data-sonner-toast][data-styled='true'] [data-button][data-action] {
+    background: var(--primary) !important;
+    color: var(--primary-foreground) !important;
+}
+
+[data-sonner-toast][data-styled='true'] [data-button][data-action]:hover {
+    background: var(--primary-hover) !important;
+}
+
+[data-sonner-toast][data-styled='true'] [data-button][data-cancel] {
+    background: var(--muted) !important;
+    color: var(--muted-foreground) !important;
+}
+
+[data-sonner-toast][data-styled='true'] [data-button][data-cancel]:hover {
+    color: var(--foreground) !important;
+}
+

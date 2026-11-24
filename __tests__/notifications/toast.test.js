@@ -52,6 +52,23 @@ describe("notify (useApp().showAlert)", () => {
         expect(toast.getToasts()).toHaveLength(2);
     });
 
+    it("supports description in options or as message object", () => {
+        notify(200, "Profile updated", { description: "Your changes have been saved." });
+        notify(200, { title: "Level up!", description: "You reached Level 5." });
+        const toasts = toast.getToasts();
+        expect(toasts.map((t) => [t.title, t.description])).toEqual([
+            ["Profile updated", "Your changes have been saved."],
+            ["Level up!", "You reached Level 5."]
+        ]);
+    });
+
+    it("passes a custom icon (e.g. user avatar) through to the toast options", () => {
+        const dummyAvatar = { type: "avatar", props: { src: "user.jpg" } };
+        notify(0, "Ada Lovelace", { description: "Hello", icon: dummyAvatar });
+        const t = toast.getToasts().find((item) => item.title === "Ada Lovelace");
+        expect(t?.icon).toBe(dummyAvatar);
+    });
+
     it("a dismissed toast is gone from the store (its timer can no longer fire)", async () => {
         const id = notify(200, "bye");
         toast.dismiss(id);

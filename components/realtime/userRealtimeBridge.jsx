@@ -27,6 +27,8 @@ import { previewLabel } from "@/lib/chat/previewLabel";
 import { createChatHandlers } from "@/lib/chat/realtimeHandlers";
 import { applyFriendChange } from "@/lib/social/friendCache";
 import { createTeamHandler } from "@/lib/team/realtimeHandler";
+import UserAvatar from "@/components/chat/userAvatar";
+import TeamAvatar from "@/components/chat/teamAvatar";
 
 /**
  * Listens on the signed-in user's private channel and keeps every open tab / device in sync:
@@ -138,8 +140,24 @@ export function UserRealtimeBridge() {
                 // Outside /messages and in a visible tab only; a later message of the same conversation replaces the toast.
                 const toast = messageToast({ pathname, visible: document.visibilityState === "visible", meId: userId, payload, requestTitle: tChat("toast.request") });
                 if (toast) {
-                    const text = toast.description ? `${toast.title}: ${previewLabel(toast.description, tChat)}` : toast.title;
-                    notify(0, text, { id: toast.id, callback: () => router.push(toast.href), actionLabel: t("open") });
+                    const avatar = payload.toRequest ? undefined : (
+                        payload.conversationKind === "team" ? (
+                            <TeamAvatar className="size-8" />
+                        ) : (
+                            <UserAvatar
+                                name={toast.title}
+                                image={payload.message?.sender?.image ?? payload.senderImage}
+                                className="size-8"
+                            />
+                        )
+                    );
+                    notify(0, toast.title, {
+                        description: toast.description ? previewLabel(toast.description, tChat) : undefined,
+                        id: toast.id,
+                        icon: avatar,
+                        callback: () => router.push(toast.href),
+                        actionLabel: t("open"),
+                    });
                 }
                 return chatHandlers["chat-message"](payload);
             },

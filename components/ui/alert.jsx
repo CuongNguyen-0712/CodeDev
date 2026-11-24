@@ -27,20 +27,28 @@ let defaultActionLabel = 'Continue';
 // Translates the generic error fallbacks; AppToaster sets it, English until then.
 let localizeError = (message) => message;
 
-export function notify(status, message, { callback, id, actionLabel = defaultActionLabel } = {}) {
-    if (typeof message !== 'string' || message.trim() === '') return undefined;
+export function notify(status, message, { callback, id, actionLabel = defaultActionLabel, description, icon } = {}) {
+    let title = message;
+    let desc = description;
+    if (typeof message === 'object' && message !== null) {
+        title = message.title;
+        desc = message.description || desc;
+    }
+    if (typeof title !== 'string' || title.trim() === '') return undefined;
     // Last net for errors: a technical message (network, driver, framework) never reaches a toast.
-    if (status !== 200 && status !== 201 && status !== 0) message = localizeError(userMessage(message));
+    if (status !== 200 && status !== 201 && status !== 0) title = localizeError(userMessage(title));
 
     const options = typeof callback === 'function'
         ? { action: { label: actionLabel, onClick: callback }, duration: 8000 }
         : { duration: 4000 };
     if (id !== undefined && id !== null) options.id = id;
+    if (desc) options.description = desc;
+    if (icon !== undefined) options.icon = icon;
 
-    if (status === 200 || status === 201) return toast.success(message, options);
-    if (status === 0) return toast.info(message, options);
-    if (status === 500) return toast.error(message, options);
-    return toast.warning(message, options);
+    if (status === 200 || status === 201) return toast.success(title, options);
+    if (status === 0) return toast.info(title, options);
+    if (status === 500) return toast.error(title, options);
+    return toast.warning(title, options);
 }
 
 /** `useApp().showAlert` signature: a callback adds a "Continue" action to the toast (`options.actionLabel` renames it). */
@@ -53,5 +61,5 @@ export default function AppToaster() {
     useEffect(() => { defaultActionLabel = label; }, [label]);
     useEffect(() => { localizeError = (message) => localizeUserMessage(message, tError); }, [tError]);
     // Sonner appends the hotkey to this label itself.
-    return <Toaster position="bottom-right" closeButton containerAriaLabel={t("notifications")} />;
+    return <Toaster position="bottom-right" closeButton gap={10} containerAriaLabel={t("notifications")} />;
 }
