@@ -18,6 +18,7 @@
   "teamBadge": "Team",
   "cancel": "Cancel",
   "composer": {
+    "cannotAttach": "Could not attach file",
     "uploadFailed": "The file could not be uploaded.",
     "imageUnreadable": "This image could not be read.",
     "refusedType": "{name}: this file type can't be sent.",

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import Link from "next/link";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -48,6 +49,7 @@ function reach(item) {
 
 /** Notifications the team sent (announcement.send, docs/notification-plan.md 3): reach, read rate, cancel or retract. */
 export default function AnnouncementsPage() {
+    const tDelivery = useTranslations("common.announcementDelivery");
     const { showAlert } = useApp();
     const update = useAdminUpdateAnnouncement();
     const [dialog, setDialog] = useState(null);
@@ -73,7 +75,7 @@ export default function AnnouncementsPage() {
     const run = (item, input, done) => update.mutate(
         { id: item.id, ...input },
         {
-            onSuccess: (row) => row?.dispatchError ? showAlert(503, "Queue receipt unconfirmed. Check the announcement before retrying.") : showAlert(200, done),
+            onSuccess: (row) => row?.dispatchError ? showAlert(503, tDelivery("unconfirmed"), undefined, { severity: "warning", description: tDelivery("checkBeforeRetry") }) : showAlert(200, done),
             onError: (error) => showAlert(error?.status || 500, error?.message || "The announcement was not changed"),
         }
     );

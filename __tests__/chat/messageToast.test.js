@@ -27,9 +27,14 @@ describe("messageToast", () => {
     });
 
     it("names the sender or the team, shows the preview and opens the conversation", () => {
-        expect(at("/learning", accepted())).toEqual({ id: "chat-toast:cnv_1", title: "Ada", description: "hello there", href: "/messages/cnv_1" });
+        expect(at("/learning", accepted())).toEqual({ id: "chat-toast:cnv_1", title: "Ada", description: "hello there", href: "/messages/cnv_1", image: null });
         expect(at("/", accepted({ conversationKind: "team", title: "Night owls", message: undefined, messageId: "msg_1", senderId: "u_ada" })))
-            .toEqual({ id: "chat-toast:cnv_1", title: "Night owls", description: "hello there", href: "/messages/cnv_1" });
+            .toEqual({ id: "chat-toast:cnv_1", title: "Night owls", description: "hello there", href: "/messages/cnv_1", image: null });
+    });
+
+    it("carries the sender's photo, inline or from a trimmed ping", () => {
+        expect(at("/learning", accepted({ message: { id: "msg_1", sender: { id: "u_ada", image: "/a.png" } } })).image).toBe("/a.png");
+        expect(at("/learning", accepted({ message: undefined, senderId: "u_ada", senderImage: "/a.png" })).image).toBe("/a.png");
     });
 
     it("a request is anonymous: no name or preview in any field", () => {

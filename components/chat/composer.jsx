@@ -130,7 +130,7 @@ export default function Composer({ conversationId, imagesAllowed = false, optimi
             // A 503 ("Chat images are not configured") lands here too: a toast and a marker on the image, never thrown.
             const message = errorText(err, t("uploadFailed"));
             update(key, { status: "error", error: message });
-            showAlert(err?.status || 500, `${file.name}: ${message}`);
+            showAlert(err?.status || 500, message, undefined, { description: file.name, severity: "error" });
         }
     };
 
@@ -141,7 +141,9 @@ export default function Composer({ conversationId, imagesAllowed = false, optimi
         const accepted = files.filter((file) => !refusal(file, t)).slice(0, MAX_ATTACHMENTS - images.length);
         if (accepted.length < files.length - problems.length) problems.push([400, t("maxAttachments", { max: MAX_ATTACHMENTS })]);
         // A refused file is a toast, like an oversized avatar in Settings; the thumbnails show only what was kept.
-        for (const [status, message] of problems) showAlert(status, message);
+        for (const [status, description] of problems) {
+            showAlert(status, t("cannotAttach"), undefined, { description });
+        }
 
         const added = accepted.map((file) => {
             const kind = kindOf(file);

@@ -121,7 +121,7 @@ describe("Composer", () => {
         const big = new File([new Uint8Array(6_000_000)], "big.png", { type: "image/png" });
         fireEvent.change(fileInput(container), { target: { files: [big] } });
         // A toast, not text inside the composer.
-        await waitFor(() => expect(showAlert).toHaveBeenCalledWith(413, "big.png is larger than 5 MB."));
+        await waitFor(() => expect(showAlert).toHaveBeenCalledWith(413, "Could not attach file", undefined, { description: "big.png is larger than 5 MB." }));
         expect(screen.queryByText("big.png is larger than 5 MB.")).toBeNull();
         expect(createUpload).not.toHaveBeenCalled();
     });
@@ -129,7 +129,7 @@ describe("Composer", () => {
     it("refuses a type that is neither an image nor an allowed file", async () => {
         const { container } = render(<Composer conversationId="cnv_a" imagesAllowed optimistic onSubmit={vi.fn()} />);
         fireEvent.change(fileInput(container), { target: { files: [new File(["x"], "a.gif", { type: "image/gif" })] } });
-        await waitFor(() => expect(showAlert).toHaveBeenCalledWith(400, "a.gif: this file type can't be sent."));
+        await waitFor(() => expect(showAlert).toHaveBeenCalledWith(400, "Could not attach file", undefined, { description: "a.gif: this file type can't be sent." }));
         expect(createUpload).not.toHaveBeenCalled();
     });
 
@@ -197,8 +197,8 @@ describe("Composer", () => {
         const exe = new File(["x"], "setup.exe", { type: "application/x-msdownload" });
         const big = new File([new Uint8Array(15_000_001)], "big.zip", { type: "application/zip" });
         fireEvent.change(fileInput(container), { target: { files: [exe, big] } });
-        await waitFor(() => expect(showAlert).toHaveBeenCalledWith(400, "setup.exe: this file type can't be sent."));
-        expect(showAlert).toHaveBeenCalledWith(413, "big.zip is larger than 15 MB.");
+        await waitFor(() => expect(showAlert).toHaveBeenCalledWith(400, "Could not attach file", undefined, { description: "setup.exe: this file type can't be sent." }));
+        expect(showAlert).toHaveBeenCalledWith(413, "Could not attach file", undefined, { description: "big.zip is larger than 15 MB." });
         expect(createUpload).not.toHaveBeenCalled();
     });
 
@@ -207,6 +207,6 @@ describe("Composer", () => {
         const { container } = render(<Composer conversationId="cnv_a" imagesAllowed optimistic onSubmit={vi.fn()} />);
         const files = Array.from({ length: 5 }, (_, i) => new File(["x"], `n${i}.txt`, { type: "text/plain" }));
         fireEvent.change(fileInput(container), { target: { files } });
-        await waitFor(() => expect(showAlert).toHaveBeenCalledWith(400, "You can attach up to 4 files."));
+        await waitFor(() => expect(showAlert).toHaveBeenCalledWith(400, "Could not attach file", undefined, { description: "You can attach up to 4 files." }));
     });
 });

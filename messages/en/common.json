@@ -20,5 +20,11 @@
   "all": "All",
   "free": "Free",
   "premium": "Premium",
-  "notifications": "Notifications"
+  "announcementDelivery": {
+    "saved": "Announcement saved",
+    "unconfirmed": "Queue receipt unconfirmed",
+    "checkBeforeRetry": "Check the announcement before retrying."
+  },
+  "notifications": "Notifications",
+  "activityNotifications": "Activity notifications"
 }
