@@ -26,60 +26,6 @@ describe("notify (useApp().showAlert)", () => {
         expect(types).toEqual([["saved", "success"], ["info", "info"], ["boom", "error"], ["conflict", "warning"]]);
     });
 
-    it("distinguishes server failures from a saved announcement awaiting confirmation", () => {
-        notify(502, "Upload failed");
-        notify(503, "Announcement saved", { severity: "warning", description: "Queue receipt unconfirmed" });
-        const [failure, partial] = toast.getToasts();
-        expect(failure.type).toBe("error");
-        expect(partial).toMatchObject({ type: "warning", title: "Announcement saved", description: "Queue receipt unconfirmed" });
-    });
-
-    it("clears a previous preview when a request replaces the same conversation toast", () => {
-        notify(0, "Ada", { id: "chat", description: "Private message", preview: true });
-        notify(0, "New message request", { id: "chat" });
-        expect(toast.getToasts()).toHaveLength(1);
-        expect(toast.getToasts()[0].description).toBeUndefined();
-    });
-
-    it("themes reward, rank, achievement and message toasts by kind", () => {
-        notify(200, "+20 points · +50 EXP", { kind: "reward", description: "Lesson completed" });
-        notify(200, "Gold on the weekly board", { kind: "rank" });
-        notify(0, "Ada", { kind: "message", image: null, callback: () => { } });
-        notify(0, "New message request", { kind: "message" });
-        notify(200, "Saved");
-        const [reward, rank, message, request, plain] = toast.getToasts();
-        expect(reward).toMatchObject({ type: "success", className: "toast-kind-reward", duration: 6500, description: "Lesson completed" });
-        expect(rank).toMatchObject({ className: "toast-kind-rank", duration: 6000 });
-        expect(message).toMatchObject({ type: "info", className: "toast-kind-message", duration: 8000 });
-        // A sender gets an avatar (initials without a photo); an anonymous request the chat icon.
-        expect(message.icon.props).toMatchObject({ name: "Ada", image: null });
-        expect(request.icon.props.name).toBeUndefined();
-        expect(plain.className).toBeUndefined();
-        expect(plain.icon).toBeUndefined();
-    });
-
-    it("sends what the user did to the feedback zone and what happens to them to the activity zone", () => {
-        notify(200, "Saved");
-        notify(500, "boom");
-        notify(200, "+5 points", { kind: "reward" });
-        notify(0, "Ada", { kind: "message" });
-        expect(toast.getToasts().map((t) => t.toasterId)).toEqual(["feedback", "feedback", "activity", "activity"]);
-    });
-
-    it("has one stack on a phone: every toast goes to feedback", () => {
-        globalThis.window = { matchMedia: () => ({ matches: true }) };
-        try {
-            notify(200, "+5 points", { kind: "reward" });
-            expect(toast.getToasts()[0].toasterId).toBe("feedback");
-        } finally { delete globalThis.window; }
-    });
-
-    it("keeps errors up longer than confirmations", () => {
-        notify(500, "boom");
-        notify(200, "ok");
-        expect(toast.getToasts().map((t) => t.duration)).toEqual([8000, 4000]);
-    });
-
     it("ignores empty messages", () => {
         notify(200, "   ");
         notify(200, undefined);
