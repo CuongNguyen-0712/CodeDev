@@ -1481,93 +1481,97 @@ SELECT m.id, 'vi', 'Module & dependency injection', encode(sha256(convert_to(con
 FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'nestjs-modular-monolith') AND m.order_index = 1 AND m.is_deleted = false
 ORDER BY m.id LIMIT 1
 ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Cách chia một NestJS API thành các module theo domain', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Cách chia một NestJS API thành các module theo domain', 'lesson-nmm-1-1-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-nmm-1-1' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'nestjs-modular-monolith'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Provider & dependency injection: constructor injection và đối tượng giả', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Provider & dependency injection: constructor injection và đối tượng giả', 'lesson-nmm-1-2-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-nmm-1-2' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'nestjs-modular-monolith'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Export & import của module: module khác được dùng những gì', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Export & import của module: module khác được dùng những gì', 'lesson-nmm-1-3-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-nmm-1-3' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'nestjs-modular-monolith'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
 INSERT INTO course.module_translations (module_id, locale, title, source_hash)
 SELECT m.id, 'vi', 'Ranh giới request', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'nestjs-modular-monolith') AND m.order_index = 2 AND m.is_deleted = false
 ORDER BY m.id LIMIT 1
 ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Cách validate request DTO: whitelist, kiểu & enum', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Cách validate request DTO: whitelist, kiểu & enum', 'lesson-nmm-2-1-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-nmm-2-1' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'nestjs-modular-monolith'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Controller mỏng: ánh xạ request, gọi service, ánh xạ response', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Controller mỏng: ánh xạ request, gọi service, ánh xạ response', 'lesson-nmm-2-2-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-nmm-2-2' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'nestjs-modular-monolith'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Cách ánh xạ lỗi domain sang HTTP exception', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Cách ánh xạ lỗi domain sang HTTP exception', 'lesson-nmm-2-3-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-nmm-2-3' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'nestjs-modular-monolith'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
 INSERT INTO course.module_translations (module_id, locale, title, source_hash)
 SELECT m.id, 'vi', 'Quy tắc domain', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'nestjs-modular-monolith') AND m.order_index = 3 AND m.is_deleted = false
 ORDER BY m.id LIMIT 1
 ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Quy tắc đăng ký học: không trùng lặp, khóa tiên quyết trước', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Quy tắc đăng ký học: không trùng lặp, khóa tiên quyết trước', 'lesson-nmm-3-1-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-nmm-3-1' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'nestjs-modular-monolith'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Tiến độ không bao giờ đi lùi: cập nhật idempotent', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Tiến độ không bao giờ đi lùi: cập nhật idempotent', 'lesson-nmm-3-2-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-nmm-3-2' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'nestjs-modular-monolith'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Repository & ranh giới persistence: khi nào một lớp trừu tượng đáng giá', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Repository & ranh giới persistence: khi nào một lớp trừu tượng đáng giá', 'lesson-nmm-3-3-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-nmm-3-3' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'nestjs-modular-monolith'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
 INSERT INTO course.module_translations (module_id, locale, title, source_hash)
 SELECT m.id, 'vi', 'Ranh giới dưới áp lực', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'nestjs-modular-monolith') AND m.order_index = 4 AND m.is_deleted = false
 ORDER BY m.id LIMIT 1
 ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Phá vỡ phụ thuộc vòng giữa courses và enrollments', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Phá vỡ phụ thuộc vòng giữa courses và enrollments', 'lesson-nmm-4-1-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-nmm-4-1' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'nestjs-modular-monolith'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Tìm lỗi của AI: một DTO để lọt field lạ', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Tìm lỗi của AI: một DTO để lọt field lạ', 'lesson-nmm-4-2-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-nmm-4-2' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'nestjs-modular-monolith'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Kiểm thử module: unit test với đối tượng giả, integration test với testing module', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Kiểm thử module: unit test với đối tượng giả, integration test với testing module', 'lesson-nmm-4-3-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-nmm-4-3' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'nestjs-modular-monolith'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO catalog.category_translations (category_id, locale, name, description)
+SELECT id, 'vi', 'Phát triển backend', NULL
+FROM catalog.category WHERE name = 'Backend Development'
+ON CONFLICT (category_id, locale) DO UPDATE SET name = COALESCE(EXCLUDED.name, catalog.category_translations.name), description = COALESCE(EXCLUDED.description, catalog.category_translations.description), updated_at = now();
 
 -- learners enrolled before these lessons existed
 INSERT INTO learning.history (user_id, course_id, module_id, lesson_id)

@@ -1364,93 +1364,97 @@ SELECT m.id, 'vi', 'Cơ bản về contract', encode(sha256(convert_to(concat_ws
 FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'api-design-production') AND m.order_index = 1 AND m.is_deleted = false
 ORDER BY m.id LIMIT 1
 ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Resource, method & URL bền vững', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Resource, method & URL bền vững', 'lesson-adp-1-1-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-adp-1-1' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'api-design-production'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Chọn status code mà client xử lý được', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Chọn status code mà client xử lý được', 'lesson-adp-1-2-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-adp-1-2' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'api-design-production'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Một error contract: code, message, details & trace id', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Một error contract: code, message, details & trace id', 'lesson-adp-1-3-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-adp-1-3' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'api-design-production'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
 INSERT INTO course.module_translations (module_id, locale, title, source_hash)
 SELECT m.id, 'vi', 'Danh sách', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'api-design-production') AND m.order_index = 2 AND m.is_deleted = false
 ORDER BY m.id LIMIT 1
 ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Phân trang bằng cursor với thứ tự ổn định', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Phân trang bằng cursor với thứ tự ổn định', 'lesson-adp-2-1-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-adp-2-1' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'api-design-production'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Tìm lỗi của AI: phân trang offset bỏ sót & lặp lại hàng', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Tìm lỗi của AI: phân trang offset bỏ sót & lặp lại hàng', 'lesson-adp-2-2-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-adp-2-2' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'api-design-production'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Lọc & sắp xếp an toàn với allowlist', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Lọc & sắp xếp an toàn với allowlist', 'lesson-adp-2-3-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-adp-2-3' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'api-design-production'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
 INSERT INTO course.module_translations (module_id, locale, title, source_hash)
 SELECT m.id, 'vi', 'Ghi dữ liệu', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'api-design-production') AND m.order_index = 3 AND m.is_deleted = false
 ORDER BY m.id LIMIT 1
 ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Idempotency key: retry POST an toàn', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Idempotency key: retry POST an toàn', 'lesson-adp-3-1-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-adp-3-1' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'api-design-production'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Cập nhật đồng thời: ETag & If-Match', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Cập nhật đồng thời: ETag & If-Match', 'lesson-adp-3-2-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-adp-3-2' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'api-design-production'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Header rate limit & Retry-After', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Header rate limit & Retry-After', 'lesson-adp-3-3-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-adp-3-3' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'api-design-production'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
 INSERT INTO course.module_translations (module_id, locale, title, source_hash)
 SELECT m.id, 'vi', 'Thay đổi API theo thời gian', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(m.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.module m WHERE m.course_id = (SELECT id FROM catalog.course WHERE public_id = 'api-design-production') AND m.order_index = 4 AND m.is_deleted = false
 ORDER BY m.id LIMIT 1
 ON CONFLICT (module_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Đưa breaking change lên an toàn: field mà ứng dụng mobile vẫn còn đọc', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Đưa breaking change lên an toàn: field mà ứng dụng mobile vẫn còn đọc', 'lesson-adp-4-1-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-adp-4-1' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'api-design-production'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'Tự động phát hiện breaking change', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'Tự động phát hiện breaking change', 'lesson-adp-4-2-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-adp-4-2' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'api-design-production'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
-INSERT INTO course.lesson_translations (lesson_id, locale, title, source_hash)
-SELECT l.id, 'vi', 'OpenAPI & versioning: deprecate không gây bất ngờ', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO course.lesson_translations (lesson_id, locale, title, content_source, source_hash)
+SELECT l.id, 'vi', 'OpenAPI & versioning: deprecate không gây bất ngờ', 'lesson-adp-4-3-vi', encode(sha256(convert_to(concat_ws('|', coalesce(btrim(normalize(l.title, NFKC), E' \t\r\n'), '')), 'UTF8')), 'hex')
 FROM course.lesson l WHERE l.content_source = 'lesson-adp-4-3' AND l.is_deleted = false
   AND l.module_id IN (SELECT id FROM course.module WHERE course_id = (SELECT id FROM catalog.course WHERE public_id = 'api-design-production'))
 ORDER BY l.id LIMIT 1
-ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, source_hash = EXCLUDED.source_hash, updated_at = now();
+ON CONFLICT (lesson_id, locale) DO UPDATE SET title = EXCLUDED.title, content_source = EXCLUDED.content_source, source_hash = EXCLUDED.source_hash, updated_at = now();
+INSERT INTO catalog.category_translations (category_id, locale, name, description)
+SELECT id, 'vi', 'Phát triển API', NULL
+FROM catalog.category WHERE name = 'API Development'
+ON CONFLICT (category_id, locale) DO UPDATE SET name = COALESCE(EXCLUDED.name, catalog.category_translations.name), description = COALESCE(EXCLUDED.description, catalog.category_translations.description), updated_at = now();
 
 -- learners enrolled before these lessons existed
 INSERT INTO learning.history (user_id, course_id, module_id, lesson_id)
