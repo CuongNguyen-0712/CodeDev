@@ -12,6 +12,7 @@ import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { Input } from "@/components/shadcn/input";
+import SearchInput from "@/components/ui/searchInput";
 import { Label } from "@/components/shadcn/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import { Skeleton } from "@/components/shadcn/skeleton";
@@ -21,7 +22,7 @@ import RowAction from "@/components/admin/ui/rowAction";
 import { formatDate, formatNumber } from "@/components/admin/ui/format";
 import { DateField, toLocalValue } from "@/components/admin/ui/dateField";
 
-import { LuBan, LuCheck, LuSearch } from "react-icons/lu";
+import { LuBan, LuCheck } from "react-icons/lu";
 import { cn } from "@/lib/utils";
 
 function Initial({ name, className }) {
@@ -42,20 +43,15 @@ function UserPicker({ query, onQuery, users, selected, onSelect }) {
         <section className="overflow-hidden rounded-lg border border-border bg-card" aria-labelledby="user-search-heading">
             <div className="space-y-2 border-b border-border p-3">
                 <h2 id="user-search-heading" className="text-sm font-semibold">Find a user</h2>
-                <div className="relative">
-                    <LuSearch aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Label htmlFor="admin-user-search" className="sr-only">Username, email or user id</Label>
-                    <Input
-                        id="admin-user-search"
-                        type="search"
-                        placeholder="Username, email or user id"
-                        value={query}
-                        onChange={(event) => onQuery(event.target.value)}
-                        autoComplete="off"
-                        spellCheck={false}
-                        className="pl-8"
-                    />
-                </div>
+                <Label htmlFor="admin-user-search" className="sr-only">Username, email or user id</Label>
+                <SearchInput
+                    id="admin-user-search"
+                    placeholder="Username, email or user id"
+                    value={query}
+                    onChange={(event) => onQuery(event.target.value)}
+                    onClear={() => onQuery("")}
+                    spellCheck={false}
+                />
             </div>
             <div aria-live="polite" aria-busy={users.isFetching}>
                 {term.length < 2 ? (

@@ -12,7 +12,7 @@ import PageHeader from "@/components/admin/shell/pageHeader";
 import { formatNumber } from "@/components/admin/ui/format";
 import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
 import { Badge } from "@/components/shadcn/badge";
-import { Input } from "@/components/shadcn/input";
+import SearchInput from "@/components/ui/searchInput";
 import { cn } from "@/lib/utils";
 import TimeZoneSettings from "@/components/admin/settings/timeZoneSettings";
 
@@ -64,12 +64,12 @@ function Matrix({ roles }) {
         <>
         {/* Dozens of permissions: a filter finds one without scrolling the whole matrix. */}
         <div className="flex flex-wrap items-center gap-3">
-            <Input
-                type="search"
+            <SearchInput
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
+                onClear={() => setQuery("")}
+                label="Filter permissions"
                 placeholder="Filter by permission, resource or description"
-                aria-label="Filter permissions"
                 className="max-w-sm"
             />
             <p className="text-sm text-muted-foreground" aria-live="polite">

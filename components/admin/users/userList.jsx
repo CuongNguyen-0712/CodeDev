@@ -16,11 +16,9 @@ import DateRange, { urlDay } from "@/components/admin/ui/dateRange";
 import { formatDate, formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
-import { Input } from "@/components/shadcn/input";
+import SearchInput from "@/components/ui/searchInput";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import { Skeleton } from "@/components/shadcn/skeleton";
-
-import { LuSearch } from "react-icons/lu";
 
 const TABS = [
     { key: "all", label: "All" },
@@ -111,17 +109,15 @@ export default function UserList() {
             <TabBar tabs={TABS} value={tab} onChange={(key) => update({ tab: key })} counts={counts} label="Account state" />
 
             <div className="mb-4 flex flex-wrap items-center gap-2">
-                <div className="relative w-full @xl:w-72">
-                    <LuSearch aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                        value={search}
-                        onChange={(event) => setSearch(event.target.value)}
-                        placeholder="Username, email or id"
-                        aria-label="Search users"
-                        className="pl-9"
-                        maxLength={100}
-                    />
-                </div>
+                <SearchInput
+                    className="w-full @xl:w-72"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    onClear={() => setSearch("")}
+                    label="Search users"
+                    placeholder="Username, email or id"
+                    maxLength={100}
+                />
                 <Select value={role || "any"} onValueChange={(value) => update({ role: value === "any" ? "" : value })}>
                     <SelectTrigger className="w-44" aria-label="Filter by role"><SelectValue /></SelectTrigger>
                     <SelectContent>

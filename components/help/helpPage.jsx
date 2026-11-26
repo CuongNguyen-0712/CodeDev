@@ -6,7 +6,7 @@ import { Link } from "@/i18n/navigation";
 
 import { useQueryParams } from "@/router/useQueryParams";
 
-import { InputGroup } from "@/components/ui/input";
+import SearchInput from "@/components/ui/searchInput";
 
 import { Button } from "@/components/shadcn/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/shadcn/collapsible";
@@ -16,7 +16,6 @@ import {
     LuBookOpen,
     LuChevronDown,
     LuMessageSquareText,
-    LuSearch,
     LuSearchX,
 } from "react-icons/lu";
 
@@ -50,16 +49,17 @@ export default function HelpPage() {
             </header>
 
             <section aria-label={t("searchSection")} className="flex flex-col gap-3">
-                <InputGroup
-                    name="help-search"
-                    label={t("searchLabel")}
-                    type="search"
-                    placeholder={t("searchPlaceholder")}
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    reset={() => setSearchQuery("")}
-                    icon={<LuSearch />}
-                />
+                <div className="flex flex-col gap-1">
+                    <label htmlFor="help-search" className="text-xs font-semibold text-foreground">{t("searchLabel")}</label>
+                    <SearchInput
+                        id="help-search"
+                        name="help-search"
+                        placeholder={t("searchPlaceholder")}
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onClear={() => setSearchQuery("")}
+                    />
+                </div>
                 <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs text-muted-foreground">{t("popularTopics")}</span>
                     {QUICK_TOPICS.map((topic) => {

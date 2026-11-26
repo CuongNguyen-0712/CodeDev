@@ -16,9 +16,9 @@ import { PeopleEmpty, PersonList, PersonRow, PersonSkeletonWithActions } from ".
 
 import { Button } from "@/components/shadcn/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/shadcn/input-group";
+import SearchInput from "@/components/ui/searchInput";
 
-import { LuInbox, LuSearch, LuSend, LuUserPlus, LuUsers, LuUserSearch, LuX } from "react-icons/lu";
+import { LuInbox, LuSend, LuUserPlus, LuUsers, LuUserSearch, LuX } from "react-icons/lu";
 
 const TABS = ['find', 'friends', 'invitations'];
 
@@ -174,12 +174,7 @@ export function ContactSkeleton({ tab = 'find' }) {
             {tab === 'friends' ? (
                 <section aria-label={t("friends.label")} className="flex flex-col gap-3">
                     <div className="flex w-full flex-col gap-2.5">
-                        <InputGroup className="h-10 bg-background">
-                            <InputGroupAddon aria-hidden="true">
-                                <LuSearch />
-                            </InputGroupAddon>
-                            <InputGroupInput type="search" placeholder={t("friends.searchPlaceholder")} readOnly aria-label={t("friends.searchPlaceholder")} />
-                        </InputGroup>
+                        <SearchInput className="h-10 bg-background" value="" readOnly label={t("friends.searchPlaceholder")} />
                     </div>
                     <ul className="@container m-0 list-none divide-y overflow-hidden rounded-lg border bg-card p-0" aria-busy="true">
                         {Array.from({ length: 6 }, (_, index) => <PersonSkeletonWithActions key={index} />)}
@@ -210,17 +205,7 @@ export function ContactSkeleton({ tab = 'find' }) {
                 <>
                     <section className="w-full" aria-label={t("find.searchLabel")}>
                         <div className="flex w-full flex-col gap-2.5">
-                            <InputGroup className="h-10 bg-background">
-                                <InputGroupAddon aria-hidden="true">
-                                    <LuSearch />
-                                </InputGroupAddon>
-                                <InputGroupInput
-                                    type="search"
-                                    placeholder={t("find.placeholder")}
-                                    readOnly
-                                    aria-label={t("find.placeholder")}
-                                />
-                            </InputGroup>
+                            <SearchInput className="h-10 bg-background" value="" readOnly label={t("find.placeholder")} />
                         </div>
                     </section>
 

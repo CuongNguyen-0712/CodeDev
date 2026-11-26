@@ -4,7 +4,7 @@ import { useOptimistic, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/shadcn/input-group";
+import SearchInput from "@/components/ui/searchInput";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 
 import { useFeedNav } from "@/components/blog/feedTransition";
@@ -12,8 +12,6 @@ import { useMajorLabel } from "@/components/blog/majorLabel";
 import { blogHref } from "@/lib/blog/filters.mjs";
 import { majorDot } from "@/lib/blog/majors.mjs";
 import { cn } from "@/lib/utils";
-
-import { LuSearch, LuX } from "react-icons/lu";
 
 // Below lg a topic is a pill in a sideways-scrolling row (32px drawn, a 40px tap area reaching into the row's padding);
 // from lg it is a row of a vertical list with a left rule. A major with no posts stays in its place, muted, so the
@@ -50,7 +48,6 @@ export default function BlogFilters({ filters, topics }) {
     const inputRef = useRef(null);
     const clear = () => {
         setText("");
-        inputRef.current?.focus();
         if (q) go(blogHref({ tag, sort }));
     };
 
@@ -70,32 +67,20 @@ export default function BlogFilters({ filters, topics }) {
                     <label htmlFor="blog-search" className="hidden text-xs font-semibold text-muted-foreground lg:block">{t("search")}</label>
                     {tag && <input type="hidden" name="tag" value={tag} />}
                     {sort === "top" && <input type="hidden" name="sort" value="top" />}
-                    <InputGroup className="rounded-full max-lg:h-10">
-                        <InputGroupAddon aria-hidden="true"><LuSearch /></InputGroupAddon>
-                        <InputGroupInput
-                            id="blog-search"
-                            ref={inputRef}
-                            name="q"
-                            type="search"
-                            value={text}
-                            onChange={(event) => setText(event.target.value)}
-                            placeholder={t("searchPlaceholder")}
-                            aria-label={t("search")}
-                            autoComplete="off"
-                            // The clear link below is the only ×: the browser's own cancel button would be a second one.
-                            className="[&::-webkit-search-cancel-button]:appearance-none"
-                            minLength={2}
-                            maxLength={100}
-                        />
-                        {text && (
-                            <InputGroupAddon align="inline-end">
-                                {/* Empties the box at once and, when a search is applied, drops it from the URL; focus stays in the box for the next query. */}
-                                <InputGroupButton size="icon-xs" className="rounded-full" aria-label={t("clearSearch")} onClick={clear}>
-                                    <LuX aria-hidden="true" />
-                                </InputGroupButton>
-                            </InputGroupAddon>
-                        )}
-                    </InputGroup>
+                    {/* Clearing empties the box at once and, when a search is applied, drops it from the URL. */}
+                    <SearchInput
+                        className="rounded-full max-lg:h-10"
+                        id="blog-search"
+                        ref={inputRef}
+                        name="q"
+                        value={text}
+                        onChange={(event) => setText(event.target.value)}
+                        onClear={clear}
+                        label={t("search")}
+                        placeholder={t("searchPlaceholder")}
+                        minLength={2}
+                        maxLength={100}
+                    />
                 </form>
                 <div className="flex shrink-0 flex-col gap-1.5">
                     <span id="blog-sort-label" className="hidden text-xs font-semibold text-muted-foreground lg:block">{t("sort")}</span>

@@ -15,12 +15,12 @@ import NewTeamDialog from "@/components/chat/newTeamDialog";
 
 import { Button } from "@/components/shadcn/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/shadcn/empty";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/shadcn/input-group";
+import SearchInput from "@/components/ui/searchInput";
 import { Tabs, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
 
 import { Skeleton } from "@/components/shadcn/skeleton";
 
-import { LuInbox, LuLoaderCircle, LuMessageSquare, LuSearch, LuUsers } from "react-icons/lu";
+import { LuInbox, LuLoaderCircle, LuMessageSquare, LuUsers } from "react-icons/lu";
 
 export function InboxSkeleton() {
     return (
@@ -139,17 +139,12 @@ export default function Inbox({ activeId }) {
                 <LuUsers aria-hidden="true" />{t("newTeam")}
             </Button>
             <NewTeamDialog open={creating} onOpenChange={setCreating} />
-            <InputGroup>
-                <InputGroupAddon aria-hidden="true"><LuSearch /></InputGroupAddon>
-                <InputGroupInput
-                    type="search"
-                    value={filter}
-                    onChange={(e) => setFilter(e.target.value)}
-                    placeholder={t("filter")}
-                    aria-label={t("filter")}
-                    autoComplete="off"
-                />
-            </InputGroup>
+            <SearchInput
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                onClear={() => setFilter("")}
+                label={t("filter")}
+            />
             <Tabs value={tab} onValueChange={setTab}>
                 <TabsList>
                     <TabsTrigger value="all"><LuMessageSquare aria-hidden="true" />{t("tabAll")}</TabsTrigger>

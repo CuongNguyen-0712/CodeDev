@@ -8,12 +8,8 @@ import { normalizeSearch, SEARCH_MAX_LENGTH } from '@/lib/listFilters';
 
 import { Badge } from '@/components/shadcn/badge';
 import { Button } from '@/components/shadcn/button';
-import {
-    InputGroup,
-    InputGroupAddon,
-    InputGroupButton,
-    InputGroupInput,
-} from '@/components/shadcn/input-group';
+import { InputGroupButton } from '@/components/shadcn/input-group';
+import SearchInput from '@/components/ui/searchInput';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/shadcn/popover';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/shadcn/sheet';
 import { Separator } from '@/components/shadcn/separator';
@@ -22,7 +18,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/shadcn/toggle-group';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 
-import { LuSearch, LuSlidersHorizontal, LuX } from 'react-icons/lu';
+import { LuSlidersHorizontal, LuX } from 'react-icons/lu';
 
 // `t`: the shell.search translator; fields it has no label for fall back to the capitalised name.
 const labelFor = (t, name) => (t.has(`fields.${name}`) ? t(`fields.${name}`) : (name ? name.charAt(0).toUpperCase() + name.slice(1) : ''));
@@ -320,29 +316,16 @@ export default function SearchBar({
     return (
         <div className={`flex w-full flex-col gap-2.5 ${className}`}>
             <form onSubmit={handleSubmit} role="search" className="w-full">
-                <InputGroup className="h-10 bg-background">
-                    <InputGroupAddon aria-hidden="true">
-                        <LuSearch />
-                    </InputGroupAddon>
-                    <InputGroupInput
-                        type="search"
-                        name="search"
-                        placeholder={effectivePlaceholder}
-                        autoComplete="off"
-                        maxLength={SEARCH_MAX_LENGTH}
-                        value={inputValue}
-                        onChange={handleChange}
-                        aria-label={effectivePlaceholder}
-                        className="[&::-webkit-search-cancel-button]:hidden"
-                    />
-                    <InputGroupAddon align="inline-end">
-                        {pending ? (
-                            <Spinner className="text-muted-foreground" aria-label={t('loadingResults')} />
-                        ) : inputValue.length > 0 ? (
-                            <InputGroupButton size="icon-xs" onClick={handleClearSearch} aria-label={t('clearSearch')}>
-                                <LuX />
-                            </InputGroupButton>
-                        ) : null}
+                <SearchInput
+                    className="h-10 bg-background"
+                    name="search"
+                    label={effectivePlaceholder}
+                    maxLength={SEARCH_MAX_LENGTH}
+                    value={inputValue}
+                    onChange={handleChange}
+                    onClear={pending ? undefined : handleClearSearch}
+                >
+                        {pending && <Spinner className="text-muted-foreground" aria-label={t('loadingResults')} />}
 
                         {hasFilters && (
                             isMobile ? (
@@ -418,8 +401,7 @@ export default function SearchBar({
                                 </Popover>
                             )
                         )}
-                    </InputGroupAddon>
-                </InputGroup>
+                </SearchInput>
             </form>
 
             {hasFilters && totalAppliedFilters > 0 && (

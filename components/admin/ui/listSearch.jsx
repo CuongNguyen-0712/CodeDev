@@ -2,9 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { Input } from "@/components/shadcn/input";
-
-import { LuSearch } from "react-icons/lu";
+import SearchInput from "@/components/ui/searchInput";
 
 /** Case-insensitive match of a query against a row's text fields. */
 export const matches = (query, ...fields) => {
@@ -34,10 +32,7 @@ export default function ListSearch({ value, onChange, label, shown, total, noun 
 
     return (
         <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <div className="relative w-full max-w-sm">
-                <LuSearch aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input type="search" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={label} aria-label={label} maxLength={100} className="pl-8" />
-            </div>
+            <SearchInput className="w-full max-w-sm" value={draft} onChange={(event) => setDraft(event.target.value)} onClear={() => setDraft("")} label={label} maxLength={100} />
             {children}
             {total != null && (
                 <p className="text-sm text-muted-foreground" aria-live="polite">
