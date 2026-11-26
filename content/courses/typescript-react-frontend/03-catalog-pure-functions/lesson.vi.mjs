@@ -3,12 +3,12 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Lọc, sắp xếp & phân trang danh mục bằng hàm thuần",
     description:
-        "Bấm tab \"Newest\" trên catalog của CodeDev cũng sắp xếp lại luôn sidebar \"Top rated\", vì trang gọi .sort() trong lúc render trên chính mảng mà query cache đang giữ. Bạn sẽ học cách viết tìm kiếm, bộ lọc, sắp xếp và phân trang dưới dạng hàm thuần trên Course[]: không bao giờ mutate input, cho mọi phép sắp xếp một tie-break ổn định để các trang không xê dịch, kẹp các trang nằm ngoài phạm vi, và kiểm thử tất cả bằng dữ liệu thường, không cần trình duyệt.",
+        "Bấm tab \"Newest\" (Mới nhất) trên catalog của CodeDev cũng sắp xếp lại luôn sidebar \"Top rated\" (Đánh giá cao nhất), vì trang gọi .sort() trong lúc render trên chính mảng mà query cache đang giữ. Bạn sẽ học cách viết tìm kiếm, bộ lọc, sắp xếp và phân trang dưới dạng hàm thuần trên Course[]: không bao giờ mutate input, cho mọi phép sắp xếp một tie-break ổn định để các trang không xê dịch, kẹp các trang nằm ngoài phạm vi, và kiểm thử tất cả bằng dữ liệu thường, không cần trình duyệt.",
 
     scenario: {
         role: "Lập trình viên frontend, nền tảng học tập CodeDev",
         problem:
-            "QA báo một bug trên catalog tại https://app.codedev.test/courses: sau khi bấm tab \"Newest\", sidebar \"Top rated this month\" hiện các khóa học mới nhất ở trên cùng thay vì các khóa được đánh giá cao nhất, và nó cứ sai như vậy cho tới khi tải lại trang. Một báo cáo thứ hai nói trang 2 của \"Top rated\" đôi khi lặp lại một khóa học của trang 1 và bỏ sót một khóa khác. Cả code sidebar lẫn code phân trang đều không thay đổi trong release vừa rồi; release đó thêm tab \"Newest\".",
+            "QA báo một bug trên catalog tại https://app.codedev.test/courses: sau khi bấm tab \"Newest\" (Mới nhất), sidebar \"Top rated this month\" (Đánh giá cao nhất tháng này) hiện các khóa học mới nhất ở trên cùng thay vì các khóa được đánh giá cao nhất, và nó cứ sai như vậy cho tới khi tải lại trang. Một báo cáo thứ hai nói trang 2 của \"Top rated\" đôi khi lặp lại một khóa học của trang 1 và bỏ sót một khóa khác. Cả code sidebar lẫn code phân trang đều không thay đổi trong release vừa rồi; release đó thêm tab \"Newest\".",
     },
 
     content: [

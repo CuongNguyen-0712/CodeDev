@@ -13,7 +13,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
 
     content: [
         h2("1. Sự cố: một form không ai kiểm tra"),
-        p("Đây là form đúng như khi được đưa lên. Các input giữ giá trị của riêng chúng trong DOM, và component đọc chúng qua ref khi form được submit:"),
+        p("Đây là form đúng như khi được đưa lên production. Các input giữ giá trị của riêng chúng trong DOM, và component đọc chúng qua ref khi form được submit:"),
         code("tsx", `
 // features/teach/CreateCourseForm.tsx - the version that shipped
 export function CreateCourseForm() {

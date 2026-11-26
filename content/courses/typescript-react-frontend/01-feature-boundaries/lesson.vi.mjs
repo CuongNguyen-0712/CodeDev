@@ -207,7 +207,7 @@ export type { Course, Category, Level } from "./api/catalogApi";`, "index.ts"),
         p("Ranh giới không được kiểm tra sẽ bị bào mòn trong vài tháng. Mỗi phép kiểm tra dưới đây chạy trong vài giây:"),
         bullets([
             "**Một nơi duy nhất biết API.** `grep -rn \"api.codedev.test\" src/` (hoặc hằng số base URL của bạn) chỉ được trả về `shared/http/request.ts`, và `grep -rn \"fetch(\" src/features` chỉ trả về các file dưới `api/`. Hãy chạy nó trong CI dưới dạng một script thất bại khi có kết quả khớp thừa.",
-            "**Import chỉ theo một chiều.** Rule `no-restricted-imports` của ESLint có thể cấm import `**/components/**` bên trong `api/` và `hooks/`, cũng như import sâu vào một tính năng khác. Rule `import/no-cycle` của eslint-plugin-import báo các vòng phụ thuộc như api -> component -> hook -> api.",
+            "**Import chỉ theo một chiều.** Quy tắc `no-restricted-imports` của ESLint có thể cấm import `**/components/**` bên trong `api/` và `hooks/`, cũng như import sâu vào một tính năng khác. Quy tắc `import/no-cycle` của eslint-plugin-import báo các vòng phụ thuộc như api -> component -> hook -> api.",
             "**Props có kiểu và đầy đủ.** `npx tsc --noEmit` thất bại khi một container quên một prop bắt buộc hoặc truyền sai hình dạng. Một `CourseCard` cần `course.access` thì không thể nhận một object thiếu nó.",
             "**Logic kiểm thử được mà không cần trình duyệt.** Một bài kiểm thử Vitest có thể gọi `accessLabel(\"premium\")` hoặc hàm tìm kiếm từ `catalog.ts` với dữ liệu thường. Nếu một bài kiểm thử phải render cả trang để kiểm tra một bộ lọc, bộ lọc đó vẫn đang nằm sai chỗ.",
             "**React DevTools.** Panel Components nên hiện `CatalogPage > CourseCard` với props đọc được. Một component có 14 hook liệt kê bên dưới là một container đang làm việc của một hook.",
@@ -233,7 +233,7 @@ export default [
             "**Một `utils.ts` mà mọi tính năng đều import.** Nó tái tạo lại `normalize` dùng chung: một helper, nhiều nơi gọi không liên quan. Cách nhận ra: `grep -rn \"from .*utils\" src | wc -l`; một helper có nơi gọi ở ba tính năng thì hoặc thật sự là generic (chuyển nó sang `shared/` kèm kiểm thử) hoặc nên được tách theo từng cách dùng.",
             "**Một component trình bày lại đi fetch.** `CourseCard` có một `useEffect` nạp tên giảng viên sẽ gửi một request cho mỗi thẻ (20 thẻ, 20 request trong tab Network) và không thể render trong một bài kiểm thử hay một story nếu không mock fetch. Hãy truyền dữ liệu xuống, hoặc fetch một lần trong container.",
             "**Response của API được dùng làm props ở khắp nơi.** Nếu `CourseCard` đọc `course.meta.stats.avg_rating` thẳng từ JSON của server, việc đổi tên một field phía server làm hỏng các file UI khắp ứng dụng. Hãy ánh xạ response sang kiểu `Course` của bạn một lần, trong module API; khi đó một lỗi TypeScript chỉ ra đúng một chỗ cần sửa.",
-            "**Import chỉ ngược lên trên.** Một module API import kiểu props của một component, hoặc một hook import một component để đọc một hằng số. Cách nhận ra: dùng các rule ESLint ở trên hoặc đọc các dòng import ở đầu mỗi file `api/`: chúng chỉ nên nhắc tới code dùng chung.",
+            "**Import chỉ ngược lên trên.** Một module API import kiểu props của một component, hoặc một hook import một component để đọc một hằng số. Cách nhận ra: dùng các quy tắc ESLint ở trên hoặc đọc các dòng import ở đầu mỗi file `api/`: chúng chỉ nên nhắc tới code dùng chung.",
             "**Chia quá sớm.** Mười hai thư mục và một `index.ts` cho một trang có một form và một request. Nếu mọi thay đổi vẫn chạm vào cùng ba file đó, chúng là một đơn vị; hãy gộp chúng lại.",
         ]),
 
@@ -241,7 +241,7 @@ export default [
         numbered([
             "Chia theo tính năng trước (`features/catalog`), rồi theo vai trò bên trong nó: một module API là nơi duy nhất biết URL và hình dạng response, các hook nối React với nó, các container mỏng, và các component trình bày trên props có kiểu.",
             "Cho dependency chỉ theo một chiều (components -> hooks -> api, module thuần dùng được ở mọi nơi) và đưa mỗi tính năng ra ngoài qua `index.ts`, để một thay đổi chỉ chạm tới các file import nó.",
-            "Kiểm tra các ranh giới bằng grep, các rule import của ESLint và `tsc --noEmit`, và đừng chia một màn hình cho tới khi bạn gọi tên được ranh giới.",
+            "Kiểm tra các ranh giới bằng grep, các quy tắc import của ESLint và `tsc --noEmit`, và đừng chia một màn hình cho tới khi bạn gọi tên được ranh giới.",
         ]),
 
         h2("Nguồn tham khảo"),

@@ -13,7 +13,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
 
     content: [
         h2("1. Sự cố: năm state, một quy tắc không ai sở hữu"),
-        p("Đây là trang catalog đúng như khi được đưa lên. Mỗi control có một phần state riêng, đó là điều đầu tiên React dạy và là một khởi đầu ổn cho một hai giá trị:"),
+        p("Đây là trang catalog đúng như khi được đưa lên production. Mỗi control có một phần state riêng, đó là điều đầu tiên React dạy và là một khởi đầu ổn cho một hai giá trị:"),
         code("tsx", `
 // features/catalog/CatalogPage.tsx - the version that shipped
 export function CatalogPage() {

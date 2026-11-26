@@ -13,7 +13,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
 
     content: [
         h2("1. Sự cố: hai bản sao đã ngừng lắng nghe"),
-        p("Đây là component kết quả của catalog đúng như khi được đưa lên. Nó nhận các khóa học (từ cache server) và bộ lọc hiện tại qua props, và giữ hai phần state của riêng nó:"),
+        p("Đây là component kết quả của catalog đúng như khi được đưa lên production. Nó nhận các khóa học (từ cache server) và bộ lọc hiện tại qua props, và giữ hai phần state của riêng nó:"),
         code("tsx", `
 // features/catalog/CourseResults.tsx - the version that shipped
 type Props = { courses: Course[]; filter: CatalogFilter };
@@ -87,7 +87,7 @@ console.timeEnd("filterCourses");   // filterCourses: 0.06 ms  -> leave it alone
         p("Hướng dẫn của chính React là một phép tính đáng được memoize khi nó mất khoảng 1 ms trở lên, đo trên một bản build production và tốt nhất là có bật CPU throttling trong DevTools. Nếu đúng vậy, hãy bọc **phép tính**, liệt kê mọi input nó đọc, và giữ nó là một giá trị được tính ra:"),
         code("tsx", `
 const visible = useMemo(() => filterCourses(courses, filter), [courses, filter]);`, "CourseResults.tsx"),
-        p("`useMemo` chạy lại hàm khi `courses` hoặc `filter` thay đổi (so sánh bằng `Object.is`). Một dependency bị thiếu đưa danh sách cũ quay lại: chỉ với `[filter]`, một mảng `courses` vừa refetch bị bỏ qua cho tới khi bộ lọc thay đổi. Rule lint `react-hooks/exhaustive-deps` bắt đúng lỗi đó."),
+        p("`useMemo` chạy lại hàm khi `courses` hoặc `filter` thay đổi (so sánh bằng `Object.is`). Một dependency bị thiếu đưa danh sách cũ quay lại: chỉ với `[filter]`, một mảng `courses` vừa refetch bị bỏ qua cho tới khi bộ lọc thay đổi. Quy tắc lint `react-hooks/exhaustive-deps` bắt đúng lỗi đó."),
         h3("Nâng state dùng chung lên chủ sở hữu chung gần nhất"),
         p("Sidebar hiện \"19 kết quả\" và panel kết quả hiện lưới. Lần thử đầu tiên cho mỗi component một bản sao riêng của bộ lọc, đồng bộ qua một effect, và số đếm chậm hơn lưới một lần gõ phím. Khi hai component cần cùng một state, hãy chuyển nó lên **component cha chung gần nhất** của chúng, giữ một bản ở đó và truyền nó xuống:"),
         code("tsx", `

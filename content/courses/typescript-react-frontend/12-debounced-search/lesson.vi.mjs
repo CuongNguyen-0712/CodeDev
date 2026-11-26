@@ -58,11 +58,11 @@ Name                       Start     Time      Finished at
         h2("3. Ý tưởng cốt lõi: ba việc, ba công cụ"),
         h3("Debounce: gửi sau một quãng dừng, không phải ở mỗi phím"),
         p("Debounce khởi động lại một timer ở mỗi lần gõ phím và chỉ hành động khi timer chạy hết, tức là sau `N` ms không gõ. Với 300 ms, gõ `react hooks` ở 80 ms mỗi phím gửi một request, 300 ms sau phím cuối cùng. **Throttle** thì khác: nó hành động nhiều nhất một lần mỗi khoảng thời gian trong lúc event vẫn tới, hợp với các handler scroll và resize, không hợp với tìm kiếm, vì nó vẫn gửi những prefix mà người dùng sắp gõ dài thêm."),
-        p("Hãy chọn độ trễ dựa trên cách người ta gõ, không phải từ một bài blog: 200 tới 400 ms là phổ biến. Quá ngắn thì bạn quay về một request mỗi phím; quá dài thì ô tìm kiếm tạo cảm giác ì. Hãy trim nội dung trước khi quyết định bất cứ điều gì: `react` và `react ` là cùng một câu hỏi, và một ô chỉ chứa dấu cách là một ô rỗng - xóa kết quả và không gửi gì."),
+        p("Hãy chọn thời gian chờ của debounce dựa trên cách người ta gõ, không phải từ một bài blog: 200 tới 400 ms là phổ biến. Quá ngắn thì bạn quay về một request mỗi phím; quá dài thì ô tìm kiếm tạo cảm giác ì. Hãy trim nội dung trước khi quyết định bất cứ điều gì: `react` và `react ` là cùng một câu hỏi, và một ô chỉ chứa dấu cách là một ô rỗng - xóa kết quả và không gửi gì."),
         h3("Abort: dừng việc không ai đang chờ"),
         p("`fetch` nhận một `AbortSignal`. Gọi `controller.abort()` sẽ reject `fetch` đang pending với một `DOMException` tên là `AbortError`, giải phóng kết nối trong trình duyệt và hiện hàng đó là **(canceled)** trong panel Network. `AbortError` đó không phải một thất bại: nó là kết quả bạn đã yêu cầu, nên đừng bao giờ hiện nó như một lỗi."),
         p("Abort không phải là một bảo đảm. Server có thể đã làm xong việc và gửi câu trả lời; một wrapper hoặc SDK có thể nhận signal rồi bỏ qua nó; một tầng cache có thể resolve từ bộ nhớ trước khi abort. Đó là lý do việc thứ ba tồn tại riêng."),
-        h3("Latest wins: một câu trả lời phải còn được cần tới"),
+        h3("Latest-wins: một câu trả lời phải còn được cần tới"),
         p("Trước khi ghi một response lên màn hình, hãy kiểm tra rằng request sinh ra nó vẫn là request mới nhất. Trong một effect, cleanup đặt một cờ mà `.then` cũ đọc được; trong code thường, một bộ đếm mà mỗi request mới tăng lên và mỗi response so với giá trị lúc nó bắt đầu. Riêng phép kiểm tra này giữ cho màn hình đúng ngay cả khi abort không làm gì; riêng abort tiết kiệm công việc nhưng để màn hình hở. Hãy dùng cả hai."),
         h3("Khi nào không nên làm vậy"),
         bullets([
@@ -152,7 +152,7 @@ it("sends one request 300 ms after the last key", async () => {
     expect(search).toHaveBeenCalledTimes(1);
     expect(search).toHaveBeenCalledWith("react", expect.anything());
 });`, "search.test.ts"),
-        p("Để kiểm thử thứ tự response, hãy cho API giả trả lời vào lúc bạn quyết định: trả về một promise mà bài kiểm thử giữ `resolve` của nó, gửi hai truy vấn, resolve cái **mới hơn** trước rồi tới cái cũ hơn, và assert rằng màn hình hiện các kết quả mới hơn. `advanceTimersByTimeAsync` còn cho các promise đang pending settle giữa các timer, điều mà `advanceTimersByTime` thường không làm. Jest có cùng API đó dưới `jest.useFakeTimers()` và `jest.advanceTimersByTimeAsync()`."),
+        p("Để kiểm thử thứ tự response, hãy cho API giả trả lời vào lúc bạn quyết định: trả về một promise mà bài kiểm thử giữ `resolve` của nó, gửi hai truy vấn, resolve cái **mới hơn** trước rồi tới cái cũ hơn, và assert rằng màn hình hiện các kết quả mới hơn. `advanceTimersByTimeAsync` còn cho các promise đang pending settle giữa các timer, điều mà `advanceTimersByTime` (bản không async) không làm được. Jest có cùng API đó dưới `jest.useFakeTimers()` và `jest.advanceTimersByTimeAsync()`."),
         p("Bài tập dùng cùng ý tưởng đó mà không cần framework kiểm thử: runner sở hữu một đồng hồ giả và một API tìm kiếm giả có độ trễ được đặt theo từng truy vấn, phát lại một dòng thời gian gồm các lần gõ phím, quãng dừng và lần unmount, rồi in ra mọi request, abort, response và lần cập nhật màn hình kèm thời điểm của nó."),
         challenge("chal_coding_trf_432"),
 
@@ -167,7 +167,7 @@ it("sends one request 300 ms after the last key", async () => {
         h2("7. Lỗi thường gặp"),
         bullets([
             "**Một hàm debounce được tạo ở mỗi lần render.** `const debounced = debounce(send, 300)` trong thân component là một hàm mới với một timer mới ở mỗi lần render, nên không có gì được debounce cả. Cách nhận ra trong panel Network: vẫn một request mỗi phím. Hãy giữ timer trong một effect (như trên) hoặc trong một ref.",
-            "**Abort mà không có latest-wins.** Đúng chừng nào mọi tầng còn tôn trọng signal; sai vào ngày một tầng trong số đó không làm vậy. Cách nhận ra: ép ra một request chậm, bị bỏ qua abort, trong một bài kiểm thử.",
+            "**Abort mà không có latest-wins.** Đúng chừng nào mọi tầng còn tôn trọng signal; sai vào ngày một tầng trong số đó không làm vậy. Cách nhận ra: trong một bài kiểm thử, ép ra một request chậm và phớt lờ abort.",
             "**Hiện `AbortError` như một lỗi.** Một dòng \"Search failed\" (tìm kiếm thất bại) màu đỏ lóe lên ở mỗi quãng dừng. Cách nhận ra: trạng thái lỗi xuất hiện trong lúc gõ, cùng với các hàng (canceled).",
             "**Không trim, không xử lý trường hợp rỗng.** Một dấu cách gửi một request mới; xóa trắng ô tìm kiếm gửi `?search=` và hiện cả catalog. Cách nhận ra cả hai: xem panel Network.",
             "**Kiểm thử bằng timer thật.** `await new Promise((r) => setTimeout(r, 350))` trong một bài kiểm thử làm bộ kiểm thử chậm mà vẫn không chốt được giá trị biên. Cách nhận ra: xem thời lượng của bài kiểm thử, một bài kiểm thử debounce chỉ nên mất vài mili giây.",

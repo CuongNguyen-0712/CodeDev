@@ -132,8 +132,8 @@ CatalogPage (the parent of CourseList) did not render during the recording.`, "P
 
         challenge("chal_quiz_trf_321"),
 
-        h2("6. Bài tập: một React thu nhỏ trong một file"),
-        p("Runner không có trình duyệt và không có React, nên file bài tập mang theo một runtime hook nhỏ khoảng một trăm dòng, tuân theo cùng các quy tắc cho trường hợp này. Bạn không cần đọc hết nó. Những điều quan trọng:"),
+        h2("6. Thử thách: một React thu nhỏ trong một file"),
+        p("Runner không có trình duyệt và không có React, nên file thử thách mang theo một runtime hook nhỏ khoảng một trăm dòng, tuân theo cùng các quy tắc cho trường hợp này. Bạn không cần đọc hết nó. Những điều quan trọng:"),
         bullets([
             "**Hook được lưu theo thứ tự gọi.** Mỗi lời gọi `useState`, `useEffect` hoặc `useMemo` lấy slot kế tiếp, đó là lý do hook phải được gọi theo cùng một thứ tự ở mọi lần render (và là lý do DevTools gọi tên được chúng là Hook 1, Hook 2...).",
             "**`useEffect(effect, deps)`** so sánh từng dependency với giá trị trước đó bằng `Object.is`, đúng như React. Không có mảng thì nó chạy sau mỗi lần render. Effect chạy sau lần render, và cleanup trước đó chạy trước.",

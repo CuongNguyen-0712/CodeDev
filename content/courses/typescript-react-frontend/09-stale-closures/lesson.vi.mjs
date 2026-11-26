@@ -134,7 +134,7 @@ useEffect(() => {
             "**Kiểm tra ref được ghi ở nơi giá trị thay đổi.** Một `useRef(prop)` không bao giờ được gán lại sẽ giữ giá trị đầu tiên mãi mãi.",
             "**Đòi bài kiểm thử mà lẽ ra đã fail.** Với bug này: đổi danh mục, đẩy một đồng hồ giả tới 30 giây, assert danh mục nào đã được request. Nếu thay đổi đến mà không kèm bài kiểm thử, hãy viết bài kiểm thử đó trước khi phê duyệt.",
         ]),
-        p("Bạn sẽ tự review code của trợ lý trong bài tập. File chứa cùng runtime hook nhỏ như ở bài 3.2, cộng thêm một đồng hồ giả (`timers.setInterval`, `timers.clearInterval`) để 30 giây trôi qua tức thì. Test runner mount `LiveCatalog`, đổi `filter` của nó, đẩy đồng hồ tới và unmount nó, rồi in ra các request sau mỗi bước. Các ca kiểm thử công khai đạt trên code của trợ lý, giống lượt kiểm tra nhanh của người review; các ca ẩn thì đổi danh mục trước khi timer chạy."),
+        p("Bạn sẽ tự review code của trợ lý trong thử thách. File chứa cùng runtime hook nhỏ như ở bài 3.2, cộng thêm một đồng hồ giả (`timers.setInterval`, `timers.clearInterval`) để 30 giây trôi qua tức thì. Test runner mount `LiveCatalog`, đổi `filter` của nó, đẩy đồng hồ tới và unmount nó, rồi in ra các request sau mỗi bước. Các ca kiểm thử công khai đạt trên code của trợ lý, giống lượt kiểm tra nhanh của người review; các ca ẩn thì đổi danh mục trước khi timer chạy."),
         challenge("chal_coding_trf_332"),
 
         h2("6. Cách kiểm chứng bản sửa"),

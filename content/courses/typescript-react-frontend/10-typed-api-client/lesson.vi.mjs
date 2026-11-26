@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên frontend, nền tảng học tập CodeDev",
         problem:
-            "Thứ Hai lúc 10:40, công cụ theo dõi lỗi của https://app.codedev.test đầy một lỗi duy nhất: \"TypeError: Cannot read properties of undefined (reading 'toFixed')\" (không đọc được thuộc tính 'toFixed' của undefined) trong CourseCard. Trang catalog trắng trơn với mọi người học. Ứng dụng web không có gì thay đổi từ thứ Sáu; team API đã deploy v2.14 lúc 10:35, bản này đổi tên field rating của khóa học thành averageRating. Client web đọc GET /courses bằng `(await res.json()) as Course[]`, nên TypeScript vẫn tin rằng mọi khóa học đều có một rating kiểu số. Cùng tuần đó, bộ phận hỗ trợ báo rằng hủy đăng ký học hiện \"Đã xảy ra lỗi\" dù khóa học đúng là rời khỏi danh sách sau khi tải lại trang.",
+            "Thứ Hai lúc 10:40, công cụ theo dõi lỗi của https://app.codedev.test tràn ngập một lỗi duy nhất: \"TypeError: Cannot read properties of undefined (reading 'toFixed')\" (không đọc được thuộc tính 'toFixed' của undefined) trong CourseCard. Trang catalog trắng trơn với mọi người học. Ứng dụng web không có gì thay đổi từ thứ Sáu; team API đã deploy v2.14 lúc 10:35, bản này đổi tên field rating của khóa học thành averageRating. Client web đọc GET /courses bằng `(await res.json()) as Course[]`, nên TypeScript vẫn tin rằng mọi khóa học đều có một rating kiểu số. Cùng tuần đó, bộ phận hỗ trợ báo rằng hủy đăng ký học hiện \"Đã xảy ra lỗi\" dù khóa học đúng là rời khỏi danh sách sau khi tải lại trang.",
     },
 
     content: [
@@ -85,15 +85,15 @@ type Result<T> = { ok: true; data: T } | { ok: false; error: ApiError };`, "api/
         bullets([
             "**Lời gọi bên trong code của chính bạn.** Một hàm trong cùng bundle đã được compiler kiểm tra; parse lại kết quả của nó chỉ thêm nhiễu. Ranh giới là mạng (và `localStorage`, `postMessage`, tham số URL: bất cứ thứ gì do một chương trình khác ghi ra).",
             "**Khi đã có sẵn một thư viện schema.** Nếu dự án dùng zod hoặc valibot, hãy viết schema một lần và để nó parse; đừng viết tay một parser thứ hai. Nếu API công bố một tài liệu OpenAPI, hãy sinh kiểu từ đó và vẫn validate lúc runtime: kiểu được sinh ra mô tả contract, chúng không cưỡng chế contract.",
-            "**Prototype dùng một lần.** Một spike sẽ bị xóa vào thứ Sáu thì có thể ép kiểu. Ngay khi nó được đưa tới người học, nó phải có một parser.",
+            "**Prototype dùng một lần.** Một spike sẽ bị xóa vào thứ Sáu thì có thể ép kiểu. Ngay khi nó được đưa lên production cho người học, nó phải có một parser.",
         ]),
         callout("info", "Từ chối cả danh sách, hay bỏ qua phần tử hỏng?",
-            "Bài này từ chối toàn bộ response khi một khóa học không hợp lệ: một thay đổi contract sẽ ồn ào, được sửa nhanh và không bao giờ hiện nửa catalog mà trông như đầy đủ. Một số team thích loại bỏ các phần tử không hợp lệ và báo cáo chúng, để một bản ghi hỏng không che mất 119 bản ghi tốt. Cả hai đều bảo vệ được; điều quan trọng là lựa chọn được đưa ra một lần, trong lớp API, và nó hiện rõ trong công cụ theo dõi lỗi của bạn."),
+            "Bài này từ chối toàn bộ response khi một khóa học không hợp lệ: một thay đổi contract sẽ ồn ào, được sửa nhanh và không bao giờ hiện nửa catalog mà trông như đầy đủ. Một số team thích loại bỏ các phần tử không hợp lệ và báo cáo chúng, để một bản ghi hỏng không che mất 119 bản ghi tốt. Cả hai đều có lý; điều quan trọng là lựa chọn được đưa ra một lần, trong lớp API, và nó hiện rõ trong công cụ theo dõi lỗi của bạn."),
 
         challenge("chal_quiz_trf_411"),
 
         h2("4. Ví dụ chi tiết: endpoint enrollments"),
-        p("Đây là pattern đó trên một resource khác, `GET /users/{id}/enrollments`, thứ mà tab Góc học tập của tôi đọc. Hình dạng của nó nhỏ, nên cả parser nằm gọn trên màn hình:"),
+        p("Đây là pattern đó trên một resource khác, `GET /users/{id}/enrollments`, thứ mà tab My courses (Góc học tập của tôi) đọc. Hình dạng của nó nhỏ, nên cả parser nằm gọn trên màn hình:"),
         code("typescript", `
 type Enrollment = { courseId: string; progress: number; status: "active" | "completed" };
 
@@ -178,7 +178,7 @@ function CatalogError({ error }: { error: ApiError }) {
             "**`(await res.json()) as T`.** Cả sự cố trong một dòng. Cách nhận ra: tìm `as ` cạnh `json()`; một wrapper `fetch` có kiểu với generic `<T>` và không có tham số parser là cùng phép ép kiểu đó dưới một cái tên đẹp hơn.",
             "**`if (!res.ok) throw new Error(\"Request failed\")`.** Status và lời giải thích của server bị vứt đi, nên UI không phân biệt được 401 với 503. Cách nhận ra: mọi lỗi trong công cụ theo dõi đều có cùng một thông báo.",
             "**`res.json()` trước khi kiểm tra status.** Một trang lỗi từ proxy là HTML, và một 204 không có body: cả hai trở thành `SyntaxError: Unexpected token '<'` hoặc `Unexpected end of JSON input`. Cách nhận ra: lỗi đó trong console nằm cạnh một request có status khác 200.",
-            "**`catch { return [] }`.** Catalog hiện trạng thái trống của nó (\"No courses match your filters\", không có khóa học nào khớp bộ lọc) khi API bị hỏng, và không ai nhận được cảnh báo. Cách nhận ra: trạng thái trống xuất hiện cùng một hàng đỏ trong panel Network.",
+            "**`catch { return [] }`.** Catalog hiện trạng thái trống của nó (\"Không có khóa học nào khớp với bộ lọc của bạn\") khi API bị hỏng, và không ai nhận được cảnh báo. Cách nhận ra: trạng thái trống xuất hiện cùng một hàng đỏ trong panel Network.",
             "**Validate bên trong component.** `course.rating ?? 0` trong CourseCard che mất thay đổi contract và hiện dữ liệu sai. Phép kiểm tra thuộc về ranh giới, một lần; component nhận những giá trị vốn đã đúng.",
         ]),
 
