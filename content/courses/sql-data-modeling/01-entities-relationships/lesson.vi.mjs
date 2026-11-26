@@ -76,9 +76,9 @@ id | learners
         h2("4. Quan hệ và cardinality"),
         p("**Cardinality** cho biết bao nhiêu thể hiện ở một phía có thể được liên kết với một thể hiện ở phía kia. Có ba dạng, và mỗi dạng có một cách lưu chuẩn:"),
         bullets([
-            "**Một-nhiều (1:N).** Một khóa học có nhiều bài học; mỗi bài học thuộc về một khóa học. Lưu nó bằng một foreign key (khóa ngoại) ở phía **nhiều**: `lessons.course_id`. Không bao giờ lưu thành danh sách ở phía một.",
+            "**Một-nhiều (1:N).** Một khóa học có nhiều bài học; mỗi bài học thuộc về một khóa học. Lưu nó bằng một khóa ngoại ở phía **nhiều**: `lessons.course_id`. Không bao giờ lưu thành danh sách ở phía một.",
             "**Nhiều-nhiều (M:N).** Một người học đăng ký học nhiều khóa học, và một khóa học có nhiều người học. Không một cột đơn lẻ nào chứa nổi điều này. Hãy lưu nó trong một **bảng nối** (còn gọi là associative table hay junction table) với một hàng cho mỗi cặp: `enrollments(user_id, course_id)`.",
-            "**Một-một (1:1).** Một người dùng có nhiều nhất một hàng cài đặt thông báo. Lưu nó bằng một foreign key kèm quy tắc duy nhất, hoặc đơn giản là thêm cột vào `users`. Chỉ tách một quan hệ 1:1 thành hai bảng khi có lý do, chẳng hạn dữ liệu hiếm khi dùng hoặc nhạy cảm.",
+            "**Một-một (1:1).** Một người dùng có nhiều nhất một hàng cài đặt thông báo. Lưu nó bằng một khóa ngoại kèm quy tắc duy nhất, hoặc đơn giản là thêm cột vào `users`. Chỉ tách một quan hệ 1:1 thành hai bảng khi có lý do, chẳng hạn dữ liệu hiếm khi dùng hoặc nhạy cảm.",
         ]),
         p("Bảng nối là cách sửa cho sự cố này, và nó mang lại một phần thưởng: những dữ kiện thuộc về **cặp** cuối cùng cũng có chỗ ở. Ngày đăng ký học không phải là dữ kiện về người học (họ đăng ký học nhiều lần) hay về khóa học (nó có nhiều người học). Nó mô tả một người học trong một khóa học, nên nó là một cột của `enrollments`, bên cạnh `status` của lượt đăng ký học. Tiến độ cũng hoạt động như vậy: `lesson_progress(user_id, lesson_id, completed_at)` là bảng nối giữa users và lessons."),
         code("sql", `
@@ -161,7 +161,7 @@ WHERE json_valid('[' || student_ids || ']') = 0;
 INSERT INTO enrollments (user_id, course_id, enrolled_at, status)
 SELECT DISTINCT j.value, c.id, '2026-10-01 00:00:00', 'active'
 FROM courses AS c, json_each('[' || c.student_ids || ']') AS j;`, "migrate_student_ids.sql"),
-        p("Thiết kế cũ chưa bao giờ ghi lại ai đăng ký học lúc nào, nên lịch sử đó đã mất. Migration đóng dấu các hàng được import bằng ngày chạy migration; hãy ghi điều đó vào ghi chú migration để không ai đọc nó như một ngày đăng ký học thật. `DISTINCT` bỏ đi một người học bị liệt kê hai lần trong cùng một chuỗi, trường hợp mà nếu không thì primary key (khóa chính) sẽ từ chối."),
+        p("Thiết kế cũ chưa bao giờ ghi lại ai đăng ký học lúc nào, nên lịch sử đó đã mất. Migration đóng dấu các hàng được import bằng ngày chạy migration; hãy ghi điều đó vào ghi chú migration để không ai đọc nó như một ngày đăng ký học thật. `DISTINCT` bỏ đi một người học bị liệt kê hai lần trong cùng một chuỗi, trường hợp mà nếu không thì khóa chính sẽ từ chối."),
         p("Sau đó hãy chứng minh việc chuyển không làm mất gì, trước khi bất kỳ code nào đọc từ bảng mới:"),
         code("sql", `
 -- learners per course from the new table: course 14 now shows 0
@@ -180,7 +180,7 @@ WHERE e.user_id = 7;
 SELECT e.user_id FROM enrollments AS e
 LEFT JOIN users AS u ON u.id = e.user_id
 WHERE u.id IS NULL;`, "verify.sql"),
-        p("So sánh truy vấn đầu tiên với cách đếm dấu phẩy cũ: chúng phải khớp nhau ở mọi khóa học trừ các khóa học trống, giờ đã hiện đúng là 0. Truy vấn thứ hai chỉ trả về khóa học 13. Truy vấn thứ ba tìm ra những id trong các chuỗi cũ chưa từng thuộc về một người dùng thật - cột chuỗi không thể bắt được chúng, và bài 2 cho thấy một foreign key ngăn chúng từ nay về sau như thế nào."),
+        p("So sánh truy vấn đầu tiên với cách đếm dấu phẩy cũ: chúng phải khớp nhau ở mọi khóa học trừ các khóa học trống, giờ đã hiện đúng là 0. Truy vấn thứ hai chỉ trả về khóa học 13. Truy vấn thứ ba tìm ra những id trong các chuỗi cũ chưa từng thuộc về một người dùng thật - cột chuỗi không thể bắt được chúng, và bài 2 cho thấy một khóa ngoại ngăn chúng từ nay về sau như thế nào."),
         p("Thêm một người học giờ là một lệnh `INSERT` một hàng. Hai admin thêm hai người học khác nhau sẽ ghi hai hàng khác nhau, và không hàng nào ghi đè hàng nào. (Hai request cùng thêm **cùng một** người học cùng lúc là một race khác, và bài 9 nói về nó.)"),
 
         h2("8. Khi nào một mô hình đơn giản hơn là ổn"),
@@ -205,7 +205,7 @@ WHERE u.id IS NULL;`, "verify.sql"),
         bullets([
             "Tôi đã liệt kê các thực thể từ user story, và mọi thuộc tính chứa một giá trị trên mỗi hàng.",
             "Với mọi quan hệ, tôi đã ghi cardinality (1:1, 1:N, M:N) và optionality ở cả hai đầu.",
-            "Mọi quan hệ 1:N là một foreign key ở phía nhiều; mọi quan hệ M:N có một bảng nối.",
+            "Mọi quan hệ 1:N là một khóa ngoại ở phía nhiều; mọi quan hệ M:N có một bảng nối.",
             "Dữ kiện về một cặp (enrolled_at, status, completed_at) nằm trên bảng nối.",
             "Sau một migration, tôi đã so sánh số đếm cũ và mới theo từng hàng cha và kiểm tra các id không khớp với gì cả.",
         ]),
@@ -216,7 +216,7 @@ WHERE u.id IS NULL;`, "verify.sql"),
         bullets([
             "Peter Pin-Shan Chen, \"The Entity-Relationship Model - Toward a Unified View of Data\", ACM Transactions on Database Systems, 1976 (thực thể, quan hệ và thuộc tính của chúng).",
             "Tài liệu SQLite: \"JSON Functions And Operators\" (json_valid và hàm trả về bảng json_each).",
-            "Tài liệu PostgreSQL, chương \"Data Definition\", mục \"Constraints\" (foreign key và ví dụ nhiều-nhiều với một bảng nối).",
+            "Tài liệu PostgreSQL, chương \"Data Definition\", mục \"Constraints\" (khóa ngoại và ví dụ nhiều-nhiều với một bảng nối).",
         ]),
     ],
 });

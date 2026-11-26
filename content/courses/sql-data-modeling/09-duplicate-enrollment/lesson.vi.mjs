@@ -80,7 +80,7 @@ H4 The driver re-sent one INSERT             two inserts under one request id   
         h2("4. Vì sao ứng dụng không thể chặn race này"),
         p("Handler làm hai việc tách biệt: nó **đọc** (đã có hàng nào chưa?) rồi nó **ghi** (insert một hàng). Pattern này gọi là check-then-act, và giữa hai bước có một khoảng hở. Bất kỳ request nào khác tới cùng phép kiểm tra đó bên trong khoảng hở sẽ nhận cùng câu trả lời, và cả hai đi tiếp tới bước ghi. Sơ đồ đặt hai request trong log lên một dòng thời gian:"),
         image("check-then-insert-race", {
-            alt: "Sơ đồ dòng thời gian của hai request đăng ký học cho user 1042 và khóa học 7. Bên trái, màu đỏ, code hiện tại: request A kiểm tra và thấy 0, request B kiểm tra và thấy 0, A insert hàng 5531, B insert hàng 5532, và bảng kết thúc với hai hàng. Bên phải, màu xanh lá, với một ràng buộc unique trên user_id và course_id cùng INSERT ON CONFLICT: cả hai phép kiểm tra vẫn thấy 0, A insert một hàng, lệnh insert của B gặp conflict, thay đổi 0 hàng và trả lời already_enrolled, và bảng có một hàng. Một dòng phía dưới nói rằng phép kiểm tra là một đường nhanh và ràng buộc là sự bảo đảm.",
+            alt: "Sơ đồ dòng thời gian của hai request đăng ký học cho người dùng 1042 và khóa học 7. Bên trái, màu đỏ, code hiện tại: request A kiểm tra và thấy 0, request B kiểm tra và thấy 0, A insert hàng 5531, B insert hàng 5532, và bảng kết thúc với hai hàng. Bên phải, màu xanh lá, với một ràng buộc unique trên user_id và course_id cùng INSERT ON CONFLICT: cả hai phép kiểm tra vẫn thấy 0, A insert một hàng, lệnh insert của B gặp conflict, thay đổi 0 hàng và trả lời already_enrolled, và bảng có một hàng. Một dòng phía dưới nói rằng phép kiểm tra là một đường nhanh và ràng buộc là sự bảo đảm.",
             caption: "Cả hai phép kiểm tra đều đúng tại lúc chúng chạy. Chỉ một quy tắc được kiểm tra tại thời điểm ghi mới thấy hàng của request kia.",
         }),
         p("Mỗi cách sửa nhanh mà team đề xuất đều để khoảng hở mở:"),
@@ -114,7 +114,7 @@ WHERE enrollment_id NOT IN (
         h3("Bước 2: biến quy tắc thành một phần của bảng"),
         code("sql", `
 CREATE UNIQUE INDEX enrollments_user_course ON enrollments (user_id, course_id);`),
-        p("Với một bảng mới, bạn sẽ viết `UNIQUE (user_id, course_id)` trong `CREATE TABLE`, hoặc lấy `(user_id, course_id)` làm khóa chính như ở bài 2. Index này tự nó cũng hữu ích: phép kiểm tra của handler và báo cáo tiến độ lọc theo đúng các cột này. Trên một bảng PostgreSQL lớn đang chạy, một `CREATE INDEX` thường chặn các lần ghi trong lúc nó dựng; bài 10 trình bày `CREATE UNIQUE INDEX CONCURRENTLY` và thứ tự của các bước này trên một hệ thống đang chạy."),
+        p("Với một bảng mới, bạn sẽ viết `UNIQUE (user_id, course_id)` trong `CREATE TABLE`, hoặc lấy `(user_id, course_id)` làm khóa chính như ở bài 2. Index này tự nó cũng hữu ích: phép kiểm tra của handler và báo cáo tiến độ lọc theo đúng các cột này. Trên một bảng PostgreSQL lớn đang chạy, một `CREATE INDEX` đơn thuần chặn các lần ghi trong lúc nó dựng; bài 10 trình bày `CREATE UNIQUE INDEX CONCURRENTLY` và thứ tự của các bước này trên một hệ thống đang chạy."),
 
         h3("Bước 3: viết lệnh insert lường trước hàng trùng lặp"),
         p("Khi đã có ràng buộc, lệnh `INSERT` cũ sẽ gây ra một lỗi cho request thứ hai: dữ liệu an toàn, nhưng người học nhận một lỗi 500. Một lần đăng ký học trùng lặp là chuyện bình thường, nên lệnh insert phải xử lý nó. Cả SQLite (từ 3.24) lẫn PostgreSQL đều hỗ trợ cùng một mệnh đề:"),

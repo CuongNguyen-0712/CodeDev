@@ -70,7 +70,7 @@ WHERE lp.user_id = 1;
         h3("Quy tắc cho danh sách SELECT"),
         p("Trong một truy vấn có nhóm, mỗi biểu thức được select phải có **một giá trị cho mỗi nhóm**: hoặc nó nằm trong `GROUP BY`, hoặc nó nằm trong một hàm tổng hợp như `COUNT`, `SUM` hay `MAX`."),
         bullets([
-            "**PostgreSQL** cưỡng chế điều này. Select một cột không được nhóm cũng không được tổng hợp sẽ thất bại với một lỗi nói rằng nó phải xuất hiện trong mệnh đề GROUP BY hoặc được dùng trong một hàm tổng hợp. Một ngoại lệ: nếu bạn nhóm theo primary key (khóa chính) của một bảng, PostgreSQL cho bạn select các cột khác của bảng đó, vì chúng có một giá trị cho mỗi key.",
+            "**PostgreSQL** cưỡng chế điều này. Select một cột không được nhóm cũng không được tổng hợp sẽ thất bại với một lỗi nói rằng nó phải xuất hiện trong mệnh đề GROUP BY hoặc được dùng trong một hàm tổng hợp. Một ngoại lệ: nếu bạn nhóm theo khóa chính của một bảng, PostgreSQL cho bạn select các cột khác của bảng đó, vì chúng có một giá trị cho mỗi key.",
             "**SQLite** chấp nhận những cột \"trần\" như vậy và lấy giá trị từ một hàng nào đó của nhóm. Khi cột có cùng giá trị trên mọi hàng của nhóm (như `c.title` khi bạn nhóm theo `c.course_id`), điều đó vô hại. Khi không phải vậy, bạn nhận một giá trị tùy ý và không có lỗi nào.",
         ]),
         p("Để giữ cho truy vấn portable và dễ đọc, hãy nhóm theo mọi cột không được tổng hợp mà bạn select: `GROUP BY c.course_id, c.title`. Nó trả về cùng các nhóm, vì một course id có đúng một tiêu đề."),
@@ -109,7 +109,7 @@ COUNT(DISTINCT lesson_id)        -> 3   different lessons in the course`, "one g
         p("Trang hiển thị một thẻ cho mỗi **lượt đăng ký học**, nên truy vấn phải bắt đầu từ `enrollments`, không phải từ `lesson_progress`. Khi đó mọi khóa học đã đăng ký học có ít nhất một hàng, và các bảng khác được gắn vào bằng `LEFT JOIN` để khi thiếu hàng khớp thì hàng được giữ lại thay vì bị bỏ đi:"),
         bullets([
             "`enrollments` - một hàng cho mỗi khóa học người học đã tham gia. Bảng này quyết định những thẻ nào tồn tại.",
-            "`courses` - luôn tồn tại cho một lượt đăng ký học, nên một `JOIN` thường là ổn (bài 7 bảo đảm điều đó bằng một foreign key).",
+            "`courses` - luôn tồn tại cho một lượt đăng ký học, nên một `JOIN` đơn thuần là ổn (bài 7 bảo đảm điều đó bằng một khóa ngoại).",
             "`lessons` - một khóa học có thể chưa có bài nào, nên dùng `LEFT JOIN`.",
             "`lesson_progress` - phần lớn bài học chưa xong, nên dùng `LEFT JOIN`.",
         ]),

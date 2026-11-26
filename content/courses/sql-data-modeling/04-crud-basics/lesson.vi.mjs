@@ -135,7 +135,7 @@ def cancel_enrollment(db, user_id, course_id):
             "**Hard delete hợp khi giữ hàng lại là sai hoặc vô giá trị.** Một người dùng yêu cầu bạn xóa dữ liệu cá nhân của họ, các hàng test do một script tạo ra, hoặc những hàng không báo cáo nào đọc tới.",
             "**Soft delete có giá phải trả ở mọi lần đọc.** Mỗi truy vấn mang nghĩa \"hiện tại\" phải thêm `status <> 'cancelled'`. Quên một lần và một báo cáo đếm cả những người học đã rời đi.",
             "**Soft delete và unique key tương tác với nhau.** Hàng đã hủy vẫn giữ key `(1042, 7)`. Nếu Mai đăng ký học lại, một lệnh `INSERT` thứ hai thất bại với `UNIQUE constraint failed`; ứng dụng phải cập nhật hàng hiện có (bài 9 trình bày việc này với upsert).",
-            "**Hard delete gặp foreign key.** Với `PRAGMA foreign_keys = ON`, xóa một khóa học vẫn còn lượt đăng ký học sẽ thất bại với `FOREIGN KEY constraint failed` trừ khi key nói rõ điều gì nên xảy ra (bài 7).",
+            "**Hard delete gặp khóa ngoại.** Với `PRAGMA foreign_keys = ON`, xóa một khóa học vẫn còn lượt đăng ký học sẽ thất bại với `FOREIGN KEY constraint failed` trừ khi key nói rõ điều gì nên xảy ra (bài 7).",
         ]),
         p("Thêm một bài học nữa từ sự cố: một cột `status` duy nhất chỉ giữ trạng thái mới nhất. Để sửa dữ liệu của Mai, team cần bản backup hằng đêm mới biết được Docker Basics từng là `completed`, không phải `active`. Nếu bạn dựa vào soft delete để hoàn tác, hãy giữ cả trạng thái trước đó - ví dụ một timestamp `cancelled_at` cộng với một bảng lịch sử."),
 
@@ -174,7 +174,7 @@ SELECT changes();                                                  -- 0`, "sqlit
         h2("8. Lỗi thường gặp"),
         bullets([
             "**Mệnh đề WHERE dựng bằng các câu lệnh if.** Mỗi mảnh không bắt buộc là một cách để điều kiện rộng ra. Phát hiện nó bằng cách tìm trong code những câu SQL dựng bằng `+` hoặc f-string; thay nó bằng các câu lệnh cố định và tham số.",
-            "**Nửa composite key.** `WHERE user_id = :user_id` trên một bảng có key là `(user_id, course_id)` khớp nhiều hàng. Phát hiện nó bằng cách so sánh các cột trong WHERE với primary key (khóa chính).",
+            "**Nửa composite key.** `WHERE user_id = :user_id` trên một bảng có key là `(user_id, course_id)` khớp nhiều hàng. Phát hiện nó bằng cách so sánh các cột trong WHERE với khóa chính.",
             "**Dấu nháy kép quanh chuỗi.** SQLite chấp nhận `status = \"cancelled\"` như một chuỗi khi không có cột nào mang tên đó; PostgreSQL từ chối nó với `column \"cancelled\" does not exist`. Hãy dùng nháy đơn cho giá trị, nháy kép chỉ cho định danh.",
             "**Bỏ danh sách cột.** `INSERT INTO enrollments VALUES (...)` và `SELECT *` đều phụ thuộc vào các cột hiện tại và thứ tự của chúng. Hãy phát hiện chúng khi review; chúng vỡ ở lần thay đổi schema đầu tiên.",
             "**Dựa vào thứ tự hàng mà không có ORDER BY.** Kết quả trông như đã sắp xếp trong một bài kiểm thử có thể đổi thứ tự trên production. Mọi danh sách người dùng nhìn thấy đều cần một ORDER BY tường minh, không có giá trị bằng nhau.",

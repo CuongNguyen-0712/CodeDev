@@ -35,7 +35,7 @@ SELECT status, COUNT(*) FROM enrollments GROUP BY status;`, "audit.sql"),
         p("Ứng dụng có quy tắc. Database thì không có quy tắc nào, nên mọi bên ghi bỏ qua ứng dụng cũng bỏ qua luôn các quy tắc."),
 
         h2("2. Tái hiện: một schema chấp nhận mọi thứ"),
-        p("Đây là schema mà các bảng được tạo ra. Nó đặt tên các cột và kiểu của chúng, ngoài ra không có gì khác:"),
+        p("Đây là schema đã dùng để tạo các bảng. Nó đặt tên các cột và kiểu của chúng, ngoài ra không có gì khác:"),
         code("sql", `
 CREATE TABLE users (
     user_id  INTEGER PRIMARY KEY,
@@ -114,7 +114,7 @@ SQLite, named CHECK:       CHECK constraint failed: enrollments_status_check
 SQLite, foreign key:       FOREIGN KEY constraint failed
 PostgreSQL, named CHECK:   new row for relation "enrollments" violates check constraint
                            "enrollments_status_check"`, "what the errors look like"),
-        p("Lỗi khóa ngoại của SQLite không nói key nào thất bại, nên một cái tên rõ ràng càng quan trọng hơn ở phần còn lại của schema. PostgreSQL tự sinh tên khi bạn không đặt, chẳng hạn `enrollments_pkey`, `users_email_key` và `enrollments_course_id_fkey`. Theo cùng pattern đó trong SQLite giúp cả hai engine đều dễ đọc."),
+        p("Lỗi khóa ngoại của SQLite không nói khóa nào thất bại, nên một cái tên rõ ràng càng quan trọng hơn ở phần còn lại của schema. PostgreSQL tự sinh tên khi bạn không đặt, chẳng hạn `enrollments_pkey`, `users_email_key` và `enrollments_course_id_fkey`. Theo cùng pattern đó trong SQLite giúp cả hai engine đều dễ đọc."),
 
         h2("7. Khóa ngoại: bật lên, và có quy tắc cho lệnh xóa"),
         p("Một khóa ngoại nói rằng một giá trị phải tồn tại trong một bảng khác: `course_id INTEGER NOT NULL REFERENCES courses (course_id)`. Nó được kiểm tra khi bạn insert hoặc update hàng con, và khi bạn delete hoặc update hàng cha."),
@@ -129,7 +129,7 @@ PostgreSQL, named CHECK:   new row for relation "enrollments" violates check con
         p("Với CodeDev: xóa một người dùng sẽ gỡ các lượt đăng ký học của họ (`ON DELETE CASCADE` trên `user_id`), và việc xóa một khóa học mà người học vẫn đang đăng ký học bị từ chối (`ON DELETE RESTRICT` trên `course_id`). Chỉ riêng quy tắc thứ hai đó đã đủ chặn script dọn dẹp trong sự cố."),
         bullets([
             "Hãy đánh index cho cột con. Các cột khóa con không được đánh index tự động, và tài liệu SQLite lưu ý rằng một index trên chúng gần như luôn có lợi, vì mỗi lần xóa một hàng cha phải tìm trong bảng con. `PRIMARY KEY (user_id, course_id)` đã phủ các lần tra cứu theo `user_id`; hãy thêm `CREATE INDEX enrollments_course_id_idx ON enrollments (course_id)` cho các lần xóa khóa học. PostgreSQL cũng không tạo index này cho bạn.",
-            "Kiểm tra các key: `PRAGMA foreign_key_list(enrollments)` liệt kê chúng, và `PRAGMA foreign_key_check` liệt kê mọi hàng hiện đang vi phạm một key, đó là cách bạn tìm ra các hàng mồ côi còn sót lại từ trước khi việc cưỡng chế được bật.",
+            "Kiểm tra các khóa ngoại: `PRAGMA foreign_key_list(enrollments)` liệt kê chúng, và `PRAGMA foreign_key_check` liệt kê mọi hàng hiện đang vi phạm một khóa, đó là cách bạn tìm ra các hàng mồ côi còn sót lại từ trước khi việc cưỡng chế được bật.",
         ]),
         image("constraints-refuse-bad-rows", {
             alt: "Sơ đồ nối từng phát hiện của đợt audit dữ liệu CodeDev với ràng buộc từ chối nó. Một người dùng có name là NULL bị NOT NULL từ chối. Tài khoản thứ hai Mai@CodeDev.test bị UNIQUE với COLLATE NOCASE từ chối. Một email rỗng bị CHECK (instr(email, '@') > 0) từ chối. Status 'done' bị CHECK status IN (...) từ chối. Một lượt đăng ký học cho khóa học 999 bị khóa ngoại từ chối, và việc xóa một khóa học còn lượt đăng ký học bị ON DELETE RESTRICT từ chối. Một hàng phía dưới cho thấy cách kiểm chứng: PRAGMA foreign_keys trả về 1, một lệnh insert xấu trong bài kiểm thử thất bại, PRAGMA foreign_key_check không trả về hàng nào.",

@@ -83,7 +83,7 @@ user_id | user_email       | course_id | course_title | course_level | enrolled_
         challenge("chal_quiz_sdm_131"),
 
         h2("5. Cách sửa: join, đừng sao chép"),
-        p("Tiêu đề có một chỗ ở: `courses.title`. Góc học tập của tôi đọc nó bằng một phép join trên primary key (khóa chính):"),
+        p("Tiêu đề có một chỗ ở: `courses.title`. Góc học tập của tôi đọc nó bằng một phép join trên khóa chính:"),
         code("sql", `
 SELECT c.id, c.title, e.enrolled_at, e.status
 FROM enrollments AS e
@@ -96,7 +96,7 @@ EXPLAIN QUERY PLAN <the query above>
 
 SEARCH e USING INDEX sqlite_autoindex_enrollments_1 (user_id=?)
 SEARCH c USING INTEGER PRIMARY KEY (rowid=?)`, "sqlite3"),
-        p("Cả hai bước đều là `SEARCH`, không phải `SCAN`: SQLite tìm các lượt đăng ký học của người học qua index của primary key, rồi tra từng khóa học trực tiếp theo rowid. Join trên primary key là một trong những thao tác rẻ nhất mà database thực hiện. (Nếu không có index dùng được, bạn sẽ thấy `SCAN`: SQLite sẽ đọc cả bảng.)"),
+        p("Cả hai bước đều là `SEARCH`, không phải `SCAN`: SQLite tìm các lượt đăng ký học của người học qua index của khóa chính, rồi tra từng khóa học trực tiếp theo rowid. Join trên khóa chính là một trong những thao tác rẻ nhất mà database thực hiện. (Nếu không có index dùng được, bạn sẽ thấy `SCAN`: SQLite sẽ đọc cả bảng.)"),
         p("Bỏ cột một cách an toàn cần bốn bước, theo thứ tự này, vì code cũ có thể vẫn đang chạy trong lúc code mới được đưa lên:"),
         numbered([
             "Deploy code **đọc** tiêu đề qua phép join và không còn đọc `enrollments.course_title`. Nó vẫn ghi cột này.",

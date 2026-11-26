@@ -3,7 +3,7 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
     title: "Transaction: tất cả hoặc không gì cả",
     description:
-        "Một lượt đăng ký học được lưu mà không có hàng event của nó: người học đã ở trong khóa học nhưng không bao giờ nhận được email chào mừng. Bạn sẽ học một transaction hứa điều gì (ACID bằng lời lẽ giản dị), vì sao autocommit đã ghi một nửa lượt đăng ký học, BEGIN, COMMIT và ROLLBACK hành xử ra sao trong SQLite và PostgreSQL, vì sao transaction phải ngắn, và sơ lược về cách lock và tính cô lập hoạt động.",
+        "Một lượt đăng ký học được lưu mà không có hàng event của nó: người học đã ở trong khóa học nhưng không bao giờ nhận được email chào mừng. Bạn sẽ học một transaction hứa điều gì (ACID bằng lời lẽ đơn giản), vì sao autocommit đã ghi một nửa lượt đăng ký học, BEGIN, COMMIT và ROLLBACK hành xử ra sao trong SQLite và PostgreSQL, vì sao transaction phải ngắn, và sơ lược về cách lock và tính cô lập hoạt động.",
 
     scenario: {
         role: "Lập trình viên backend junior, team nền tảng CodeDev",
@@ -56,7 +56,7 @@ def enroll(user_id, course_id, source, now):
 enroll(2, 10, "ios", "2026-10-20 09:01:30")   # raises sqlite3.IntegrityError on the second insert`, "enroll.py (before the fix)"),
         p("Sau exception, `SELECT * FROM enrollments WHERE user_id = 2` trả về một hàng và `enrollment_events` không có gì cho người học đó. Bạn đã tái hiện sự cố trên máy của mình, và điều đó cũng cho bạn một bài kiểm thử: bản sửa hoàn tất khi script này không để lại hàng nào."),
 
-        h2("3. Một transaction hứa điều gì: ACID bằng lời lẽ giản dị"),
+        h2("3. Một transaction hứa điều gì: ACID bằng lời lẽ đơn giản"),
         p("Một **transaction** là một nhóm câu lệnh mà database coi như một đơn vị. Bốn lời hứa thường được liệt kê là ACID. Mỗi lời hứa dễ nhớ hơn khi đi kèm điều nó **không** có nghĩa:"),
         bullets([
             "**Atomicity (tính nguyên tử): tất cả hoặc không gì cả.** Hoặc mọi thay đổi trong transaction được lưu, hoặc không thay đổi nào được lưu. Nó không có nghĩa là transaction không thể thất bại; nó có nghĩa là một thất bại không để lại kết quả dở dang.",
