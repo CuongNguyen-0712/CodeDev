@@ -36,6 +36,11 @@ describe("adminReason", () => {
         expect(valid(adminStructureChangeSchema, { kind: "module", itemId: "1", hidden: true, reason: short })).toBe(false);
     });
 
+    it("explains a missing reason in words, not zod's type error", () => {
+        const result = adminPublishSchema.safeParse({ status: "published" });
+        expect(result.error.issues[0].message).toBe("Give a reason of at least 10 characters");
+    });
+
     it("keeps course metadata saves reason-optional", () => {
         expect(valid(adminCoursePatchSchema, { level: "advanced" })).toBe(true);
         expect(valid(adminCoursePatchSchema, { level: "advanced", reason: short })).toBe(false);
