@@ -38,7 +38,7 @@ INFO   courier-svc: GET /couriers/by-order/o1003 200 (210 ms)   <- after the 503
         bullets([
             "**Structured concurrency: task sống bên trong một khối.** `async with asyncio.TaskGroup() as tg:` khởi động các task bằng `tg.create_task(...)`, và khối không thoát cho tới khi từng task trong đó đã xong. Không task nào sống lâu hơn đoạn code đã khởi động nó.",
             "**Một lỗi hủy các task anh em.** Khi một task trong nhóm raise, TaskGroup hủy các task còn đang chạy, chờ chúng, rồi raise một `ExceptionGroup` chứa mọi lỗi (Python 3.11+). `asyncio.gather` không có `return_exceptions` raise lỗi đầu tiên nhưng để các awaitable còn lại chạy tiếp.",
-            "**`except*` xử lý exception group.** `except* ApiError as group:` khớp các `ApiError` bên trong group (`group.exceptions`); các kiểu exception khác tiếp tục lan lên. Một `except ApiError:` thường không bao giờ khớp một `ExceptionGroup`.",
+            "**`except*` xử lý exception group.** `except* ApiError as group:` khớp các `ApiError` bên trong group (`group.exceptions`); các kiểu exception khác tiếp tục lan lên. Một `except ApiError:` thông thường không bao giờ khớp một `ExceptionGroup`.",
             "**Kết cục được lường trước không phải là lỗi.** \"Chưa có tài xế\" thuộc về dữ liệu (`None`), không thuộc về group: hãy bắt nó bên trong một coroutine bọc nhỏ để nó không bao giờ hủy các lời gọi khác.",
             "**Kết quả sau khối.** Mỗi `tg.create_task` trả về một Task; hãy đọc `task.result()` sau khối `async with`, khi tất cả đã xong.",
         ]),
@@ -80,7 +80,7 @@ curl -s localhost:8000/orders/o1003/tracking   # with the restaurant service sto
         h2("Lỗi thường gặp"),
         bullets([
             "**`create_task` kiểu fire-and-forget.** `asyncio.create_task(send_push(...))` mà không giữ tham chiếu có thể bị garbage collection dọn giữa chừng, và exception của nó chỉ được log là \"never retrieved\". Hãy khởi động nó trong một TaskGroup, hoặc giữ task trong một set và gỡ nó ra trong `add_done_callback`.",
-            "**Bắt `Exception` bên trong các task.** Một hàm bọc biến mọi lỗi thành `None` sẽ che giấu sự cố ngừng dịch vụ: màn hình render ra với những lỗ hổng và không ai được gọi trực. Chỉ bắt những kết cục bình thường đối với sản phẩm, như `NotAssigned`.",
+            "**Bắt `Exception` bên trong các task.** Một hàm bọc biến mọi lỗi thành `None` sẽ che giấu sự cố ngừng dịch vụ: màn hình render ra với những khoảng trống và không người trực nào được gọi. Chỉ bắt những kết cục bình thường đối với sản phẩm, như `NotAssigned`.",
             "**Một TaskGroup bao quanh những việc không liên quan.** Một lời gọi không bắt buộc bị lỗi (gợi ý món) sẽ hủy các lời gọi bắt buộc (đơn hàng). Hãy đặt các lời gọi không bắt buộc trong hàm bọc riêng trả về một giá trị dự phòng, hoặc bên ngoài group.",
         ]),
 

@@ -8,12 +8,12 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     scenario: {
         role: "Lập trình viên backend tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
         problem:
-            "Receipt service là một ứng dụng FastAPI chạy trên Kubernetes. Vào giờ cao điểm buổi trưa, độ trễ p99 của request tăng từ 80 ms lên hơn 2 s trên mọi route, liveness probe (timeout 1 s) fail và Kubernetes khởi động lại các pod đang khỏe mạnh, khiến hàng đợi request càng tệ hơn.",
+            "Service hóa đơn là một ứng dụng FastAPI chạy trên Kubernetes. Vào giờ cao điểm buổi trưa, độ trễ p99 của request tăng từ 80 ms lên hơn 2 s trên mọi route, liveness probe (timeout 1 s) fail và Kubernetes khởi động lại các pod đang khỏe mạnh, khiến hàng đợi request càng tệ hơn.",
     },
 
     content: [
         h2("Bối cảnh"),
-        p("Endpoint được đưa lên một tuần trước sự cố:"),
+        p("Endpoint được đưa lên production một tuần trước sự cố:"),
         code("python", `
 @app.get("/orders/{order_id}/receipt")
 async def receipt(order_id: str):
@@ -37,7 +37,7 @@ async def receipt(order_id: str):
         bullets([
             "**Một thread chạy mọi coroutine.** Một ứng dụng asyncio (kể cả FastAPI trên uvicorn) có một event loop cho mỗi worker process. Nó chạy từng task một cho tới khi task đó gặp một `await` phải chờ; chỉ khi ấy task khác mới được chạy.",
             "**`await` là chỗ duy nhất task khác có thể chạy.** `await asyncio.sleep(0.2)` và `await client.get(...)` trả loop lại trong lúc chờ. `time.sleep(0.2)`, `requests.get(...)` và một hàm nặng CPU giữ thread bận, và mọi request khác trên worker phải chờ sau chúng.",
-            "**`async def` không làm code hết blocking.** FastAPI chạy endpoint `async def` trên loop và endpoint `def` thường trong một thread pool. Một lời gọi blocking nằm trong endpoint `def` an toàn hơn nằm trong endpoint `async def`.",
+            "**`async def` không làm code hết blocking.** FastAPI chạy endpoint `async def` trên loop và endpoint `def` thông thường trong một thread pool. Một lời gọi blocking nằm trong endpoint `def` an toàn hơn nằm trong endpoint `async def`.",
             "**Ba cách sửa.** Dùng client async cho I/O (`httpx.AsyncClient`, `asyncpg`, `redis.asyncio`). Await lệnh sleep (`asyncio.sleep`). Đưa việc nặng CPU ra khỏi loop: `await asyncio.to_thread(fn, ...)` cho việc ngắn hoặc code có nhả GIL, một `ProcessPoolExecutor` qua `loop.run_in_executor` cho việc nặng viết thuần Python.",
             "**Tìm dòng code blocking.** Debug mode (`PYTHONASYNCIODEBUG=1` hoặc `asyncio.run(main(), debug=True)`) log mọi bước của task giữ loop lâu hơn `loop.slow_callback_duration` (mặc định 0,1 s), kèm coroutine và số dòng. Trên production, hãy đo độ trễ event loop: một task ngủ 50 ms thức dậy muộn bao nhiêu.",
         ]),

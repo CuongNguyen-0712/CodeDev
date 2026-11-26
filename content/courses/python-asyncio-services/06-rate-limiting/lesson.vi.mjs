@@ -40,7 +40,7 @@ async def send_batch(batch):
         h2("Phần cốt lõi bạn cần"),
         bullets([
             "**Concurrency không phải là rate.** Semaphore giới hạn bao nhiêu lời gọi chạy cùng một thời điểm; rate limit đếm bao nhiêu lời gọi bắt đầu trong một đơn vị thời gian. Response nhanh biến một concurrency nhỏ thành một rate lớn.",
-            "**Token bucket mô phỏng nhà cung cấp.** Nó chứa tối đa `capacity` token và nhận thêm `rate` token mỗi giây. Mỗi request lấy một token; khi không còn token nào, bên gọi chờ `(1 - tokens) / rate` giây cho token tiếp theo. Capacity là burst bạn được phép gửi sau một khoảng lặng, không bao giờ hơn.",
+            "**Token bucket mô hình hóa nhà cung cấp.** Nó chứa tối đa `capacity` token và nhận thêm `rate` token mỗi giây. Mỗi request lấy một token; khi không còn token nào, bên gọi chờ `(1 - tokens) / rate` giây cho token tiếp theo. Capacity là burst bạn được phép gửi sau một khoảng lặng, không bao giờ hơn.",
             "**Một limiter, dùng chung và tuần tự hóa.** Mọi task hỏi cùng một bucket, và một `asyncio.Lock` bao quanh bước lấy-hoặc-chờ khiến các bên gọi xếp hàng lần lượt từng cái. Một lệnh sleep bên trong từng task chỉ dời cả burst đi.",
             "**Đo thời gian bằng đồng hồ của loop.** `asyncio.get_running_loop().time()` là monotonic; giờ đồng hồ hệ thống (wall clock) có thể nhảy khi NTP chỉnh nó.",
             "**Retry-After nói về nhà cung cấp, không phải về một request.** Hãy ghi nó vào limiter dùng chung (`paused_until`) để mọi bên gửi dừng lại cho tới khi nó kết thúc, rồi gửi lại tin nhắn bị từ chối.",

@@ -28,7 +28,7 @@ async def call_with_retry(call):
 19:07:02.011 poller: order 81723 failed: HTTP 400 order not found (attempt 5/5)
 19:09:40.120 poller: request for order 80111 cancelled by client ... still calling gateway`, "logs"),
         bullets([
-            "Độ trễ cố định một giây giữ cả 300 poller đồng bộ với nhau: mỗi lần thử lại là một đợt sóng.",
+            "Khoảng chờ cố định một giây giữ cả 300 poller đồng bộ với nhau: mỗi lần thử lại là một đợt sóng.",
             "`except Exception` thử lại `400 order not found` thêm bốn lần nữa; nó sẽ không bao giờ thành công.",
             "Không thứ gì nhìn đồng hồ: những request mà bên gọi đã bỏ cuộc từ lâu vẫn thử lại.",
         ]),
@@ -36,7 +36,7 @@ async def call_with_retry(call):
         h2("Phần cốt lõi bạn cần"),
         bullets([
             "**Chỉ thử lại thứ có thể thành công về sau.** Timeout, connection reset và 429/502/503/504 là lỗi tạm thời; 400, 401, 403, 404 và 422 là câu trả lời. Thử lại một POST chỉ an toàn khi có idempotency key (header `Idempotency-Key` của gateway).",
-            "**Exponential backoff với full jitter.** Chờ `random.uniform(0, min(cap, base * 2 ** attempt))`. Phần lũy thừa lùi lại trước một service đang chật vật; phần ngẫu nhiên tách các client ra xa nhau để chúng thôi tới theo từng đợt sóng (bài viết \"Exponential Backoff and Jitter\" của AWS so sánh các biến thể).",
+            "**Exponential backoff với full jitter.** Chờ `random.uniform(0, min(cap, base * 2 ** attempt))`. Phần hàm mũ lùi lại trước một service đang chật vật; phần ngẫu nhiên tách các client ra xa nhau để chúng thôi tới theo từng đợt sóng (bài viết \"Exponential Backoff and Jitter\" của AWS so sánh các biến thể).",
             "**Retry-After thắng.** Một 429 hoặc 503 kèm `Retry-After` cho bạn biết khi nào quay lại; hãy dùng nó làm thời gian chờ tối thiểu.",
             "**Một deadline chặn trên mọi thứ.** Tính thời điểm bỏ cuộc một lần; trước mỗi lần ngủ, kiểm tra xem khoảng chờ còn vừa không. Một lần thử lại tới sau khi bên gọi đã bỏ cuộc chỉ thuần là tải.",
             "**Không bao giờ thử lại việc hủy.** `asyncio.CancelledError` kế thừa từ `BaseException`, nên `except Exception` để nó đi qua; `except BaseException` hoặc một `except:` trần nuốt nó và task vẫn chạy tiếp sau khi request của nó đã bị hủy.",

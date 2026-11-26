@@ -59,7 +59,7 @@ async def refresh_menus(restaurant_ids, partners, limit=10):
     return dict(zip(restaurant_ids, results))`, "app/menu_refresh.py"),
         p("Worker chạy hai replica, nên mỗi replica dùng `limit=10` để nằm dưới mức 20 của gateway. Với client httpx, giới hạn đó cũng nên nằm trong `httpx.Limits(max_connections=10)`, để một semaphore bị quên ở chỗ khác không thể mở nhiều hơn."),
         callout("info", "Semaphore hay hàng đợi?",
-            "Semaphore hợp với một lô mà bạn biết kích thước và thu kết quả ở cuối. Khi các phần tử tới liên tục hoặc lô quá lớn để khởi động thành task cùng lúc (hàng triệu hàng), hãy dùng một hàng đợi có giới hạn với số worker cố định: đó là bài tiếp theo."),
+            "Semaphore hợp với một lô mà bạn biết kích thước và thu kết quả ở cuối. Khi các phần tử tới liên tục hoặc lô quá lớn để khởi động thành task cùng lúc (nhiều triệu hàng), hãy dùng một hàng đợi có giới hạn với số worker cố định: đó là bài tiếp theo."),
 
         h2("Kiểm chứng"),
         code("bash", `
