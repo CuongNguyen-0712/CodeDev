@@ -214,7 +214,7 @@ const service = moduleRef.get(EnrollmentService);    // built by Nest, with the 
 
         h2("6. Cách kiểm chứng"),
         bullets([
-            "**Unit test chạy không cần database.** `DATABASE_URL= npx jest src/enrollments` phải qua. Nếu một unit test cần biến này, nghĩa là vẫn có class nào đó tự tạo kết nối.",
+            "**Unit test chạy không cần database.** `DATABASE_URL= npx jest src/enrollments` phải đạt. Nếu một unit test cần biến này, nghĩa là vẫn có class nào đó tự tạo kết nối.",
             "**Lệnh grep ở mục 2 chỉ tìm thấy các điểm biên.** `new Date()` và `Date.now()` chỉ được xuất hiện trong `SystemClock` và không ở đâu khác trong các service; `new Pg...` chỉ ở phần nối module (tốt hơn: không ở đâu cả, vì Nest tạo chúng). Hãy chạy nó trong CI.",
             "**Quy tắc phụ thuộc thời gian có bài kiểm thử ở các điểm biên.** Một đồng hồ cố định biến \"đúng lúc hết hạn\", \"một mili giây trước nửa đêm\" và \"29 tháng 2\" thành các ca kiểm thử bình thường. Nếu một bài kiểm thử như vậy khó viết, thì thời gian vẫn còn bị giấu ở đâu đó.",
             "**Lỗi nối xuất hiện lúc khởi động.** Thiếu một provider làm `npm run start:dev` (hoặc `Test.createTestingModule(...).compile()`) thất bại ngay với \"Nest can't resolve dependencies of ...\" và nêu tên tham số; bài 1.3 chỉ cách đọc lỗi này. Một unit test dùng `new` không kiểm tra cách nối, nên hãy giữ một bài kiểm thử compile module thật.",
@@ -226,7 +226,7 @@ const service = moduleRef.get(EnrollmentService);    // built by Nest, with the 
             "**Interface làm kiểu cho constructor.** `constructor(private readonly clock: Clock)` với `interface Clock` vẫn compile được, nhưng ứng dụng thất bại lúc khởi động và thông báo lỗi nhắc tới `Object` thay vì tên một class. Hãy dùng abstract class, hoặc token dạng symbol với `@Inject(CLOCK)`.",
             "**Provider thiếu `@Injectable()`.** Không có decorator nghĩa là không có metadata của constructor, nên Nest gọi constructor không tham số và lần gọi method đầu tiên thất bại với `TypeError: Cannot read properties of undefined`. Cách nhận ra: một phụ thuộc là `undefined` dù module đã liệt kê đủ mọi provider.",
             "**Vá biến toàn cục thay vì inject.** `jest.useFakeTimers()` có thể đóng băng `Date`, và `jest.mock(\"./pg-enrollment.repository\")` có thể thay một module, nên service cũ vẫn kiểm thử được. Nhưng bài kiểm thử nào cũng phải nhớ làm việc đó, bản vá áp dụng cho mọi thứ trong tiến trình, và code vẫn giấu các phụ thuộc của nó. Cách nhận ra: mọi file kiểm thử của một service đều bắt đầu bằng cùng các mock.",
-            "**Đối tượng giả dễ dãi hơn đồ thật.** Một repository trong bộ nhớ chấp nhận lượt đăng ký học trùng lặp trong khi Postgres từ chối sẽ khiến một service hỏng vẫn qua. Hãy giữ đối tượng giả nhỏ, cho nó cùng quy tắc với implementation thật, và kiểm tra cả hai bằng một bộ kiểm thử dùng chung (bài 4.3).",
+            "**Đối tượng giả dễ dãi hơn đồ thật.** Một repository trong bộ nhớ chấp nhận lượt đăng ký học trùng lặp trong khi Postgres từ chối sẽ khiến một service hỏng vẫn đạt. Hãy giữ đối tượng giả nhỏ, cho nó cùng quy tắc với implementation thật, và kiểm tra cả hai bằng một bộ kiểm thử dùng chung (bài 4.3).",
         ]),
 
         h2("8. Tóm tắt"),
@@ -243,6 +243,6 @@ const service = moduleRef.get(EnrollmentService);    // built by Nest, with the 
             "Tài liệu NestJS, Testing: Test.createTestingModule và overrideProvider - docs.nestjs.com/fundamentals/testing",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Chạy lệnh grep ở mục 2 trên một API bạn đang làm. Với mỗi kết quả khớp, quyết định đó là một phụ thuộc thật (chuyển nó vào constructor, với token là abstract class khi bài kiểm thử cần đối tượng giả) hay một phép tính thuần (để nguyên là một hàm). Sau đó chọn một quy tắc phụ thuộc thời gian, như chuỗi ngày học, thời hạn hết hạn hay hạn chót, và viết bài kiểm thử ở điểm biên của nó: một mili giây trước và đúng tại ranh giới, với một đồng hồ cố định."),
+            "Chạy lệnh grep ở mục 2 trên một API bạn đang làm. Với mỗi kết quả khớp, quyết định đó là một phụ thuộc thật (chuyển nó vào constructor, với token là abstract class khi bài kiểm thử cần đối tượng giả) hay một phép tính thuần (để nguyên là một hàm). Sau đó chọn một quy tắc phụ thuộc thời gian, như chuỗi ngày học, thời hạn hay hạn chót, và viết bài kiểm thử ở điểm biên của nó: một mili giây trước và đúng tại ranh giới, với một đồng hồ cố định."),
     ],
 });

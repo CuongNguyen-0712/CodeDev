@@ -37,7 +37,7 @@ isAdmin written through PATCH /profile (4.2)      no      no       no           
             "Đừng khởi động một container PostgreSQL để kiểm thử một hàm thuần, và đừng kiểm thử một quy tắc tính giá qua HTTP: một lần thất bại ở đó cho bạn biết ít hơn và mất nhiều thời gian hơn để tìm ra. Chỉ lên một cấp cho câu hỏi mà cấp dưới không trả lời được. Theo chiều ngược lại, đừng mock thứ bạn không sở hữu: một query builder TypeORM giả trả về đúng thứ bạn mong đợi không chứng minh được gì về SQL."),
 
         h2("3. Unit test: đối tượng giả qua constructor"),
-        p("Vì `EnrollmentService` nhận các dependency của nó qua constructor, một bài kiểm thử có thể đưa cho nó bất cứ thứ gì có cùng các method. Không Nest, không database:"),
+        p("Vì `EnrollmentService` nhận các phụ thuộc của nó qua constructor, một bài kiểm thử có thể đưa cho nó bất cứ thứ gì có cùng các method. Không Nest, không database:"),
         code("typescript", `
 // enrollments/enrollment.service.spec.ts
 class InMemoryEnrollmentRepository {
@@ -61,7 +61,7 @@ it("refuses an enrollment until the prerequisite is completed", async () => {
   await repo.markCompleted("u1", "ts-basics");
   await expect(service.enroll("u1", "nest-intro")).resolves.toBeUndefined();
 });`, "enrollment.service.spec.ts"),
-        p("Đây là bài kiểm thử phù hợp cho quy tắc điều kiện tiên quyết: mọi nhánh đều tới được trong vài dòng, và nó chạy trong vài mili giây. Nó cũng cho thấy rõ giới hạn của mình: đối tượng giả không có unique index, và bài kiểm thử dựng service bằng `new`, nên nó không nói gì về `EnrollmentModule`."),
+        p("Đây là bài kiểm thử phù hợp cho quy tắc khóa tiên quyết: mọi nhánh đều tới được trong vài dòng, và nó chạy trong vài mili giây. Nó cũng cho thấy rõ giới hạn của mình: đối tượng giả không có unique index, và bài kiểm thử dựng service bằng `new`, nên nó không nói gì về `EnrollmentModule`."),
 
         h2("4. Testing module: cách nối thật, đối tượng giả có chọn lọc"),
         p("`Test.createTestingModule()` nhận cùng metadata như `@Module()` và dựng nó bằng container thật của Nest. `overrideProvider(token)` thay một provider **ở bất cứ đâu nó được khai báo** trong đồ thị đó, nên bạn giữ nguyên cách nối và chỉ thay phần rìa tiếp xúc với thế giới bên ngoài:"),
@@ -88,7 +88,7 @@ it("boots the whole module graph", async () => {
   await moduleRef.close();
 });`, "testing-module tests"),
         p("Bài kiểm thử đầu tiên thất bại nếu `EnrollmentModule` thôi import `CourseModule`, nếu `CourseModule` thôi export `CourseService`, hoặc nếu xuất hiện một vòng phụ thuộc, vì `compile()` resolve mọi constructor đúng như ứng dụng đang chạy sẽ làm. Dùng `useValue` cho một object có sẵn, `useClass` cho một class giả mà Nest cần khởi tạo, và `useFactory` khi đối tượng giả cần các provider khác. Hãy override các phần rìa (repository, HTTP client, đồng hồ, mailer), đừng bao giờ override class bạn đang kiểm thử."),
-        p("Override chỉ với tới các dependency đến từ container. Một service tự tạo repository của nó bằng `new` bên trong constructor thì không override được, và đó là thêm một lý do để constructor injection là quy tắc trong khóa học này."),
+        p("Override chỉ với tới các phụ thuộc đến từ container. Một service tự tạo repository của nó bằng `new` bên trong constructor thì không override được, và đó là thêm một lý do để constructor injection là quy tắc trong khóa học này."),
 
         challenge("chal_quiz_nmm_431"),
 

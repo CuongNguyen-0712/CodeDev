@@ -128,7 +128,7 @@ Oct 26 09:44  Hotfix abandoned. Release 2026.10.26-2 rolled back and paused.`, "
         p("Một modular monolith giữ được khả năng thay đổi vì bạn có thể đọc các module của nó như một đồ thị không có vòng lặp: một module chỉ phụ thuộc vào các module **bên dưới** nó, nên bạn có thể hiểu, kiểm thử và thay thế nó bằng cách nhìn xuống, không bao giờ nhìn lên. Một vòng biến hai module thành một khối rối rắm mang hai cái tên."),
         p("Để phá một vòng, trước hết hãy quyết định chiều nào là chiều của **domain**. Một lượt đăng ký học tham chiếu tới một khóa học; một khóa học tồn tại mà không cần lượt đăng ký học nào. Vậy `EnrollmentModule -> CourseModule` là cạnh cần giữ, còn `CourseModule -> EnrollmentModule` (được thêm vì số người học) là cạnh cần gỡ. Rồi chọn thay đổi cấu trúc nhỏ nhất gỡ được nó:"),
         bullets([
-            "**Chuyển dữ liệu dùng chung xuống dưới.** Số người học là một thao tác đọc dữ liệu đăng ký học. Hãy đặt chủ sở hữu của dữ liệu đó vào một module bên dưới cả hai tính năng (`EnrollmentDataModule` với repository, hoặc một service đọc hẹp như `EnrollmentCounts` nếu chỉ nên để lộ con số). `CourseModule` import nó; `EnrollmentModule` import nó và `CourseModule`.",
+            "**Chuyển dữ liệu dùng chung xuống dưới.** Số người học là một thao tác đọc dữ liệu đăng ký học. Hãy đặt chủ sở hữu của dữ liệu đó vào một module bên dưới cả hai tính năng (`EnrollmentDataModule` với repository, hoặc một service đọc hẹp như `EnrollmentCounts` nếu chỉ nên cho thấy con số). `CourseModule` import nó; `EnrollmentModule` import nó và `CourseModule`.",
             "**Ghép ở bên trên.** Nếu danh mục khóa học là một màn hình kết hợp khóa học và lượt đăng ký học, một `CatalogModule` bên trên cả hai có thể import chúng và dựng view. Khi đó `CourseModule` không biết gì về người học.",
             "**Event cho phản ứng, không cho thao tác đọc.** Khi một module phải phản ứng với điều xảy ra ở module khác (\"khi một lượt đăng ký học được tạo, làm mới số liệu của khóa học\"), `@nestjs/event-emitter` cho phép module dưới xuất bản và module trên lắng nghe. Đừng dùng event để lấy dữ liệu bạn cần để trả lời một request.",
         ]),
@@ -197,7 +197,7 @@ export class EnrollmentModule {}`, "after the fix"),
         h2("8. Cách kiểm chứng bản sửa"),
         p("\"Nó boot được trên máy tôi\" là chưa đủ: chính CI của PR đã xanh. Hãy thêm các phép kiểm tra lẽ ra đã thất bại trên PR #731:"),
         bullets([
-            "**Một bài kiểm thử boot.** Một bài kiểm thử biên dịch `AppModule` thật. Trên PR #731 nó thất bại với log A; sau bản sửa nó đạt. Nó tốn một giây và bắt được mọi lỗi nối: vòng, thiếu export, thiếu import.",
+            "**Một bài kiểm thử boot.** Một bài kiểm thử compile `AppModule` thật. Trên PR #731 nó thất bại với log A; sau bản sửa nó đạt. Nó tốn một giây và bắt được mọi lỗi nối: vòng, thiếu export, thiếu import.",
             "**Một phép kiểm tra vòng trong CI.** `npx madge --circular --extensions ts src/` thoát với mã khác 0 khi tìm thấy vòng. `import/no-cycle` từ eslint-plugin-import làm điều tương tự trong linter.",
             "**Hành vi.** Các bài kiểm thử của danh mục khóa học và của quy tắc khóa tiên quyết vẫn đạt, không đổi: bản sửa chuyển code đi, nó không thay đổi câu trả lời.",
             "**Staging, rồi production.** Các pod mới đạt Ready; `GET /courses` hiện cùng số người học như trước release; đăng ký học một khóa học khi chưa học khóa tiên quyết trả về cùng response lỗi như trước release.",

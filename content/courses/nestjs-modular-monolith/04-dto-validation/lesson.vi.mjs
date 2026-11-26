@@ -81,7 +81,7 @@ ORDER BY rows DESC;
         h3("Validation không dùng để làm gì"),
         bullets([
             "**Quy tắc nghiệp vụ cần dữ liệu.** \"Khóa học tồn tại\", \"người học chưa đăng ký học\", \"đã học xong khóa tiên quyết\" cần database và thay đổi theo thời gian. Chúng thuộc về service (bài 3.1) và trả về dưới dạng lỗi domain (bài 2.3). Một DTO truy vấn database là một service đội lốt.",
-            "**Tuyến phòng thủ cuối cùng.** Job thanh toán, một script SQL của admin và công cụ import năm sau đều ghi vào cùng bảng mà không đi qua DTO của bạn. Một constraint `CHECK (plan IN ('free', 'premium'))` bảo vệ dữ liệu khỏi mọi bên ghi; DTO cho client một lỗi 400 rõ ràng thay vì một lỗi 500 từ database. Bạn cần cả hai.",
+            "**Tuyến phòng thủ cuối cùng.** Job thanh toán, một script SQL của admin và công cụ import năm sau đều ghi vào cùng bảng mà không đi qua DTO của bạn. Một ràng buộc `CHECK (plan IN ('free', 'premium'))` bảo vệ dữ liệu khỏi mọi bên ghi; DTO cho client một lỗi 400 rõ ràng thay vì một lỗi 500 từ database. Bạn cần cả hai.",
             "**Sửa input.** Rất dễ muốn chấp nhận `\"PREMIUM\"` rồi chuyển thành chữ thường. Đừng làm việc đó một cách âm thầm: một trình validate tự đoán sẽ giấu lỗi của client, phỏng đoán đó lan ra mọi client, và lần đoán tiếp theo (`\"prem\"`?) còn khó hơn. Nếu sản phẩm quyết định plan không phân biệt hoa thường, đó phải là một phép biến đổi tường minh, có tài liệu và có bài kiểm thử riêng, không phải tác dụng phụ của validation.",
         ]),
         callout("info", "Từ chối, rồi nói rõ cho client biết vì sao",
@@ -172,7 +172,7 @@ Content-Type: application/json
             "**Unit test DTO mà không cần Nest.** `plainToInstance(EnrollDto, body)` rồi `await validate(instance)` trả về đúng các lỗi mà pipe sẽ trả. Mỗi quy tắc một bài kiểm thử, kể cả body của sự cố với `\"PREMIUM\"`.",
             "**Một bài kiểm thử end-to-end đi qua pipe thật.** Dựng app trong bài kiểm thử bằng cùng lời gọi `useGlobalPipes(...)` như `main.ts` (tốt hơn: chuyển nó vào một hàm `configureApp(app)` mà cả hai cùng gọi), rồi post body sai và mong đợi 400 cùng không hàng mới nào.",
             "**curl, như ở mục 2.** Chính request của đối tác giờ trả về 400 với thông báo nêu tên field.",
-            "**Database.** Tìm các hàng đã sai, sửa chúng, rồi thêm constraint để không bên ghi nào khác lặp lại được.",
+            "**Database.** Tìm các hàng đã sai, sửa chúng, rồi thêm ràng buộc để không bên ghi nào khác lặp lại được.",
         ]),
         code("typescript", `
 import { plainToInstance } from "class-transformer";
@@ -197,13 +197,13 @@ ALTER TABLE enrollments
         bullets([
             "**DTO có type mà không có decorator.** Nó compile được, gợi ý code được, và không validate gì cả. Cách nhận ra: tìm các class dưới `dto/` có property không gắn decorator nào, hoặc post một body sai kiểu trong bài kiểm thử end-to-end và nhận về 201.",
             "**Interface hoặc type alias làm kiểu cho body.** `@Body() dto: EnrollInput` với `EnrollInput` là một `interface` không cho `ValidationPipe` thứ gì để tạo instance (interface không tồn tại lúc runtime), nên nó cho body đi qua mà không kiểm tra. Cách nhận ra: kiểu của một tham số `@Body()` không phải là class.",
-            "**Pipe chỉ tồn tại trong main.ts.** Các bài kiểm thử end-to-end dựng app bằng `Test.createTestingModule` không chạy `main.ts`, nên chúng kiểm thử một app khác chấp nhận mọi thứ. Cách nhận ra: một bài kiểm thử validation qua trong Postman nhưng thất bại trong CI, hoặc ngược lại.",
+            "**Pipe chỉ tồn tại trong main.ts.** Các bài kiểm thử end-to-end dựng app bằng `Test.createTestingModule` không chạy `main.ts`, nên chúng kiểm thử một app khác chấp nhận mọi thứ. Cách nhận ra: một bài kiểm thử validation đạt trong Postman nhưng thất bại trong CI, hoặc ngược lại.",
             "**Chuyển đổi ngầm trên body JSON.** `\"2\"` được chấp nhận như 2 và `\"false\"` được lưu thành true. Cách nhận ra: tìm `enableImplicitConversion` và gửi string vào các field số và boolean trong một bài kiểm thử.",
             "**Sửa giá trị trong trình validate.** Một `@Transform(({ value }) => value.toLowerCase())` được thêm vào để một lỗi biến mất sẽ biến lỗi của client thành dữ liệu được lưu. Cách nhận ra: review mọi `@Transform` và hỏi client nào gửi giá trị đó và vì sao.",
         ]),
 
         h2("7. Viết trình validate"),
-        p("Runner không có NestJS, nên bài tập yêu cầu cùng các quy tắc đó dưới dạng một hàm thuần. Hàm nhận body đã parse đúng như client đã gửi, dưới dạng `unknown`, và trả về hoặc giá trị có type, hoặc danh sách lỗi field, cùng thông tin mà `ValidationPipe` dựng ra từ các decorator:"),
+        p("Runner không có NestJS, nên bài tập yêu cầu cùng các quy tắc đó dưới dạng một hàm thông thường. Hàm nhận body đã parse đúng như client đã gửi, dưới dạng `unknown`, và trả về hoặc giá trị có type, hoặc danh sách lỗi field, cùng thông tin mà `ValidationPipe` dựng ra từ các decorator:"),
         code("typescript", `
 type FieldError = { field: string; message: string };
 type ValidationResult = { ok: true; value: EnrollRequest } | { ok: false; errors: FieldError[] };
@@ -219,7 +219,7 @@ function validateEnrollRequest(body: unknown): ValidationResult {
         h2("8. Tóm tắt"),
         bullets([
             "Một type TypeScript trên `@Body()` bị xóa lúc runtime; chỉ code thực sự chạy (các decorator class-validator được một `ValidationPipe` toàn cục đọc) mới từ chối được `\"PREMIUM\"` hay `\"2\"` trước khi nó tới service.",
-            "Validate hình dạng, kiểu, format và enum ở ranh giới, từ chối thay vì sửa, và để các quy tắc cần dữ liệu cho service, để constraint `CHECK` cho database.",
+            "Validate hình dạng, kiểu, format và enum ở ranh giới, từ chối thay vì sửa, và để các quy tắc cần dữ liệu cho service, để ràng buộc `CHECK` cho database.",
             "Bật `whitelist`, `forbidNonWhitelisted` và `transform`, để tắt `enableImplicitConversion` với body JSON, và chứng minh mỗi quy tắc bằng một unit test DTO và một request end-to-end.",
         ]),
 
@@ -230,6 +230,6 @@ function validateEnrollRequest(body: unknown): ValidationResult {
             "README của class-validator (github.com/typestack/class-validator) - decorator, @IsOptional, constraint tùy chỉnh",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Viết migration cho dự án của bạn: một query liệt kê mọi giá trị của một cột kiểu enum, một câu UPDATE cho các cách viết bạn tìm thấy, và một constraint CHECK. Sau đó thêm một bài kiểm thử end-to-end dựng app với cùng cấu hình pipe như main.ts và post mỗi quy tắc trong EnrollDto của bạn một body."),
+            "Viết migration cho dự án của bạn: một query liệt kê mọi giá trị của một cột kiểu enum, một câu UPDATE cho các cách viết bạn tìm thấy, và một ràng buộc CHECK. Sau đó thêm một bài kiểm thử end-to-end dựng app với cùng cấu hình pipe như main.ts và post mỗi quy tắc trong EnrollDto của bạn một body."),
     ],
 });

@@ -43,7 +43,7 @@ grep -rn "status !== \\"published\\"" src/
 
 src/enrollments/enrollments.controller.ts:41:  if (course.status !== "published" && !(course.status === "beta" && user.isBetaTester)) {
 src/admin/import.controller.ts:58:            if (course.status !== "published") {`, "terminal"),
-        p("Hai controller, hai phiên bản của cùng một quy tắc. Khi khóa học beta ra đời, controller web được cập nhật còn controller import thì không, vì không ai biết có bản sao đó. Các bài kiểm thử cũng không bắt được: mỗi controller được kiểm thử riêng, và cả hai bài kiểm thử đều qua."),
+        p("Hai controller, hai phiên bản của cùng một quy tắc. Khi khóa học beta ra đời, controller web được cập nhật còn controller import thì không, vì không ai biết có bản sao đó. Các bài kiểm thử cũng không bắt được: mỗi controller được kiểm thử riêng, và cả hai bài kiểm thử đều đạt."),
         p("Cả hai lỗi có cùng nguyên nhân. Các controller làm những việc không liên quan đến HTTP: một cái quyết định người dùng trông thế nào với thế giới bên ngoài bằng cách không quyết định gì cả, cái kia giữ một quy tắc nghiệp vụ. Một controller chỉ chuyển đổi giữa HTTP và service thì không có chỗ nào để giấu cả hai vấn đề này."),
 
         h2("3. Ý tưởng cốt lõi: controller là một adapter"),
@@ -141,7 +141,7 @@ async getProfile(@Param("id") id: string): Promise<ProfileResponse> {
 }`, "profile.response.ts"),
         p("Hàm ánh xạ cố ý nhàm chán. Mỗi field công khai được viết một lần, theo tên, và kiểu trả về khiến trình biên dịch kiểm tra hình dạng. `joinedAt` cũng cho thấy response không cần phản chiếu bảng: tên trong API là contract với client, tên cột thì không."),
         callout("info", "Nếu bạn thích dùng class-transformer cho response",
-            "ClassSerializerInterceptor với @Exclude() trên passwordHash lại là một blocklist: cột nhạy cảm tiếp theo mặc định sẽ bị công khai. Nếu dùng nó, hãy dùng chiến lược excludeAll và @Expose() từng field công khai, để biến nó thành một allowlist."),
+            "ClassSerializerInterceptor với @Exclude() trên passwordHash lại là một denylist: cột nhạy cảm tiếp theo mặc định sẽ bị công khai. Nếu dùng nó, hãy dùng chiến lược excludeAll và @Expose() từng field công khai, để biến nó thành một allowlist."),
         h3("Quy tắc chuyển vào service"),
         code("typescript", `
 // enrollments/enrollments.service.ts
@@ -164,7 +164,7 @@ function canEnroll(course: Course, user: User): boolean {
             "**Unit test controller với một service giả.** Một service giả ghi lại các lần được gọi sẽ chứng minh phần ánh xạ: `?limit=500` gọi service với 50, `?page=abc` trả lời 400 và không gọi gì, và lời gọi enroll dùng người dùng của session ngay cả khi body có `userId`.",
             "**Assert chính xác các key của một response.** `expect(Object.keys(body).sort()).toEqual([\"avatarUrl\", \"displayName\", \"id\", \"joinedAt\"])` thất bại vào ngày có người trả về một field mới, không giống một bài kiểm thử chỉ kiểm tra rằng `passwordHash` không có mặt.",
             "**Mỗi endpoint một request end-to-end.** Với supertest: `POST /enrollments` trả về 201 và `res.headers.location` trỏ tới resource mới, và đi theo nó sẽ trả về đúng id đó.",
-            "**Để linter canh giữ các tầng.** Một rule ESLint `no-restricted-imports` cấm import repository hoặc ORM client từ các file `*.controller.ts` sẽ chặn lối tắt tiếp theo ngay từ lúc review.",
+            "**Để linter canh giữ các tầng.** Một rule ESLint `no-restricted-imports` cấm import repository hoặc ORM client từ các file `*.controller.ts` sẽ chặn lối tắt tiếp theo trước khi nó tới bước review.",
         ]),
         code("typescript", `
 it("caps the page size and never sends HTTP strings to the service", async () => {

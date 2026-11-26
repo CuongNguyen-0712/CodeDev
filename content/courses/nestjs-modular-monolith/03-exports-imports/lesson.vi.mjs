@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend, nền tảng học CodeDev",
         problem:
-            "Một ticket yêu cầu khi hoàn thành một bài học thì chuỗi ngày học của người học cũng được kéo dài. Lập trình viên thêm UserService vào constructor của ProgressService; các unit test, vốn dựng ProgressService bằng new và đối tượng giả, đều qua. Sau đó release 2026.10.23 thất bại trên mọi instance lúc khởi động với \"Nest can't resolve dependencies of the ProgressService\". Kỹ sư trực thêm UserService và UserRepository vào providers của ProgressModule, API khởi động được, và sự cố được đóng. Trong bốn ngày sau đó, bộ phận hỗ trợ nhận 63 ticket: \"chuỗi ngày học của tôi bị kẹt\". Database có chuỗi ngày học đúng; GET /users/me trả về một giá trị cũ hơn.",
+            "Một ticket yêu cầu khi hoàn thành một bài học thì chuỗi ngày học của người học cũng được kéo dài. Lập trình viên thêm UserService vào constructor của ProgressService; các unit test, vốn dựng ProgressService bằng new và đối tượng giả, đều đạt. Sau đó release 2026.10.23 thất bại trên mọi instance lúc khởi động với \"Nest can't resolve dependencies of the ProgressService\". Kỹ sư trực thêm UserService và UserRepository vào providers của ProgressModule, API khởi động được, và sự cố được đóng. Trong bốn ngày sau đó, bộ phận hỗ trợ nhận 63 ticket: \"chuỗi ngày học của tôi bị kẹt\". Database có chuỗi ngày học đúng; GET /users/me trả về một giá trị cũ hơn.",
     },
 
     content: [
@@ -118,7 +118,7 @@ export class CoreModule {}`, "core.module.ts"),
             "**`REQUEST`.** Một instance mới cho mỗi request đến, được thu gom rác sau đó. Khai báo bằng `@Injectable({ scope: Scope.REQUEST })`. Bên trong nó bạn có thể inject đối tượng request (`@Inject(REQUEST)`).",
             "**`TRANSIENT`.** Một instance mới cho mỗi provider inject nó. Hiếm khi cần; một cách dùng điển hình là logger cần biết nó thuộc về class nào.",
         ]),
-        p("Request scope có một cái giá dễ bị bỏ sót: nó **lan ngược lên trên**. Nếu `ProgressService` có request scope, thì `ProgressController`, nơi inject nó, cũng thành request scope, và mọi provider phụ thuộc vào một trong hai cũng vậy. Nest phải dựng cả chuỗi đối tượng đó cho mỗi request. Tài liệu Nest cảnh báo rằng provider có request scope ảnh hưởng tới hiệu năng; hãy đo trước khi dùng chúng trên một đường nóng."),
+        p("Request scope có một cái giá dễ bị bỏ sót: nó **lan ngược lên trên**. Nếu `ProgressService` có request scope, thì `ProgressController`, nơi inject nó, cũng thành request scope, và mọi provider phụ thuộc vào một trong hai cũng vậy. Nest phải dựng cả chuỗi đối tượng đó cho mỗi request. Tài liệu Nest cảnh báo rằng provider có request scope ảnh hưởng tới hiệu năng; hãy đo trước khi dùng chúng trên một hot path."),
         p("Lý do thường gặp khiến người ta tìm đến request scope là người dùng hiện tại. Có một cách rẻ hơn và rõ ràng hơn: truyền nó dưới dạng tham số."),
         code("typescript", `
 // Do not: per-request data in a field of a singleton

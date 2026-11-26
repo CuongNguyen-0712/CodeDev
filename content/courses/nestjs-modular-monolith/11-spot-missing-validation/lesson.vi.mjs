@@ -3,7 +3,7 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Tìm lỗi của AI: một DTO để lọt field lạ",
     description:
-        "Một trợ lý AI đã viết phần validate cho PATCH /users/me/profile. Nó kiểm tra mọi field được yêu cầu rồi chuyển nguyên request body cho repository, nên isAdmin, role và exp đi thẳng vào bảng users. Bạn sẽ học vì sao một kiểu TypeScript không lọc gì lúc runtime, whitelist (ValidationPipe với whitelist và forbidNonWhitelisted) khác denylist thế nào, vì sao các key __proto__ và constructor cần được đối xử như vậy, và cách review phần validate do AI sinh ra bằng các bài kiểm thử gửi đúng thứ kẻ tấn công sẽ gửi.",
+        "Một trợ lý AI đã viết phần validate cho PATCH /users/me/profile. Nó kiểm tra mọi field được yêu cầu rồi chuyển nguyên request body cho repository, nên isAdmin, role và exp đi thẳng vào bảng users. Bạn sẽ học vì sao một type TypeScript không lọc gì lúc runtime, whitelist (ValidationPipe với whitelist và forbidNonWhitelisted) khác denylist thế nào, vì sao các key __proto__ và constructor cần được đối xử như vậy, và cách review phần validate do AI sinh ra bằng các bài kiểm thử gửi đúng thứ kẻ tấn công sẽ gửi.",
 
     scenario: {
         role: "Lập trình viên backend kiêm người review code, nền tảng học CodeDev",
@@ -70,7 +70,7 @@ psql -c "select display_name, is_admin from identity.users where id = 'u_test'"
  display_name | is_admin
 --------------+----------
  Minh         | t`, "terminal, local API"),
-        p("Đọc lại dòng cuối của validator: `return { ok: true, dto: input as UpdateProfileDto }`. Phép ép kiểu chính là bug. `as UpdateProfileDto` là một lời hứa với trình biên dịch rằng object có hình dạng của DTO. TypeScript xóa nó lúc biên dịch: JavaScript được phát ra là `return { ok: true, dto: input }`. Object rời khỏi hàm là request body đã được parse, với **mọi** key mà client gửi. Repository sau đó ghi mọi key nó nhận được."),
+        p("Đọc lại dòng cuối của trình validate: `return { ok: true, dto: input as UpdateProfileDto }`. Phép ép kiểu chính là bug. `as UpdateProfileDto` là một lời hứa với trình biên dịch rằng object có hình dạng của DTO. TypeScript xóa nó lúc biên dịch: JavaScript được phát ra là `return { ok: true, dto: input }`. Object rời khỏi hàm là request body đã được parse, với **mọi** key mà client gửi. Repository sau đó ghi mọi key nó nhận được."),
 
         h2("3. Ý tưởng cốt lõi: mô tả những gì được phép, từ chối phần còn lại"),
         p("Validate trả lời hai câu hỏi khác nhau, và trợ lý chỉ trả lời câu đầu tiên:"),
@@ -103,7 +103,7 @@ app.useGlobalPipes(new ValidationPipe({
         p("Nên chọn cái nào? Từ chối tốt hơn cho một API bạn kiểm soát từ đầu đến cuối: một client gửi `isAdmin` hoặc có bug hoặc đang dò thử, và một lỗi 400 cho nó biết điều đó. Âm thầm gỡ bỏ thì dễ chịu hơn với API công khai có client cũ vẫn gửi một field đã bị xóa, nhưng hãy log những gì bạn gỡ, nếu không bạn sẽ không bao giờ biết có ai đã thử."),
         h3("Key của prototype cũng chỉ là thêm vài key lạ"),
         p("`JSON.parse('{\"__proto__\": {\"isAdmin\": true}}')` tạo ra một object có một thuộc tính **riêng** tên là `__proto__`. Chép object đó bằng `Object.assign(user, body)` và phép gán đi qua setter `__proto__`: object user nhận một prototype mới, và mọi thuộc tính nó không tự định nghĩa giờ được đọc từ object của kẻ tấn công. Một whitelist từ chối `__proto__`, `constructor` và `prototype` như mọi key lạ khác, miễn là bạn kiểm tra key với danh sách field của mình và **không** dùng toán tử `in`, vốn cũng tìm thấy các tên được kế thừa như `constructor` và `toString`."),
-        callout("warning", "Kiểu TypeScript không phải là validate",
+        callout("warning", "Type TypeScript không phải là validate",
             "Một chú thích kiểu, một interface hay một phép ép kiểu `as` không bao giờ chạy. Mọi thứ vượt qua một ranh giới tin cậy (request body, query string, header, payload của webhook, message từ một queue) đều là `unknown` cho đến khi code đã kiểm tra nó và dựng một giá trị mới từ nó. Class DTO chạy được trong NestJS vì ValidationPipe biến các decorator của nó thành các phép kiểm tra lúc runtime."),
         p("Hãy giữ cả quy mô của vấn đề trong giới hạn. Body parser JSON của Express, thứ Nest dùng mặc định, từ chối body lớn hơn 100 kB với 413 trước khi validate chạy; một lần cập nhật hồ sơ cần ít hơn nhiều, nên đặt giới hạn nhỏ hơn cho route này là hợp lý. Quy tắc độ dài trên từng string lo phần còn lại."),
 
@@ -116,14 +116,14 @@ app.useGlobalPipes(new ValidationPipe({
             "**Hỏi điều gì xảy ra với một key không ai nhắc tới.** Có whitelist không (`forbidNonWhitelisted`, hoặc một danh sách key được phép), hay mọi key đều lọt qua?",
             "**Theo giá trị xuống tới database.** `repository.update(id, dto)`, `Object.assign(entity, dto)` và `{ ...entity, ...dto }` ghi bất cứ thứ gì chúng nhận được. Hãy ưu tiên một method repository nêu rõ tên các cột.",
             "**Tìm các phép tra cứu `in` và `obj[key]` trong whitelist.** Cả hai đều thấy các tên được kế thừa; hãy dùng một mảng, một `Set` hoặc `Object.hasOwn()`.",
-            "**Viết bài kiểm thử mà trợ lý không viết.** Field thừa, `__proto__` và `constructor`, sai kiểu, một body không phải object, một body quá lớn. Lần sau hãy thêm chúng vào yêu cầu: \"cũng trả về các bài kiểm thử thử đặt isAdmin\".",
+            "**Viết bài kiểm thử mà trợ lý không viết.** Field thừa, `__proto__` và `constructor`, sai kiểu, một body không phải object, một body quá lớn. Lần sau hãy thêm chúng vào yêu cầu: \"cũng trả về các bài kiểm thử cố đặt isAdmin\".",
         ]),
-        p("Bạn sẽ tự review validator của trợ lý trong bài tập. File chứa validator, một `UsersRepository` giả chép mọi thuộc tính nó nhận được (như update của một ORM), controller và một runner kiểm thử in ra response, những gì repository nhận được và user đã lưu. Các bài kiểm thử công khai đạt với code của trợ lý, như các bài kiểm thử của PR; các bài kiểm thử ẩn gửi đúng thứ kẻ tấn công đã gửi."),
+        p("Bạn sẽ tự review trình validate của trợ lý trong bài tập. File chứa trình validate, một `UsersRepository` giả chép mọi thuộc tính nó nhận được (như update của một ORM), controller và một runner kiểm thử in ra response, những gì repository nhận được và người dùng đã lưu. Các bài kiểm thử công khai đạt với code của trợ lý, như các bài kiểm thử của PR; các bài kiểm thử ẩn gửi đúng thứ kẻ tấn công đã gửi."),
         challenge("chal_coding_nmm_422"),
 
         h2("5. Cách kiểm chứng bản sửa"),
         bullets([
-            "**Một bài kiểm thử e2e cho route** với global pipe thật: gửi `isAdmin`, mong đợi 400 và thông báo, rồi đọc user và mong đợi `isAdmin` không đổi. Nó phải thất bại trên code đã merge và đạt trên bản sửa.",
+            "**Một bài kiểm thử e2e cho route** với global pipe thật: gửi `isAdmin`, mong đợi 400 và thông báo, rồi đọc người dùng và mong đợi `isAdmin` không đổi. Nó phải thất bại trên code đã merge và đạt trên bản sửa.",
             "**Mỗi họ key lạ một bài kiểm thử:** một tên cột (`role`), một key prototype (`__proto__`), một tên được kế thừa (`constructor`), một object lồng nhau, một body là mảng.",
             "**Audit log sau khi deploy:** không lần cập nhật hồ sơ nào thay đổi gì ngoài `display_name`, `bio` và `avatar_url`. Truy vấn nó: `select count(*) from audit.events where route = 'PATCH /users/me/profile' and changed && array['is_admin','role','exp']`.",
             "**Dọn dẹp sự cố:** đặt lại các tài khoản bị ảnh hưởng dựa trên audit log, và gỡ số EXP khỏi bảng xếp hạng.",
@@ -159,7 +159,7 @@ it("rejects fields that are not in UpdateProfileDto", async () => {
 
         h2("7. Tóm tắt"),
         numbered([
-            "Một kiểu TypeScript hay phép ép kiểu `as` không gỡ bỏ gì lúc runtime: validate phải dựng một giá trị mới từ các field nó đã kiểm tra.",
+            "Một type TypeScript hay phép ép kiểu `as` không gỡ bỏ gì lúc runtime: validate phải dựng một giá trị mới từ các field nó đã kiểm tra.",
             "Dùng whitelist, đừng dùng denylist: ValidationPipe với `whitelist` và `forbidNonWhitelisted` từ chối mọi thuộc tính mà DTO không khai báo, kể cả `__proto__` và `constructor`.",
             "Review phần validate do AI sinh ra bằng cách hỏi điều gì xảy ra với các field không ai nhắc tới, và chứng minh câu trả lời bằng các bài kiểm thử gửi chúng.",
         ]),

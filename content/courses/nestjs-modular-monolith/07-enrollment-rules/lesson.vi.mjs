@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend, CodeDev API (EnrollmentModule)",
         problem:
-            "Hai ticket trong một tuần. #5210: \"Tôi bị đăng ký học hai lần vào NestJS Modular Monolith. Trang chủ của tôi hiện khóa học hai lần, một cái 35% và một cái 0%.\" #5217, từ nhóm nội dung: \"Có người học vào NestJS Modular Monolith mà chưa học xong TypeScript Foundations, và họ trượt mọi bài trắc nghiệm.\" POST /enrollments chèn một hàng cho mỗi request nó nhận. Phép kiểm tra khóa tiên quyết chỉ có trong ứng dụng web, nơi ẩn nút Đăng ký học; ứng dụng di động hiện nút này cho mọi khóa học, và thử lại request nào mất hơn 2 giây.",
+            "Hai ticket trong một tuần. #5210: \"Tôi bị đăng ký học hai lần vào NestJS Modular Monolith. Trang chủ của tôi hiện khóa học hai lần, một cái 35% và một cái 0%.\" #5217, từ team nội dung: \"Có người học vào NestJS Modular Monolith mà chưa học xong TypeScript Foundations, và họ trượt mọi bài trắc nghiệm.\" POST /enrollments chèn một hàng cho mỗi request nó nhận. Phép kiểm tra khóa tiên quyết chỉ có trong ứng dụng web, nơi ẩn nút Đăng ký học; ứng dụng di động hiện nút này cho mọi khóa học, và thử lại request nào mất hơn 2 giây.",
     },
 
     content: [
@@ -54,7 +54,7 @@ ORDER BY gap;
  u_2290  | sql-data-modeling       |    2 | {enr_8121,enr_8125}  | 00:00:02.114
  u_0917  | web-http-fundamentals   |    3 | {enr_4410,...}       | 00:00:04.257
 (214 rows)`, "psql"),
-        p("Các khoảng cách kể hai câu chuyện. Vài mili giây là một lần chạm đúp: hai request đang bay cùng lúc. Khoảng hai giây là lần thử lại của client di động sau timeout của chính nó: request đầu chậm, nhưng đã thành công. Cả hai đều là hành vi bình thường của client. Một API tạo hàng thứ hai cho chúng mới là bug."),
+        p("Các khoảng cách kể hai câu chuyện. Vài mili giây là một lần chạm đúp: hai request đang bay (in flight) cùng lúc. Khoảng hai giây là lần thử lại của client di động sau timeout của chính nó: request đầu chậm, nhưng đã thành công. Cả hai đều là hành vi bình thường của client. Một API tạo hàng thứ hai cho chúng mới là bug."),
         p("Giờ đến khóa tiên quyết. Ứng dụng web ẩn nút bấm, nên hãy tái hiện theo cách ứng dụng di động làm, bằng cách gọi thẳng API dưới tư cách một người học chưa hoàn thành gì:"),
         code("bash", `
 curl -i -X POST https://api.codedev.test/enrollments \\
@@ -92,7 +92,7 @@ HTTP/1.1 201 Created
         challenge("chal_quiz_nmm_311"),
 
         h2("4. Ví dụ hoàn chỉnh: EnrollmentService"),
-        p("Mỗi quy tắc có lỗi domain riêng (bài 2.3), để exception filter ánh xạ chúng sang HTTP và client nhận được một thông điệp nó có thể hiển thị:"),
+        p("Mỗi quy tắc có lỗi domain riêng (bài 2.3), để exception filter ánh xạ chúng sang HTTP và client nhận được một thông báo nó có thể hiển thị:"),
         code("typescript", `
 // src/enrollments/enrollment.errors.ts
 export class PrerequisitesMissingError extends DomainError {
@@ -165,7 +165,7 @@ async create(userId: string, courseId: string): Promise<Enrollment> {
         throw error;
     }
 }`, "enrollment.repository.ts"),
-        p("Mỗi tầng làm điều nó giỏi: service đưa ra câu trả lời chính xác, có thứ tự, kèm thông điệp lỗi hữu ích; ràng buộc bảo đảm một hàng cho mỗi người học và khóa học kể cả khi hai request chạy đua. Bỏ đi một trong hai thì bạn quay lại một trong hai ticket."),
+        p("Mỗi tầng làm điều nó giỏi: service đưa ra câu trả lời chính xác, có thứ tự, kèm thông báo lỗi hữu ích; ràng buộc bảo đảm một hàng cho mỗi người học và khóa học kể cả khi hai request chạy đua. Bỏ đi một trong hai thì bạn quay lại một trong hai ticket."),
 
         h2("5. Cách kiểm chứng"),
         bullets([
@@ -210,7 +210,7 @@ enroll(userId: string, courseId: string): EnrollResult {
         bullets([
             "Quy tắc domain nằm trong service mà mọi điểm vào đều gọi, không nằm trong một nút bấm hay một controller duy nhất; UI có thể lặp lại chúng như gợi ý và DTO chỉ kiểm tra hình dạng của input.",
             "Thứ tự là một phần của quy tắc: trả về lượt đăng ký học đang hoạt động trước mọi phép kiểm tra khác để lần thử lại nhận cùng câu trả lời, báo mọi khóa tiên quyết còn thiếu, và coi việc kích hoạt lại là một quyết định mới phải qua lại các quy tắc.",
-            "Giữ ràng buộc của database bên cạnh quy tắc của service: service đưa ra câu trả lời chính xác và thông điệp lỗi tốt, `UNIQUE (user_id, course_id)` khiến bản trùng không thể xảy ra khi các request chạy đua.",
+            "Giữ ràng buộc của database bên cạnh quy tắc của service: service đưa ra câu trả lời chính xác và thông báo lỗi tốt, `UNIQUE (user_id, course_id)` khiến bản trùng không thể xảy ra khi các request chạy đua.",
         ]),
 
         h2("Nguồn tham khảo"),

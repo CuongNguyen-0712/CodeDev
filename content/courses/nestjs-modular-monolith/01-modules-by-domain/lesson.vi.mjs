@@ -8,12 +8,12 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend, nền tảng học CodeDev",
         problem:
-            "Thứ Tư, nhóm kinh doanh yêu cầu giá đăng ký học chỉ tính các bài học trả phí, vì các bài học xem trước miễn phí không nên tốn điểm. Pull request sửa một dòng trong src/app.service.ts, một file 1.412 dòng chứa mọi quy tắc của CodeDev API: khóa học, lượt đăng ký học, tiến độ và người dùng. Nó qua review và qua các bài kiểm thử báo giá. Sáng thứ Năm, bộ phận hỗ trợ nhận 40 ticket: tiến độ khóa học trên https://app.codedev.test hiện 117%, và những người học đã xong 12 trên 14 bài nhận được chứng chỉ hoàn thành qua e-mail.",
+            "Thứ Tư, team kinh doanh yêu cầu giá đăng ký học chỉ tính các bài học trả phí, vì các bài học xem trước miễn phí không nên tốn điểm. Pull request sửa một dòng trong src/app.service.ts, một file 1.412 dòng chứa mọi quy tắc của CodeDev API: khóa học, lượt đăng ký học, tiến độ và người dùng. Nó qua review và đạt các bài kiểm thử báo giá. Sáng thứ Năm, bộ phận hỗ trợ nhận 40 ticket: tiến độ khóa học trên https://app.codedev.test hiện 117%, và những người học đã xong 12 trên 14 bài nhận được chứng chỉ hoàn thành qua e-mail.",
     },
 
     content: [
         h2("1. Sự cố: một thay đổi giá làm phát chứng chỉ"),
-        p("Đây là báo cáo lỗi, đúng như khi nó đến tay nhóm backend:"),
+        p("Đây là báo cáo lỗi, đúng như khi nó đến tay team backend:"),
         code("text", `
 BUG-3107  Progress above 100%, certificates sent early            Severity: critical
 Steps:    complete 12 of the 14 lessons of "SQL & Data Modeling" (course 42)
@@ -72,11 +72,11 @@ lines 1181-1412  users: profile, streaks, leaderboard`, "app.service.ts outline"
         p("Bốn mảng, mỗi mảng có dữ liệu và quy tắc riêng, nằm trong một provider. Mọi thay đổi đều được review như \"một thay đổi của AppService\", mọi bài kiểm thử tiến độ đều phải dựng một service cần cả repository của lượt đăng ký học, khóa học và người dùng, và người review không có cách nào nhìn diff mà biết một dòng có thể chạm tới những mảng nào."),
 
         h2("3. Ý tưởng cốt lõi: mỗi domain một module"),
-        p("Một module NestJS là một class có decorator `@Module()`, gom nhóm các **provider** (service, repository, bất cứ thứ gì Nest tạo ra và inject), các **controller** (route), các module mà nó **import** và các provider mà nó **export** cho module khác. Nest dựng ứng dụng thành một đồ thị module, bắt đầu từ `AppModule` gốc. Không có gì bắt bạn phải có nhiều hơn một module, và đó là lý do CodeDev API kết thúc với đúng một module."),
+        p("Một module NestJS là một class có decorator `@Module()`, gom nhóm các **provider** (service, repository, bất cứ thứ gì Nest tạo ra và inject), các **controller** (route), các module mà nó **import** và các provider mà nó **export** cho module khác. Nest dựng ứng dụng thành một đồ thị module, bắt đầu từ `AppModule` gốc. Không có gì bắt bạn phải có nhiều hơn một module, và đó là lý do CodeDev API rốt cuộc chỉ có đúng một module."),
         p("Hãy chia API theo **domain**: một mảng của sản phẩm có dữ liệu riêng, quy tắc riêng và lý do thay đổi riêng. Với CodeDev, ta có bốn module:"),
         bullets([
             "**CourseModule**: danh mục khóa học. Khóa học, bài học và thứ tự của chúng, bài nào là bài xem trước, tìm kiếm và tag. Sở hữu bảng `courses` và `lessons`.",
-            "**EnrollmentModule**: ai được học gì. Báo giá, đăng ký học, hủy, hoàn điểm. Sở hữu bảng `enrollments` và các quy tắc tính giá.",
+            "**EnrollmentModule**: ai được học gì. Báo giá, đăng ký học, hủy, hoàn tiền. Sở hữu bảng `enrollments` và các quy tắc tính giá.",
             "**ProgressModule**: người học đã làm được gì. Hoàn thành một bài học, phần trăm tiến độ, việc hoàn thành khóa và chứng chỉ. Sở hữu bảng `lesson_progress`.",
             "**UserModule**: người học là ai. Hồ sơ, chuỗi ngày học, bảng xếp hạng. Sở hữu bảng `users`.",
         ]),

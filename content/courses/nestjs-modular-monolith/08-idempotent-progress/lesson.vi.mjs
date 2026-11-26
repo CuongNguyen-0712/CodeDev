@@ -31,7 +31,7 @@ export class ProgressService {
         return { coursePercent };
     }
 }`, "progress.service.ts"),
-        p("Có hai giả định ẩn trong tám dòng: event đến theo đúng thứ tự chúng xảy ra, và mỗi event chỉ đến một lần. Ứng dụng di động phá vỡ cả hai. Hàng đợi offline của nó gửi event cũ muộn, nhiều request có thể đang bay cùng lúc, và lần thử lại sau timeout của nó gửi một event mà server có thể đã xử lý rồi."),
+        p("Có hai giả định ẩn trong tám dòng: event đến theo đúng thứ tự chúng xảy ra, và mỗi event chỉ đến một lần. Ứng dụng di động phá vỡ cả hai. Hàng đợi offline của nó gửi event cũ muộn, nhiều request có thể đang bay (in flight) cùng lúc, và lần thử lại sau timeout của nó gửi một event mà server có thể đã xử lý rồi."),
 
         h2("2. Tái hiện và đọc bằng chứng"),
         p("API log mọi event kèm id mà ứng dụng sinh ra khi event xảy ra. Lọc chúng theo người học và bài học:"),

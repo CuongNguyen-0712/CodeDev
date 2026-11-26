@@ -28,7 +28,7 @@ async enroll(input: { userId: string; courseId: string }): Promise<Enrollment> {
 
   return this.enrollmentsRepo.create(input);
 }`, "enrollments.service.ts"),
-        p("Một `Error` thuần mang một thông điệp cho con người và không mang gì mà chương trình có thể dựa vào để xử lý. Khi nó tới tầng HTTP, exception filter có sẵn của NestJS không có cách nào phân biệt \"bạn đã đăng ký học rồi\" với \"database bị sập\", nên nó cho cả hai cùng một câu trả lời an toàn: 500."),
+        p("Một `Error` thuần mang một thông báo cho con người và không mang gì mà chương trình có thể dựa vào để xử lý. Khi nó tới tầng HTTP, exception filter có sẵn của NestJS không có cách nào phân biệt \"bạn đã đăng ký học rồi\" với \"database bị sập\", nên nó cho cả hai cùng một câu trả lời an toàn: 500."),
 
         h2("2. Tái hiện và đọc bằng chứng"),
         p("Đăng ký học hai lần cùng một khóa học. Request thứ hai mới là request đáng chú ý:"),
@@ -75,12 +75,12 @@ Error: Already enrolled
         h3("Một định dạng body mà mọi client đều parse được"),
         p("RFC 9457, Problem Details for HTTP APIs, định nghĩa một định dạng lỗi JSON với media type `application/problem+json`. Các thành phần của nó là `type` (một URI nhận diện loại vấn đề, và là giá trị client nên dựa vào để rẽ nhánh), `title` (một tóm tắt ngắn không đổi giữa các lần xảy ra), `status`, `detail` (giải thích cho lần xảy ra này) và `instance` (đó là request nào). Bạn có thể thêm các thành phần mở rộng, như danh sách khóa tiên quyết còn thiếu. Một định dạng cho mọi lỗi nghĩa là ứng dụng di động chỉ viết một bộ parse lỗi thay vì mỗi endpoint một bộ."),
         h3("Lỗi không lường trước: nói ít, log nhiều"),
-        p("Một `TypeError` từ một khóa học null, một kết nối database bị mất hay một timeout là bug hoặc sự cố ngừng dịch vụ, không phải thông điệp dành cho người học. Response không được chứa thông điệp hay stack của lỗi: chúng làm lộ tên bảng, đường dẫn file, host nội bộ và đôi khi cả dữ liệu. Thay vào đó, hãy trả lời một lỗi 500 chung chung có kèm một **correlation id**, và ghi đầy đủ lỗi vào log với cùng id đó. Bộ phận hỗ trợ khi đó có thể tìm trong log theo id mà người học đọc từ màn hình báo lỗi."),
+        p("Một `TypeError` từ một khóa học null, một kết nối database bị mất hay một timeout là bug hoặc sự cố ngừng dịch vụ, không phải thông báo dành cho người học. Response không được chứa thông báo hay stack của lỗi: chúng làm lộ tên bảng, đường dẫn file, host nội bộ và đôi khi cả dữ liệu. Thay vào đó, hãy trả lời một lỗi 500 chung chung có kèm một **correlation id**, và ghi đầy đủ lỗi vào log với cùng id đó. Bộ phận hỗ trợ khi đó có thể tìm trong log theo id mà người học đọc từ màn hình báo lỗi."),
         callout("info", "Sao không throw ConflictException trong service?",
             "Nhiều ví dụ NestJS throw các subclass của HttpException từ service, và trong một ứng dụng nhỏ chỉ có một điểm vào thì điều đó ổn. Trong một modular monolith, service đăng ký học còn được gọi bởi việc import CSV và một queue consumer: một HTTP exception ở đó là vô nghĩa, và phép ánh xạ HTTP rốt cuộc bị rải khắp mọi service. Hãy throw lỗi domain; ánh xạ chúng một lần."),
         h3("Khi nào không nên"),
         bullets([
-            "**Không phải mỗi `if` một class.** Hãy tạo một lỗi domain khi bên gọi phải phản ứng khác nhau (hiện màn hình khác, thử lại hay không, status khác). Hai thông điệp dẫn tới cùng một phản ứng có thể dùng chung một class với dữ liệu khác nhau.",
+            "**Không phải mỗi `if` một class.** Hãy tạo một lỗi domain khi bên gọi phải phản ứng khác nhau (hiện màn hình khác, thử lại hay không, status khác). Hai thông báo dẫn tới cùng một phản ứng có thể dùng chung một class với dữ liệu khác nhau.",
             "**Không dùng 4xx cho một bug.** Một `TypeError` là lỗi của bạn, không phải của client. Ánh xạ nó sang 400 khiến client \"sửa\" một request vốn không có gì sai và giấu bug khỏi cảnh báo 5xx của bạn.",
             "**Không dùng lỗi cho một kết quả bình thường.** \"Không có khóa học nào khớp tìm kiếm này\" là một danh sách rỗng với 200, không phải 404.",
         ]),
@@ -199,7 +199,7 @@ function toProblemResponse(error: unknown, req: ProblemRequest, newId: () => str
         bullets([
             "Service throw các class lỗi domain mang dữ liệu và không biết gì về HTTP; một filter `@Catch()` toàn cục ánh xạ chúng sang status code, nên cùng một quy tắc trả lời giống nhau trên mọi endpoint.",
             "Chọn mỗi status theo việc client nên làm tiếp (404, 409, 422, 400, 403, 402 không mời thử lại; 5xx thì có) và trả lời bằng một body `application/problem+json` có `type` để client rẽ nhánh.",
-            "Lỗi không lường trước trở thành một lỗi 500 chung chung không có thông điệp hay stack, kèm một correlation id được trả về cho client và ghi vào log cạnh lỗi đầy đủ.",
+            "Lỗi không lường trước trở thành một lỗi 500 chung chung không có thông báo hay stack, kèm một correlation id được trả về cho client và ghi vào log cạnh lỗi đầy đủ.",
         ]),
 
         h2("Nguồn tham khảo"),

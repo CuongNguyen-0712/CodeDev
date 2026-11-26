@@ -3,7 +3,7 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Repository & ranh giới persistence: khi nào một lớp trừu tượng đáng giá",
     description:
-        "Một migration bên trong EnrollmentModule làm hỏng bảng xếp hạng, bản export của admin và trang tiến độ, vì ba module khác import ORM entity của nó và tự viết truy vấn. Bạn sẽ học repository như một port do module domain sở hữu, bản cài đặt PostgreSQL như một adapter, một bản cài đặt trong bộ nhớ cho kiểm thử, injection token cho interface trong NestJS, vì sao ORM entity không được vượt qua ranh giới module, và khi nào lớp trừu tượng này không đáng giá.",
+        "Một migration bên trong EnrollmentModule làm hỏng bảng xếp hạng, bản export của admin và trang tiến độ, vì ba module khác import ORM entity của nó và tự viết truy vấn. Bạn sẽ học repository như một port do module domain sở hữu, implementation PostgreSQL như một adapter, một implementation trong bộ nhớ cho kiểm thử, injection token cho interface trong NestJS, vì sao ORM entity không được vượt qua ranh giới module, và khi nào lớp trừu tượng này không đáng giá.",
 
     scenario: {
         role: "Lập trình viên backend, CodeDev API (EnrollmentModule)",
@@ -54,9 +54,9 @@ src/progress/progress-overview.service.ts:19:  // learners = all enrollments of 
             "**Một adapter thứ hai cho kiểm thử.** `InMemoryEnrollmentRepository` cài đặt cùng port bằng một `Map`, để các quy tắc đăng ký học và tiến độ từ hai bài trước chạy trong vài mili giây mà không cần database.",
             "**Các module khác không bao giờ thấy cả hai.** EnrollmentModule export `EnrollmentService` (bài 1.3), với một method như `countActiveByCourse()`. Bảng xếp hạng hỏi service; nó không nhận được repository, entity hay bảng.",
         ]),
-        p("Với ranh giới đó, PR #1302 đã chỉ thay đổi adapter và không gì khác: `countActiveByCourse` của port giữ nguyên ý nghĩa, SQL của adapter đổi từ `status = 'active'` sang `cancelled_at IS NULL`, và các bài kiểm thử của EnrollmentModule bao cả hai."),
+        p("Với ranh giới đó, PR #1302 lẽ ra chỉ thay đổi adapter và không gì khác: `countActiveByCourse` của port giữ nguyên ý nghĩa, SQL của adapter đổi từ `status = 'active'` sang `cancelled_at IS NULL`, và các bài kiểm thử của EnrollmentModule bao cả hai."),
         h3("Khi nào lớp trừu tượng không đáng giá"),
-        p("Một repository interface là một tầng, và một tầng có cái giá của nó: thêm một file cho mỗi module, code ánh xạ giữa hàng và object domain, và một đối tượng giả phải tiếp tục hành xử giống đồ thật. Nó đáng giá khi có thứ cần bảo vệ. Thường thì không có:"),
+        p("Một repository interface là một tầng, và một tầng có cái giá của nó: thêm một file cho mỗi module, code ánh xạ giữa hàng và object domain, và một đối tượng giả phải tiếp tục hành xử giống đồ thật. Nó đáng giá khi có thứ cần bảo vệ. Nhiều khi nó không đáng giá:"),
         bullets([
             "**CRUD đơn giản.** Một module admin cho tag khóa học mà service chuyển mọi lời gọi thẳng xuống database (tạo, đổi tên, xóa, liệt kê) không có quy tắc nào để kiểm thử mà không cần database. Một interface, một adapter và một đối tượng giả sẽ phản chiếu ORM từng dòng một. Hãy inject trực tiếp ORM repository hoặc query builder và kiểm thử nó với một PostgreSQL thật.",
             "**Cố ý dùng một query builder ở mọi nơi.** Một số team chuẩn hóa dùng Prisma, Drizzle hoặc Kysely cho toàn bộ codebase và chạy kiểm thử với một database thật trong container. Bọc client đó trong một repository cho mỗi module thêm code mà không thêm một ranh giới nào ai cần. Ranh giới module vẫn áp dụng: chỉ module sở hữu mới truy vấn bảng của nó.",
@@ -79,7 +79,7 @@ export interface EnrollmentRepository {
 
 export const ENROLLMENT_REPOSITORY = Symbol("ENROLLMENT_REPOSITORY");`, "enrollment.repository.ts"),
         h3("Vì sao cần token"),
-        p("Nest giải quyết các phụ thuộc của constructor từ type metadata mà TypeScript phát ra cho các class có decorator. Một interface không có giá trị lúc runtime, nên với `constructor(private readonly enrollments: EnrollmentRepository)` kiểu được phát ra là `Object`, và Nest thất bại lúc khởi động với \"Nest can't resolve dependencies of the EnrollmentService (?)... the argument Object at index [0]\". Một **token** cho phụ thuộc một cái tên lúc runtime: module đăng ký một bản cài đặt dưới token đó, và constructor yêu cầu nó bằng `@Inject()`. Bài 1.2 dùng một abstract class thay thế, vốn vừa là kiểu vừa là token; cả hai đều chạy được. Một symbol token giữ port là một kiểu thuần và cho phép bạn đăng ký nhiều bản cài đặt của một interface dưới các token khác nhau."),
+        p("Nest giải quyết các phụ thuộc của constructor từ type metadata mà TypeScript phát ra cho các class có decorator. Một interface không có giá trị lúc runtime, nên với `constructor(private readonly enrollments: EnrollmentRepository)` kiểu được phát ra là `Object`, và Nest thất bại lúc khởi động với \"Nest can't resolve dependencies of the EnrollmentService (?)... the argument Object at index [0]\". Một **token** cho phụ thuộc một cái tên lúc runtime: module đăng ký một implementation dưới token đó, và constructor yêu cầu nó bằng `@Inject()`. Bài 1.2 dùng một abstract class thay thế, vốn vừa là kiểu vừa là token; cả hai đều chạy được. Một symbol token giữ port là một kiểu thuần và cho phép bạn đăng ký nhiều implementation của một interface dưới các token khác nhau."),
         code("typescript", `
 // src/enrollments/persistence/pg-enrollment.repository.ts - the adapter (not exported from the module)
 @Injectable()
@@ -172,7 +172,7 @@ const service = moduleRef.get(EnrollmentService);`, "enrollment.module.spec.ts")
 
         h2("6. Lỗi thường gặp"),
         bullets([
-            "**Interface không có token.** Nó biên dịch được, rồi ứng dụng thất bại lúc khởi động với \"argument Object at index [0]\". Cách nhận ra: thông báo lỗi đó, hoặc một tham số constructor có kiểu là interface mà không có `@Inject()`.",
+            "**Interface không có token.** Nó compile được, rồi ứng dụng thất bại lúc khởi động với \"argument Object at index [0]\". Cách nhận ra: thông báo lỗi đó, hoặc một tham số constructor có kiểu là interface mà không có `@Inject()`.",
             "**Port trả về ORM entity.** `findByUserAndCourse(): Promise<EnrollmentEntity>` trao lazy relation, tên cột và các kiểu TypeORM cho mọi bên gọi; ranh giới chỉ tồn tại trên giấy. Cách nhận ra: file port import từ `typeorm` hoặc từ một file `.entity`.",
             "**Export repository hoặc entity từ module.** `exports: [ENROLLMENT_REPOSITORY]` hoặc `TypeOrmModule` được re-export cho phép module khác bỏ qua service và các quy tắc của nó. Cách nhận ra: trong mảng `exports` của module: service, không phải repository.",
             "**Đối tượng giả dễ tính hơn database.** Một repository trong bộ nhớ trả về chính các object nó lưu (nên thay đổi vẫn dính mà không cần `save`) hoặc chấp nhận bản trùng sẽ khiến các service hỏng vẫn đạt. Cách nhận ra: bộ kiểm thử contract dùng chung.",
@@ -181,7 +181,7 @@ const service = moduleRef.get(EnrollmentService);`, "enrollment.module.spec.ts")
 
         h2("7. Tóm tắt"),
         bullets([
-            "Repository là một port do module sở hữu bảng sở hữu: một interface bằng thuật ngữ domain, trả về object domain. Bản cài đặt PostgreSQL là một adapter, nơi duy nhất biết entity và các cột; một adapter trong bộ nhớ chạy các quy tắc trong kiểm thử.",
+            "Repository là một port do module sở hữu bảng sở hữu: một interface bằng thuật ngữ domain, trả về object domain. Implementation PostgreSQL là một adapter, nơi duy nhất biết entity và các cột; một adapter trong bộ nhớ chạy các quy tắc trong kiểm thử.",
             "Interface không tồn tại lúc runtime, nên NestJS cần một token: đăng ký `{ provide: ENROLLMENT_REPOSITORY, useClass: PgEnrollmentRepository }`, inject bằng `@Inject(ENROLLMENT_REPOSITORY)`, đổi nó bằng `overrideProvider` trong kiểm thử, và export service, không bao giờ export repository hay entity.",
             "Dùng lớp trừu tượng ở nơi có quy tắc để kiểm thử hoặc phần lưu trữ có khả năng thay đổi phía sau một ý nghĩa ổn định; bỏ qua nó với CRUD mỏng hoặc khi cố ý dùng một query builder ở mọi nơi. Đừng bao giờ để module khác truy vấn bảng của bạn.",
         ]),
