@@ -1,6 +1,6 @@
 {
   "title": "Xây dựng ứng dụng mobile: dữ liệu offline-first, đồng bộ & hiệu năng với React Native",
-  "concept": "Xây ứng dụng shipper của Rice Rocket bằng React Native và Expo để nó vẫn hoạt động khi mạng kém: lưu trữ local-first với expo-sqlite và migration, optimistic update, hàng đợi đồng bộ dạng outbox, giải quyết xung đột, delta sync bằng cursor, danh sách mượt trên điện thoại cấu hình thấp, background task và phát hành theo giai đoạn. Các thử thách là module TypeScript được chấm trong trình chạy code.",
+  "concept": "Xây ứng dụng shipper của Rice Rocket bằng React Native và Expo để nó vẫn hoạt động khi mạng kém: lưu trữ local-first với expo-sqlite và migration, optimistic update, hàng đợi đồng bộ dạng outbox, giải quyết xung đột, delta sync bằng cursor, danh sách mượt trên điện thoại cấu hình thấp, background task và phát hành theo giai đoạn. Các thử thách là module TypeScript được chấm trong runner.",
   "description": "Xây ứng dụng shipper của Rice Rocket bằng React Native và Expo để nó vẫn hoạt động khi mạng kém: lưu trữ local-first với expo-sqlite và migration, optimistic update, hàng đợi đồng bộ dạng outbox, giải quyết xung đột, delta sync bằng cursor, danh sách mượt trên điện thoại cấu hình thấp, background task và phát hành theo giai đoạn. 9 bài học trên một dự án, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
   "modules": [
     {

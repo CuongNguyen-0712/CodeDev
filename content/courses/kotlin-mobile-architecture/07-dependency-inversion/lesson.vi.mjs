@@ -3,7 +3,7 @@
 export default ({ h2, p, bullets, code, callout, challenge }) => ({
     title: "Dependency inversion cho tính năng dễ kiểm thử",
     description:
-        "Thẻ thu nhập Today của ứng dụng shipper tính các lần giao lúc khuya sang ngày mai trên những điện thoại đặt múi giờ UTC, và các bài kiểm thử của nó đạt hay thất bại tùy theo giờ CI chạy chúng. Học cách trao cho một tính năng nguồn dữ liệu và đồng hồ của nó qua constructor, cung cấp các bản thật bằng Hilt, và kiểm thử logic bằng fake và một đồng hồ cố định.",
+        "Thẻ thu nhập Today của ứng dụng shipper tính các đơn giao lúc khuya sang ngày mai trên những điện thoại đặt múi giờ UTC, và các bài kiểm thử của nó đạt hay thất bại tùy theo giờ CI chạy chúng. Học cách trao cho một tính năng nguồn dữ liệu và đồng hồ của nó qua constructor, cung cấp các bản thật bằng Hilt, và kiểm thử logic bằng fake và một đồng hồ cố định.",
 
     scenario: {
         role: "Lập trình viên Android của ứng dụng shipper Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
@@ -24,14 +24,14 @@ class EarningsViewModel : ViewModel() {
     }
 }`, "EarningsViewModel.kt (before)"),
         bullets([
-            "Các lần giao trong khoảng 00:00 tới 07:00 giờ địa phương bị tính vào ngày hôm trước, và ngày trên thẻ đi theo múi giờ của điện thoại.",
+            "Các đơn giao trong khoảng 00:00 tới 07:00 giờ địa phương bị tính vào ngày hôm trước, và ngày trên thẻ đi theo múi giờ của điện thoại.",
             "`EarningsViewModelTest` gọi api staging và đạt hay thất bại tùy theo giờ job CI chạy.",
-            "Một lần giao được ghi thời điểm đúng nửa đêm bị tính vào hai ngày (`!isAfter(end)` bao gồm cả thời điểm kết thúc).",
+            "Một đơn giao được ghi thời điểm đúng nửa đêm bị tính vào hai ngày (`!isAfter(end)` bao gồm cả thời điểm kết thúc).",
         ]),
 
         h2("Phần cốt lõi bạn cần"),
         bullets([
-            "**Phụ thuộc vào thứ bạn sở hữu.** Bộ tính toán cần \"các lần giao kể từ một thời điểm\" và \"thời gian hiện tại\". Hãy biểu diễn chúng bằng một interface do bạn định nghĩa (`DeliverySource`) và `java.time.Clock`, không phải bằng Retrofit và đồng hồ hệ thống.",
+            "**Phụ thuộc vào thứ bạn sở hữu.** Bộ tính toán cần \"các đơn giao kể từ một thời điểm\" và \"thời gian hiện tại\". Hãy biểu diễn chúng bằng một interface do bạn định nghĩa (`DeliverySource`) và `java.time.Clock`, không phải bằng Retrofit và đồng hồ hệ thống.",
             "**Truyền dependency vào qua constructor.** Không có `create()` hay `now()` bên trong: bên gọi quyết định. Trong ứng dụng, Hilt cung cấp các bản thật; trong bài kiểm thử, bạn gọi constructor với fake, không cần framework nào.",
             "**Thời gian là một dependency.** `Clock.fixed(instant, zone)` đóng băng thời gian cho một bài kiểm thử; `LocalDate.now(clock)` và `Instant.now(clock)` đọc từ nó. Ứng dụng truyền vào `Clock.systemUTC()`.",
             "**Múi giờ kinh doanh là một quy tắc, không phải một cài đặt thiết bị.** Rice Rocket trả tiền theo ngày ở `Asia/Ho_Chi_Minh`: `clock.withZone(BUSINESS_ZONE)` cho ngày hôm nay, `day.atStartOfDay(BUSINESS_ZONE)` cho thời điểm bắt đầu của nó, bất kể điện thoại dùng múi giờ nào.",
@@ -85,11 +85,11 @@ TZ=UTC ./gradlew :feature:earnings:testDebugUnitTest      # same result in any m
         h2("Lỗi thường gặp"),
         bullets([
             "**Một `now()` bị ẩn.** Chỉ một `Instant.now()` hay `LocalDate.now()` không có đồng hồ cũng khiến bài kiểm thử lại phụ thuộc vào giờ. Hãy tìm trong module các lệnh gọi `now()` không có đối số.",
-            "**Dùng múi giờ thiết bị cho quy tắc kinh doanh.** `ZoneId.systemDefault()` đúng khi hiển thị thời gian cho người dùng, sai khi quyết định một lần giao thuộc ngày trả tiền nào. Chạy các bài kiểm thử với `TZ=UTC` và `TZ=Asia/Ho_Chi_Minh`; kết quả phải khớp nhau.",
+            "**Dùng múi giờ thiết bị cho quy tắc kinh doanh.** `ZoneId.systemDefault()` đúng khi hiển thị thời gian cho người dùng, sai khi quyết định một đơn giao thuộc ngày trả tiền nào. Chạy các bài kiểm thử với `TZ=UTC` và `TZ=Asia/Ho_Chi_Minh`; kết quả phải khớp nhau.",
             "**Fake quá nhiều.** Fake chính bộ tính toán trong một bài kiểm thử view model sẽ che mất logic bạn muốn kiểm tra. Hãy fake phần biên (mạng, đồng hồ, lưu trữ) và chạy logic thật.",
         ]),
 
-        p("Giờ hãy sửa thẻ. Trình soạn thảo bắt đầu từ `EarningsCalculator.kt` với logic ngày tháng bị cắt ra, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh là code của tháng trước. Chạy code đưa vào một đồng hồ cố định theo UTC và một nguồn fake với các lần giao quanh nửa đêm, rồi in ra ngày, thời điểm bắt đầu của nó, số lần giao và tổng tiền."),
+        p("Giờ hãy sửa thẻ. Trình soạn thảo bắt đầu từ `EarningsCalculator.kt` với logic ngày tháng bị cắt ra, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh là code của tháng trước. Chạy code đưa vào một đồng hồ cố định theo UTC và một nguồn fake với các đơn giao quanh nửa đêm, rồi in ra ngày, thời điểm bắt đầu của nó, số đơn giao và tổng tiền."),
         challenge("chal_coding_kma_172"),
     ],
 });

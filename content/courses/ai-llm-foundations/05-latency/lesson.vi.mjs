@@ -101,7 +101,7 @@ eval rate:            45.54 tokens/s`, "ollama --verbose (example output)"),
  mean  = 161.3 / 20                  = 8.1 s   (pulled up by one 41 s call)
  p50   = value #ceil(0.50 x 20) = #10 = 5.1 s   (half the learners waited this long or less)
  p95   = value #ceil(0.95 x 20) = #19 = 19.7 s  (one learner in twenty waited longer)`, "20 hint calls, total time"),
-        p("Đây là bách phân vị kiểu **nearest-rank**: sắp xếp các giá trị, lấy giá trị ở vị trí `ceil(p / 100 x n)`, đếm từ 1. Các công cụ giám sát và database có thể nội suy giữa hai giá trị, nên con số của chúng có thể hơi khác trên mẫu nhỏ; điều quan trọng là bạn dùng một phương pháp nhất quán và một mẫu đủ lớn để có phần đuôi."),
+        p("Đây là percentile kiểu **nearest-rank**: sắp xếp các giá trị, lấy giá trị ở vị trí `ceil(p / 100 x n)`, đếm từ 1. Các công cụ giám sát và database có thể nội suy giữa hai giá trị, nên con số của chúng có thể hơi khác trên mẫu nhỏ; điều quan trọng là bạn dùng một phương pháp nhất quán và một mẫu đủ lớn để có phần đuôi."),
         bullets([
             "**p50 (trung vị)** cho bạn biết trải nghiệm của một người học điển hình.",
             "**p95** cho bạn biết trải nghiệm của một trong hai mươi người học. Với 20.000 gợi ý một ngày, đó là 1.000 gợi ý mỗi ngày phải chờ bằng hoặc lâu hơn mức đó. Ticket hỗ trợ đến từ phần đuôi, không phải từ trung vị.",
@@ -138,7 +138,7 @@ price table (USD per 1M tokens, separate input and output prices). For each mode
 the number of calls, p50 time to first token, p50 and p95 total time, output tokens per
 second and the total cost. Calls for a model missing from the price table must not crash
 the script.`, "request sent to the AI assistant"),
-        p("Trợ lý tạo ra một script gọn gàng. Một lập trình viên chạy nó trên các lệnh gọi trong một ngày tới model cục bộ mà team dùng để phát triển, so các cột độ trễ với số tính tay, thấy chúng khớp, và merge nó. Hôm sau, với các model được host trong log, dashboard báo bot gợi ý tốn khoảng $96.700 một ngày. Trang usage của nhà cung cấp báo khoảng $298 cho cùng các lệnh gọi đó."),
+        p("Trợ lý tạo ra một script gọn gàng. Một lập trình viên chạy nó trên các lệnh gọi trong một ngày tới model cục bộ mà team dùng để phát triển, so các cột độ trễ với số tính tay, thấy chúng khớp, và merge nó. Hôm sau, với các model được host trong log, dashboard báo bot gợi ý tốn khoảng 96.700 USD một ngày. Trang usage của nhà cung cấp báo khoảng 298 USD cho cùng các lệnh gọi đó."),
         p("Hãy để ý vì sao lần kiểm tra đầu tiên bỏ sót. Một model cục bộ có giá 0 mỗi token, nên mọi công thức chi phí, đúng hay sai, đều in ra 0. Dữ liệu kiểm thử không thể thất bại. Trước khi tin code do AI viết xử lý tiền hoặc đơn vị, hãy đối chiếu từng công thức với đặc tả bạn đã đưa, bằng dữ liệu có giá trị khác 0 và ít nhất hai mức giá khác nhau."),
         challenge("chal_coding_aif_222"),
 

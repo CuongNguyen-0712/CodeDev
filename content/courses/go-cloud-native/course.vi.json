@@ -1,6 +1,6 @@
 {
   "title": "Go cloud-native: xây dựng API gateway",
-  "concept": "Xây phần lõi API gateway của Rice Rocket bằng net/http của Go: định tuyến theo method và path (ServeMux của Go 1.22+), chuỗi middleware, rate limit theo từng client, problem details theo RFC 9457, upstream chọn bằng consistent hash, health check và circuit breaking, TTL cache với single-flight, graceful shutdown phía sau Kubernetes probe, log/slog và histogram độ trễ. Các thử thách là chương trình Go được chấm trong trình chạy code.",
+  "concept": "Xây phần lõi API gateway của Rice Rocket bằng net/http của Go: định tuyến theo method và path (ServeMux của Go 1.22+), chuỗi middleware, rate limit theo từng client, problem details theo RFC 9457, upstream chọn bằng consistent hash, health check và circuit breaking, TTL cache với single-flight, graceful shutdown phía sau Kubernetes probe, log/slog và histogram độ trễ. Các thử thách là chương trình Go được chấm trong runner.",
   "description": "Xây phần lõi API gateway của Rice Rocket bằng net/http của Go: định tuyến theo method và path (ServeMux của Go 1.22+), chuỗi middleware, rate limit theo từng client, problem details theo RFC 9457, upstream chọn bằng consistent hash, health check và circuit breaking, TTL cache với single-flight, graceful shutdown phía sau Kubernetes probe, log/slog và histogram độ trễ. 8 bài học trên một dự án, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
   "modules": [
     {

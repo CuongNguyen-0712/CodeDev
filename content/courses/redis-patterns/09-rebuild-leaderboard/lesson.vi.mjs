@@ -3,7 +3,7 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Dựng lại bảng xếp hạng từ event log",
     description:
-        "Bảng xếp hạng mọi thời đại đã sai lệch so với PostgreSQL, và script dựng lại nó cho người học thấy một bảng xếp hạng trống một nửa suốt 40 giây và cộng hai lần một số lần vượt qua thử thách mới. Bạn sẽ học cách dựng lại một sorted set từ event log vào một key tạm, hoán đổi nó vào bằng RENAME, lấy một watermark và bắt kịp các event đến trong lúc đó, loại trùng lặp theo id của event để việc phát lại không gây hại, và kiểm tra rằng kết quả bằng đúng mọi event được áp dụng một lần.",
+        "Bảng xếp hạng mọi thời đại đã sai lệch so với PostgreSQL, và script dựng lại nó cho người học thấy một bảng xếp hạng trống một nửa suốt 40 giây và cộng hai lần một số lần vượt qua thử thách mới. Bạn sẽ học cách dựng lại một sorted set từ event log vào một key tạm, hoán đổi nó vào bằng RENAME, lấy một watermark và bắt kịp các event đến trong lúc đó, khử trùng lặp theo id của event để việc phát lại không gây hại, và kiểm tra rằng kết quả bằng đúng mọi event được áp dụng một lần.",
 
     scenario: {
         role: "Lập trình viên backend, CodeDev API (bảng xếp hạng)",
@@ -49,8 +49,8 @@ for (;;) {
             "**Hoán đổi bằng RENAME.** `RENAME lb:all:rebuild lb:all` thay bảng đang dùng bằng một lệnh. Reader thấy bảng cũ hoặc bảng mới, không bao giờ thấy một bảng lẫn lộn.",
             "**Bắt kịp từ watermark.** Consumer đang chạy chưa bao giờ dừng. Các event sau W mà nó áp dụng trước lần hoán đổi đi vào bảng cũ, thứ mà RENAME vừa vứt bỏ; các event nó áp dụng sau lần hoán đổi đi vào bảng mới. Hãy phát lại mọi event có id > W lên bảng mới, và bỏ qua những event đã có ở đó.",
         ]),
-        p("Bước 4 là chỗ script hôm thứ Năm cộng hai lần, và nó được giải quyết bằng cùng công cụ như mọi trường hợp trùng lặp khác trong khóa học này: **loại trùng lặp theo id của event**. Giữ, cạnh bảng xếp hạng, tập hợp các id event mà bảng đã chứa. Consumer đang chạy và bước bắt kịp đều đi qua một hàm: nếu id đã có trong set, bỏ qua; nếu chưa, thêm nó vào và cộng điểm. Khi đó, ai tới một event trước, hay event được gửi bao nhiêu lần, đều không quan trọng."),
-        callout("info", "Bảng xếp hạng và set loại trùng lặp của nó đi cùng nhau",
+        p("Bước 4 là chỗ script hôm thứ Năm cộng hai lần, và nó được giải quyết bằng cùng công cụ như mọi trường hợp trùng lặp khác trong khóa học này: **khử trùng lặp theo id của event**. Giữ, cạnh bảng xếp hạng, tập hợp các id event mà bảng đã chứa. Consumer đang chạy và bước bắt kịp đều đi qua một hàm: nếu id đã có trong set, bỏ qua; nếu chưa, thêm nó vào và cộng điểm. Khi đó, ai tới một event trước, hay event được gửi bao nhiêu lần, đều không quan trọng."),
+        callout("info", "Bảng xếp hạng và set khử trùng lặp của nó đi cùng nhau",
             "Tập hợp các id đã áp dụng mô tả một bảng cụ thể, nên nó được dựng lại và hoán đổi cùng với bảng đó: lb:seen:rebuild trở thành lb:seen trong cùng bước mà lb:all:rebuild trở thành lb:all. Nếu hai lệnh RENAME có thể bị một event mới đến chen vào giữa, event đó sẽ được kiểm tra với các id của một bảng và áp dụng vào bảng còn lại - hoặc bị mất, hoặc bị cộng hai lần. Hãy chạy cả hai trong một MULTI/EXEC để không gì chạy xen vào giữa chúng."),
 
         h3("RENAME làm chính xác những gì"),
@@ -64,9 +64,9 @@ for (;;) {
         challenge("chal_quiz_rdp_331"),
 
         h3("Khi watermark là không đủ"),
-        p("Một id bigserial được gán khi dòng được insert, nhưng chỉ nhìn thấy được khi transaction commit. Một transaction chậm có thể giữ id 1839 và commit sau khi bạn đọc `max(id) = 1840`. Event của nó không có trong lần dựng (lúc đó nó vô hình) và cũng không có trong bước bắt kịp (1839 <= 1840). Vì bước bắt kịp có loại trùng lặp, cách sửa rất rẻ: bắt đầu nó trước watermark một chút, ví dụ từ id lớn nhất trừ đi vài nghìn, hoặc từ các id đã commit trong vài phút gần nhất. Phát lại các event đã có trên bảng không làm gì cả. Database giả của thử thách commit theo thứ tự id, nên ở đó bắt đầu từ watermark là đủ; code production nên giữ phần chồng lấn và một bước đối chiếu."),
+        p("Một id bigserial được gán khi dòng được insert, nhưng chỉ nhìn thấy được khi transaction commit. Một transaction chậm có thể giữ id 1839 và commit sau khi bạn đọc `max(id) = 1840`. Event của nó không có trong lần dựng (lúc đó nó vô hình) và cũng không có trong bước bắt kịp (1839 <= 1840). Vì bước bắt kịp có khử trùng lặp, cách sửa rất rẻ: bắt đầu nó trước watermark một chút, ví dụ từ id lớn nhất trừ đi vài nghìn, hoặc từ các id đã commit trong vài phút gần nhất. Phát lại các event đã có trên bảng không làm gì cả. Database giả của thử thách commit theo thứ tự id, nên ở đó bắt đầu từ watermark là đủ; code production nên giữ phần chồng lấn và một bước đối chiếu."),
         callout("info", "Khi nào không nên dựng lại theo cách này",
-            "Nếu bảng xếp hạng được phép trễ một phút, thiết kế đúng đơn giản nhất là dựng lại nó theo lịch từ learner_score (một dòng cho mỗi người học, không phát lại event) rồi hoán đổi vào - không có consumer đang chạy, không có set loại trùng lặp. Và việc dựng lại chỉ khả thi vì PostgreSQL giữ mọi event: nếu Redis là bản sao duy nhất của điểm số, sẽ chẳng có gì để dựng lại (bài 2.3)."),
+            "Nếu bảng xếp hạng được phép trễ một phút, thiết kế đúng đơn giản nhất là dựng lại nó theo lịch từ learner_score (một dòng cho mỗi người học, không phát lại event) rồi hoán đổi vào - không có consumer đang chạy, không có set khử trùng lặp. Và việc dựng lại chỉ khả thi vì PostgreSQL giữ mọi event: nếu Redis là bản sao duy nhất của điểm số, sẽ chẳng có gì để dựng lại (bài 2.3)."),
 
         h2("4. Ví dụ chi tiết: các mảnh ghép trong ioredis"),
         p("Đọc log bằng keyset pagination - `WHERE id > $last ORDER BY id LIMIT n` dùng index primary key cho mọi trang, còn `OFFSET` chậm dần qua từng trang và có thể bỏ sót hoặc lặp dòng khi có dòng mới đến. Gửi các lần ghi của mỗi trang trong một pipeline, vì không ai đọc key tạm:"),
@@ -109,15 +109,15 @@ await redis.multi()
         bullets([
             "**DEL, rồi phát lại vào key đang dùng.** Reader thấy một bảng mới dựng một nửa. Dấu hiệu: một reader trong bài kiểm thử thấy ít phần tử hơn hoặc tổng điểm thấp hơn so với trước khi dựng lại.",
             "**Không bắt kịp.** Các event được áp dụng trực tiếp vào bảng cũ trong lúc dựng lại biến mất cùng lần hoán đổi. Dấu hiệu: bước đối chiếu sau khi dựng lại tìm thấy những người học thiếu đúng các lần vượt qua họ đạt được trong lúc đó.",
-            "**Bắt kịp mà không loại trùng lặp.** Phát lại các id > W bằng ZINCRBY đơn thuần sẽ cộng lại mọi event mà consumer đang chạy đã áp dụng vào bảng mới. Dấu hiệu: những người học lệch đúng một event, tất cả đều hoạt động trong lúc dựng lại.",
+            "**Bắt kịp mà không khử trùng lặp.** Phát lại các id > W bằng ZINCRBY đơn thuần sẽ cộng lại mọi event mà consumer đang chạy đã áp dụng vào bảng mới. Dấu hiệu: những người học lệch đúng một event, tất cả đều hoạt động trong lúc dựng lại.",
             "**Một truy vấn cho cả log, hoặc phân trang bằng OFFSET.** Ổn trên staging, nhưng timeout hoặc bộ nhớ tăng vọt với bảng trên production; OFFSET còn bỏ sót dòng khi có dòng mới đến. Dấu hiệu: query plan, hoặc giới hạn kích thước trang trong bài kiểm thử.",
             "**Key tạm còn sót và log rỗng.** Key `:rebuild` của một lần chạy bị crash bị cộng vào bảng tiếp theo; RENAME một key chưa từng được tạo sẽ thất bại. Dấu hiệu: bài kiểm thử bắt đầu với phần còn sót, và một bài kiểm thử với log rỗng.",
         ]),
 
         h2("7. Tóm tắt"),
         bullets([
-            "Bảng xếp hạng là một bản sao dựng lại được của event log trong PostgreSQL: dựng bảng mới trong một key tạm và hoán đổi nó vào bằng một lệnh RENAME (bảng và set loại trùng lặp cùng nhau, trong MULTI/EXEC), để reader không bao giờ thấy nó khi mới dựng một nửa.",
-            "Lấy một watermark, dựng tới đó, và sau lần hoán đổi thì phát lại mọi thứ phía trên nó; loại trùng lặp theo id của event khiến việc phát lại không gây hại, nên chồng lấn là an toàn và không gì consumer đang chạy đã làm bị mất hay bị cộng hai lần.",
+            "Bảng xếp hạng là một bản sao dựng lại được của event log trong PostgreSQL: dựng bảng mới trong một key tạm và hoán đổi nó vào bằng một lệnh RENAME (bảng và set khử trùng lặp cùng nhau, trong MULTI/EXEC), để reader không bao giờ thấy nó khi mới dựng một nửa.",
+            "Lấy một watermark, dựng tới đó, và sau lần hoán đổi thì phát lại mọi thứ phía trên nó; khử trùng lặp theo id của event khiến việc phát lại không gây hại, nên chồng lấn là an toàn và không gì consumer đang chạy đã làm bị mất hay bị cộng hai lần.",
             "Kiểm chứng bằng việc so sánh bằng với log, một lần chạy thứ hai, reader được lấy mẫu trong lúc dựng lại, và bài kiểm thử xen kẽ tất định.",
         ]),
 

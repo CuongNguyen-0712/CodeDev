@@ -13,7 +13,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
 
     content: [
         h2("1. Sự cố: gợi ý dừng giữa câu"),
-        p("Nút \"Explain my error\" trên https://app.codedev.test gửi lỗi compiler và code của người học tới một mô hình ngôn ngữ lớn (LLM) được host sẵn và hiện câu trả lời dưới editor. Một người học dùng tiếng Việt gặp lỗi TypeScript 2588 nhận được gợi ý này:"),
+        p("Nút \"Explain my error\" trên https://app.codedev.test gửi lỗi compiler và code của người học tới một mô hình ngôn ngữ lớn (LLM) được host sẵn và hiện câu trả lời dưới trình soạn thảo. Một người học dùng tiếng Việt gặp lỗi TypeScript 2588 nhận được gợi ý này:"),
         code("text", `
 Lỗi này xảy ra vì biến \`count\` được khai báo bằng \`const\`, nên khi vòng lặp
 cố gắng gán lại giá trị cho nó, TypeScript báo lỗi 2588. Để sửa, bạn có thể`, "hint shown to the learner"),
@@ -134,7 +134,7 @@ export async function explainError(lang: "en" | "vi", rules: string, question: s
         h2("7. Cách kiểm chứng"),
         numbered([
             "**Đếm bằng tokenizer thật.** Lấy 50 gợi ý gần đây cho mỗi ngôn ngữ và đếm token bằng bộ đếm riêng của model: `tiktoken` / `js-tiktoken` cho model OpenAI, endpoint `messages.countTokens` cho Claude, `countTokens` cho Gemini, hoặc số đếm trong response của Ollama. So sánh số token trên mỗi ký tự giữa các ngôn ngữ thay vì tin vào một quy tắc ước lượng.",
-            "**Đặt giới hạn từ số đo.** Xem bách phân vị thứ 95 của output token cho những câu trả lời kết thúc bằng `stop`, theo từng ngôn ngữ, và đặt giới hạn cao hơn mức đó. Một giới hạn thấp hơn độ dài mà một câu trả lời bình thường cần là bug, không phải khoản tiết kiệm.",
+            "**Đặt giới hạn từ số đo.** Xem percentile thứ 95 của output token cho những câu trả lời kết thúc bằng `stop`, theo từng ngôn ngữ, và đặt giới hạn cao hơn mức đó. Một giới hạn thấp hơn độ dài mà một câu trả lời bình thường cần là bug, không phải khoản tiết kiệm.",
             "**Theo dõi stop reason.** Ghi log nó ở mọi lệnh gọi và vẽ biểu đồ tỷ lệ `length` theo ngôn ngữ và theo tính năng. Tỷ lệ này nên gần bằng 0; một bước nhảy sau khi đổi prompt hay đổi model là dấu hiệu đầu tiên của các câu trả lời bị cắt.",
             "**Ngân sách theo ngôn ngữ.** Ước tính chi phí từ số token đo được mỗi gợi ý cho từng ngôn ngữ, không phải từ một mức trung bình. Con số \"gấp đôi dự tính\" của sự cố chính là tỷ lệ đo được của tiếng Việt, đã thấy rõ trong log ở mục 2 trước khi có bất kỳ hóa đơn nào.",
         ]),

@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend, nền tảng học CodeDev",
         problem:
-            "Hai tuần sau khi bot gợi ý AI chạy thật trên https://app.codedev.test, bộ phận tài chính chuyển tiếp trang usage của nhà cung cấp: khoảng $298 một ngày cho tính năng gợi ý, đang trên đà gần $9.000 một tháng. Bản ước tính được duyệt trước khi ra mắt ghi $900 một tháng. Không có gì hỏng - gợi ý vẫn chạy, người học thích chúng - nhưng tính năng giờ tốn gấp mười lần kế hoạch, và team phải giải thích lý do trước buổi rà soát ngân sách tiếp theo.",
+            "Hai tuần sau khi bot gợi ý AI chạy thật trên https://app.codedev.test, bộ phận tài chính chuyển tiếp trang usage của nhà cung cấp: khoảng 298 USD một ngày cho tính năng gợi ý, đang trên đà gần 9.000 USD một tháng. Bản ước tính được duyệt trước khi ra mắt ghi 900 USD một tháng. Không có gì hỏng - gợi ý vẫn chạy, người học thích chúng - nhưng tính năng giờ tốn gấp mười lần kế hoạch, và team phải giải thích lý do trước buổi rà soát ngân sách tiếp theo.",
     },
 
     content: [
@@ -112,7 +112,7 @@ function costUsd(price: Price, inputTokens: number, outputTokens: number): numbe
 const chatLarge = { inputPer1M: 2.5, outputPer1M: 10 };   // example prices per 1M tokens
 costUsd(chatLarge, 600, 0);      // 0.0015  what the spreadsheet priced
 costUsd(chatLarge, 600, 1350);   // 0.015   what the provider billed`, "estimate/cost.ts"),
-        p("Hai lệnh gọi là toàn bộ sự cố trong hai dòng: $0,0015 so với $0,015 mỗi gợi ý. Nhân với 20.000 gợi ý một ngày và 30 ngày, bạn được $900 so với $9.000. Khi một phần input được phục vụ từ prompt cache, hãy tách input thành phần uncached và phần cached và định giá mỗi phần theo mức giá riêng, như ở mục 3."),
+        p("Hai lệnh gọi là toàn bộ sự cố trong hai dòng: 0,0015 USD so với 0,015 USD mỗi gợi ý. Nhân với 20.000 gợi ý một ngày và 30 ngày, bạn được 900 USD so với 9.000 USD. Khi một phần input được phục vụ từ prompt cache, hãy tách input thành phần uncached và phần cached và định giá mỗi phần theo mức giá riêng, như ở mục 3."),
         h3("Từ một request tới một tháng"),
         p("Một dự phóng theo tháng là: **chi phí trung bình của một request x số request mỗi ngày x số ngày**. Dùng **trung bình** (giá trị trung bình cộng) của các request đã ghi, không phải một request điển hình. Hóa đơn là một tổng, và một tổng đi theo trung bình cộng. Câu trả lời gợi ý có đuôi dài: gợi ý ở trung vị có thể tạo 1.100 token trong khi p95 tạo 2.210, và một dự phóng từ trung vị sẽ lại ra quá thấp."),
         code("text", `

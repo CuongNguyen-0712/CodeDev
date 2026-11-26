@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend phụ trách các worker chấm bài, nền tảng học CodeDev",
         problem:
-            "Một người học viết cho bộ phận hỗ trợ: một lần Run trên các ca kiểm thử ẩn của chal_coding_rdp_412 tạo ra hai kết quả chấm cách nhau một phút, hai thông báo \"Bài nộp của bạn đã được chấm\", và bộ đếm lượt thử nhảy từ 2/5 lên 4/5. Có vẻ chỉ các bài nộp lớn bị ảnh hưởng. Các worker chấm bài đọc bài nộp từ một hàng đợi kiểu SQS có visibility timeout 60 giây; không ai thay đổi nó kể từ khi hàng đợi được tạo.",
+            "Một người học viết cho bộ phận hỗ trợ: một lần Chạy code trên các ca kiểm thử ẩn của chal_coding_rdp_412 tạo ra hai kết quả chấm cách nhau một phút, hai thông báo \"Bài nộp của bạn đã được chấm\", và bộ đếm lượt thử nhảy từ 2/5 lên 4/5. Có vẻ chỉ các bài nộp lớn bị ảnh hưởng. Các worker chấm bài đọc bài nộp từ một hàng đợi kiểu SQS có visibility timeout 60 giây; không ai thay đổi nó kể từ khi hàng đợi được tạo.",
     },
 
     content: [

@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend, nền tảng học CodeDev",
         problem:
-            "Đợt kiểm tra EXP hằng ngày đánh dấu 412 người học có EXP trong một ngày vượt bách phân vị thứ 99; tất cả đều có chuỗi ngày học từ 7 ngày trở lên. Đứng đầu bảng xếp hạng ở https://app.codedev.test/ranking là những người học đã xong ba bài học dễ. Một pull request refactor đã dời các hằng số EXP đi chỗ khác và, trong cùng diff, đổi STREAK_BONUS_PERCENT từ 10 thành 100. CI xanh: src/lib/exp.test.ts, do một trợ lý AI viết tuần trước đó, có chín bài kiểm thử qua và 100% line coverage cho exp.ts. Không bài nào thất bại.",
+            "Đợt kiểm tra EXP hằng ngày đánh dấu 412 người học có EXP trong một ngày vượt percentile thứ 99; tất cả đều có chuỗi ngày học từ 7 ngày trở lên. Đứng đầu bảng xếp hạng ở https://app.codedev.test/ranking là những người học đã xong ba bài học dễ. Một pull request refactor đã dời các hằng số EXP đi chỗ khác và, trong cùng diff, đổi STREAK_BONUS_PERCENT từ 10 thành 100. CI xanh: src/lib/exp.test.ts, do một trợ lý AI viết tuần trước đó, có chín bài kiểm thử qua và 100% line coverage cho exp.ts. Không bài nào thất bại.",
     },
 
     content: [

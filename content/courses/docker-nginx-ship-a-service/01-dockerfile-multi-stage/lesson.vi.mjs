@@ -84,7 +84,7 @@ docker run -d --name api rice-rocket/api:dev && time docker stop api  # well und
         ]),
 
         challenge("chal_quiz_dkn_111"),
-        p("Giờ hãy ghép Dockerfile của api. Trình soạn thảo bắt đầu từ file multi-stage hoàn chỉnh nhưng thiếu các khối chính, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình sai, nên hãy chọn theo các quy tắc ở trên. Run build kết quả bằng một trình mô phỏng và báo kết quả từng bước kiểm tra."),
+        p("Giờ hãy ghép Dockerfile của api. Trình soạn thảo bắt đầu từ file multi-stage hoàn chỉnh nhưng thiếu các khối chính, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình sai, nên hãy chọn theo các quy tắc ở trên. Chạy code build kết quả bằng một trình mô phỏng và báo kết quả từng bước kiểm tra."),
         challenge("chal_coding_dkn_112"),
     ],
 });

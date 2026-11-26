@@ -131,7 +131,7 @@ for (const [name, spec] of Object.entries(dependencies)) {
         challenge("chal_quiz_ssc_211"),
 
         h2("6. Thử thách: sửa check-deps"),
-        p("File thử thách chứa `checkDependencies(dependencies, policy, registry)` đúng như nó hôm thứ Hai. Runner kiểm thử đưa cho nó chính sách (scope sở hữu và scope đã biết), một snapshot registry dưới dạng danh sách tên, và object `dependencies` của một `package.json`, rồi in ra các phát hiện. Chạy code khởi đầu với ca kiểm thử công khai đầu tiên và so số phát hiện với số dependency: đó là bằng chứng B thu nhỏ. Sau đó làm cho nó báo cáo mọi mục, với các status và quy tắc trong phần mô tả."),
+        p("File thử thách chứa `checkDependencies(dependencies, policy, registry)` đúng như nó hôm thứ Hai. Test runner đưa cho nó chính sách (scope sở hữu và scope đã biết), một snapshot registry dưới dạng danh sách tên, và object `dependencies` của một `package.json`, rồi in ra các phát hiện. Chạy code khởi đầu với ca kiểm thử công khai đầu tiên và so số phát hiện với số dependency: đó là bằng chứng B thu nhỏ. Sau đó làm cho nó báo cáo mọi mục, với các status và quy tắc trong phần mô tả."),
         challenge("chal_coding_ssc_212"),
 
         h2("7. Cách kiểm chứng bản sửa"),

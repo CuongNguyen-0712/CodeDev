@@ -1,6 +1,6 @@
 {
   "title": "Kiến trúc ứng dụng mobile bằng Kotlin: ViewModel, StateFlow, Paging và logic dễ kiểm thử",
-  "concept": "Tổ chức ứng dụng shipper của Rice Rocket trên Android để các tính năng luôn dễ thay đổi: luồng dữ liệu một chiều với ViewModel và StateFlow, máy trạng thái cho màn hình, event một lần, repository với chính sách cache (Room), cursor kiểu Paging, optimistic update, dependency inversion, kiểm thử view model với đồng hồ giả, và feature flag. Các thử thách là chương trình Kotlin (với kotlinx.coroutines) được chấm trong trình chạy code.",
+  "concept": "Tổ chức ứng dụng shipper của Rice Rocket trên Android để các tính năng luôn dễ thay đổi: luồng dữ liệu một chiều với ViewModel và StateFlow, máy trạng thái cho màn hình, event một lần, repository với chính sách cache (Room), cursor kiểu Paging, optimistic update, dependency inversion, kiểm thử view model với đồng hồ giả, và feature flag. Các thử thách là chương trình Kotlin (với kotlinx.coroutines) được chấm trong runner.",
   "description": "Tổ chức ứng dụng shipper của Rice Rocket trên Android để các tính năng luôn dễ thay đổi: luồng dữ liệu một chiều với ViewModel và StateFlow, máy trạng thái cho màn hình, event một lần, repository với chính sách cache (Room), cursor kiểu Paging, optimistic update, dependency inversion, kiểm thử view model với đồng hồ giả, và feature flag. 9 bài học trên một dự án, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
   "modules": [
     {

@@ -116,7 +116,7 @@ docker build --progress=plain -t rice-rocket/api:dev .      # rebuild after a so
         ]),
 
         challenge("chal_quiz_dkn_121"),
-        p("Giờ hãy sửa Dockerfile của api. Trình soạn thảo bắt đầu từ file hoàn chỉnh nhưng thiếu các bước của build stage, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình sai: hãy chọn những mảnh giữ cho `npm ci` được cache. Run build lại kết quả bằng một trình mô phỏng layer cache sau các thay đổi mà từng bước kiểm tra mô tả, và báo những bước nào đã chạy lại."),
+        p("Giờ hãy sửa Dockerfile của api. Trình soạn thảo bắt đầu từ file hoàn chỉnh nhưng thiếu các bước của build stage, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình sai: hãy chọn những mảnh giữ cho `npm ci` được cache. Chạy code build lại kết quả bằng một trình mô phỏng layer cache sau các thay đổi mà từng bước kiểm tra mô tả, và báo những bước nào đã chạy lại."),
         challenge("chal_coding_dkn_122"),
     ],
 });

@@ -155,7 +155,7 @@ docker volume ls                          # local  rice-rocket_pgdata`, "termina
         ]),
 
         challenge("chal_quiz_dkn_141"),
-        p("Giờ hãy sửa file compose của lần deploy đầu tiên. Trình soạn thảo bắt đầu từ file đã sửa nhưng thiếu các khối chính, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình lặp lại sai lầm của lần deploy đầu tiên. Run khởi động kết quả trong một trình mô phỏng Compose, chạy `down` và `up`, rồi liệt kê mọi port được publish."),
+        p("Giờ hãy sửa file compose của lần deploy đầu tiên. Trình soạn thảo bắt đầu từ file đã sửa nhưng thiếu các khối chính, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình lặp lại sai lầm của lần deploy đầu tiên. Chạy code khởi động kết quả trong một trình mô phỏng Compose, chạy `down` và `up`, rồi liệt kê mọi port được publish."),
         challenge("chal_coding_dkn_142"),
     ],
 });

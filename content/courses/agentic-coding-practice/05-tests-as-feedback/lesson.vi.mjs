@@ -73,7 +73,7 @@ src/api/progressRoute.ts:22:5 - error TS2322: Type 'number | null' is not assign
             "**Nhanh.** Tính bằng giây, để có thể chạy sau mỗi lần sửa. Một phép kiểm tra mất mười phút chỉ được chạy một lần ở cuối, nếu có.",
             "**Liên quan.** Nó bao phủ những gì lần sửa có thể làm hỏng, không phải những gì tình cờ nằm gần đó. Một lần chạy nhanh các kiểm thử sai còn tệ hơn không chạy, vì nó tạo ra một câu \"all tests pass\" đầy tự tin.",
             "**Ngắn gọn.** Agent đọc toàn bộ output vào ngữ cảnh của nó. Một log 5.000 dòng có một lỗi ở giữa vừa phí ngữ cảnh vừa che mất tín hiệu; hãy ưu tiên reporter chỉ in lỗi.",
-            "**Đáng tin.** Không có kiểm thử chập chờn và không có cảnh báo mà ai cũng phớt lờ. Một agent thấy một kiểm thử thất bại rồi qua khi chạy lại sẽ học được rằng đỏ nghĩa là \"thử lại\".",
+            "**Đáng tin.** Không có kiểm thử flaky và không có cảnh báo mà ai cũng phớt lờ. Một agent thấy một kiểm thử thất bại rồi qua khi chạy lại sẽ học được rằng đỏ nghĩa là \"thử lại\".",
         ]),
         h3("Các lớp, từ vài giây tới vài phút"),
         p("Không phép kiểm tra đơn lẻ nào là đủ. Hãy xếp chồng chúng để phép kiểm tra rẻ chạy thường xuyên và phép kiểm tra đắt chạy ở nơi cần:"),

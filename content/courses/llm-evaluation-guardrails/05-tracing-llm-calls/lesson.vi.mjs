@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Kỹ sư backend trực các tính năng AI, nền tảng học CodeDev",
         problem:
-            "Hóa đơn tháng Mười của nhà cung cấp model gửi CodeDev là $3.870, so với $1.910 của tháng Chín, trong khi số bài nộp được chấm chỉ tăng 8%. Nền tảng có ba tính năng AI - trợ lý chấm bài, bộ sinh gợi ý và chat nhận xét - dùng chung một API key. Log ứng dụng có những dòng như \"grading done in 2.3s\" và không có gì về model nào đã được dùng, một lời gọi tiêu tốn bao nhiêu token, nó có bị thử lại không, hay phiên bản prompt nào đã chạy. Team tài chính muốn biết nên đặt trần cho tính năng nào; kỹ sư trực không có dữ liệu để trả lời.",
+            "Hóa đơn tháng Mười của nhà cung cấp model gửi CodeDev là 3.870 USD, so với 1.910 USD của tháng Chín, trong khi số bài nộp được chấm chỉ tăng 8%. Nền tảng có ba tính năng AI - trợ lý chấm bài, bộ sinh gợi ý và chat nhận xét - dùng chung một API key. Log ứng dụng có những dòng như \"grading done in 2.3s\" và không có gì về model nào đã được dùng, một lời gọi tiêu tốn bao nhiêu token, nó có bị thử lại không, hay phiên bản prompt nào đã chạy. Team tài chính muốn biết nên đặt trần cho tính năng nào; kỹ sư trực không có dữ liệu để trả lời.",
     },
 
     content: [

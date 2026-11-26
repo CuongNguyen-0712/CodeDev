@@ -45,7 +45,7 @@ chat-mini    provider API       approved         0.84      1,900    128k      $0
 budget-api   provider API       none             0.78      1,200     64k      $0.24
 local-8b     CodeDev GPU        local            0.79      3,800      8k      $0.00 (+ hardware)
 local-27b    CodeDev GPU        local            0.86      5,400     32k      $0.00 (+ hardware)`, "explain-error candidates"),
-        p("Chi phí mỗi 1.000 request là công thức ở bài 2.1 với số token điển hình của tác vụ: `(1,400 x input price + 250 x output price) / 1,000`. Với chat-mini ở giá ví dụ $0,15 và $0,60 mỗi 1M token, kết quả là (210 + 150) / 1.000 = $0,36."),
+        p("Chi phí mỗi 1.000 request là công thức ở bài 2.1 với số token điển hình của tác vụ: `(1,400 x input price + 250 x output price) / 1,000`. Với chat-mini ở giá ví dụ 0,15 USD và 0,60 USD mỗi 1M token, kết quả là (210 + 150) / 1.000 = 0,36 USD."),
 
         h2("3. Ý tưởng cốt lõi: tiêu chí, không phải thương hiệu"),
         p("ChatGPT, Gemini, Claude và DeepSeek là tên của các họ model và sản phẩm; đằng sau mỗi cái có nhiều model với kích thước, giá và tốc độ khác nhau, và chúng thay đổi vài tháng một lần. Các model open-weight mà bạn có thể tải về và tự chạy, ví dụ qua Ollama, thêm một cột nữa. Một lựa chọn gọi tên thương hiệu (\"chúng ta dùng cái tốt nhất\") sẽ lỗi thời trước lần phát hành tiếp theo. Một lựa chọn gọi tên tiêu chí có thể kiểm tra lại trong một buổi chiều."),
@@ -158,7 +158,7 @@ function chooseModel(input: { task: Task; models: Model[] }): string[] {
             "**Một model cho mọi tính năng.** Cách nhận ra: một thiết lập `AI_MODEL` dùng chung cho các tác vụ có ngân sách độ trễ và quy định dữ liệu khác nhau.",
             "**Kiểm tra quy định dữ liệu sau cùng.** Cách nhận ra: một bảng so sánh sắp xếp theo giá, trong đó cột dữ liệu được thêm vào sau, hoặc bị thiếu.",
             "**Coi \"chưa đo\" là \"ổn\".** Cách nhận ra: một model mới được chọn từ thông báo ra mắt của nó trước khi có p95 hay điểm chất lượng trên tác vụ của bạn. Trong code, một phép so sánh như `quality < minQuality` âm thầm cho qua khi quality là `null`.",
-            "**So sánh $0 của model cục bộ với giá theo token.** Cách nhận ra: không có chi phí phần cứng, điện năng hay vận hành ở đâu trong quyết định.",
+            "**So sánh 0 USD của model cục bộ với giá theo token.** Cách nhận ra: không có chi phí phần cứng, điện năng hay vận hành ở đâu trong quyết định.",
         ]),
 
         h2("10. Tóm tắt"),

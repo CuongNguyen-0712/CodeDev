@@ -1,6 +1,6 @@
 {
   "title": "Data engineering với Python & SQL: batch pipeline, nạp dữ liệu idempotent & chất lượng dữ liệu",
-  "concept": "Xây các pipeline đơn hàng chạy hằng đêm của Rice Rocket để có thể chạy lại lúc 3 giờ sáng mà không lo lắng: trích xuất tăng dần với watermark, upsert idempotent, sai lệch schema, star schema, slowly changing dimension, event stream đã khử trùng lặp, kiểm tra chất lượng dữ liệu, backfill theo partition và điều phối theo khái niệm của Airflow / Dagster. Các thử thách chạy Python và SQL trên SQLite trong trình chạy code.",
+  "concept": "Xây các pipeline đơn hàng chạy hằng đêm của Rice Rocket để có thể chạy lại lúc 3 giờ sáng mà không lo lắng: trích xuất tăng dần với watermark, upsert idempotent, sai lệch schema, star schema, slowly changing dimension, event stream đã khử trùng lặp, kiểm tra chất lượng dữ liệu, backfill theo partition và điều phối theo khái niệm của Airflow / Dagster. Các thử thách chạy Python và SQL trên SQLite trong runner.",
   "description": "Xây các pipeline đơn hàng chạy hằng đêm của Rice Rocket để có thể chạy lại lúc 3 giờ sáng mà không lo lắng: trích xuất tăng dần với watermark, upsert idempotent, sai lệch schema, star schema, slowly changing dimension, event stream đã khử trùng lặp, kiểm tra chất lượng dữ liệu, backfill theo partition và điều phối theo khái niệm của Airflow / Dagster. 9 bài học trên một dự án, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
   "modules": [
     {

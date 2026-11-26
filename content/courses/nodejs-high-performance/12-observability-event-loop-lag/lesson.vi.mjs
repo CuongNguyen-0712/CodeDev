@@ -3,7 +3,7 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
     title: "Observability: độ trễ event loop, p99 & load shedding",
     description:
-        "Dashboard nói checkout trung bình 92 ms trong khi khách hàng bị timeout. Học vì sao số trung bình nói dối, tự tính bách phân vị, đo độ trễ event loop, gắn metric RED và log theo từng request, và bảo vệ service bằng một load shedder thất bại nhanh thay vì xếp hàng.",
+        "Dashboard nói checkout trung bình 92 ms trong khi khách hàng bị timeout. Học vì sao số trung bình nói dối, tự tính percentile, đo độ trễ event loop, gắn metric RED và log theo từng request, và bảo vệ service bằng một load shedder thất bại nhanh thay vì xếp hàng.",
 
     scenario: {
         role: "Lập trình viên backend đang trực sự cố cho service checkout của một sàn thương mại điện tử",
@@ -16,7 +16,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge 
         p("Sau đó, log request thô kể một câu chuyện khác với dashboard. Trong 10.000 lần checkout ở năm phút trước khi sụp đổ, 9.850 lần là nhanh - và 150 lần mất khoảng 3 giây, chờ sau các lần tính lại giỏ hàng nặng CPU trên cùng event loop. 150 khách hàng đó chạm timeout của app, thử lại, và nhân đôi tải lên đúng những instance vốn đã bị tụt lại."),
         p("Có ba thứ bị thiếu: một con số độ trễ cho thấy cái đuôi chậm, một tín hiệu rằng chính event loop đang tụt lại, và một cơ chế nói \"không\" thật nhanh khi instance quá tải thay vì để request xếp hàng cho tới khi chúng timeout."),
         callout("info", "Bạn sẽ xây dựng gì",
-            "Một hàm tính bách phân vị theo nearest rank, một bộ theo dõi độ trễ event loop, các metric RED với log theo từng request, và một load shedder trả về 503 trước khi một instance quá tải làm mọi thứ tệ hơn."),
+            "Một hàm tính percentile theo nearest rank, một bộ theo dõi độ trễ event loop, các metric RED với log theo từng request, và một load shedder trả về 503 trước khi một instance quá tải làm mọi thứ tệ hơn."),
 
         h2("2. Vì sao số trung bình nói dối"),
         p("Số trung bình trộn mọi request thành một con số. Khi độ trễ có hai quần thể - một đa số nhanh và một thiểu số chậm - số trung bình không mô tả được bên nào: nó nằm sát nhóm nhanh và che mất nhóm chậm chậm tới mức nào."),
@@ -24,14 +24,14 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge 
             alt: "Histogram của 10.000 độ trễ checkout: phần lớn request nằm giữa 25 và 100 ms, 150 request nằm giữa 2,5 và 5 giây. avg 92 ms, p50 45 ms, p95 90 ms, p99 3.000 ms, timeout của app ở 2,5 s.",
             caption: "avg và p95 nằm trong nhóm nhanh. Chỉ p99 rơi vào cái đuôi nơi các timeout xảy ra.",
         }),
-        p("Một **bách phân vị** trả lời một câu hỏi hay hơn: \"X% request chậm nhất đã chạm tới độ trễ nào?\" p50 (trung vị) là request điển hình, p95 và p99 là cái đuôi. Với 1.000 request mỗi giây, một p99 tệ nghĩa là mười khách hàng không hài lòng **mỗi giây**."),
+        p("Một **percentile** trả lời một câu hỏi hay hơn: \"X% request chậm nhất đã chạm tới độ trễ nào?\" p50 (trung vị) là request điển hình, p95 và p99 là cái đuôi. Với 1.000 request mỗi giây, một p99 tệ nghĩa là mười khách hàng không hài lòng **mỗi giây**."),
         h3("Định nghĩa nearest-rank"),
-        p("Có vài cách tính một bách phân vị từ các mẫu thô. Cách đơn giản nhất, và là cách dùng trong khóa học này, là **nearest rank** (hạng gần nhất): sắp xếp n mẫu theo thứ tự tăng dần và lấy mẫu ở hạng tính từ 1 là `ceil(p / 100 * n)` (ít nhất là hạng 1). Kết quả luôn là một giá trị đã thật sự được quan sát."),
+        p("Có vài cách tính một percentile từ các mẫu thô. Cách đơn giản nhất, và là cách dùng trong khóa học này, là **nearest rank** (hạng gần nhất): sắp xếp n mẫu theo thứ tự tăng dần và lấy mẫu ở hạng tính từ 1 là `ceil(p / 100 * n)` (ít nhất là hạng 1). Kết quả luôn là một giá trị đã thật sự được quan sát."),
         p("Ví dụ minh họa với năm mẫu `[40, 310, 55, 48, 62]`: sau khi sắp xếp chúng là `40, 48, 55, 62, 310`. Với p50, hạng là `ceil(2.5) = 3`, nên p50 là 55. Với p99, hạng là `ceil(4.95) = 5`, nên p99 là 310 - một request chậm trong năm request chính là thứ p99 có nhiệm vụ làm lộ ra."),
         callout("warning", "Sắp xếp số như số",
             "Array.prototype.sort() không có comparator sẽ so sánh chuỗi, nên [1200, 35, 400].sort() cho ra [1200, 35, 400]. Luôn truyền (a, b) => a - b - và sắp xếp một bản sao, vì bên gọi có thể vẫn cần các mẫu theo thứ tự tới."),
         challenge("chal_coding_nhp_422"),
-        p("Trong production bạn hiếm khi giữ lại mọi mẫu. Các thư viện metric ghi **histogram** - các bộ đếm theo từng bucket độ trễ - và ước lượng bách phân vị từ các bucket. Số đếm của bucket có thể cộng lại giữa các instance; bách phân vị thì không."),
+        p("Trong production bạn hiếm khi giữ lại mọi mẫu. Các thư viện metric ghi **histogram** - các bộ đếm theo từng bucket độ trễ - và ước lượng percentile từ các bucket. Số đếm của bucket có thể cộng lại giữa các instance; percentile thì không."),
 
         h2("3. Đo chính event loop"),
         p("Độ trễ của request cho bạn biết người dùng đang chờ. **Độ trễ event loop** cho bạn biết vì sao: nó đo xem timer và callback I/O chạy muộn bao nhiêu so với lúc chúng đến hạn. Khi nó tăng, mọi request trên tiến trình đó phải chờ trước khi handler của nó kịp bắt đầu - bất kể handler nhanh tới đâu."),
@@ -161,7 +161,7 @@ app.use((req, res, next) => {
         h2("6. Checklist"),
         bullets([
             "Đặt cảnh báo trên p95/p99 theo từng route, không bao giờ trên số trung bình; đặt timeout của client vào một cạnh bucket của histogram.",
-            "Tổng hợp histogram (số đếm của bucket) giữa các instance, rồi mới tính quantile - không bao giờ lấy trung bình các bách phân vị.",
+            "Tổng hợp histogram (số đếm của bucket) giữa các instance, rồi mới tính quantile - không bao giờ lấy trung bình các percentile.",
             "Export p99 của độ trễ event loop và utilization theo từng instance; điều tra khi độ trễ event loop kéo dài trên ~100 ms.",
             "Ghi các metric RED trong một middleware với route template làm label để giữ cardinality thấp.",
             "Ghi log JSON với một request id do AsyncLocalStorage mang theo và được trả về trong `x-request-id`.",

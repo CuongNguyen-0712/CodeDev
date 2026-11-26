@@ -99,7 +99,7 @@ queue.consume("score.updated", { prefetch: 10, ackDeadlineSeconds: 3 }, async (m
         bullets([
             "**\"Redis mất dữ liệu.\"** Một lần khởi động lại nạp lại một snapshot cũ sẽ cho thấy uptime nhỏ và sẽ đưa nhiều key về trạng thái cũ cùng lúc. C cho thấy uptime 21 ngày và một lệnh ZADD 1240 rõ ràng lúc 10:00:05.405 từ địa chỉ của consumer-2. Redis lưu đúng những gì nó được bảo. Persistence là một rủi ro có thật (bài 4.3), chỉ là không phải lần này.",
             "**\"Lệch đồng hồ giữa các server.\"** api-1 và api-2 hoàn toàn có thể lệch nhau vài trăm mili giây, nhưng không gì trong pipeline đọc các đồng hồ đó: consumer bỏ qua published, và Redis thực thi lệnh theo thứ tự đến, không theo timestamp nào của client. Đồng bộ NTP sẽ không thay đổi gì. Sắp thứ tự theo giờ đồng hồ chính là điều bạn phải *tránh* trong bản sửa, chính vì đồng hồ bị lệch.",
-            "**\"Queue bị hỏng.\"** Gửi lại sau khi thiếu ack là hợp đồng của queue, và gửi song song khi có nhiều consumer cũng vậy. Chuyển sang một queue \"đảm bảo exactly once\" thường chỉ dời việc loại trùng lặp sang chỗ khác chứ không xóa bỏ nhu cầu đó.",
+            "**\"Queue bị hỏng.\"** Gửi lại sau khi thiếu ack là hợp đồng của queue, và gửi song song khi có nhiều consumer cũng vậy. Chuyển sang một queue \"đảm bảo exactly once\" thường chỉ dời việc khử trùng lặp sang chỗ khác chứ không xóa bỏ nhu cầu đó.",
         ]),
 
         h2("5. Chọn bản sửa"),
@@ -113,7 +113,7 @@ queue.consume("score.updated", { prefetch: 10, ackDeadlineSeconds: 3 }, async (m
         ]),
         p("Kiểm tra từng phương án với danh sách này, không chỉ với \"u_2041 đã được sửa\":"),
         bullets([
-            "**Chỉ loại trùng lặp theo eventId.** Sửa được u_2041, không sửa được u_3307: evt_e31 và evt_e40 là hai event khác nhau. Không đạt yêu cầu 2.",
+            "**Chỉ khử trùng lặp theo eventId.** Sửa được u_2041, không sửa được u_3307: evt_e31 và evt_e40 là hai event khác nhau. Không đạt yêu cầu 2.",
             "**Chỉ cho điểm số tăng (ZADD với cờ GT, hoặc max(current, total)).** Trông đúng với sự cố này và âm thầm bỏ mọi lần hiệu chỉnh. Không đạt yêu cầu 3.",
             "**Giữ một Set các id đã thấy trong tiến trình consumer.** Mỗi consumer chỉ thấy phần của riêng nó, và chính lần deploy gây ra sự cố xóa sạch nó. Không đạt yêu cầu 4.",
             "**So sánh timestamp published.** Hai host API, hai đồng hồ. Nó chạy được cho tới khi độ lệch lớn hơn khoảng cách giữa hai lần nộp bài. Phiên bản từ learner_score là bộ đếm của một dòng trong một database: nó sắp thứ tự các event của một người học mà không cần đồng hồ nào.",
@@ -193,9 +193,9 @@ SELECT user_id, total, version
         h2("8. Lỗi thường gặp với event trùng lặp và event đến muộn"),
         bullets([
             "**Cho rằng việc gửi là exactly-once.** Hầu hết queue hứa at-least-once, và chỉ cần một lần deploy là đủ. Dấu hiệu: tìm trong log của consumer attempt=2 hoặc một cờ gửi lại quanh mỗi lần deploy.",
-            "**Coi loại trùng lặp là sắp thứ tự.** Một marker id chặn cùng một message hai lần, không chặn một message cũ hơn một lần. Dấu hiệu: một bài kiểm thử với hai event khác nhau cho một người học được gửi theo thứ tự mới nhất trước.",
+            "**Coi khử trùng lặp là sắp thứ tự.** Một marker id chặn cùng một message hai lần, không chặn một message cũ hơn một lần. Dấu hiệu: một bài kiểm thử với hai event khác nhau cho một người học được gửi theo thứ tự mới nhất trước.",
             "**Sửa triệu chứng bằng \"điểm số chỉ tăng\".** Nó che giấu sự cố này và làm mất mọi lần hiệu chỉnh. Dấu hiệu: một bài kiểm thử trong đó phiên bản mới hơn có tổng điểm thấp hơn.",
-            "**Giữ trạng thái loại trùng lặp trong tiến trình consumer.** Nó riêng cho từng instance và mất đi sau mỗi lần khởi động lại. Dấu hiệu: chạy bài phát lại với một lần khởi động lại ở giữa.",
+            "**Giữ trạng thái khử trùng lặp trong tiến trình consumer.** Nó riêng cho từng instance và mất đi sau mỗi lần khởi động lại. Dấu hiệu: chạy bài phát lại với một lần khởi động lại ở giữa.",
             "**Marker không có TTL, hoặc có TTL ngắn hơn thời gian gửi lại.** Trường hợp đầu làm bộ nhớ Redis tăng mãi, trường hợp sau để các bản trùng lặp muộn lọt qua. Dấu hiệu: TTL trên một marker, và tuổi gửi lại tối đa của queue trong cấu hình của nó.",
         ]),
 

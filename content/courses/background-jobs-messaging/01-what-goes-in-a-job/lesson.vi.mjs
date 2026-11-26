@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend, nền tảng học CodeDev",
         problem:
-            "Trong buổi thi tối thứ Sáu, POST /submissions trên https://api.codedev.test trả về 504 Gateway Timeout cho một trên năm request. Handler chạy code của người học trong sandbox, cập nhật tiến độ, tính lại bảng xếp hạng và, khi khóa học hoàn thành, gửi email chứng chỉ, tất cả trước khi trả lời. Gateway bỏ cuộc sau 30 giây. Những người học thấy lỗi 504 đã bấm Run lần nữa, và bảng submissions giờ có 1.847 hàng trùng lặp. Một người học đã hoàn thành khóa học nhận lỗi 500 \"Something went wrong\": phần chấm đã đạt và đã được lưu, nhưng nhà cung cấp email bị timeout và exception lan tới controller.",
+            "Trong buổi thi tối thứ Sáu, POST /submissions trên https://api.codedev.test trả về 504 Gateway Timeout cho một trên năm request. Handler chạy code của người học trong sandbox, cập nhật tiến độ, tính lại bảng xếp hạng và, khi khóa học hoàn thành, gửi email chứng chỉ, tất cả trước khi trả lời. Gateway bỏ cuộc sau 30 giây. Những người học thấy lỗi 504 đã bấm Chạy code lần nữa, và bảng submissions giờ có 1.847 hàng trùng lặp. Một người học đã hoàn thành khóa học nhận lỗi 500 \"Something went wrong\": phần chấm đã đạt và đã được lưu, nhưng nhà cung cấp email bị timeout và exception lan tới controller.",
     },
 
     content: [
@@ -161,7 +161,7 @@ export class GradingProcessor extends WorkerHost {
             "**Trace sau thay đổi.** Trace của `POST /submissions` giờ chỉ nên chứa `assertEnrolled`, `createQueued` và lần enqueue: vài chục mili giây, không phải vài giây. Việc chấm xuất hiện thành trace riêng trong worker, được nối bằng id bài nộp.",
             "**Tắt dependency.** Trỏ mail client tới một cổng đóng trong staging và nộp một lời giải đạt cho thử thách cuối của một khóa học. Request vẫn phải trả về `202` và bài nộp phải kết thúc ở `passed`; chỉ job chứng chỉ thất bại và chờ thử lại.",
             "**Tắt worker giữa chừng job.** Dừng tiến trình worker khi một job chấm đang chạy. Sau khi nó khởi động lại, bài nộp vẫn phải tới được `passed` hoặc `failed`, không mắc kẹt ở `running` mãi mãi (bài 2 và 5).",
-            "**Đếm bản trùng.** Chạy lại câu SQL ở mục 2 sau cuộc thi tiếp theo. Người học không còn lý do để bấm Run hai lần, vì API trả lời trong vài mili giây.",
+            "**Đếm bản trùng.** Chạy lại câu SQL ở mục 2 sau cuộc thi tiếp theo. Người học không còn lý do để bấm Chạy code hai lần, vì API trả lời trong vài mili giây.",
             "**Tắt Redis.** Dừng Redis trong staging rồi nộp bài. Hãy quyết định, và kiểm thử, điều gì xảy ra: một lỗi `503` rõ ràng mà client có thể thử lại, hoặc một hàng `queued` đã lưu mà lần quét bài mồ côi sẽ enqueue sau. Im lặng không phải là một lựa chọn.",
         ]),
 

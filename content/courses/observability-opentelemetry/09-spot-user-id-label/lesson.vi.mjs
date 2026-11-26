@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend kiêm người review code, nền tảng học CodeDev",
         problem:
-            "Hóa đơn hằng tháng của metrics backend được host cho codedev-api đi từ 310 đô la lên 970 đô la. Trang usage của nhà cung cấp cho thấy active series tăng từ 41.200 lên 128.900, và 87.400 trong số đó thuộc về một metric, codedev_submissions_total, thứ chưa tồn tại một tháng trước. Nó được thêm bởi một pull request viết cùng một trợ lý AI lập trình cho thẻ \"Người nộp bài nhiều nhất\" mới của dashboard quản trị. Thẻ hoạt động, các con số đúng, và số series vẫn đang leo lên theo từng người học đăng ký tài khoản.",
+            "Hóa đơn hằng tháng của metrics backend được host cho codedev-api đi từ 310 USD lên 970 USD. Trang usage của nhà cung cấp cho thấy active series tăng từ 41.200 lên 128.900, và 87.400 trong số đó thuộc về một metric, codedev_submissions_total, thứ chưa tồn tại một tháng trước. Nó được thêm bởi một pull request viết cùng một trợ lý AI lập trình cho thẻ \"Người nộp bài nhiều nhất\" mới của dashboard quản trị. Thẻ hoạt động, các con số đúng, và số series vẫn đang leo lên theo từng người học đăng ký tài khoản.",
     },
 
     content: [

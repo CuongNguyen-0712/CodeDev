@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge 
     scenario: {
         role: "Kỹ sư frontend, ứng dụng web ví điện tử cho người dùng cuối",
         problem:
-            "Hai ngày sau khi refactor wallet store, bộ phận hỗ trợ có 1.240 ticket với cùng một ảnh chụp màn hình: modal \"Transaction succeeded\" màu xanh ghi \"New balance: $0.00\". Tiền vẫn ở đó - tải lại trang thấy $250 - nhưng 312 người dùng tưởng nạp tiền thất bại và đã trả lần thứ hai, còn bộ phận tài chính đang hoàn $18.400 bằng tay. QA không tái hiện được trên staging, nơi lời gọi analytics đi qua mạng và mất khoảng 80 ms.",
+            "Hai ngày sau khi refactor wallet store, bộ phận hỗ trợ có 1.240 ticket với cùng một ảnh chụp màn hình: modal \"Transaction succeeded\" màu xanh ghi \"New balance: $0.00\". Tiền vẫn ở đó - tải lại trang thấy 250 USD - nhưng 312 người dùng tưởng nạp tiền thất bại và đã trả lần thứ hai, còn bộ phận tài chính đang hoàn 18.400 USD bằng tay. QA không tái hiện được trên staging, nơi lời gọi analytics đi qua mạng và mất khoảng 80 ms.",
     },
 
     content: [
@@ -90,7 +90,7 @@ function b() {
             "`store.set({ balance: 250 })` gọi wrapper của subscriber, wrapper này chỉ **đưa một task vào hàng đợi**: `setTimeout(render, 0)`.",
             "`await analytics.track(...)` nhận một promise đã resolve sẵn và **đưa một microtask vào hàng đợi** cho phần còn lại của hàm.",
             "Microtask hiện tại return. Checkpoint chưa xong - microtask mới chạy ngay lập tức: `showModal` đọc `balanceEl.textContent`, vẫn đang chứa text cũ.",
-            "Checkpoint kết thúc, trình duyệt paint modal, và chỉ trong một task về sau `render` mới ghi $250 vào phần tử số dư bị che sau modal.",
+            "Checkpoint kết thúc, trình duyệt paint modal, và chỉ trong một task về sau `render` mới ghi 250 USD vào phần tử số dư bị che sau modal.",
         ]),
         p("Trên staging, `analytics.track` chờ mạng khoảng 80 ms. Trong lúc chờ đó task render chạy, nên tới khi phần tiếp theo đọc DOM thì DOM đã được cập nhật và modal trông đúng. Ở production, SDK đệm sự kiện và resolve ngay, phần tiếp theo trở thành microtask kế tiếp, và bug xuất hiện với mọi người dùng. Code vốn luôn sai; chỉ có thời điểm che giấu bug là thay đổi."),
 

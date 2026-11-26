@@ -1,6 +1,6 @@
 {
   "title": "Python bất đồng bộ: asyncio, TaskGroup & service thông lượng cao",
-  "concept": "Viết service asyncio (worker FastAPI, consumer, crawler) luôn nhanh và dừng gọn gàng: event loop và lời gọi blocking, structured concurrency với TaskGroup, timeout và hủy tác vụ, fan-out có giới hạn, hàng đợi có backpressure, rate limit bằng token bucket, retry với jitter, thread cho code đồng bộ, và graceful shutdown. Các thử thách là chương trình Python được chấm trong trình chạy code.",
+  "concept": "Viết service asyncio (worker FastAPI, consumer, crawler) luôn nhanh và dừng gọn gàng: event loop và lời gọi blocking, structured concurrency với TaskGroup, timeout và hủy tác vụ, fan-out có giới hạn, hàng đợi có backpressure, rate limit bằng token bucket, retry với jitter, thread cho code đồng bộ, và graceful shutdown. Các thử thách là chương trình Python được chấm trong runner.",
   "description": "Viết service asyncio (worker FastAPI, consumer, crawler) luôn nhanh và dừng gọn gàng: event loop và lời gọi blocking, structured concurrency với TaskGroup, timeout và hủy tác vụ, fan-out có giới hạn, hàng đợi có backpressure, rate limit bằng token bucket, retry với jitter, thread cho code đồng bộ, và graceful shutdown. 9 bài học trên một dự án, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
   "modules": [
     {

@@ -110,7 +110,7 @@ docker compose start db                                                 # health
         ]),
 
         challenge("chal_quiz_dkn_151"),
-        p("Giờ hãy ghép health check lẽ ra phải có từ đầu. Trình soạn thảo bắt đầu từ handler hoàn chỉnh nhưng thiếu các khối chính; điền mỗi dòng `[ ]` bằng cách bấm vào một mảnh, hoặc kéo nó thả vào dòng đó trên máy tính. Các phiên bản có bug từ sự cố nằm lẫn trong các mảnh. Run gọi nó với các dependency giả trên một đồng hồ giả và báo status, body và thời gian nó chạy."),
+        p("Giờ hãy ghép health check lẽ ra phải có từ đầu. Trình soạn thảo bắt đầu từ handler hoàn chỉnh nhưng thiếu các khối chính; điền mỗi dòng `[ ]` bằng cách bấm vào một mảnh, hoặc kéo nó thả vào dòng đó trên máy tính. Các phiên bản có bug từ sự cố nằm lẫn trong các mảnh. Chạy code gọi nó với các dependency giả trên một đồng hồ giả và báo status, body và thời gian nó chạy."),
         challenge("chal_coding_dkn_152"),
     ],
 });

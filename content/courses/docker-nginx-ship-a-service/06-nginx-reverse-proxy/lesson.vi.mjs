@@ -109,7 +109,7 @@ time curl -s -o /dev/null -w "%{http_code}\\n" "https://ricerocket.vn/api/report
         ]),
 
         challenge("chal_quiz_dkn_161"),
-        p("Giờ hãy sửa file thật. Trình soạn thảo bắt đầu từ default.conf hoàn chỉnh nhưng thiếu các khối chính; điền mỗi dòng `[ ]` bằng cách bấm vào một mảnh, hoặc kéo nó thả vào dòng đó trên máy tính. Một số mảnh lặp lại các lỗi trong bài này. Run kiểm tra từng request bằng một trình mô phỏng định tuyến: nginx gửi nó đi đâu, path và header mà api nhận được, và read timeout."),
+        p("Giờ hãy sửa file thật. Trình soạn thảo bắt đầu từ default.conf hoàn chỉnh nhưng thiếu các khối chính; điền mỗi dòng `[ ]` bằng cách bấm vào một mảnh, hoặc kéo nó thả vào dòng đó trên máy tính. Một số mảnh lặp lại các lỗi trong bài này. Chạy code kiểm tra từng request bằng một trình mô phỏng định tuyến: nginx gửi nó đi đâu, path và header mà api nhận được, và read timeout."),
         challenge("chal_coding_dkn_162"),
     ],
 });

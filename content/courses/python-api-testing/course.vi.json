@@ -1,6 +1,6 @@
 {
   "title": "Kiểm thử API và contract bằng Python: pytest, schema và contract",
-  "concept": "Kiểm thử HTTP API của Rice Rocket theo đúng cách production làm hỏng nó, với pytest và httpx: ca kiểm thử suy ra từ contract OpenAPI, schema của response, status code và body lỗi, consumer-driven contract, factory và fixture tự dọn dẹp, idempotency và retry, chạy song song không bị flaky do trạng thái dùng chung, và báo cáo chỉ ra nguyên nhân. Các thử thách là chương trình Python được chấm trong trình chạy code.",
+  "concept": "Kiểm thử HTTP API của Rice Rocket theo đúng cách production làm hỏng nó, với pytest và httpx: ca kiểm thử suy ra từ contract OpenAPI, schema của response, status code và body lỗi, consumer-driven contract, factory và fixture tự dọn dẹp, idempotency và retry, chạy song song không bị flaky do trạng thái dùng chung, và báo cáo chỉ ra nguyên nhân. Các thử thách là chương trình Python được chấm trong runner.",
   "description": "Kiểm thử HTTP API của Rice Rocket theo đúng cách production làm hỏng nó, với pytest và httpx: ca kiểm thử suy ra từ contract OpenAPI, schema của response, status code và body lỗi, consumer-driven contract, factory và fixture tự dọn dẹp, idempotency và retry, chạy song song không bị flaky do trạng thái dùng chung, và báo cáo chỉ ra nguyên nhân. 8 bài học trên một dự án, mỗi bài áp dụng công cụ vào một tình huống production thật, với 1-2 thử thách có chấm điểm mỗi bài.",
   "modules": [
     {

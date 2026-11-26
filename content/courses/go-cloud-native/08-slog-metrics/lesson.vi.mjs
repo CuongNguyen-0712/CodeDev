@@ -32,8 +32,8 @@ gateway_request_seconds_avg{path="/orders/88124"}     0.029
         h2("Phần cốt lõi bạn cần"),
         bullets([
             "**`log/slog`** (thư viện chuẩn từ Go 1.21) ghi các record với thuộc tính có kiểu. `slog.NewJSONHandler` xuất một object JSON mỗi dòng; `logger.With(\"request_id\", id)` trả về một logger tự thêm field đó vào mọi record; `LogValuer` cho phép một type tự che dữ liệu của chính nó (số thẻ, token).",
-            "**Histogram, không phải trung bình.** Một histogram của Prometheus đếm số quan sát theo từng bucket cận trên (`le`, tính cả biên) cùng với `_sum` và `_count`; các bucket được xuất theo dạng cộng dồn. Trung bình che giấu phần đuôi; bách phân vị cho thấy chúng.",
-            "**`histogram_quantile(q, ...)`** ước lượng một bách phân vị: rank = q x count, tìm bucket chứa rank đó, nội suy tuyến tính bên trong nó (bucket đầu tiên bắt đầu từ 0; một rank rơi vào `+Inf` trả về cận hữu hạn cao nhất). Ước lượng chỉ tốt bằng các cận bucket quanh nó.",
+            "**Histogram, không phải trung bình.** Một histogram của Prometheus đếm số quan sát theo từng bucket cận trên (`le`, tính cả biên) cùng với `_sum` và `_count`; các bucket được xuất theo dạng cộng dồn. Trung bình che giấu phần đuôi; percentile cho thấy chúng.",
+            "**`histogram_quantile(q, ...)`** ước lượng một percentile: rank = q x count, tìm bucket chứa rank đó, nội suy tuyến tính bên trong nó (bucket đầu tiên bắt đầu từ 0; một rank rơi vào `+Inf` trả về cận hữu hạn cao nhất). Ước lượng chỉ tốt bằng các cận bucket quanh nó.",
             "**Cardinality.** Mỗi tổ hợp giá trị label khác nhau là một time series riêng. Hãy gắn label bằng các giá trị có giới hạn: template của route (`/orders/{id}`, `r.Pattern` trong Go 1.23+), method, nhóm status. Id thuộc về log và trace.",
         ]),
 
@@ -79,7 +79,7 @@ kubectl -n rice-rocket logs deploy/gateway | jq -c 'select(.request_id=="8f3a1c"
 
         h2("Lỗi thường gặp"),
         bullets([
-            "**Lấy trung bình các bách phân vị giữa các pod.** `avg(histogram_quantile(...))` của từng pod không phải là p99 của cả fleet. Hãy cộng rate của các bucket trước (`sum by (le)`), rồi mới tính quantile.",
+            "**Lấy trung bình các percentile giữa các pod.** `avg(histogram_quantile(...))` của từng pod không phải là p99 của cả fleet. Hãy cộng rate của các bucket trước (`sum by (le)`), rồi mới tính quantile.",
             "**Bucket không bao được SLO của bạn.** Với các bucket ở 1 s và 5 s, tất cả những gì bạn nhận được là một p99 \"đâu đó ở giữa\". Hãy đặt các cận quanh những độ trễ bạn cam kết (ví dụ 0,25 s, 0,5 s, 1 s cho checkout).",
             "**Label không giới hạn lẻn vào.** User agent, id, thông báo lỗi. Hãy theo dõi `count by (__name__)({__name__=~\"gateway_.*\"})` sau mỗi lần release; một bước nhảy nghĩa là có một nguồn giá trị label mới.",
         ]),

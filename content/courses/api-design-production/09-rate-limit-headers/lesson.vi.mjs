@@ -192,7 +192,7 @@ export function retryDelayMs(res: Response, attempt: number, now = Date.now(), r
         bullets([
             "**Retry-After trước tiên.** Khi server nói 30 giây, không request nào được gửi đi trong 30 giây. Backoff chỉ là phương án dự phòng khi không có header.",
             "**Jitter.** Bốn mươi hai client bị từ chối cùng một lúc không được cùng quay lại vào cùng một lúc.",
-            "**Một mức trần, rồi đến người dùng.** Một lần chờ lâu không phải là việc làm âm thầm ở chế độ nền: hãy hiện \"Bạn đang nộp bài quá nhanh - hãy thử lại sau 30 s\", vô hiệu hóa nút Run kèm bộ đếm ngược, và giữ lại code của người học.",
+            "**Một mức trần, rồi đến người dùng.** Một lần chờ lâu không phải là việc làm âm thầm ở chế độ nền: hãy hiện \"Bạn đang nộp bài quá nhanh - hãy thử lại sau 30 s\", vô hiệu hóa nút Chạy code kèm bộ đếm ngược, và giữ lại code của người học.",
             "**Chậm lại trước khi đụng tường.** Một client đọc hạn mức còn lại có thể giãn các request chạy nền (tự động lưu, polling) khi hạn mức xuống thấp, và giữ ngân sách cho những request mà người học đang chờ.",
             "**Chỉ thử lại những gì an toàn để thử lại.** Một 429 nghĩa là request chưa được xử lý, nên thử lại một `POST` sau nó là an toàn; với mọi lỗi không chắc chắn khác, idempotency key từ bài 7 mới là thứ làm cho một lần thử lại an toàn.",
         ]),
@@ -230,6 +230,6 @@ export function retryDelayMs(res: Response, attempt: number, now = Date.now(), r
             "OpenAPI Specification 3.1: Response Object và Header Object - spec.openapis.org/oas/v3.1.0",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Thêm UserThrottlerGuard vào một app NestJS của riêng bạn, với một giới hạn theo tài khoản và một giới hạn theo IP cho đăng nhập, và viết bài kiểm thử e2e với hai người dùng sau một IP. Sau đó xây phía client: một nút Run hiện bộ đếm ngược từ Retry-After và một bài kiểm thử unit cho retryDelayMs với đồng hồ giả."),
+            "Thêm UserThrottlerGuard vào một app NestJS của riêng bạn, với một giới hạn theo tài khoản và một giới hạn theo IP cho đăng nhập, và viết bài kiểm thử e2e với hai người dùng sau một IP. Sau đó xây phía client: một nút Chạy code hiện bộ đếm ngược từ Retry-After và một bài kiểm thử unit cho retryDelayMs với đồng hồ giả."),
     ],
 });

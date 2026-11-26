@@ -101,7 +101,7 @@ docker compose -f compose.staging.yml exec api printenv JWT_SECRET  # prints not
         ]),
 
         challenge("chal_quiz_dkn_131"),
-        p("Giờ hãy ghép bộ nạp cấu hình của api. Trình soạn thảo bắt đầu từ `loadConfig` hoàn chỉnh nhưng thiếu các khối, mỗi chỗ được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình sai, theo kiểu `parseInt` hay một `throw` quá sớm, nên hãy đối chiếu từng mảnh với các quy tắc ở trên trước khi bấm Run."),
+        p("Giờ hãy ghép bộ nạp cấu hình của api. Trình soạn thảo bắt đầu từ `loadConfig` hoàn chỉnh nhưng thiếu các khối, mỗi chỗ được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình sai, theo kiểu `parseInt` hay một `throw` quá sớm, nên hãy đối chiếu từng mảnh với các quy tắc ở trên trước khi bấm Chạy code."),
         challenge("chal_coding_dkn_132"),
     ],
 });

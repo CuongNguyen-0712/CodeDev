@@ -119,7 +119,7 @@ for i in $(seq 1 12); do curl -s -o /dev/null -w "%{http_code} " -X POST https:/
         ]),
 
         challenge("chal_quiz_dkn_171"),
-        p("Giờ hãy sửa file thật. Trình soạn thảo bắt đầu từ default.conf hoàn chỉnh nhưng thiếu các khối chính; điền mỗi dòng `[ ]` bằng cách bấm vào một mảnh, hoặc kéo nó thả vào dòng đó trên máy tính. Một số mảnh lặp lại các lỗi thường gặp ở trên. Run trả lời từng request bằng một trình mô phỏng các quy tắc ở trên và báo status, file được phục vụ, loại Cache-Control, gzip, rate limit và nosniff."),
+        p("Giờ hãy sửa file thật. Trình soạn thảo bắt đầu từ default.conf hoàn chỉnh nhưng thiếu các khối chính; điền mỗi dòng `[ ]` bằng cách bấm vào một mảnh, hoặc kéo nó thả vào dòng đó trên máy tính. Một số mảnh lặp lại các lỗi thường gặp ở trên. Chạy code trả lời từng request bằng một trình mô phỏng các quy tắc ở trên và báo status, file được phục vụ, loại Cache-Control, gzip, rate limit và nosniff."),
         challenge("chal_coding_dkn_172"),
     ],
 });

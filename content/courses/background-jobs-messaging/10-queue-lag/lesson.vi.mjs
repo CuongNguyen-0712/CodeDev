@@ -3,7 +3,7 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Đo độ trễ & tuổi của hàng đợi",
     description:
-        "Hàng đợi chấm bài trông bình thường trên biểu đồ độ sâu trong khi người học chờ sáu phút để có kết quả. Bạn sẽ học bốn con số mà mọi hàng đợi cần - độ sâu, tuổi của job chờ lâu nhất, thời gian chờ và thời gian xử lý - vì sao chỉ riêng độ sâu che giấu độ trễ, vì sao thời gian chờ ghi lại lúc dequeue trở nên mù khi hàng đợi bị kẹt, cách tính bách phân vị theo nearest-rank cho từng hàng đợi và từng phút từ một log sự kiện có dòng trùng lặp và dòng sai thứ tự, và cách đặt SLO về tuổi cho từng hàng đợi.",
+        "Hàng đợi chấm bài trông bình thường trên biểu đồ độ sâu trong khi người học chờ sáu phút để có kết quả. Bạn sẽ học bốn con số mà mọi hàng đợi cần - độ sâu, tuổi của job chờ lâu nhất, thời gian chờ và thời gian xử lý - vì sao chỉ riêng độ sâu che giấu độ trễ, vì sao thời gian chờ ghi lại lúc dequeue trở nên mù khi hàng đợi bị kẹt, cách tính percentile theo nearest-rank cho từng hàng đợi và từng phút từ một log sự kiện có dòng trùng lặp và dòng sai thứ tự, và cách đặt SLO về tuổi cho từng hàng đợi.",
 
     scenario: {
         role: "Lập trình viên backend đang trực, nền tảng học CodeDev",
@@ -42,17 +42,17 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
         numbered([
             "**Độ sâu** - số job đang chờ được nhận. Hữu ích cho việc lập kế hoạch năng lực và cho giới hạn backpressure ở bài 12. Nó che giấu độ trễ: cùng một độ sâu có thể nghĩa là vài giây hoặc vài giờ.",
             "**Tuổi của job chờ lâu nhất** - `now - enqueuedAt` của job ở đầu hàng, lấy mẫu theo một bộ hẹn giờ. Tín hiệu đơn lẻ tốt nhất cho một hàng đợi bị kẹt hoặc chậm: khi không có gì được nhận, nó tăng đúng một phút mỗi phút. Nó che giấu có bao nhiêu job bị ảnh hưởng, đó là việc của độ sâu.",
-            "**Thời gian chờ (queue time)** - `dequeuedAt - enqueuedAt` cho mỗi job, dưới dạng bách phân vị theo từng phút. Nó mô tả những gì các job đã bắt đầu thực sự trải qua. Nó che giấu các job vẫn đang chờ: nó chỉ được ghi lại khi một job rời hàng đợi.",
+            "**Thời gian chờ (queue time)** - `dequeuedAt - enqueuedAt` cho mỗi job, dưới dạng percentile theo từng phút. Nó mô tả những gì các job đã bắt đầu thực sự trải qua. Nó che giấu các job vẫn đang chờ: nó chỉ được ghi lại khi một job rời hàng đợi.",
             "**Thời gian xử lý (service time)** - `completedAt - dequeuedAt`. Nó cho bạn biết worker chậm đi (code runner chậm) hay hàng đợi dài ra (nhiều lượt đến hơn, ít worker hơn). Đó là con số bạn cần để scale ở bài 11.",
         ]),
         p("Hãy giữ cả **in flight**: các job đã được worker nhận và chưa xong. Chúng không đang chờ, nên chúng không thuộc về độ sâu hay tuổi lâu nhất. SQS báo cáo chúng riêng dưới tên `ApproximateNumberOfMessagesNotVisible`, cạnh `ApproximateNumberOfMessagesVisible` (đang chờ) và `ApproximateAgeOfOldestMessage`."),
-        h3("Vì sao tuổi lâu nhất, chứ không phải bách phân vị thời gian chờ, được dùng cho cảnh báo"),
-        p("Thời gian chờ được quan sát vào thời điểm một worker nhận job. Nếu mọi worker dừng, không có gì được nhận, và panel thời gian chờ im lặng hoặc giữ giá trị khỏe mạnh cuối cùng, đúng lúc hàng đợi ở tình trạng tệ nhất. Đây là thiên kiến kẻ sống sót: bạn chỉ đo những job đã thoát ra được. Tuổi lâu nhất được lấy mẫu theo đồng hồ, độc lập với worker, nên nó tiếp tục tăng khi không có gì di chuyển. Hãy dùng bách phân vị thời gian chờ để mô tả hoạt động bình thường và tuổi lâu nhất để phát hiện sự cố."),
+        h3("Vì sao tuổi lâu nhất, chứ không phải percentile thời gian chờ, được dùng cho cảnh báo"),
+        p("Thời gian chờ được quan sát vào thời điểm một worker nhận job. Nếu mọi worker dừng, không có gì được nhận, và panel thời gian chờ im lặng hoặc giữ giá trị khỏe mạnh cuối cùng, đúng lúc hàng đợi ở tình trạng tệ nhất. Đây là thiên kiến kẻ sống sót: bạn chỉ đo những job đã thoát ra được. Tuổi lâu nhất được lấy mẫu theo đồng hồ, độc lập với worker, nên nó tiếp tục tăng khi không có gì di chuyển. Hãy dùng percentile thời gian chờ để mô tả hoạt động bình thường và tuổi lâu nhất để phát hiện sự cố."),
         h3("Khi nào không cần bận tâm (hoặc cần đo theo cách khác)"),
         bullets([
             "**Một hàng đợi vốn được thiết kế để chờ.** Một bản export analytics hằng đêm có thể nằm chờ hàng giờ mà không làm hại ai. Nó vẫn được đo tuổi, nhưng SLO của nó là giờ, không phải giây, và nó không gọi người trực dậy ban đêm.",
             "**Job bị trì hoãn và job thử lại.** Một job được lên lịch lúc 03:00, hoặc một lần thử lại đang chờ backoff (bài 3), không bị trễ khi nó đang chờ tới giờ của mình. Hãy đo tuổi của nó từ thời điểm nó sẵn sàng chạy, không phải từ lúc nó được tạo lần đầu.",
-            "**Một hàng đợi chỉ có vài job mỗi ngày.** Bách phân vị trên ba mẫu là nhiễu. Tuổi lâu nhất vẫn có ý nghĩa; hãy bỏ panel p95.",
+            "**Một hàng đợi chỉ có vài job mỗi ngày.** Percentile trên ba mẫu là nhiễu. Tuổi lâu nhất vẫn có ý nghĩa; hãy bỏ panel p95.",
         ]),
         challenge("chal_quiz_bjm_411"),
 
@@ -92,11 +92,11 @@ export function sampleQueue(
     ageGauge.set({ queue }, oldest === null ? 0 : (now - oldest) / 1000);
 }`, "metrics/queueMetrics.ts"),
         p("Với một broker, bạn hiếm khi cần tự lưu timestamp, nhưng hãy kiểm tra mỗi timestamp đến từ đồng hồ nào. Trong BullMQ, một job mang `timestamp` (lúc tạo), `processedOn` (lúc worker nhận) và `finishedOn`; một job bị trì hoãn còn có `delay`, nên thời điểm sẵn sàng của nó là `timestamp + delay`. Trong SQS, mỗi message có thuộc tính `SentTimestamp` và CloudWatch công bố `ApproximateAgeOfOldestMessage` cho từng hàng đợi. Timestamp của broker đến từ một đồng hồ; timestamp do producer ghi trên các máy khác nhau có thể lệch nhau vài giây, điều này quan trọng khi SLO của bạn là 30 giây."),
-        h3("Bách phân vị mà bạn giải thích được"),
-        p("Giá trị trung bình che giấu phần đuôi chậm: 95 job chờ 1 giây và 5 job chờ 5 phút cho trung bình khoảng 16 giây, một con số không ai trải qua. Hãy báo cáo bách phân vị, và nói rõ bạn dùng định nghĩa nào. Phương pháp **nearest-rank** dễ kiểm tra bằng tay nhất: sắp xếp n giá trị tăng dần; bách phân vị thứ p là giá trị ở hạng (bắt đầu từ 1) `ceil(p / 100 * n)`. Với các thời gian chờ `[2, 9, 4, 30]` được sắp thành `[2, 4, 9, 30]`, p50 là hạng 2 (4 s) và p95 là hạng 4 (30 s)."),
+        h3("Percentile mà bạn giải thích được"),
+        p("Giá trị trung bình che giấu phần đuôi chậm: 95 job chờ 1 giây và 5 job chờ 5 phút cho trung bình khoảng 16 giây, một con số không ai trải qua. Hãy báo cáo percentile, và nói rõ bạn dùng định nghĩa nào. Phương pháp **nearest-rank** dễ kiểm tra bằng tay nhất: sắp xếp n giá trị tăng dần; percentile thứ p là giá trị ở hạng (bắt đầu từ 1) `ceil(p / 100 * n)`. Với các thời gian chờ `[2, 9, 4, 30]` được sắp thành `[2, 4, 9, 30]`, p50 là hạng 2 (4 s) và p95 là hạng 4 (30 s)."),
         bullets([
-            "Tính bách phân vị từ các mẫu thô của một hàng đợi và một window (hoặc từ một histogram giữ các bucket). Không bao giờ lấy trung bình hai giá trị p95: trung bình của p95 của grading và p95 của emails không phải là p95 của bất cứ thứ gì.",
-            "Một window không có mẫu thì không có bách phân vị. Hãy hiển thị `null` hoặc một khoảng trống, không bao giờ là 0: thời gian chờ 0 giây trong một phút không có gì được nhận là một lời nói dối trông như tin tốt.",
+            "Tính percentile từ các mẫu thô của một hàng đợi và một window (hoặc từ một histogram giữ các bucket). Không bao giờ lấy trung bình hai giá trị p95: trung bình của p95 của grading và p95 của emails không phải là p95 của bất cứ thứ gì.",
+            "Một window không có mẫu thì không có percentile. Hãy hiển thị `null` hoặc một khoảng trống, không bao giờ là 0: thời gian chờ 0 giây trong một phút không có gì được nhận là một lời nói dối trông như tin tốt.",
             "p95 trên một window 1 phút với 8 mẫu là giá trị thứ 8, tức giá trị lớn nhất. Điều đó ổn cho một cuộc điều tra; còn cho cảnh báo, hãy ưu tiên tuổi lâu nhất.",
         ]),
 
@@ -138,7 +138,7 @@ export function sampleQueue(
         h2("8. Tóm tắt"),
         bullets([
             "Độ sâu đếm số job đang chờ; tuổi của job chờ lâu nhất đo độ trễ mà người học cảm nhận. Thời gian chờ ≈ độ sâu / thông lượng, nên độ sâu không có nghĩa gì nếu thiếu tốc độ.",
-            "Ghi lại thời điểm sẵn sàng, bắt đầu và kết thúc cho từng job, từng hàng đợi; quan sát thời gian chờ và thời gian xử lý dưới dạng bách phân vị (nearest-rank, từ mẫu thô, null cho window trống) và lấy mẫu tuổi lâu nhất bằng một bộ hẹn giờ độc lập.",
+            "Ghi lại thời điểm sẵn sàng, bắt đầu và kết thúc cho từng job, từng hàng đợi; quan sát thời gian chờ và thời gian xử lý dưới dạng percentile (nearest-rank, từ mẫu thô, null cho window trống) và lấy mẫu tuổi lâu nhất bằng một bộ hẹn giờ độc lập.",
             "Log dùng để đo độ trễ thường sai thứ tự, trùng lặp và không đầy đủ: nhóm theo job, giữ timestamp sớm nhất, loại job in flight khỏi độ sâu, và đặt SLO về tuổi cho từng hàng đợi.",
         ]),
 

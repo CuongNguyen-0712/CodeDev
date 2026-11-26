@@ -3,7 +3,7 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Agent trong CI: sandbox, ngân sách & một người merge",
     description:
-        "Một job CI hằng đêm để một coding agent sửa các kiểm thử chập chờn với secret của repository, quyền ghi vào mọi branch và không giới hạn thời gian. Nó chạy suốt sáu giờ, thêm người dùng kiểm thử vào bảng xếp hạng production và push một kiểm thử bị bỏ qua lên main, và không ai nói được nó đã chạy những lệnh nào. Bạn sẽ học cách chạy agent không người giám sát - trong CI hoặc như background worker - bên trong một sandbox, không có thông tin xác thực production, với token có phạm vi, ngân sách thời gian và chi phí, một bản ghi những gì chúng đã làm, và các quy tắc branch dành việc merge cho con người.",
+        "Một job CI hằng đêm để một coding agent sửa các kiểm thử flaky với secret của repository, quyền ghi vào mọi branch và không giới hạn thời gian. Nó chạy suốt sáu giờ, thêm người dùng kiểm thử vào bảng xếp hạng production và push một kiểm thử bị bỏ qua lên main, và không ai nói được nó đã chạy những lệnh nào. Bạn sẽ học cách chạy agent không người giám sát - trong CI hoặc như background worker - bên trong một sandbox, không có thông tin xác thực production, với token có phạm vi, ngân sách thời gian và chi phí, một bản ghi những gì chúng đã làm, và các quy tắc branch dành việc merge cho con người.",
 
     scenario: {
         role: "Lập trình viên phụ trách pipeline CI, nền tảng học CodeDev",
@@ -59,7 +59,7 @@ jobs:
         callout("warning", "Không bao giờ đưa secret cho agent trên các trigger không đáng tin",
             "Các workflow phản ứng với pull request từ fork, comment trên issue hay nội dung issue chạy trên văn bản do người lạ viết. Một agent đọc văn bản đó mà đang giữ một token ghi hay một secret có thể bị nó ra lệnh. Chỉ chạy agent có secret trên các trigger bạn kiểm soát (một lịch, một lần dispatch thủ công, một label mà chỉ maintainer thêm được), và coi mọi thứ agent đọc là dữ liệu, không phải hướng dẫn."),
         h3("Khi nào không nên chạy agent không người giám sát"),
-        p("Nếu kết quả không thể được kiểm tra tự động - không có kiểm thử nào thất bại trước và qua sau, hoặc thành công nghĩa là \"trông có vẻ đúng\" - một lần chạy không người giám sát chỉ tạo ra một diff lớn cho một reviewer đang mệt. Hãy giữ những task đó ở dạng tương tác. Agent không người giám sát hợp với các task hẹp, xác minh được: nâng một dependency với bộ kiểm thử xanh, sửa lỗi lint, một kiểm thử chập chờn có lỗi tái hiện được."),
+        p("Nếu kết quả không thể được kiểm tra tự động - không có kiểm thử nào thất bại trước và qua sau, hoặc thành công nghĩa là \"trông có vẻ đúng\" - một lần chạy không người giám sát chỉ tạo ra một diff lớn cho một reviewer đang mệt. Hãy giữ những task đó ở dạng tương tác. Agent không người giám sát hợp với các task hẹp, xác minh được: nâng một dependency với bộ kiểm thử xanh, sửa lỗi lint, một kiểm thử flaky có lỗi tái hiện được."),
 
         challenge("chal_quiz_acp_431"),
 

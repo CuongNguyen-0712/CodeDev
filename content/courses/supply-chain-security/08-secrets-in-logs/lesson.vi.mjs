@@ -105,7 +105,7 @@ if (!env.SMTP_PASSWORD) problems.push("SMTP_PASSWORD is missing");
 if (env.WEBHOOK_URL && !env.WEBHOOK_URL.startsWith("https://")) problems.push("WEBHOOK_URL must start with https://");
 if (problems.length > 0) throw new Error(\`Invalid worker configuration: \${problems.join("; ")}\`);`, "worker/config.ts"),
         p("Phiên bản \"after\" (sau) hữu ích không kém cho người đang trực: quy tắc cho họ biết phải tìm gì, và họ mở được biến trong phần cài đặt của nhà cung cấp. Cũng hãy để ý rằng nó tiếp tục gom các vấn đề thay vì throw ngay ở vấn đề đầu tiên."),
-        p("Trong bài tập, bạn áp dụng cùng ý tưởng đó cho loader của API: gỡ bản dump, báo các biến bị thiếu và không hợp lệ theo tên trong một lỗi duy nhất, và dựng dòng thành công từ flag `secret` của schema với quy tắc 20 ký tự. Runner kiểm thử in ra những gì loader của bạn đã ghi log và đã throw, và thêm một dòng `leaked:` mỗi khi giá trị đầy đủ của một secret xuất hiện trong output đó."),
+        p("Trong bài tập, bạn áp dụng cùng ý tưởng đó cho loader của API: gỡ bản dump, báo các biến bị thiếu và không hợp lệ theo tên trong một lỗi duy nhất, và dựng dòng thành công từ flag `secret` của schema với quy tắc 20 ký tự. Test runner in ra những gì loader của bạn đã ghi log và đã throw, và thêm một dòng `leaked:` mỗi khi giá trị đầy đủ của một secret xuất hiện trong output đó."),
         challenge("chal_coding_ssc_322"),
 
         h2("5. Cách kiểm chứng"),

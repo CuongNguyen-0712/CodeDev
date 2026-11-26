@@ -159,6 +159,6 @@ function localDay(instant: Date, utcOffsetMinutes: number): string {
             "MDN Web Docs: Date.prototype.toISOString(), Date.prototype.getTimezoneOffset() và Intl.DateTimeFormat timeZone",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Với một tính năng AI bạn biết, hãy lấy một tuần request và tính, theo từng người dùng và từng ngày, số token đã ghi nhận và chi phí theo giá hôm nay từ bảng giá của provider bạn dùng. Chọn giới hạn hằng ngày cho một gói miễn phí và một gói trả phí từ phân phối đó (ví dụ một bách phân vị mà bạn bảo vệ được), và ghi ra người học thấy gì khi chạm giới hạn và khi nào nó được đặt lại."),
+            "Với một tính năng AI bạn biết, hãy lấy một tuần request và tính, theo từng người dùng và từng ngày, số token đã ghi nhận và chi phí theo giá hôm nay từ bảng giá của provider bạn dùng. Chọn giới hạn hằng ngày cho một gói miễn phí và một gói trả phí từ phân phối đó (ví dụ một percentile mà bạn bảo vệ được), và ghi ra người học thấy gì khi chạm giới hạn và khi nào nó được đặt lại."),
     ],
 });
