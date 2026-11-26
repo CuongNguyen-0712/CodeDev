@@ -97,7 +97,7 @@ SELECT count(*) FROM pg_tables WHERE tablename IN ('sessions', 'refresh_tokens')
             "**Đặt lại mật khẩu hoặc \"đăng xuất ở mọi nơi\":** thu hồi mọi family refresh token của người dùng. Mọi thiết bị mất quyền truy cập trong vòng 15 phút, mà không đụng tới ai khác.",
             "**Key ký bị lộ:** rotate nó vẫn đăng xuất tất cả mọi người, nhưng giờ việc đó chỉ dành cho trường hợp key bị xâm phạm, không phải cho một token bị đánh cắp.",
         ]),
-        p("15 phút là một sự đánh đổi, không phải một con số thần kỳ. Ngắn hơn nghĩa là nhiều lưu lượng refresh hơn và nhiều cơ hội hơn cho race condition refresh đồng thời ở bài 3.2; dài hơn nghĩa là một khoảng thời gian dài hơn sau khi thu hồi. Nếu một hành động nào đó không chấp nhận được dù chỉ 15 phút của một session đã bị thu hồi (đổi địa chỉ email, thanh toán, xóa tài khoản), hãy kiểm tra session trong database chỉ riêng cho route đó, hoặc hỏi lại mật khẩu."),
+        p("15 phút là một sự đánh đổi, không phải một con số thần kỳ. Ngắn hơn nghĩa là nhiều traffic refresh hơn và nhiều cơ hội hơn cho race condition refresh đồng thời ở bài 3.2; dài hơn nghĩa là một khoảng thời gian dài hơn sau khi thu hồi. Nếu một hành động nào đó không chấp nhận được dù chỉ 15 phút của một session đã bị thu hồi (đổi địa chỉ email, thanh toán, xóa tài khoản), hãy kiểm tra session trong database chỉ riêng cho route đó, hoặc hỏi lại mật khẩu."),
         h3("Mỗi giá trị được lưu ở đâu"),
         bullets([
             "**Refresh token:** một cookie `HttpOnly; Secure` có `Path` giới hạn ở endpoint refresh, nên script không đọc được nó và các request API thông thường không mang nó theo. Bài 1.2 dựng các header này.",

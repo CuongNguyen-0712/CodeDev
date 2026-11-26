@@ -78,7 +78,7 @@ FROM refresh_tokens WHERE family_id = 'f_77' ORDER BY created_at;
             "7f1a đánh dấu token còn sống của family (`r_901`) là đã dùng, insert `r_902` và liên kết nó.",
             "7f1b chạy cùng lệnh UPDATE \"đánh dấu token còn sống là đã dùng\" đó. Token còn sống của family lúc này là `r_902`, nên đó là hàng nó đánh dấu đã dùng. Nó insert `r_903` và ghi đè liên kết trên `r_901`.",
             "Cả hai trả lời 200. Điện thoại giữ `r_902`, thứ database đã coi là đã dùng.",
-            "Mười lăm phút sau điện thoại refresh với `r_902`. Một token đã dùng nằm ngoài mọi grace window: cơ chế phát hiện replay kích hoạt.",
+            "Mười lăm phút sau điện thoại refresh với `r_902`. Một token đã dùng nằm ngoài mọi khoảng ân hạn (grace window): cơ chế phát hiện replay kích hoạt.",
         ]),
         p("Đây là một **check-then-act race**: một quyết định dựa trên dữ liệu đọc từ trước, theo sau là một thao tác ghi không kiểm tra lại dữ liệu đó. Mệnh đề WHERE trên cả family đã biến nó thành một báo động giả, nhưng đó không phải nguyên nhân gốc. Ngay cả với WHERE trên `id`, cả hai request vẫn sẽ qua được phép kiểm tra và cả hai đều cấp một token kế nhiệm: hai token còn sống trong một family. Một bản sao bị đánh cắp của `r_901` chạy đua với chiếc điện thoại thật sẽ có nhánh còn sống của riêng nó, và cơ chế phát hiện replay sẽ không bao giờ thấy một lần dùng lại. Một race trong rotation âm thầm vô hiệu hóa cơ chế phát hiện bạn đã dựng ở bài 3.1."),
         h3("Loại trừ những giả thuyết sai nhưng hấp dẫn"),
@@ -92,9 +92,9 @@ FROM refresh_tokens WHERE family_id = 'f_77' ORDER BY created_at;
         p("Trước hết hãy viết các yêu cầu ra từ bằng chứng:"),
         bullets([
             "Đúng một request rotate một token, dù các câu lệnh của những request đồng thời đan xen thế nào, trên bất kỳ số instance API nào.",
-            "Một request thua cuộc đua, đến từ cùng thiết bị, bên trong grace window, nhận token kế nhiệm của bên thắng: điện thoại cuối cùng có một token còn sống, dù response nào tới sau cùng.",
+            "Một request thua cuộc đua, đến từ cùng thiết bị, bên trong khoảng ân hạn, nhận token kế nhiệm của bên thắng: điện thoại cuối cùng có một token còn sống, dù response nào tới sau cùng.",
             "Nếu bên thắng chưa ghi lại token kế nhiệm của nó, bên thua trả lời \"retry\" (409) thay vì bịa ra một token hay phát báo động.",
-            "Một bên thua đến từ thiết bị khác, hoặc sau window, vẫn là một replay, và không token kế nhiệm nào được cấp vào một family đã bị thu hồi.",
+            "Một bên thua đến từ thiết bị khác, hoặc sau khoảng ân hạn, vẫn là một replay, và không token kế nhiệm nào được cấp vào một family đã bị thu hồi.",
         ]),
         p("Sau đó thử từng ứng viên với danh sách này:"),
         bullets([
@@ -179,14 +179,14 @@ async function postRefresh(): Promise<string> {
             "**Tin vào nhãn của báo động.** Một cảnh báo replay trong lúc có race trông giống một vụ đánh cắp. Cách nhận ra: xếp log API và statement log cạnh nhau theo request id trước khi ai đó chặn một IP hay rollback cơ chế phát hiện.",
             "**Sửa hàng triệu chứng.** Đổi WHERE trên cả family thành `id` làm lần đăng xuất này biến mất và giữ nguyên chuyện cả hai cùng thành công. Cách nhận ra: truy vấn bất biến tìm thấy những family có hai token còn sống.",
             "**Kiểm tra trong code, ghi trong SQL.** Bất kỳ `if (row.x)` nào theo sau là một lệnh `UPDATE` không lặp lại điều kiện đều là một race. Cách nhận ra: lệnh UPDATE không có `AND used_at IS NULL` và code bỏ qua số hàng.",
-            "**Một lock chỉ sống trong một process.** Một mutex, một `Map` các token đang bay hay một hàng đợi Node.js chẳng làm được gì giữa api-1 và api-2. Cách nhận ra: lock là một object JavaScript, không phải một hàng database hay một key Redis.",
+            "**Một lock chỉ sống trong một process.** Một mutex, một `Map` các token đang bay (in flight) hay một hàng đợi Node.js chẳng làm được gì giữa api-1 và api-2. Cách nhận ra: lock là một object JavaScript, không phải một hàng database hay một key Redis.",
             "**Kiểm thử race bằng thời điểm thật.** Hai lời gọi `fetch` trong `Promise.all` chồng lấn ở vài lần chạy và không chồng lấn ở những lần khác, nên bài kiểm thử chập chờn. Cách nhận ra: một bài kiểm thử concurrency lúc đạt lúc không dù code không đổi; hãy thay nó bằng một thứ tự đan xen có lịch chạy.",
         ]),
 
         h2("9. Tóm tắt"),
         numbered([
             "Hai lần refresh với một token là traffic bình thường. Một thao tác đọc, một phép kiểm tra trong code và một thao tác ghi về sau để cả hai cùng thành công: family rẽ nhánh, một bản sao bị đánh cắp có nhánh còn sống của riêng nó, và một lệnh UPDATE kém may mắn biến thành một báo động replay giả.",
-            "Biến thao tác ghi thành phép kiểm tra: UPDATE ... WHERE id = $1 AND used_at IS NULL RETURNING. Đúng một request thắng; một bên thua từ cùng thiết bị bên trong window nhận token kế nhiệm của bên thắng hoặc một retry gọn gàng, và mọi thứ khác vẫn là replay.",
+            "Biến thao tác ghi thành phép kiểm tra: UPDATE ... WHERE id = $1 AND used_at IS NULL RETURNING. Đúng một request thắng; một bên thua từ cùng thiết bị bên trong khoảng ân hạn nhận token kế nhiệm của bên thắng hoặc một retry gọn gàng, và mọi thứ khác vẫn là replay.",
             "Chứng minh bằng cách ép ra thứ tự đan xen trong một bài kiểm thử và bằng một bất biến trên dữ liệu: nhiều nhất một token còn sống cho mỗi family.",
         ]),
 

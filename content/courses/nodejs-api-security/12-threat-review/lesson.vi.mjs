@@ -3,7 +3,7 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Rà soát mối đe dọa cho luồng đăng nhập",
     description:
-        "Trong một dịp cuối tuần, 37 tài khoản CodeDev bị chiếm qua một form đăng nhập mà các rate limit không hề bị chạm tới, và không ai nhận ra cho tới thứ Hai. Bạn sẽ học cách thực hiện một buổi rà soát mối đe dọa thực tế cho cả một luồng đăng nhập: đi qua từng bước, hỏi điều gì có thể hỏng, cái gì chặn nó và làm sao bạn biết. Bài học bao gồm việc token bị trộm từ log, backup và XSS, replay, brute force và credential stuffing, session fixation, khôi phục tài khoản như mắt xích yếu nhất, và các event đáng giám sát: refresh replay và các lần đăng nhập từ thiết bị mới.",
+        "Trong một dịp cuối tuần, 37 tài khoản CodeDev bị chiếm qua một form đăng nhập mà các rate limit không hề bị chạm tới, và không ai nhận ra cho tới thứ Hai. Bạn sẽ học cách thực hiện một buổi rà soát mối đe dọa thực tế cho cả một luồng đăng nhập: đi qua từng bước, hỏi điều gì có thể hỏng, cái gì chặn nó và làm sao bạn biết. Bài học bao gồm việc token bị đánh cắp từ log, backup và XSS, replay, brute force và credential stuffing, session fixation, khôi phục tài khoản như mắt xích yếu nhất, và các event đáng giám sát: refresh replay và các lần đăng nhập từ thiết bị mới.",
 
     scenario: {
         role: "Lập trình viên backend dẫn dắt buổi review bảo mật cho phần đăng nhập của CodeDev",
@@ -59,7 +59,7 @@ SELECT date_trunc('hour', at)                            AS hour,
             "Đừng lập mô hình mối đe dọa cho mọi endpoint. Hãy rà soát một luồng khi bạn dựng nó, khi bạn thay đổi nó (phương thức đăng nhập mới, nơi lưu token mới, một subdomain mới), và sau một sự cố. Luồng đăng nhập xứng đáng được rà soát vì mọi biện pháp kiểm soát khác trong sản phẩm đều tin vào kết quả của nó."),
 
         h2("4. Buổi rà soát, từng bước một"),
-        h3("Trộm token: log, backup, XSS"),
+        h3("Đánh cắp token: log, backup, XSS"),
         p("Token rò rỉ ở những nơi chúng được sao chép. Hãy tìm mọi nơi một token được **ghi ra**, không chỉ nơi nó được dùng:"),
         bullets([
             "**Log và báo cáo lỗi.** Các request logger ghi lại header; từ khi token chuyển vào cookie (bài 4.2), header Cookie và Set-Cookie mang chúng. Hãy che theo allowlist (chỉ log những header bạn cần) thay vì theo denylist, và đừng bao giờ đặt một token vào URL: URL sẽ nằm trong access log, lịch sử trình duyệt và header Referer.",
@@ -67,7 +67,7 @@ SELECT date_trunc('hour', at)                            AS hour,
             "**XSS.** Cookie HttpOnly ngăn script sao chép token (bài 4.2), nhưng một script bị chèn vào vẫn có thể hành động trong tab đang mở. Việc escape output và một Content Security Policy mới là thứ chặn nó; HttpOnly giới hạn thiệt hại.",
         ]),
         h3("Replay"),
-        p("Một refresh token bị trộm được dùng lần thứ hai. Rotation với token family khiến lần dùng thứ hai lộ ra: token cũ quay lại sau khi nó đã được rotate, family bị thu hồi (bài 3.1), và các lần refresh đồng thời từ client thật không bị nhầm thành một cuộc tấn công (bài 3.2). Một access token bị trộm bị giới hạn bởi thời gian sống 15 phút của nó và bởi việc thu hồi (bài 4.1). Câu trả lời cho \"làm sao chúng ta biết\" là một event `refresh_replay_detected`, và nó phải gọi người trực: đó hoặc là một cuộc tấn công hoặc là một bug của client, và cả hai đều cần một con người."),
+        p("Một refresh token bị đánh cắp được dùng lần thứ hai. Rotation với token family khiến lần dùng thứ hai lộ ra: token cũ quay lại sau khi nó đã được rotate, family bị thu hồi (bài 3.1), và các lần refresh đồng thời từ client thật không bị nhầm thành một cuộc tấn công (bài 3.2). Một access token bị đánh cắp bị giới hạn bởi thời gian sống 15 phút của nó và bởi việc thu hồi (bài 4.1). Câu trả lời cho \"làm sao chúng ta biết\" là một event `refresh_replay_detected`, và nó phải gọi người trực: đó hoặc là một cuộc tấn công hoặc là một bug của client, và cả hai đều cần một con người."),
         h3("Brute force và credential stuffing"),
         bullets([
             "**Giới hạn theo tài khoản** làm chậm việc đoán một mật khẩu. Hãy ưu tiên độ trễ tăng dần hơn là khóa cứng tài khoản: khóa tài khoản cho phép bất kỳ ai chặn một người học khỏi tài khoản bằng cách gõ email của cô ấy mười lần.",
@@ -77,12 +77,12 @@ SELECT date_trunc('hour', at)                            AS hour,
             "**Cùng một lỗi cho mọi lần thất bại.** \"Email hoặc mật khẩu không đúng\" cho cả hai trường hợp, và thời gian phản hồi tương tự nhau, để form đăng nhập không thể bị dùng để thử xem email nào có tài khoản.",
         ]),
         h3("Session fixation"),
-        p("Trong session fixation, kẻ tấn công khiến nạn nhân đăng nhập bằng một định danh session mà kẻ tấn công đã biết, rồi dùng nó. Với session phía server, quy tắc là cấp một session id mới lúc đăng nhập và ở mọi lần thay đổi đặc quyền. Với token family, điều tương đương là: **đăng nhập luôn tạo một family mới và các token mới**, và không bao giờ nhận dùng một định danh đến cùng request. Nếu một refresh cookie có mặt lúc đăng nhập, hãy thu hồi family của nó thay vì tiếp tục nó. Prefix cũng giúp ích: một cookie `__Host-` không thể bị cài vào từ một subdomain khác."),
+        p("Trong session fixation, kẻ tấn công khiến nạn nhân đăng nhập bằng một định danh session mà kẻ tấn công đã biết, rồi dùng nó. Với session phía server, quy tắc là cấp một session id mới lúc đăng nhập và ở mọi lần thay đổi đặc quyền. Với token family, điều tương đương là: **đăng nhập luôn tạo một family mới và các token mới**, và không bao giờ nhận dùng một định danh đến cùng request. Nếu một cookie refresh có mặt lúc đăng nhập, hãy thu hồi family của nó thay vì tiếp tục nó. Prefix cũng giúp ích: một cookie `__Host-` không thể bị cài vào từ một subdomain khác."),
         h3("Khôi phục tài khoản: mắt xích yếu nhất"),
         p("Khôi phục là một cách đăng nhập thứ hai, thường với các phép kiểm tra yếu hơn cách thứ nhất. Mọi thứ bạn đã làm cho đăng nhập đều vô giá trị nếu email có thể bị đổi mà không cần mật khẩu, hoặc một nhân viên hỗ trợ chấp nhận \"các khóa học của tôi là Node và SQL\" làm bằng chứng. Hãy rà soát nó cẩn thận y như vậy:"),
         bullets([
             "Token đặt lại mật khẩu: ngẫu nhiên, lưu dưới dạng hash, dùng một lần, sống ngắn (một giờ, không phải một ngày), và mất hiệu lực ngay khi một token mới hơn được cấp.",
-            "Một lần đặt lại hoặc đổi mật khẩu hoàn tất sẽ **thu hồi mọi session** (session version và các family, bài 4.1); nếu không, một refresh token bị trộm sẽ sống sót qua nó.",
+            "Một lần đặt lại hoặc đổi mật khẩu hoàn tất sẽ **thu hồi mọi session** (session version và các family, bài 4.1); nếu không, một refresh token bị đánh cắp sẽ sống sót qua nó.",
             "Việc đổi email yêu cầu mật khẩu (hoặc một bước MFA mới) và gửi một thông báo kèm link hoàn tác tới địa chỉ **cũ**.",
             "Việc khôi phục qua hỗ trợ tuân theo một chính sách bằng văn bản với các phép kiểm tra mà kẻ tấn công không thể đọc được từ hồ sơ công khai của người học, và mọi lần khôi phục thủ công đều ghi một event.",
         ]),
@@ -154,7 +154,7 @@ async resetPassword(token: string, newPassword: string) {
 
         h2("6. Cách kiểm chứng buổi rà soát"),
         bullets([
-            "**Mỗi ô \"cái gì chặn nó hôm nay\" chỉ vào một bài kiểm thử.** Fixation: đăng nhập khi đã có sẵn một refresh cookie và assert một family mới. Đặt lại: đặt lại mật khẩu và assert refresh token cũ nhận 401.",
+            "**Mỗi ô \"cái gì chặn nó hôm nay\" chỉ vào một bài kiểm thử.** Fixation: đăng nhập khi đã có sẵn một cookie refresh và assert một family mới. Đặt lại: đặt lại mật khẩu và assert refresh token cũ nhận 401.",
             "**Một bài kiểm thử grep log.** Chạy bộ kiểm thử end-to-end của auth với logger thật ghi vào một buffer, rồi assert buffer không chứa token nào, không mật khẩu nào và không link đặt lại mật khẩu nào. Nó bắt được header tiếp theo mà ai đó quên che.",
             "**Một buổi diễn tập replay trên staging.** Dùng một refresh token hai lần và kiểm tra rằng `refresh_replay_detected` được ghi và cảnh báo tới được kênh của người trực trong vòng vài phút.",
             "**Một bài kiểm thử stuffing chậm.** Phát lại vài nghìn lần đăng nhập thất bại từ nhiều IP giả vào staging, dưới mọi giới hạn theo IP, và kiểm tra rằng cảnh báo về đợt tăng vọt thất bại được kích hoạt.",
@@ -166,7 +166,7 @@ async resetPassword(token: string, newPassword: string) {
             "**Giám sát endpoint, không giám sát luồng.** Tỷ lệ lỗi và độ trễ vẫn xanh trong suốt một đợt credential stuffing. Cách nhận ra: không cảnh báo nào dùng `login_succeeded` hay dữ liệu về thiết bị mới.",
             "**Rate limit chỉ theo IP.** Chúng bỏ sót các cuộc tấn công phân tán và có thể chặn cả một trường học nằm sau một NAT. Cách nhận ra: key của limiter chỉ là địa chỉ IP.",
             "**Khôi phục mà không kết thúc các session.** Một lần đặt lại hoặc đổi mật khẩu chỉ cập nhật hash. Cách nhận ra: không có việc thu hồi session trong handler đặt lại mật khẩu; một refresh token cũ vẫn hoạt động sau một lần đặt lại trong một bài kiểm thử.",
-            "**Đổi email mà không xác thực lại.** Một session bị trộm trở thành một vụ chiếm tài khoản vĩnh viễn. Cách nhận ra: `PATCH /me/email` thành công chỉ với một access token và không có gì được gửi tới địa chỉ cũ.",
+            "**Đổi email mà không xác thực lại.** Một session bị đánh cắp trở thành một vụ chiếm tài khoản vĩnh viễn. Cách nhận ra: `PATCH /me/email` thành công chỉ với một access token và không có gì được gửi tới địa chỉ cũ.",
             "**Che theo denylist.** Danh sách bao phủ header mà bạn đã nghĩ tới; header tiếp theo sẽ rò rỉ. Cách nhận ra: log chứa các trường `cookie` hoặc `set-cookie`.",
         ]),
 
@@ -184,6 +184,6 @@ async resetPassword(token: string, newPassword: string) {
             "RFC 6265, HTTP State Management Mechanism: mục 8 (các cân nhắc về bảo mật) - datatracker.ietf.org/doc/html/rfc6265",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Viết bản rà soát mối đe dọa cho luồng đăng nhập của một dự án bạn biết: vẽ sơ đồ tuần tự (trình duyệt, API, database, mail, hỗ trợ) gồm cả quên mật khẩu, đổi email, refresh và đăng xuất, rồi điền vào bảng ở mục 5 với một hàng cho mỗi mối đe dọa, một chủ sở hữu và một quyết định. Với mỗi ô \"làm sao chúng ta biết\" đang ghi nothing, hãy viết event bạn sẽ thêm và truy vấn sẽ cảnh báo dựa trên nó."),
+            "Viết bản rà soát mối đe dọa cho luồng đăng nhập của một dự án bạn biết: vẽ sequence diagram (trình duyệt, API, database, mail, hỗ trợ) gồm cả quên mật khẩu, đổi email, refresh và đăng xuất, rồi điền vào bảng ở mục 5 với một hàng cho mỗi mối đe dọa, một chủ sở hữu và một quyết định. Với mỗi ô \"làm sao chúng ta biết\" đang ghi nothing, hãy viết event bạn sẽ thêm và truy vấn sẽ cảnh báo dựa trên nó."),
     ],
 });

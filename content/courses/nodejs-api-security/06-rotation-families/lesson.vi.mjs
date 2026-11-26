@@ -45,14 +45,14 @@ const next = await this.tokens.insert({
         p("Code ở trên có cái thứ nhất mà không có cái thứ hai. Bản sửa không phải là một idle timeout ngắn hơn - một job đồng bộ refresh ba ngày một lần vô hiệu hóa mọi idle timeout. Bản sửa là một deadline không dịch chuyển."),
 
         h2("3. Ý tưởng cốt lõi: một token family là một lần đăng nhập"),
-        p("Hãy cho mỗi lần đăng nhập một danh tính riêng: **family**. `login` tạo một family cùng token đầu tiên của nó. Mỗi lần refresh thành công thêm token tiếp theo vào cùng family và cho token được đưa ra nghỉ hưu. Family là thứ người dùng hình dung là \"đã đăng nhập trên máy tính phòng lab\"; từng token riêng lẻ chỉ là chiếc chìa khóa hiện tại của nó."),
+        p("Hãy cho mỗi lần đăng nhập một danh tính riêng: **family**. `login` tạo một family cùng token đầu tiên của nó. Mỗi lần refresh thành công thêm token tiếp theo vào cùng family và đánh dấu token được đưa ra là đã dùng. Family là thứ người dùng hình dung là \"đã đăng nhập trên máy tính phòng lab\"; từng token riêng lẻ chỉ là chiếc chìa khóa hiện tại của nó."),
         bullets([
             "**Một token còn sống cho mỗi family.** Hàng được đưa ra nhận `used_at = now()` và `replaced_by = <new id>`; hàng mới là hàng duy nhất refresh được lần sau. Lần theo `replaced_by` từ hàng đầu tiên sẽ đi qua toàn bộ lịch sử của lần đăng nhập.",
             "**Đồng hồ idle khởi động lại ở mỗi lần refresh.** `expires_at` của token mới là `now + idle timeout`.",
             "**Đồng hồ tuyệt đối không bao giờ khởi động lại.** Nó bắt đầu tại `created_at` của token đầu tiên trong family, và `expires_at` của mọi token mới bị đặt trần ở `family start + absolute lifetime`. Gần cuối đời của family, các token cuối cùng đều hết hạn tại cùng một thời điểm.",
             "**Một lần login mới là một family mới.** Đăng nhập lại trên cùng thiết bị không kéo dài thứ gì: nó bắt đầu 30 ngày mới với một lần kiểm tra mật khẩu mới, và đó chính là mục đích.",
         ]),
-        p("RFC 9700 (mục 4.14.2) mô tả refresh token rotation cho các public client như trình duyệt và app di động: server cấp một refresh token mới ở mỗi lần refresh, vô hiệu hóa token trước đó và giữ mối quan hệ giữa chúng. Mối quan hệ đó là family. Lợi ích của nó đến ở bài tiếp theo: nếu một token đã nghỉ hưu được đưa ra lần nữa, thì hoặc người dùng hoặc một kẻ tấn công đang giữ một bản sao, và server có thể thu hồi cả family. Trong bài này, một token đã nghỉ hưu chỉ đơn giản bị từ chối với `used`."),
+        p("RFC 9700 (mục 4.14.2) mô tả refresh token rotation cho các public client như trình duyệt và app di động: server cấp một refresh token mới ở mỗi lần refresh, vô hiệu hóa token trước đó và giữ mối quan hệ giữa chúng. Mối quan hệ đó là family. Lợi ích của nó đến ở bài tiếp theo: nếu một token đã dùng được đưa ra lần nữa, thì hoặc người dùng hoặc một kẻ tấn công đang giữ một bản sao, và server có thể thu hồi cả family. Trong bài này, một token đã dùng chỉ đơn giản bị từ chối với `used`."),
         h3("Khi rotation không phải là công cụ phù hợp"),
         bullets([
             "**Confidential client** (một app phía server giữ refresh token trong backend của chính nó và xác thực với token endpoint) ít cần rotation hơn: một token bị đánh cắp vô dụng nếu không có thông tin xác thực của client. RFC 9700 nêu refresh token ràng buộc với bên gửi (sender-constrained, ví dụ bằng DPoP hoặc mutual TLS) là lựa chọn thay thế cho rotation.",
@@ -136,7 +136,7 @@ WHERE t.used_at IS NOT NULL AND (n.id IS NULL OR n.family_id <> t.family_id);`, 
         ]),
 
         h2("8. Bài tập: rotation với token family"),
-        p("Viết `login` và `refresh` với một idle timeout và một thời gian sống tuyệt đối của family. Các bài kiểm thử đưa nhiều người dùng và thiết bị qua một đồng hồ giả: các chuỗi refresh, một lần login thứ hai trên cùng thiết bị, một admin thu hồi một family, các token đã nghỉ hưu được đưa ra lần nữa, các session bị bỏ không và các family tới deadline trong khi vẫn đang hoạt động. Mọi kết quả được in ra, rồi tới toàn bộ kho lưu trữ."),
+        p("Viết `login` và `refresh` với một idle timeout và một thời gian sống tuyệt đối của family. Các bài kiểm thử đưa nhiều người dùng và thiết bị qua một đồng hồ giả: các chuỗi refresh, một lần login thứ hai trên cùng thiết bị, một admin thu hồi một family, các token đã dùng được đưa ra lần nữa, các session bị bỏ không và các family tới deadline trong khi vẫn đang hoạt động. Mọi kết quả được in ra, rồi tới toàn bộ kho lưu trữ."),
         challenge("chal_coding_nas_232"),
 
         h2("9. Tóm tắt"),

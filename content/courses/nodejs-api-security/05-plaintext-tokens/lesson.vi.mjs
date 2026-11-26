@@ -63,12 +63,12 @@ the database migration runs before the first release 42 instance starts`, "RUNBO
             "**Migrate các hàng được ghi giữa lúc dump và lúc deploy mà không đăng xuất ai.** Đây là phần cần cẩn thận.",
         ]),
         callout("info", "Bản sửa đơn giản nhất trước",
-            "Nếu đăng xuất mọi người học một lần là chấp nhận được, hãy bỏ qua migration: thu hồi mọi hàng, đưa lên release 42 chỉ đọc theo hash, và drop cột. Như vậy ít bộ phận chuyển động hơn và ít bug hơn. CodeDev không làm được thế, vì app di động không lưu mật khẩu và việc buộc đăng xuất mọi người đã đăng nhập sau bản backup sẽ ảnh hưởng tới những người học đang giữa các thử thách tính giờ. Chỉ chọn migration khi bạn nêu được tên ai sẽ bị thiệt bởi bản sửa đơn giản."),
+            "Nếu đăng xuất mọi người học một lần là chấp nhận được, hãy bỏ qua migration: thu hồi mọi hàng, đưa release 42 chỉ đọc theo hash lên production, và drop cột. Như vậy ít bộ phận chuyển động hơn và ít bug hơn. CodeDev không làm được thế, vì app di động không lưu mật khẩu và việc buộc đăng xuất mọi người đã đăng nhập sau bản backup sẽ ảnh hưởng tới những người học đang giữa các thử thách tính giờ. Chỉ chọn migration khi bạn nêu được tên ai sẽ bị thiệt bởi bản sửa đơn giản."),
 
         challenge("chal_quiz_nas_221"),
 
         h2("4. Migration: expand, migrate, contract"),
-        p("Thay đổi một cột mà lưu lượng thật đang đọc là một migration expand/contract kinh điển: thêm dạng mới cạnh dạng cũ, chuyển bên đọc và bên ghi sang theo từng bước, và chỉ gỡ dạng cũ khi không còn gì dùng nó."),
+        p("Thay đổi một cột mà traffic thật đang đọc là một migration expand/contract kinh điển: thêm dạng mới cạnh dạng cũ, chuyển bên đọc và bên ghi sang theo từng bước, và chỉ gỡ dạng cũ khi không còn gì dùng nó."),
         code("sql", `
 -- step 0 (incident response, before anything else): the dump was taken at 2026-10-15 02:00 UTC
 UPDATE auth.refresh_tokens

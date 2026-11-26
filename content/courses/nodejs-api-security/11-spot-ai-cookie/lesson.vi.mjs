@@ -3,17 +3,17 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Tìm lỗi của AI: cookie chứa token mà JavaScript đọc được",
     description:
-        "Một trợ lý AI được yêu cầu đặt các cookie auth sau khi login để frontend hiển thị được tên người dùng. Nó đặt refresh token vào một cookie mà mọi script đọc được, gửi nó tới mọi subdomain, và trả access token trong body JSON để lưu vào localStorage. Mọi thứ đều chạy, nên nó được merge. Bạn sẽ học cách hỏi ai cần từng giá trị, flag nào trả lời mối đe dọa nào (HttpOnly, Secure, Domain, Path, SameSite, các prefix __Host- và __Secure-), vì sao một cookie HttpOnly hạn chế XSS nhưng không chặn được nó, và cách review code auth do AI viết theo một checklist rồi chứng minh bản sửa bằng kiểm thử.",
+        "Một trợ lý AI được yêu cầu đặt các cookie auth sau khi đăng nhập để frontend hiển thị được tên người dùng. Nó đặt refresh token vào một cookie mà mọi script đọc được, gửi nó tới mọi subdomain, và trả access token trong body JSON để lưu vào localStorage. Mọi thứ đều chạy, nên nó được merge. Bạn sẽ học cách hỏi ai cần từng giá trị, flag nào trả lời mối đe dọa nào (HttpOnly, Secure, Domain, Path, SameSite, các prefix __Host- và __Secure-), vì sao một cookie HttpOnly hạn chế XSS nhưng không chặn được nó, và cách review code auth do AI viết theo một checklist rồi chứng minh bản sửa bằng kiểm thử.",
 
     scenario: {
         role: "Lập trình viên backend kiêm người review code, auth service của CodeDev",
         problem:
-            "Một nhà nghiên cứu bảo mật báo cáo hai phát hiện với https://app.codedev.test. Thứ nhất, một lỗi chèn HTML trong bình luận khóa học cho phép một script chạy trên app, và bản proof of concept của cô ấy gửi cả hai token của nạn nhân về server của cô: access token từ localStorage và refresh token từ document.cookie. Thứ hai, access log của diễn đàn cộng đồng trên https://forum.codedev.test, do một nhà cung cấp bên thứ ba vận hành, chứa refresh token của những người học đang đăng nhập trong header Cookie. Cả hai đều truy về một pull request: helper cookie cho login, được viết cùng một trợ lý lập trình AI ba tuần trước.",
+            "Một nhà nghiên cứu bảo mật báo cáo hai phát hiện với https://app.codedev.test. Thứ nhất, một lỗi chèn HTML trong bình luận khóa học cho phép một script chạy trên app, và bản proof of concept của cô ấy gửi cả hai token của nạn nhân về server của cô: access token từ localStorage và refresh token từ document.cookie. Thứ hai, access log của diễn đàn cộng đồng trên https://forum.codedev.test, do một nhà cung cấp bên thứ ba vận hành, chứa refresh token của những người học đang đăng nhập trong header Cookie. Cả hai đều truy về một pull request: helper cookie cho đăng nhập, được viết cùng một trợ lý lập trình AI ba tuần trước.",
     },
 
     content: [
         h2("1. Sự cố: một helper làm đúng những gì được yêu cầu"),
-        p("Ticket khởi đầu mọi chuyện yêu cầu một việc nhỏ: header của app nên chào người học bằng tên mà không cần thêm một lời gọi API. Yêu cầu gửi cho trợ lý chỉ có một câu: \"Đặt các cookie auth sau khi login để frontend hiển thị được tên người dùng.\" Đây là thứ nó tạo ra cho `POST /auth/login`:"),
+        p("Ticket khởi đầu mọi chuyện yêu cầu một việc nhỏ: header của app nên chào người học bằng tên mà không cần thêm một lời gọi API. Yêu cầu gửi cho trợ lý chỉ có một câu: \"Đặt các cookie auth sau khi đăng nhập để frontend hiển thị được tên người dùng.\" Đây là thứ nó tạo ra cho `POST /auth/login`:"),
         code("typescript", `
 // auth/login-response.ts - as merged
 function buildLoginResponse(user: User, tokens: Tokens): LoginResponse {
@@ -32,7 +32,7 @@ function buildLoginResponse(user: User, tokens: Tokens): LoginResponse {
 
 // web/src/auth/session.ts - changed in the same pull request
 localStorage.setItem("access_token", body.accessToken);`, "as merged"),
-        p("Hãy đọc lại yêu cầu. \"Để frontend hiển thị được tên người dùng\" là một yêu cầu về **một** giá trị, tên hiển thị. Trợ lý đã giải quyết nó cho mọi giá trị: một chuỗi thuộc tính dùng chung, một `Domain` cha để app đọc được các cookie, không có `HttpOnly` vì một cookie đọc được là thứ frontend cần, và access token trong body vì phần lớn tutorial làm như vậy. Code gọn gàng, có comment giải thích, và mọi phép kiểm tra thủ công đều đạt: login chạy, header hiện \"Chào, Lan Nguyen\", refresh chạy."),
+        p("Hãy đọc lại yêu cầu. \"Để frontend hiển thị được tên người dùng\" là một yêu cầu về **một** giá trị, tên hiển thị. Trợ lý đã giải quyết nó cho mọi giá trị: một chuỗi thuộc tính dùng chung, một `Domain` cha để app đọc được các cookie, không có `HttpOnly` vì một cookie đọc được là thứ frontend cần, và access token trong body vì phần lớn tutorial làm như vậy. Code gọn gàng, có comment giải thích, và mọi phép kiểm tra thủ công đều đạt: đăng nhập chạy, header hiện \"Chào, Lan Nguyen\", refresh chạy."),
 
         h2("2. Tái hiện nó và đọc bằng chứng"),
         p("Đăng nhập, mở DevTools trên https://app.codedev.test và vào **Application > Cookies**. Bảng có một cột cho mỗi thuộc tính; một ô HttpOnly trống bên cạnh một token là dấu hiệu cảnh báo đầu tiên. Sau đó hỏi Console xem bất kỳ script nào trên trang thấy được gì:"),
@@ -120,7 +120,7 @@ export const api = (path: string, init: RequestInit = {}) =>
 
 // main.ts (API)
 app.enableCors({ origin: ["https://app.codedev.test"], credentials: true });`, "client.ts and main.ts"),
-        p("Guard access giờ đọc token từ cookie `__Host-cd_at` thay vì header Authorization. Trong lúc rollout nó có thể chấp nhận cả hai trong một thời gian sống của access token (15 phút), để các tab đã đăng nhập trước lần deploy tiếp tục hoạt động; sau đó đường header bị gỡ bỏ. Cuối cùng, các cookie cũ được xóa ở lần login hoặc refresh tiếp theo bằng `refresh_token=; Domain=codedev.test; Path=/; Max-Age=0`: một cookie chỉ bị xóa khi tên, Domain và Path đều khớp với cookie đã được đặt."),
+        p("Guard access giờ đọc token từ cookie `__Host-cd_at` thay vì header Authorization. Trong lúc rollout nó có thể chấp nhận cả hai trong một thời gian sống của access token (15 phút), để các tab đã đăng nhập trước lần deploy tiếp tục hoạt động; sau đó đường header bị gỡ bỏ. Cuối cùng, các cookie cũ được xóa ở lần đăng nhập hoặc refresh tiếp theo bằng `refresh_token=; Domain=codedev.test; Path=/; Max-Age=0`: một cookie chỉ bị xóa khi tên, Domain và Path đều khớp với cookie đã được đặt."),
 
         h2("6. Sửa helper của trợ lý"),
         p("Thử thách chứa `buildLoginResponse` của trợ lý, SPA từ cùng pull request, và một trình duyệt nhỏ áp dụng các quy tắc cookie ở mục 3: Domain và Path mặc định, cookie host-only, và các prefix `__Host-` và `__Secure-` (nó từ chối một cookie vi phạm chúng, như trình duyệt thật). Các bài kiểm thử công khai là phép kiểm tra nhanh của người review, và chúng đạt trên code của trợ lý. Các bài kiểm thử ẩn xem một script đọc được gì, diễn đàn nhận được gì, các thuộc tính của mọi cookie, body của login, và chúng bảo đảm tên người học vẫn hiện trên màn hình."),
@@ -129,7 +129,7 @@ app.enableCors({ origin: ["https://app.codedev.test"], credentials: true });`, "
         h2("7. Cách kiểm chứng bản sửa"),
         bullets([
             "**DevTools, Application > Cookies.** HttpOnly được tick trên cả hai token; Domain hiện `api.codedev.test` (không có dấu chấm đứng đầu) cho chúng và `.codedev.test` chỉ cho display_name; Path của cookie refresh là `/auth/refresh`.",
-            "**DevTools Console.** `document.cookie` chỉ hiện `display_name=...`; `localStorage.length` là 0 sau khi login.",
+            "**DevTools Console.** `document.cookie` chỉ hiện `display_name=...`; `localStorage.length` là 0 sau khi đăng nhập.",
             "**Một bài kiểm thử API đọc các header thô.** Với supertest, `res.headers[\"set-cookie\"]` là một mảng chuỗi: assert rằng mỗi cookie token chứa `HttpOnly`, `Secure` và giá trị SameSite của nó và không chứa `Domain=`, và assert rằng `JSON.stringify(res.body)` không chứa token nào.",
             "**Tab Network trên một subdomain khác.** Mở forum.codedev.test sau khi đăng nhập: header Cookie của request không được chứa token.",
             "**Log.** Tìm `refresh_token=` trong log API và proxy của một ngày; sau bản sửa nó chỉ nên xuất hiện ở các request `/auth/refresh`, và chỉ khi có thứ gì đó ghi log cookie (bài 4.3).",
@@ -140,7 +140,7 @@ app.enableCors({ origin: ["https://app.codedev.test"], credentials: true });`, "
             "**Một chuỗi thuộc tính cho mọi cookie.** Những nhu cầu của giá trị hiển thị (đọc được, dùng chung với app) rò sang các token. Cách nhận ra: một hằng số hoặc object tùy chọn dùng chung được hơn một `Set-Cookie` sử dụng.",
             "**`Domain` đặt thành domain cha \"cho nó chạy\".** Mọi subdomain, kể cả những cái do nhà cung cấp vận hành, đều nhận cookie. Cách nhận ra: `Domain=` trên một cookie token; DevTools hiện một dấu chấm đứng đầu.",
             "**Tin rằng SameSite bảo vệ trước subdomain.** Mọi subdomain đều là cùng một site. Cách nhận ra: SameSite=Strict bên cạnh một Domain cha trong một bình luận review nói \"giờ thì an toàn rồi\".",
-            "**`__Host-` trên một cookie có Path hẹp.** Trình duyệt lặng lẽ bỏ nó và refresh thất bại. Cách nhận ra: một tên `__Host-` bên cạnh `Path=/auth/...`, hoặc một cookie thiếu trong DevTools ngay sau khi login.",
+            "**`__Host-` trên một cookie có Path hẹp.** Trình duyệt lặng lẽ bỏ nó và refresh thất bại. Cách nhận ra: một tên `__Host-` bên cạnh `Path=/auth/...`, hoặc một cookie thiếu trong DevTools ngay sau khi đăng nhập.",
             "**Token trong body \"cho tiện\".** Nếu body có token, sẽ có code nào đó lưu nó. Cách nhận ra: `accessToken` trong JSON của một response login, hoặc `localStorage.setItem` với một token ở frontend.",
         ]),
 
@@ -158,6 +158,6 @@ app.enableCors({ origin: ["https://app.codedev.test"], credentials: true });`, "
             "MDN Web Docs: Set-Cookie, gồm cả các prefix __Secure- và __Host- cùng SameSite",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Lấy lần thay đổi login hoặc session gần nhất trong một dự án bạn đang làm và điền bảng review ở mục 3 cho mọi giá trị nó đặt. Sau đó viết ba bài kiểm thử phủ định (body, document.cookie, subdomain khác). Lần tới khi bạn nhờ một trợ lý AI viết code auth, hãy dán bảng đó vào prompt và yêu cầu các bài kiểm thử đó trong cùng câu trả lời."),
+            "Lấy lần thay đổi đăng nhập hoặc session gần nhất trong một dự án bạn đang làm và điền bảng review ở mục 3 cho mọi giá trị nó đặt. Sau đó viết ba bài kiểm thử phủ định (body, document.cookie, subdomain khác). Lần tới khi bạn nhờ một trợ lý AI viết code auth, hãy dán bảng đó vào prompt và yêu cầu các bài kiểm thử đó trong cùng câu trả lời."),
     ],
 });

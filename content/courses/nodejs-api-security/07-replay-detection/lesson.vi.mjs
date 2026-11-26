@@ -3,7 +3,7 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Phát hiện replay: refresh token cũ thu hồi cả family",
     description:
-        "Một refresh token sao chép từ laptop của một người học đã bị kẻ tấn công dùng trước. Khi app của chính người học về sau đưa ra token cũ, API trả lời 401, người học đăng nhập lại, và chuỗi token được rotate của kẻ tấn công tiếp tục hoạt động trong chín ngày. Bạn sẽ học vì sao một refresh token bị dùng lại chứng minh rằng có hai bên đang giữ bản sao, vì sao câu trả lời an toàn duy nhất là thu hồi cả family và ghi lại một security event, và cách một grace window ngắn, gắn với thiết bị giúp các lần thử lại do mạng không làm người học bị đăng xuất.",
+        "Một refresh token sao chép từ laptop của một người học đã bị kẻ tấn công dùng trước. Khi app của chính người học về sau đưa ra token cũ, API trả lời 401, người học đăng nhập lại, và chuỗi token được rotate của kẻ tấn công tiếp tục hoạt động trong chín ngày. Bạn sẽ học vì sao một refresh token bị dùng lại chứng minh rằng có hai bên đang giữ bản sao, vì sao câu trả lời an toàn duy nhất là thu hồi cả family và ghi lại một security event, và cách một khoảng ân hạn ngắn, gắn với thiết bị giúp các lần thử lại do mạng không làm người học bị đăng xuất.",
 
     scenario: {
         role: "Lập trình viên backend trong team đăng nhập, nền tảng học CodeDev",
@@ -70,15 +70,15 @@ FROM refresh_tokens WHERE family_id = 'f_4' ORDER BY created_at;
 
         h2("4. Báo động giả: response không bao giờ tới nơi"),
         p("Bật thu hồi lên và sáng hôm sau một ticket khác tới: người học dùng mạng di động chậm bị đăng xuất vài lần một ngày. Nguyên nhân rất bình thường. Điện thoại gửi `POST /auth/refresh`, server rotate token, và response bị mất hoặc timeout của client nổ trước. Client thử lại với token nó vẫn còn giữ, lúc này đã là token đã dùng. Nếu không cẩn thận, lần thử lại đó là một replay, và người học bị đăng xuất ở mọi nơi chỉ vì kết nối kém."),
-        p("Bản sửa là một **grace window** (khoảng ân hạn) ngắn: một lần dùng lại được coi là một lần thử lại, không phải replay, khi **tất cả** những điều sau đúng:"),
+        p("Bản sửa là một **khoảng ân hạn** (grace window) ngắn: một lần dùng lại được coi là một lần thử lại, không phải replay, khi **tất cả** những điều sau đúng:"),
         numbered([
             "Nó đến từ cùng thiết bị với hàng đó (`device_id`).",
             "Nó tới chưa đầy 10 giây sau `used_at` của hàng (hãy chọn giá trị dựa trên timeout và chính sách thử lại của client, và ghi nó thành tài liệu).",
             "Token kế nhiệm được ghi trong `replaced_by` chưa bị dùng hay bị thu hồi. Nếu token kế nhiệm đã được dùng, client giữ nó đã đi tiếp; một token cũ tới vào lúc này là một bên giữ thứ hai, không phải một lần thử lại.",
         ]),
-        p("Trong window, server trả lời bằng **token kế nhiệm nó đã cấp**, không phải bằng một token mới. Cấp một token mới ở mỗi lần thử lại sẽ đặt hai token còn sống vào một family, và một family có hai nhánh còn sống chính là thứ cơ chế phát hiện replay phải ngăn chặn. Để trả lời bằng cùng token đó, server giữ plain text của token kế nhiệm chỉ trong đúng độ dài của window, ví dụ trong một key Redis `refresh:reply:<token_id>` với TTL 10 giây, được mã hóa bằng một key của server nếu instance Redis được dùng chung. Database vẫn chỉ lưu hash."),
-        callout("warning", "Grace window là một sự đánh đổi, hãy giữ nó nhỏ",
-            "Device id do client gửi, nên một kẻ tấn công đã sao chép nó có thể tự nhận là cùng thiết bị. Bên trong window, kẻ tấn công như vậy nhận cùng token kế nhiệm với client thật: không có rẽ nhánh, và lần rotation tiếp theo của một trong hai bên biến bản sao của bên kia thành một lần dùng lại phát hiện được. Cái giá của window là việc phát hiện bị trễ một lần rotation. Điều đó chấp nhận được với 10 giây và không chấp nhận được với 10 phút."),
+        p("Trong khoảng ân hạn, server trả lời bằng **token kế nhiệm nó đã cấp**, không phải bằng một token mới. Cấp một token mới ở mỗi lần thử lại sẽ đặt hai token còn sống vào một family, và một family có hai nhánh còn sống chính là thứ cơ chế phát hiện replay phải ngăn chặn. Để trả lời bằng cùng token đó, server giữ plain text của token kế nhiệm chỉ trong đúng độ dài của khoảng ân hạn, ví dụ trong một key Redis `refresh:reply:<token_id>` với TTL 10 giây, được mã hóa bằng một key của server nếu instance Redis được dùng chung. Database vẫn chỉ lưu hash."),
+        callout("warning", "Khoảng ân hạn là một sự đánh đổi, hãy giữ nó nhỏ",
+            "Device id do client gửi, nên một kẻ tấn công đã sao chép nó có thể tự nhận là cùng thiết bị. Bên trong khoảng ân hạn, kẻ tấn công như vậy nhận cùng token kế nhiệm với client thật: không có rẽ nhánh, và lần rotation tiếp theo của một trong hai bên biến bản sao của bên kia thành một lần dùng lại phát hiện được. Cái giá của khoảng ân hạn là việc phát hiện bị trễ một lần rotation. Điều đó chấp nhận được với 10 giây và không chấp nhận được với 10 phút."),
 
         challenge("chal_quiz_nas_311"),
 
@@ -124,22 +124,22 @@ async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
       throw new UnauthorizedException();
   }
 }`, "auth.controller.ts"),
-        p("Service quyết định trả về status nào. Thứ tự các phép kiểm tra rất quan trọng: token không xác định, bị thu hồi và hết hạn được trả lời trước phép kiểm tra used, nên một token từ một family đã bị thu hồi không ghi thêm event thứ hai, và một token hết hạn không bao giờ bị coi là replay. Với một hàng đã dùng, hãy kiểm tra các điều kiện grace rẻ trước và để mọi thứ còn lại rơi xuống báo động:"),
+        p("Service quyết định trả về status nào. Thứ tự các phép kiểm tra rất quan trọng: token không xác định, bị thu hồi và hết hạn được trả lời trước phép kiểm tra used, nên một token từ một family đã bị thu hồi không ghi thêm event thứ hai, và một token hết hạn không bao giờ bị coi là replay. Với một hàng đã dùng, hãy kiểm tra các điều kiện ân hạn rẻ trước và để mọi thứ còn lại rơi xuống báo động:"),
         code("typescript", `
 private async onReuse(row: RefreshTokenRow, req: RefreshRequest): Promise<RefreshResult> {
   // 1. same device, inside the window, successor still unused -> answer with the stored successor
   // 2. anything else -> revokeFamily(row.familyId), record the security event, "replay_detected"
 }`, "auth.service.ts"),
-        p("Hãy viết toàn bộ refresh, rotation và dùng lại cùng nhau, trên một bảng trong bộ nhớ có các method chính là những câu lệnh SQL ở trên. Thời gian lấy từ một đồng hồ giả, nên ranh giới của window kiểm thử được tới từng mili giây:"),
+        p("Hãy viết toàn bộ refresh, rotation và dùng lại cùng nhau, trên một bảng trong bộ nhớ có các method chính là những câu lệnh SQL ở trên. Thời gian lấy từ một đồng hồ giả, nên ranh giới của khoảng ân hạn kiểm thử được tới từng mili giây:"),
         challenge("chal_coding_nas_312"),
 
         h2("6. Cách kiểm chứng việc phát hiện replay"),
         bullets([
             "**Unit test với một đồng hồ giả, như trong bài tập.** Rotate, đưa ra token cũ từ một thiết bị khác, rồi assert ba điều: câu trả lời là một replay, mọi hàng của family đều có `revoked_at`, và token còn sống bị từ chối ở lần refresh tiếp theo. Một bài kiểm thử chỉ kiểm tra 401 vẫn đạt trên code ở mục 1.",
-            "**Ranh giới của window.** Một bài kiểm thử ngay bên trong window (9.999 ms, cùng thiết bị, token kế nhiệm chưa dùng) và một bài tại đúng 10.000 ms. Window lệch một đơn vị là bug phổ biến nhất ở đây.",
+            "**Ranh giới của khoảng ân hạn.** Một bài kiểm thử ngay bên trong khoảng ân hạn (9.999 ms, cùng thiết bị, token kế nhiệm chưa dùng) và một bài tại đúng 10.000 ms. Khoảng ân hạn lệch một đơn vị là bug phổ biến nhất ở đây.",
             "**Database sau một cuộc tấn công dàn dựng trên staging.** Sao chép cookie `rt` từ DevTools > Application > Cookies, refresh trong app, rồi gửi cookie đã sao chép bằng curl. Sau đó chạy `SELECT id, used_at, revoked_at FROM refresh_tokens WHERE family_id = $1`: mọi hàng đều phải có `revoked_at`.",
             "**Security event và cảnh báo của nó.** `SELECT * FROM security_events WHERE type = 'refresh_token_reuse' ORDER BY created_at DESC LIMIT 20` phải cho thấy cuộc tấn công dàn dựng kèm thiết bị và IP, và hệ thống cảnh báo của bạn phải gọi người trực khi có một đợt dồn dập các event này.",
-            "**Báo động giả trên production.** Sau release, đếm số event dùng lại mỗi ngày và xem khoảng cách giữa `used_at` và lần dùng lại. Nhiều lần dùng lại vài giây sau rotation, từ cùng thiết bị, nghĩa là window quá ngắn hoặc client thử lại quá chậm.",
+            "**Báo động giả trên production.** Sau release, đếm số event dùng lại mỗi ngày và xem khoảng cách giữa `used_at` và lần dùng lại. Nhiều lần dùng lại vài giây sau rotation, từ cùng thiết bị, nghĩa là khoảng ân hạn quá ngắn hoặc client thử lại quá chậm.",
         ]),
         code("bash", `
 # staging: present a refresh cookie that was already rotated
@@ -153,16 +153,16 @@ Set-Cookie: rt=; Path=/auth; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Se
         bullets([
             "**Chỉ thu hồi token được đưa ra.** Nó đã được dùng rồi, nên việc này không thay đổi gì, và đầu còn sống của family vẫn tiếp tục hoạt động. Cách nhận ra: sau một replay dàn dựng, hàng mới nhất của family không có `revoked_at`.",
             "**Xóa các hàng đã dùng trong lúc rotation.** Không có hàng cũ thì không có family nào để thu hồi và không có cách nào phân biệt một replay với dữ liệu rác. Cách nhận ra: mỗi family có đúng một hàng trong `refresh_tokens`, hoặc code rotation chứa `DELETE FROM refresh_tokens`.",
-            "**Một grace window cấp token mới.** Khi đó mỗi lần thử lại thêm một nhánh còn sống vào family, và cơ chế phát hiện replay bị mù với family đó. Cách nhận ra: có hơn một hàng với `used_at IS NULL AND revoked_at IS NULL` trong một family.",
-            "**Một window dài hoặc bỏ qua thiết bị.** Một window 10 phút, hoặc một window chấp nhận mọi thiết bị, biến một token bị đánh cắp thành giấy thông hành trong ngần ấy thời gian. Cách nhận ra: đọc điều kiện; một bài kiểm thử với một thiết bị khác bên trong window phải báo một replay.",
+            "**Một khoảng ân hạn cấp token mới.** Khi đó mỗi lần thử lại thêm một nhánh còn sống vào family, và cơ chế phát hiện replay bị mù với family đó. Cách nhận ra: có hơn một hàng với `used_at IS NULL AND revoked_at IS NULL` trong một family.",
+            "**Một khoảng ân hạn dài hoặc bỏ qua thiết bị.** Một khoảng ân hạn 10 phút, hoặc một khoảng ân hạn chấp nhận mọi thiết bị, biến một token bị đánh cắp thành giấy thông hành trong ngần ấy thời gian. Cách nhận ra: đọc điều kiện; một bài kiểm thử với một thiết bị khác bên trong khoảng ân hạn phải báo một replay.",
             "**Thu hồi trong im lặng.** Không event, không cảnh báo: ticket tiếp theo giống của u_4127 lại mất nhiều ngày. Cách nhận ra: một replay dàn dựng trên staging không để lại hàng nào trong `security_events`.",
         ]),
 
         h2("8. Tóm tắt"),
         numbered([
             "Với rotation, một refresh token đã dùng được đưa ra lần nữa chứng minh rằng có hai bên đang giữ bản sao, nhưng không cho biết bên nào là thật: hãy thu hồi cả family, ghi lại một security event, và để người học thật đăng nhập lại.",
-            "Tách replay khỏi các lần thử lại do mạng bằng một grace window ngắn, được ghi thành tài liệu: cùng thiết bị, vài giây, token kế nhiệm chưa dùng, và trả lời bằng token kế nhiệm đã cấp, không bao giờ bằng một token mới.",
-            "Kiểm chứng bằng một đồng hồ giả và database: mọi hàng của family đều bị thu hồi, token còn sống bị từ chối, event tồn tại, và ranh giới của window hoạt động đúng tới từng mili giây.",
+            "Tách replay khỏi các lần thử lại do mạng bằng một khoảng ân hạn ngắn, được ghi thành tài liệu: cùng thiết bị, vài giây, token kế nhiệm chưa dùng, và trả lời bằng token kế nhiệm đã cấp, không bao giờ bằng một token mới.",
+            "Kiểm chứng bằng một đồng hồ giả và database: mọi hàng của family đều bị thu hồi, token còn sống bị từ chối, event tồn tại, và ranh giới của khoảng ân hạn hoạt động đúng tới từng mili giây.",
         ]),
 
         h2("Nguồn tham khảo"),
