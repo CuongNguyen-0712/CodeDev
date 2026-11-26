@@ -74,10 +74,10 @@ API_URL=https://pr-1412.staging.ricerocket.vn pytest -q tests/test_idempotency.p
         bullets([
             "**Một key dùng chung cho cả bộ kiểm thử.** Một key cố định như `\"abc\"` sẽ phát lại câu trả lời của bài kiểm thử trước trong lần chạy sau. Hãy sinh một key cho mỗi bài kiểm thử (`uuid4`).",
             "**Chỉ assert status của lần thử lại.** `201` sau một lần thử lại là đúng với một API đúng và cả với một API đã tạo đơn hàng thứ hai. Hãy đếm đơn hàng, hoặc so sánh order id.",
-            "**Chờ một lần phát lại cho một body khác.** Dùng lại một key với body khác là bug của client mà API nên từ chối; một bài kiểm thử chờ nhận lại câu trả lời cũ sẽ che giấu bug đó.",
+            "**Kỳ vọng một lần phát lại cho một body khác.** Dùng lại một key với body khác là bug của client mà API nên từ chối; một bài kiểm thử kỳ vọng nhận lại câu trả lời cũ sẽ che giấu bug đó.",
         ]),
 
-        p("Giờ hãy viết các phép kiểm tra. Trình soạn thảo bắt đầu từ `tests/test_idempotency.py` với năm phép kiểm tra bị thiếu, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình kiểm tra sai thứ. Chạy code chạy các phép kiểm tra của bạn với một API đúng và với những API mỗi cái mang một lỗi đã biết."),
+        p("Giờ hãy viết các phép kiểm tra. Trình soạn thảo bắt đầu từ `tests/test_idempotency.py` với năm phép kiểm tra bị thiếu, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình kiểm tra sai thứ. Chạy code cho các phép kiểm tra của bạn chạy với một API đúng và với những API mỗi cái mang một lỗi đã biết."),
         challenge("chal_coding_pat_162"),
     ],
 });

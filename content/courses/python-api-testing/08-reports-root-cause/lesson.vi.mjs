@@ -24,7 +24,7 @@ FAILED tests/test_auth.py::test_refresh_rotates_token - AssertionError: {'title'
         bullets([
             "Bốn mươi dòng, một nguyên nhân: một migration chưa chạy, nên mọi lần phân công tài xế đều gặp `column courier_zone does not exist`.",
             "Không dòng nào cho biết request nào thất bại hay mang theo request id của server, nên không ai mở được mục log tương ứng.",
-            "Bài kiểm thử auth in body của response, kèm một access token còn sống, vào log CI vốn được sao chép sang Slack.",
+            "Bài kiểm thử auth in body của response, kèm một access token còn hiệu lực, vào log CI vốn được sao chép sang Slack.",
         ]),
 
         h2("Phần cốt lõi bạn cần"),
@@ -69,7 +69,7 @@ def pytest_runtest_makereport(item, call):
    2 x POST /payments/{id}/refund -> 502 HTTP 502                     request ids: req-55e010, req-55e044
 flaky: tests/test_menu.py::test_menu_cache`, "report summary"),
         callout("info", "Việc che nằm ở một chỗ duy nhất",
-            "Hãy đặt danh sách các header và key bí mật trong module báo cáo và gọi nó từ mọi nơi ghi output của bài kiểm thử (báo cáo, `repr` của wrapper API, log debug). Một câu lệnh print thứ hai bị bỏ quên chính là cách token thường bị lộ."),
+            "Hãy đặt danh sách các header và key chứa secret trong module báo cáo và gọi nó từ mọi nơi ghi output của bài kiểm thử (báo cáo, `repr` của wrapper API, log debug). Một câu lệnh print thứ hai bị bỏ quên chính là cách token thường bị lộ."),
 
         h2("Kiểm chứng"),
         code("bash", `

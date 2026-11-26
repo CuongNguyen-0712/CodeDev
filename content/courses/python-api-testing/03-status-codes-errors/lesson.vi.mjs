@@ -30,7 +30,7 @@ GET  /admin/payouts  as a courier      -> 401                                   
             "**Những code 4xx quan trọng.** 400 request sai định dạng (JSON hỏng), 401 chưa xác thực (đăng nhập lại), 403 đã xác thực nhưng không được phép, 404 không có resource đó, 409 xung đột với trạng thái hiện tại (nhà hàng đã đóng cửa, đơn hàng đã thanh toán), 415 sai content type, 422 đúng định dạng nhưng vi phạm một quy tắc (nếu contract của bạn dùng nó), 429 quá nhiều request kèm `Retry-After`.",
             "**Problem details (RFC 9457).** Các lỗi dùng chung một hình dạng với media type `application/problem+json`: `type` (một URI gọi tên vấn đề), `title`, `status` (bằng với HTTP status), tùy chọn có `detail`, `instance` và các extension member như `errors: [{pointer, detail}]`. Client và bài kiểm thử dựa vào `type` và các pointer, không dựa vào đoạn text tiếng Anh.",
             "**So sánh media type, không so sánh chuỗi header.** `application/problem+json; charset=utf-8` vẫn là cùng media type đó; hãy tách bỏ các tham số và so sánh không phân biệt hoa thường.",
-            "**Edge case mà endpoint nào cũng có.** Một body rỗng, JSON không hợp lệ, sai `Content-Type`, một id không tồn tại, một lần gửi trùng lặp, và một body vượt giới hạn kích thước. Mỗi trường hợp có một code trong contract và một bài kiểm thử.",
+            "**Edge case mà endpoint nào cũng phải được kiểm thử.** Một body rỗng, JSON không hợp lệ, sai `Content-Type`, một id không tồn tại, một lần gửi trùng lặp, và một body vượt giới hạn kích thước. Mỗi trường hợp có một code trong contract và một bài kiểm thử.",
         ]),
 
         h2("Áp dụng vào dự án"),
@@ -73,7 +73,7 @@ pytest tests/api/test_order_errors.py -q
         h2("Lỗi thường gặp"),
         bullets([
             "**Assert trên thông báo lỗi.** `assert body[\"detail\"] == \"quantity must be at least 1\"` hỏng khi có người sửa một lỗi chính tả hoặc dịch nó. Hãy assert `type`, `status` và các pointer.",
-            "**Chỉ kiểm thử lỗi qua client suôn sẻ.** Ứng dụng thật gửi JSON đúng định dạng, nên không ai để ý rằng JSON không hợp lệ trả về một trang HTML 500. Hãy gửi byte thô trong một bài kiểm thử, như ở trên.",
+            "**Chỉ kiểm thử lỗi qua client chạy đúng luồng.** Ứng dụng thật gửi JSON đúng định dạng, nên không ai để ý rằng JSON không hợp lệ trả về một trang HTML 500. Hãy gửi byte thô trong một bài kiểm thử, như ở trên.",
             "**Lỗi field phụ thuộc thứ tự.** API có thể báo nhiều field theo bất kỳ thứ tự nào; hãy so sánh các pointer như một tập hợp.",
         ]),
 

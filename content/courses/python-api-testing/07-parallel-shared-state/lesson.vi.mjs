@@ -77,7 +77,7 @@ pytest -n 4 -q --count=5                   # pytest-repeat: every test five time
         h2("Lỗi thường gặp"),
         bullets([
             "**Số đếm toàn cục và bản ghi \"mới nhất\".** Tổng số của `GET /orders`, \"đơn hàng mới nhất\" hay \"email cuối cùng trong hộp thư\" thuộc về worker nào ghi sau cùng. Phát hiện chúng bằng cách tìm trong bộ kiểm thử những lệnh gọi list không lọc; hãy lọc theo một id mà bài kiểm thử đã tạo.",
-            "**Tên cố định bên ngoài process.** `/tmp/report.json`, port 8080 cho một server mock, một queue tên `qa-test`: bất cứ thứ gì được đặt tên một lần trong code đều va chạm giữa các worker. Hãy dùng `tmp_path`, port 0 (để hệ điều hành chọn) và namespace.",
+            "**Tên cố định bên ngoài process.** `/tmp/report.json`, port 8080 cho một server mock, một hàng đợi tên `qa-test`: bất cứ thứ gì được đặt tên một lần trong code đều va chạm giữa các worker. Hãy dùng `tmp_path`, port 0 (để hệ điều hành chọn) và namespace.",
             "**Chạy bộ kiểm thử tuần tự để nó đạt.** `-n 0` trong CI che giấu coupling cho tới khi có người song song hóa lại. Hãy chạy `-n 4 --dist each` trên các file flaky cho tới khi lần nào chúng cũng đạt.",
         ]),
 

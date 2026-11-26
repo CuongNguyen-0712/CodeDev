@@ -31,7 +31,7 @@ Invariant: expected number for total, got string "125000"      at formatVnd(tota
         h2("Phần cốt lõi bạn cần"),
         bullets([
             "**Schema là contract của response.** Tài liệu OpenAPI đã mô tả sẵn từng response (kiểu, field bắt buộc, enum, format). Kiểm tra toàn bộ body theo nó bắt được mọi field cùng lúc, kể cả những field chưa bài kiểm thử nào assert.",
-            "**Kiểu JSON không phải kiểu Python.** `true` là boolean trong JSON, nhưng `bool` của Python là lớp con của `int`, nên `isinstance(True, int)` là đúng. Một integer trong JSON Schema là một số không có phần thập phân. Hãy viết phép kiểm tra kiểu theo khái niệm của JSON.",
+            "**Kiểu JSON không phải kiểu Python.** `true` là boolean trong JSON, nhưng `bool` của Python là lớp con của `int`, nên `isinstance(True, int)` cho kết quả true. Một integer trong JSON Schema là một số không có phần thập phân. Hãy viết phép kiểm tra kiểu theo khái niệm của JSON.",
             "**Vắng mặt không phải là null.** `required` nghĩa là key có mặt; `courier: null` là có mặt. Tính nullable là một kiểu: OpenAPI 3.1 viết nó là `type: [\"object\", \"null\"]`.",
             "**Báo cáo mọi vấn đề kèm đường dẫn.** `$.items[1].quantity: 0 is below the minimum 1` cho lập trình viên biết phải nhìn vào đâu; dừng ở vấn đề đầu tiên sẽ che mất phần còn lại.",
             "**Chặt ở nơi nó bảo vệ bạn.** `additionalProperties: false` trên một object như `courier` bắt được một field lẽ ra không bao giờ được rời server (một số điện thoại). Với phần lớn object, chấp nhận field thừa giúp các client cũ tiếp tục chạy khi API lớn lên.",

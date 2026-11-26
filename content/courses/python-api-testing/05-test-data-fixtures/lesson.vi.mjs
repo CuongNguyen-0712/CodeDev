@@ -43,7 +43,7 @@ $ curl -s https://staging-api.ricerocket.vn/admin/stats | jq .qa_customers
 12873`, "terminal"),
         bullets([
             "Thứ tự ngẫu nhiên: bài kiểm thử nhà hàng đóng cửa chạy trước, đóng cửa nhà hàng demo dùng chung, và mọi đơn hàng sau đó nhận `409 restaurant is closed`.",
-            "Một job bị hủy không bao giờ xóa `qa@ricerocket.test`, nên lần chạy tiếp theo không thể tạo lại nó.",
+            "Một job bị hủy đã không xóa `qa@ricerocket.test`, nên lần chạy tiếp theo không thể tạo lại nó.",
             "Không có gì xóa đơn hàng hay khách hàng, và nhà hàng demo của team web vẫn đóng cửa sau lần chạy.",
         ]),
 
@@ -102,7 +102,7 @@ curl -s https://staging-api.ricerocket.vn/admin/stats | jq .qa_customers   # 0 a
             "**Janitor khớp quá nhiều.** Xóa \"mọi khách hàng có tên bắt đầu bằng QA\" có thể trúng người thật. Chỉ khớp theo domain kiểm thử dành riêng và theo tuổi, và ghi log những gì nó xóa.",
         ]),
 
-        p("Giờ hãy sửa các fixture. Trình soạn thảo bắt đầu từ `tests/conftest.py` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình là các fixture cũ. Chạy code chạy bộ kiểm thử theo nhiều thứ tự, với một bài kiểm thử thất bại, với phần sót lại của một lần chạy bị kill và hai lần liên tiếp, rồi đếm những gì còn lại trên staging."),
+        p("Giờ hãy sửa các fixture. Trình soạn thảo bắt đầu từ `tests/conftest.py` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình là các fixture cũ. Chạy code cho bộ kiểm thử chạy theo nhiều thứ tự, với một bài kiểm thử thất bại, với phần sót lại của một lần chạy bị kill và hai lần liên tiếp, rồi đếm những gì còn lại trên staging."),
         challenge("chal_coding_pat_152"),
     ],
 });

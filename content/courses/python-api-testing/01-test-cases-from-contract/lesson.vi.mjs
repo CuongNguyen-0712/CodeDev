@@ -13,7 +13,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
 
     content: [
         h2("Bối cảnh"),
-        p("Bộ kiểm thử là một collection Postman được xuất sang pytest: 40 đơn hàng thật, tất cả hợp lệ, tất cả đều đạt. Một tuần sau, bảng đơn hàng chứa những dòng này:"),
+        p("Bộ kiểm thử là một collection Postman được xuất sang pytest: 40 đơn hàng thật, tất cả hợp lệ, tất cả đều đạt. Một tuần sau, bảng đơn hàng chứa những hàng này:"),
         code("text", `
 order_id  restaurant_id  quantity  length(note)  payment_method
   91822             42         0             8   momo
@@ -21,7 +21,7 @@ order_id  restaurant_id  quantity  length(note)  payment_method
   92011              8         2            12   cod`, "orders (production)"),
         bullets([
             "`quantity: 0` được chấp nhận dù contract ghi `minimum: 1`: phép kiểm tra được viết thành `quantity >= 0`.",
-            "Một ghi chú dài 230 ký tự vượt qua quy tắc `maxLength: 200`: trình validate dùng hằng số 250 từ một màn hình cũ.",
+            "Một ghi chú dài 230 ký tự lọt qua quy tắc `maxLength: 200`: trình validate dùng hằng số 250 từ một màn hình cũ.",
             "`cod` đi qua như một phương thức thanh toán dù enum chỉ liệt kê `cash`, `momo` và `card`: không có gì kiểm tra enum.",
         ]),
 
