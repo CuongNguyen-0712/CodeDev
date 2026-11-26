@@ -6,6 +6,7 @@ import { SUPPORTED_LOCALES, DEFAULT_LOCALE } from '@/lib/localization/locale.con
 import { siteOrigin } from '@/lib/siteUrl';
 
 import AppDocument from '@/components/layouts/appDocument';
+import VercelInsights from '@/components/analytics/vercelInsights';
 
 export function generateStaticParams() {
   return SUPPORTED_LOCALES.map((locale) => ({ locale }));
@@ -26,5 +27,11 @@ export default async function LocaleLayout({ children, params }) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
 
-  return <AppDocument locale={locale}>{children}</AppDocument>;
+  return (
+    <AppDocument locale={locale}>
+      {children}
+      {/* Only on Vercel: Docker and load tests have no /_vercel/* endpoints. */}
+      {process.env.VERCEL && <VercelInsights />}
+    </AppDocument>
+  );
 }

@@ -159,6 +159,10 @@ Outside Vercel, `CLIENT_IP_HEADER` names the one header the proxy sets to the cl
 per instance on Vercel, 10 and 30 s elsewhere; point `DATABASE_URL` at the Neon `-pooler` host.
 Never set `MINIO_*` there.
 
+Vercel Web Analytics and Speed Insights: enable both in the Vercel project (Project > Analytics,
+Project > Speed Insights). Only learner pages (`app/[locale]`) report, and only when `VERCEL` is set;
+query params `token`, `secret`, `code`, `email` and the hash are removed first (`lib/analyticsUrl.js`).
+
 Sanity lesson webhook (sanity.io/manage > API > Webhooks), so a published lesson edit reaches
 learners at once instead of when the 1 h lesson cache expires:
 URL `https://<domain>/api/webhooks/sanity`, trigger on create / update / delete, filter
