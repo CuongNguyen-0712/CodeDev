@@ -39,6 +39,18 @@ describe("ConfirmDialog", () => {
         expect(onCancel).toHaveBeenCalledTimes(1);
     });
 
+    it("still reports a cancel when onConfirm threw and the dialog stayed open", () => {
+        const onCancel = vi.fn();
+        const boom = () => { throw new Error("boom"); };
+        const swallow = (event) => event.preventDefault();
+        window.addEventListener("error", swallow);
+        render(<ConfirmDialog open onOpenChange={() => {}} title="t" description="d" confirmLabel="Go" onConfirm={boom} onCancel={onCancel} />);
+        try { fireEvent.click(screen.getByRole("button", { name: "Go" })); } catch { /* the throw is the point */ }
+        window.removeEventListener("error", swallow);
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        expect(onCancel).toHaveBeenCalledTimes(1);
+    });
+
     it("calls onCancel when the admin cancels", () => {
         const onCancel = vi.fn();
         render(<ConfirmDialog open onOpenChange={() => {}} title="t" description="d" confirmLabel="Go" onConfirm={() => {}} onCancel={onCancel} />);

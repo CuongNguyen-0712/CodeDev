@@ -134,7 +134,7 @@ const BALANCE_KINDS = {
     exp: { title: "Experience (EXP)", unit: "EXP", field: "exp", resultField: "expAfter", floors: true },
 };
 
-function AdjustBalance({ kind, user, onAdjusted }) {
+export function AdjustBalance({ kind, user, onAdjusted }) {
     const config = BALANCE_KINDS[kind];
     const { showAlert } = useApp();
     const adjustPoints = useAdminAdjustPoints();
@@ -198,7 +198,7 @@ function AdjustBalance({ kind, user, onAdjusted }) {
                 open={confirming}
                 onOpenChange={setConfirming}
                 title={`Adjust ${config.title.toLowerCase()}?`}
-                description={`${user.username}: ${current.toLocaleString()} → ${after?.toLocaleString()} ${config.unit} (${value > 0 ? "+" : ""}${value}).`}
+                description={`${user.username}: ${current.toLocaleString()} → ${after?.toLocaleString()} ${config.unit} (${value > 0 ? "+" : ""}${value}).${config.floors && rawAfter < 0 ? ` ${config.unit} never goes below 0.` : ""}`}
                 confirmLabel="Apply adjustment"
                 destructive={value < 0}
                 reasonLabel="Reason"

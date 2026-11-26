@@ -56,8 +56,8 @@ export function ConfirmDialog({
             setError(problem);
             return;
         }
-        confirmed.current = true;
         onConfirm(reasonLabel ? reason.trim() : undefined);
+        confirmed.current = true;   // only once onConfirm returned: a throw leaves the dialog open and cancellable
         handleOpenChange(false);
     };
 
