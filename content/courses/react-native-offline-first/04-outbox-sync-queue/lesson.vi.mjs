@@ -3,12 +3,12 @@
 export default ({ h2, p, bullets, code, callout, challenge }) => ({
     title: "Hàng đợi outbox với retry và backoff",
     description:
-        "Vòng lặp đồng bộ đầu tiên của ứng dụng shipper đếm tiền mặt hai lần sau những câu trả lời bị mất, dội request vào api trong một sự cố ngừng dịch vụ và gửi một lần hoàn tất trước lần lấy hàng mà nó phụ thuộc. Học pattern outbox trên điện thoại: có thứ tự theo từng lần giao, có key để lặp lại an toàn, thử lại với exponential backoff có mức trần và tôn trọng Retry-After, và thất bại ầm ĩ khi api từ chối hẳn.",
+        "Vòng lặp đồng bộ đầu tiên của ứng dụng shipper đếm tiền mặt hai lần sau những câu trả lời bị mất, dội request vào api trong một sự cố ngừng dịch vụ và gửi một lần hoàn tất trước lần lấy hàng mà nó phụ thuộc. Học pattern outbox trên điện thoại: có thứ tự theo từng đơn giao, có key để lặp lại an toàn, thử lại với exponential backoff có mức trần và tôn trọng Retry-After, và thất bại ầm ĩ khi api từ chối hẳn.",
 
     scenario: {
         role: "Lập trình viên mobile tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
         problem:
-            "Các action của shipper giờ đi vào một bảng outbox local. Vòng lặp gửi chúng đi chạy tốt khi mạng tốt, nhưng nhóm tài chính tìm thấy các bút toán tiền mặt trùng lặp, nhóm api thấy 40 request mỗi giây từ một điện thoại trong một sự cố, và một số lần giao kết thúc ở trạng thái \"hoàn tất bị từ chối\".",
+            "Các action của shipper giờ đi vào một bảng outbox local. Vòng lặp gửi chúng đi chạy tốt khi mạng tốt, nhưng nhóm tài chính tìm thấy các bút toán tiền mặt trùng lặp, nhóm api thấy 40 request mỗi giây từ một điện thoại trong một sự cố, và một số đơn giao kết thúc ở trạng thái \"hoàn tất bị từ chối\".",
     },
 
     content: [
@@ -32,12 +32,12 @@ support   d-9120  "complete" rejected 409 (delivery not picked up): the pickup w
 
         h2("Phần cốt lõi bạn cần"),
         bullets([
-            "**Outbox là nguồn dữ liệu gốc của shipper cho tới khi được ack.** Mỗi action là một hàng được ghi trong cùng transaction SQLite với thay đổi local; chỉ một câu trả lời tích cực từ api mới xóa nó.",
-            "**Thứ tự quan trọng theo từng entity, không phải toàn cục.** \"pickup A\" phải tới api trước \"complete A\", nhưng lần giao B không cần chờ A. Khi một entry phải chờ (chưa tới hạn, hoặc đã thất bại), mọi entry sau đó của cùng lần giao cũng chờ theo.",
+            "**Outbox là nguồn dữ liệu gốc của shipper cho tới khi được ack.** Mỗi action là một hàng được ghi trong cùng transaction SQLite với thay đổi local; chỉ một câu trả lời xác nhận từ api mới xóa nó.",
+            "**Thứ tự quan trọng theo từng entity, không phải toàn cục.** \"pickup A\" phải tới api trước \"complete A\", nhưng đơn giao B không cần chờ A. Khi một entry phải chờ (chưa tới hạn, hoặc đã thất bại), mọi entry sau đó của cùng đơn giao cũng chờ theo.",
             "**Lặp lại phải vô hại.** Id của hàng được đặt vào header `Idempotency-Key` ở mọi lần thử. Nếu api đã lưu action nhưng câu trả lời bị mất, lần thử lại nhận về câu trả lời đầu tiên thay vì một bút toán tiền mặt thứ hai.",
-            "**Phân loại câu trả lời.** 2xx: xong. 408, 429, 5xx: tạm thời, thử lại sau. Các 4xx khác: api sẽ không bao giờ chấp nhận nó ở dạng hiện tại (validate, xung đột trạng thái 409): ngừng thử lại, cho shipper thấy nó, và giữ lại các action sau đó của lần giao ấy. Không có câu trả lời nào: điện thoại đang offline; dừng lần flush này.",
-            "**Backoff, có mức trần, và lắng nghe server.** Độ trễ = min(1 s x 2^(attempts-1), 60 s), và không bao giờ nhỏ hơn `Retry-After`. Code production thêm jitter để một nghìn điện thoại vừa ra khỏi cùng một sự cố ngừng dịch vụ không thử lại trong cùng một giây.",
-            "**Flush theo trigger, không phải trong một vòng lặp chặt.** Cứ vài giây một lần khi ứng dụng ở foreground, khi NetInfo báo có thay đổi, và khi ứng dụng quay lại foreground. NetInfo ở đây chỉ đánh thức vòng lặp; nó không bao giờ quyết định có gửi hay không.",
+            "**Phân loại câu trả lời.** 2xx: xong. 408, 429, 5xx: tạm thời, thử lại sau. Các 4xx khác: api sẽ không bao giờ chấp nhận nó ở dạng hiện tại (lỗi validate, xung đột trạng thái 409): ngừng thử lại, cho shipper thấy nó, và giữ lại các action sau đó của đơn giao ấy. Không có câu trả lời nào: điện thoại đang offline; dừng lần flush này.",
+            "**Backoff, có mức trần, và lắng nghe server.** Khoảng chờ = min(1 s x 2^(attempts-1), 60 s), và không bao giờ nhỏ hơn `Retry-After`. Code production thêm jitter để một nghìn điện thoại vừa ra khỏi cùng một sự cố ngừng dịch vụ không thử lại trong cùng một giây.",
+            "**Flush theo trigger, không phải trong một vòng lặp chạy liên tục.** Cứ vài giây một lần khi ứng dụng ở foreground, khi NetInfo báo có thay đổi, và khi ứng dụng quay lại foreground. NetInfo ở đây chỉ đánh thức vòng lặp; nó không bao giờ quyết định có gửi hay không.",
         ]),
 
         h2("Áp dụng vào dự án"),
@@ -74,7 +74,7 @@ useEffect(() => {
   return () => { clearInterval(timer); net(); app.remove(); };
 }, []);`, "app/_layout.tsx"),
         callout("info", "Mỗi lúc một lần flush",
-            "Ba trigger có thể kích hoạt cùng lúc. Hãy đặt chốt chặn cho `flushOutbox` bằng một cờ đang bay (in flight) (hoặc một promise bạn trả về cho các bên gọi đến sau) để hai vòng lặp không bao giờ gửi cùng một entry cùng lúc; idempotency key sẽ cứu được dữ liệu, nhưng không cứu được rate limit của api."),
+            "Ba trigger có thể kích hoạt cùng lúc. Hãy đặt chốt chặn cho `flushOutbox` bằng một cờ báo đang flush (in-flight flag) (hoặc một promise bạn trả về cho các bên gọi đến sau) để hai vòng lặp không bao giờ gửi cùng một entry cùng lúc; idempotency key sẽ cứu được dữ liệu, nhưng không cứu được rate limit của api."),
 
         h2("Kiểm chứng"),
         code("bash", `
@@ -89,8 +89,8 @@ curl -X POST https://staging.ricerocket.vn/_faults -d '{"path":"/deliveries/*","
 
         h2("Lỗi thường gặp"),
         bullets([
-            "**Thử lại các lần từ chối mãi mãi.** Một 400 hay 409 được thử lại mỗi phút sẽ không bao giờ thành công và chặn các action tiếp theo của shipper cho lần giao đó. Hãy kiểm tra bảng outbox để tìm các entry có nhiều lần thử và một status 4xx.",
-            "**Một hàng đợi toàn cục.** Dừng mọi thứ phía sau một entry bị kẹt sẽ đóng băng cả ngày làm việc của shipper. Hãy giữ lại theo từng lần giao; để các lần giao khác tiếp tục.",
+            "**Thử lại các lần từ chối mãi mãi.** Một 400 hay 409 được thử lại mỗi phút sẽ không bao giờ thành công và chặn các action tiếp theo của shipper cho đơn giao đó. Hãy kiểm tra bảng outbox để tìm các entry có nhiều lần thử và một status 4xx.",
+            "**Một hàng đợi toàn cục.** Dừng mọi thứ phía sau một entry bị kẹt sẽ đóng băng cả ngày làm việc của shipper. Hãy giữ lại theo từng đơn giao; để các đơn giao khác tiếp tục.",
             "**Xóa hàng trước khi có câu trả lời.** Xóa entry khi request bắt đầu sẽ làm mất action nếu ứng dụng chết giữa request. Chỉ xóa nó sau một 2xx.",
         ]),
 

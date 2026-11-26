@@ -3,12 +3,12 @@
 export default ({ h2, p, bullets, code, callout, challenge }) => ({
     title: "Danh sách trên điện thoại cấu hình thấp",
     description:
-        "Danh sách lần giao của Rice Rocket bị giật trên những chiếc điện thoại Android giá rẻ mà phần lớn shipper dùng: vùng trống khi cuộn, mọi hàng render lại khi một status thay đổi, và một hàng đang mở rộng nhảy sang một lần giao khác. Học cách FlatList render một window, vì sao getItemLayout, key ổn định và hàng được memoize lại quan trọng, và cấu hình danh sách cho điện thoại cấu hình thấp.",
+        "Danh sách đơn giao của Rice Rocket bị giật trên những chiếc điện thoại Android giá rẻ mà phần lớn shipper dùng: vùng trống khi cuộn, mọi hàng render lại khi một status thay đổi, và một hàng đang mở rộng nhảy sang một đơn giao khác. Học cách FlatList render một window, vì sao getItemLayout, key ổn định và hàng được memoize lại quan trọng, và cấu hình danh sách cho điện thoại cấu hình thấp.",
 
     scenario: {
         role: "Lập trình viên mobile của ứng dụng shipper Rice Rocket (React Native, Expo)",
         problem:
-            "Vào giờ trưa, một shipper có 30 tới 40 lần giao trong \"Today's deliveries\". Trên một chiếc Galaxy A03, danh sách tụt xuống khoảng 11 frame JS mỗi giây khi cuộn, hiện các khoảng trắng khi vuốt nhanh, và mỗi cập nhật từ bộ phận điều phối làm cả phần danh sách đang hiển thị nhấp nháy.",
+            "Vào giờ trưa, một shipper có 30 tới 40 đơn giao trong \"Today's deliveries\". Trên một chiếc Galaxy A03, danh sách tụt xuống khoảng 11 frame JS mỗi giây khi cuộn, hiện các khoảng trắng khi vuốt nhanh, và mỗi cập nhật từ bộ phận điều phối làm cả phần danh sách đang hiển thị nhấp nháy.",
     },
 
     content: [
@@ -26,15 +26,15 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
         bullets([
             "Perf Monitor khi cuộn: UI 60 fps, JS khoảng 11 fps. Thread JS không render các hàng đủ nhanh.",
             "Một thay đổi status từ bộ phận điều phối render lại mọi hàng đang hiển thị: mỗi lần render tạo một arrow function `onOpen` mới, nên không gì được bỏ qua.",
-            "Bộ phận điều phối chèn một lần giao lên đầu và hàng mà shipper đã mở rộng giờ hiện địa chỉ của một khách hàng khác.",
+            "Bộ phận điều phối chèn một đơn giao lên đầu và hàng mà shipper đã mở rộng giờ hiện địa chỉ của một khách hàng khác.",
         ]),
 
         h2("Phần cốt lõi bạn cần"),
         bullets([
             "**FlatList render một window, không phải cả danh sách.** Nó giữ các phần tử được render trong phạm vi `windowSize` lần chiều cao viewport (mặc định 21: màn hình cộng 10 phía trên và 10 phía dưới) và mount thêm theo từng lô khi bạn cuộn. Window nhỏ hơn nghĩa là ít việc hơn nhưng có vùng trống khi vuốt nhanh.",
             "**`getItemLayout` bỏ qua bước đo.** Khi FlatList biết trước chiều cao và offset của mỗi phần tử, nó có thể tính window và `scrollToIndex` mà không cần render rồi đo các hàng. Với hai loại chiều cao (header 40 px, hàng 96 px), các offset là một tổng cộng dồn, không phải `index * height`.",
-            "**Key quyết định instance nào nhận phần tử nào.** `keyExtractor` phải trả về id của lần giao. Dùng index thì một lần chèn sẽ dịch mọi phần tử sang một instance component khác: state cục bộ (đang mở rộng, ảnh đã tải) rơi vào nhầm lần giao và mọi hàng sau chỗ chèn đều render lại.",
-            "**Hàng được memoize cần prop ổn định.** `React.memo(DeliveryRow, sameRow)` bỏ qua một lần render khi phép so sánh nói các prop bằng nhau. Điều đó chỉ đúng nếu các lần giao không đổi giữ nguyên cùng một object (cập nhật bất biến) và callback đến từ `useCallback`, không phải một arrow function mới ở mỗi lần render.",
+            "**Key quyết định instance nào nhận phần tử nào.** `keyExtractor` phải trả về id của đơn giao. Dùng index thì một lần chèn sẽ dịch mọi phần tử sang một instance component khác: state cục bộ (đang mở rộng, ảnh đã tải) rơi vào nhầm đơn giao và mọi hàng sau chỗ chèn đều render lại.",
+            "**Hàng được memoize cần prop ổn định.** `React.memo(DeliveryRow, sameRow)` bỏ qua một lần render khi phép so sánh nói các prop bằng nhau. Điều đó chỉ đúng nếu các đơn giao không đổi giữ nguyên cùng một object (cập nhật bất biến) và callback đến từ `useCallback`, không phải một arrow function mới ở mỗi lần render.",
             "**FlashList tái sử dụng view.** FlashList của Shopify dùng lại các view của hàng thay vì mount view mới và là một bước nâng cấp phổ biến cho danh sách dài; các quy tắc về key và prop ổn định vẫn áp dụng y như vậy. Các tùy chọn cấu hình của nó đã thay đổi giữa các phiên bản major, nên hãy theo tài liệu của phiên bản bạn cài.",
         ]),
 
@@ -72,7 +72,7 @@ const cfg = useMemo(() => listConfig(items, openDelivery), [items, openDelivery]
   renderItem={({ item }) => item.kind === "slot" ? <SlotHeader slot={item.slot} /> : <Row {...cfg.rowProps(item)} />}
 />`, "src/screens/deliveries/listConfig.ts"),
         callout("info", "Ảnh là một phần chi phí của hàng",
-            "Những hàng phải decode ảnh kích thước đầy đủ thì chậm dù danh sách được cấu hình thế nào. Hãy phục vụ thumbnail ở đúng kích thước hiển thị và dùng một component ảnh có cache (ví dụ expo-image)."),
+            "Những hàng phải decode ảnh kích thước đầy đủ thì chậm dù danh sách được cấu hình thế nào. Hãy trả về thumbnail ở đúng kích thước hiển thị và dùng một component ảnh có cache (ví dụ expo-image)."),
 
         h2("Kiểm chứng"),
         code("bash", `
@@ -87,7 +87,7 @@ npx expo run:android --variant release
         h2("Lỗi thường gặp"),
         bullets([
             "**Đo hiệu năng trên một bản build debug.** Chế độ development thêm các phép kiểm tra khiến mọi danh sách trông chậm. Hãy so sánh các bản build release trên một thiết bị cấu hình thấp thật.",
-            "**Một `getItemLayout` bỏ qua header.** `index * ROW_HEIGHT` lệch đi 56 px cho mỗi header; `scrollToIndex` dừng ở nhầm lần giao và các hàng hiện ra muộn. Phát hiện nó bằng cách nhảy tới một phần tử ở sâu phía dưới danh sách và kiểm tra phần tử nào nằm trên cùng.",
+            "**Một `getItemLayout` bỏ qua header.** `index * ROW_HEIGHT` lệch đi 56 px cho mỗi header; `scrollToIndex` dừng ở nhầm đơn giao và các hàng hiện ra muộn. Phát hiện nó bằng cách nhảy tới một phần tử ở sâu phía dưới danh sách và kiểm tra phần tử nào nằm trên cùng.",
             "**Memo so sánh nội dung sâu.** Một `sameRow` dùng deep-equal tốn ngang với việc render. Hãy giữ các cập nhật bất biến và so sánh tham chiếu.",
         ]),
 

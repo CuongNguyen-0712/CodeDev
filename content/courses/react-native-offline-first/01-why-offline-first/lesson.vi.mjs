@@ -8,12 +8,12 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     scenario: {
         role: "Lập trình viên mobile tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
         problem:
-            "Shipper giao hàng vào các tòa chung cư, bãi xe tầng hầm và thang máy văn phòng, nơi sóng lúc có lúc không. Ứng dụng shipper (React Native, Expo) được xây theo kiểu online-first, và bộ phận hỗ trợ ngày nào cũng nhận cuộc gọi về spinner bị kẹt, lần giao bị đánh dấu hai lần và tiền mặt bị đếm hai lần.",
+            "Shipper giao hàng vào các tòa chung cư, bãi xe tầng hầm và thang máy văn phòng, nơi sóng lúc có lúc không. Ứng dụng shipper (React Native, Expo) được xây theo kiểu online-first, và bộ phận hỗ trợ ngày nào cũng nhận cuộc gọi về spinner bị kẹt, đơn giao bị đánh dấu hai lần và tiền mặt bị đếm hai lần.",
     },
 
     content: [
         h2("Bối cảnh"),
-        p("Danh sách lần giao và nút Delivered, như lúc được đưa lên production:"),
+        p("Danh sách đơn giao và nút Delivered, như lúc được đưa lên production:"),
         code("tsx", `
 export function DeliveriesScreen() {
   const [deliveries, setDeliveries] = useState<Delivery[] | null>(null);
@@ -25,7 +25,7 @@ export function DeliveriesScreen() {
 }`, "app/deliveries.tsx"),
         bullets([
             "Ở tầng hầm, màn hình hiện spinner cho tới khi request timeout, nên shipper thậm chí không xem được địa chỉ tiếp theo.",
-            "Một lần chạm Delivered bị timeout sẽ được chạm lại: log của api cho thấy hai lần hoàn tất cho một lần giao, và tiền thu hộ bị ghi sổ hai lần.",
+            "Một lần chạm Delivered bị timeout sẽ được chạm lại: log của api cho thấy hai lần hoàn tất cho một đơn giao, và tiền thu hộ bị ghi sổ hai lần.",
             "Một phép kiểm tra NetInfo thêm vào trước mỗi request không giúp được gì: điện thoại \"đã kết nối\" với Wi-Fi của tòa nhà, mà phía sau nó không có internet.",
         ]),
 
@@ -90,7 +90,7 @@ adb shell svc wifi enable
         bullets([
             "**Chặn action dựa trên NetInfo.** Các nút bị vô hiệu hóa ở tầng hầm chính là ứng dụng online-first quay trở lại. Phát hiện nó bằng cách tìm các phép kiểm tra `isConnected` trong các handler của action; hãy ghi xuống local và để vòng lặp đồng bộ quyết định khi nào gửi.",
             "**Một idempotency key mới cho mỗi lần thử lại.** Một key được sinh bên trong vòng lặp thử lại sẽ đổi ở mỗi lần thử, nên api không thể nhận ra lần lặp lại. Key thuộc về action (id của hàng outbox), được tạo một lần khi shipper chạm.",
-            "**Dữ liệu offline được trình bày như dữ liệu trực tiếp.** Một danh sách không có nhãn tuổi khiến shipper chạy tới một lần giao đã được phân công lại từ một giờ trước. Hãy hiện thời điểm đồng bộ thành công gần nhất và làm mới khi ứng dụng quay lại foreground.",
+            "**Dữ liệu offline được trình bày như dữ liệu trực tiếp.** Một danh sách không có nhãn tuổi khiến shipper chạy tới một đơn giao đã được phân công lại từ một giờ trước. Hãy hiện thời điểm đồng bộ thành công gần nhất và làm mới khi ứng dụng quay lại foreground.",
         ]),
 
         challenge("chal_quiz_rno_111"),

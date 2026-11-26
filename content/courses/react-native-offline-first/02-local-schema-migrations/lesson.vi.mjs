@@ -8,7 +8,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     scenario: {
         role: "Lập trình viên mobile tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
         problem:
-            "Release 2.3 thêm số tiền mặt cần thu vào mỗi lần giao. Ở bản 2.2, một lần nâng cấp bị hệ điều hành kill giữa chừng đã khiến một số điện thoại không mở được ứng dụng cho tới khi shipper cài lại, làm mất mọi action còn đang chờ trong outbox.",
+            "Release 2.3 thêm số tiền mặt cần thu vào mỗi đơn giao. Ở bản 2.2, một lần nâng cấp bị hệ điều hành kill giữa chừng đã khiến một số điện thoại không mở được ứng dụng cho tới khi shipper cài lại, làm mất mọi action còn đang chờ trong outbox.",
     },
 
     content: [
@@ -41,7 +41,7 @@ deliveries
             "**Migration là một danh sách có thứ tự, chạy từ phiên bản đã lưu trở lên.** Mỗi mục có một phiên bản và các câu lệnh để đạt tới nó; chỉ những mục cao hơn phiên bản đã lưu mới chạy, theo thứ tự tăng dần.",
             "**Một migration và phiên bản của nó commit cùng nhau.** Hãy chạy các câu lệnh và `PRAGMA user_version = N` bên trong một transaction (`withTransactionAsync` / `withExclusiveTransactionAsync` trong expo-sqlite). Journal của SQLite bảo đảm rằng một ứng dụng bị kill để lại hoặc trạng thái cũ hoặc trạng thái mới, không bao giờ nửa vời.",
             "**Thêm một cột NOT NULL cần một giá trị mặc định.** `ALTER TABLE ... ADD COLUMN cod_amount INTEGER NOT NULL DEFAULT 0` điền giá trị cho các hàng đang có; không có giá trị mặc định thì SQLite từ chối với \"Cannot add a NOT NULL column with default value NULL\".",
-            "**Một database mới hơn không phải của bạn để đụng vào.** Một điện thoại có thể chạy một bản build cũ hơn database nó đang có (một lần rollback qua store, một bản backup được khôi phục). Hãy dừng lại với một thông báo rõ ràng thay vì đoán mò về một schema không biết.",
+            "**Database mới hơn thì bạn không được đụng vào.** Một điện thoại có thể chạy một bản build cũ hơn database nó đang có (một lần rollback qua store, một bản backup được khôi phục). Hãy dừng lại với một thông báo rõ ràng thay vì đoán mò về một schema lạ.",
             "**Chạy nó trước khi bất kỳ màn hình nào đọc dữ liệu.** `SQLiteProvider` nhận một callback `onInit` chạy trước khi các component con của nó render; migration nằm ở đó.",
         ]),
 
@@ -90,7 +90,7 @@ adb shell am force-stop vn.ricerocket.courier && adb shell monkey -p vn.ricerock
 
         h2("Lỗi thường gặp"),
         bullets([
-            "**Phiên bản được ghi bên ngoài transaction của migration.** Bất kỳ `PRAGMA user_version` nào không phải là câu lệnh cuối cùng bên trong cùng transaction đều tái tạo bug của bản 2.2. Hãy tìm `user_version` trong code migration và kiểm tra từng chỗ chạy ở đâu.",
+            "**Phiên bản được ghi bên ngoài transaction của migration.** Bất kỳ `PRAGMA user_version` nào không phải là câu lệnh cuối cùng bên trong cùng transaction đều tái tạo bug của bản 2.2. Hãy tìm `user_version` trong code migration và kiểm tra xem từng chỗ đó chạy ở đâu.",
             "**`>=` thay vì `>` khi chọn migration.** Phiên bản hiện tại chạy lại và thất bại với \"duplicate column name\" hoặc \"table already exists\" ở mọi lần khởi động. Một bài kiểm thử khởi động hai lần trên một database đã cập nhật sẽ bắt được nó.",
             "**Drop rồi tạo lại bảng để thay đổi chúng.** `DROP TABLE outbox` trong một migration xóa các action mà shipper chưa đồng bộ. Hãy sao chép các hàng sang bảng mới bên trong cùng transaction, rồi mới drop bảng cũ.",
         ]),

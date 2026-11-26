@@ -3,17 +3,17 @@
 export default ({ h2, p, bullets, code, callout, challenge }) => ({
     title: "Delta sync bằng cursor",
     description:
-        "Ứng dụng shipper của Rice Rocket tải về mọi lần giao ở mỗi lần mở lại, rồi chuyển sang \"các thay đổi kể từ đồng hồ của tôi\" và bắt đầu bỏ sót cập nhật cũng như giữ lại các công việc đã bị hủy. Học delta sync với một cursor do server cấp: lấy từng trang cho tới hết, tombstone cho các lần xóa, cursor được lưu trong cùng transaction với các hàng, và một lần đồng bộ lại toàn bộ khi cursor quá cũ.",
+        "Ứng dụng shipper của Rice Rocket tải về mọi đơn giao ở mỗi lần mở lại, rồi chuyển sang \"các thay đổi kể từ đồng hồ của tôi\" và bắt đầu bỏ sót cập nhật cũng như giữ lại các đơn đã bị hủy. Học delta sync với một cursor do server cấp: lấy từng trang cho tới hết, tombstone cho các lần xóa, cursor được lưu trong cùng transaction với các hàng, và một lần đồng bộ lại toàn bộ khi cursor quá cũ.",
 
     scenario: {
         role: "Lập trình viên mobile của ứng dụng shipper Rice Rocket (React Native, Expo)",
         problem:
-            "Shipper mở ứng dụng hàng chục lần mỗi ca, thường là trên 3G. Việc tải toàn bộ các lần giao của họ mất nhiều giây và ngốn dữ liệu di động; phiên bản delta đầu tiên thì nhanh nhưng sai: một số thay đổi status không bao giờ tới nơi, và các lần giao bị bộ phận điều phối hủy vẫn nằm trong danh sách của shipper.",
+            "Shipper mở ứng dụng hàng chục lần mỗi ca, thường là trên 3G. Việc tải toàn bộ các đơn giao của họ mất nhiều giây và ngốn dữ liệu di động; phiên bản delta đầu tiên thì nhanh nhưng sai: một số thay đổi status không bao giờ tới nơi, và các đơn giao bị bộ phận điều phối hủy vẫn nằm trong danh sách của shipper.",
     },
 
     content: [
         h2("Bối cảnh"),
-        p("Phiên bản delta đầu tiên hỏi mọi thứ được cập nhật sau thời điểm đồng bộ gần nhất, đọc từ đồng hồ của điện thoại:"),
+        p("Phiên bản delta đầu tiên yêu cầu mọi thứ được cập nhật sau thời điểm đồng bộ gần nhất, đọc từ đồng hồ của điện thoại:"),
         code("ts", `
 const since = await kv.get("lastSyncAt");             // the phone's clock at the last sync
 const res = await fetch(\`\${API}/deliveries?updatedSince=\${since}\`);
@@ -23,14 +23,14 @@ await kv.set("lastSyncAt", new Date().toISOString());`, "src/sync/deliveries.ts 
         bullets([
             "Một shipper có điện thoại chạy nhanh 4 phút không bao giờ nhận được các thay đổi status diễn ra trong 4 phút đó.",
             "Hai đơn hàng được cập nhật trong cùng mili giây với lần đồng bộ gần nhất đã bị bỏ qua: request tiếp theo hỏi `> since`.",
-            "Các lần giao bị bộ phận điều phối hủy đơn giản là vắng mặt trong câu trả lời, nên chúng nằm lại trên điện thoại mãi mãi.",
-            "Ứng dụng bị kill giữa `upsertAll` và `kv.set` vài lần mỗi ngày; lần đồng bộ tiếp theo tải lại đúng các hàng đó, chuyện này vô hại, nhưng nếu theo thứ tự ngược lại thì nó đã bỏ qua chúng.",
+            "Các đơn giao bị bộ phận điều phối hủy đơn giản là vắng mặt trong câu trả lời, nên chúng nằm lại trên điện thoại mãi mãi.",
+            "Ứng dụng bị kill giữa `upsertAll` và `kv.set` vài lần mỗi ngày; lần đồng bộ tiếp theo tải lại đúng các hàng đó, chuyện này vô hại, nhưng nếu theo thứ tự ngược lại thì nó hẳn đã bỏ qua chúng.",
         ]),
 
         h2("Phần cốt lõi bạn cần"),
         bullets([
             "**Server nắm vị trí.** Server giữ một change log (mỗi thay đổi nhận một số thứ tự tăng dần) và trả về một `nextCursor` mờ kèm mỗi trang. Ứng dụng lưu cursor và gửi nó trở lại; nó không bao giờ so sánh đồng hồ của mình với đồng hồ của server.",
-            "**Xóa cũng là thay đổi.** Một lần giao bị hủy hoặc được phân công lại quay về dưới dạng một tombstone `{ id, deleted: true }` để điện thoại có thể xóa nó. Một truy vấn trên các hàng hiện tại không thể cho bạn biết cái gì đã biến mất.",
+            "**Xóa cũng là thay đổi.** Một đơn giao bị hủy hoặc được phân công lại quay về dưới dạng một tombstone `{ id, deleted: true }` để điện thoại có thể xóa nó. Một truy vấn trên các hàng hiện tại không thể cho bạn biết cái gì đã biến mất.",
             "**Lấy từng trang cho tới khi `hasMore` là false.** Server đặt trần cho một trang (ở đây là 100); một shipper vừa ra khỏi vùng mất sóng có thể cần nhiều trang trong một lần đồng bộ.",
             "**Các hàng và cursor trong một transaction.** Hãy ghi các upsert của một trang, các lần xóa của nó và cursor của nó trong cùng transaction SQLite. Nếu ứng dụng chết giữa chừng, không gì trong đó nằm trên đĩa và lần khởi động tiếp theo hỏi lại đúng trang đó; áp dụng một trang hai lần là vô hại vì mỗi thay đổi mang theo toàn bộ hàng và phiên bản của nó.",
             "**Một cursor có thể hết hạn.** Server nén log của nó; một điện thoại offline nhiều tuần nhận về 410 Gone. Khi đó ứng dụng xóa bản sao của mình và tải toàn bộ một lần, từ một cursor null.",
@@ -92,11 +92,11 @@ adb logcat -s ReactNativeJS | grep sync
         h2("Lỗi thường gặp"),
         bullets([
             "**Lưu cursor bên ngoài transaction.** Nếu cursor được ghi trước và ứng dụng chết trước khi ghi các hàng, lần đồng bộ tiếp theo bắt đầu sau những thay đổi mà điện thoại chưa từng lưu. Phát hiện nó bằng cách kill ứng dụng giữa lúc đồng bộ trong một bài kiểm thử rồi so sánh bảng local với server.",
-            "**Lọc bỏ các lần xóa ở phía server.** Một endpoint chỉ trả về các hàng còn sống khiến các lần giao bị hủy trở nên bất tử trên điện thoại. Hãy kiểm tra rằng change feed có chứa tombstone và ứng dụng xử lý chúng.",
+            "**Lọc bỏ các lần xóa ở phía server.** Một endpoint chỉ trả về các hàng còn sống khiến các đơn giao bị hủy trở nên bất tử trên điện thoại. Hãy kiểm tra rằng change feed có chứa tombstone và ứng dụng xử lý chúng.",
             "**Coi 410 là một lần crash.** Một điện thoại tắt suốt một tháng phải tự phục hồi được. Phát hiện nó bằng một bài kiểm thử phía server nén log rồi đồng bộ một cursor cũ: ứng dụng phải kết thúc với đúng các hàng của server.",
         ]),
 
-        p("Giờ hãy viết phần đồng bộ. Trình soạn thảo chứa `syncDeltas(api, store)` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình sai. Chạy code phát một ngày thay đổi trên server và các lần khởi động ứng dụng, kill ứng dụng giữa một trang, rồi in ra các lần giao còn lại trên điện thoại."),
+        p("Giờ hãy viết phần đồng bộ. Trình soạn thảo chứa `syncDeltas(api, store)` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình sai. Chạy code tái hiện một ngày thay đổi trên server và các lần khởi động ứng dụng, kill ứng dụng giữa một trang, rồi in ra các đơn giao còn lại trên điện thoại."),
         challenge("chal_coding_rno_162"),
     ],
 });

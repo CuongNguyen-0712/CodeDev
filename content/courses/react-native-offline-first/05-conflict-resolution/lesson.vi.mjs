@@ -8,12 +8,12 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     scenario: {
         role: "Lập trình viên mobile tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
         problem:
-            "Shipper chỉnh sửa các lần giao khi offline (mã cổng, tag, ảnh bằng chứng) trong khi điều phối viên chỉnh sửa chính các lần giao đó trên web (sửa địa chỉ, số điện thoại). Khi điện thoại đồng bộ, công sức của một bên thường xuyên biến mất, và một shipper đã chạy tới địa chỉ cũ sau khi điều phối viên đã sửa nó.",
+            "Shipper chỉnh sửa các đơn giao khi offline (mã cổng, tag, ảnh bằng chứng) trong khi điều phối viên chỉnh sửa chính các đơn giao đó trên web (sửa địa chỉ, số điện thoại). Khi điện thoại đồng bộ, công sức của một bên thường xuyên biến mất, và một shipper đã chạy tới địa chỉ cũ sau khi điều phối viên đã sửa nó.",
     },
 
     content: [
         h2("Bối cảnh"),
-        p("Phần đồng bộ merge một lần giao bằng cách giữ bản sao nào có `updatedAt` mới hơn:"),
+        p("Phần đồng bộ merge một đơn giao bằng cách giữ bản sao nào có `updatedAt` mới hơn:"),
         code("ts", `
 function resolve(local: Delivery, remote: Delivery): Delivery {
   return local.updatedAt > remote.updatedAt ? local : remote;   // last write wins
@@ -29,7 +29,7 @@ function resolve(local: Delivery, remote: Delivery): Delivery {
             "**Last-write-wins trên cả bản ghi làm rơi cả một lượt chỉnh sửa.** Hai người thay đổi những field khác nhau; một trong hai mất mọi thứ họ đã thay đổi. Nó còn tin vào timestamp từ những đồng hồ bạn không kiểm soát: một điện thoại chỉnh nhanh 7 phút luôn thắng, một điện thoại chỉnh chậm luôn thua.",
             "**Merge ba chiều (three-way merge) theo từng field.** Hãy giữ `base`, bản sao mà điện thoại đồng bộ lần gần nhất. Với mỗi field: bằng base ở phía điện thoại nghĩa là chỉ server đã thay đổi nó (lấy giá trị của server); bằng base ở phía server nghĩa là chỉ shipper đã thay đổi nó (giữ giá trị của shipper); cả hai cùng đổi thành một giá trị thì không phải xung đột.",
             "**Một chính sách cho các field cả hai bên cùng thay đổi.** Quyết định theo từng field ai thắng: server với những dữ kiện văn phòng nắm (địa chỉ, số điện thoại, status), thiết bị với những dữ kiện chỉ shipper biết (ảnh bằng chứng, ghi chú giao hàng), phép hợp (union) với các tập hợp (tag). Field không có quy tắc thì theo server.",
-            "**Báo cho shipper khi chỉnh sửa của họ thua.** Một field mà giá trị của server thay thế một chỉnh sửa khác của shipper là một xung đột đáng hiển thị (\"The address was changed by dispatch\").",
+            "**Báo cho shipper khi chỉnh sửa của họ thua.** Một field mà giá trị của server thay thế một giá trị khác do shipper đã sửa là một xung đột đáng hiển thị (\"The address was changed by dispatch\").",
             "**Đồng hồ không bao giờ quyết định.** `updatedAt` là để hiển thị. Thứ tự đến từ bản base, từ phiên bản của server (một cột `etag` / `version` mà api tăng dần), hoặc từ hybrid logical clock trong các thiết kế hoàn toàn peer-to-peer; các thư viện CRDT đóng gói những ý tưởng này cho văn bản và danh sách.",
         ]),
 
@@ -74,7 +74,7 @@ adb shell svc wifi enable
         ]),
 
         challenge("chal_quiz_rno_151"),
-        p("Giờ hãy viết phần merge. Trình soạn thảo bắt đầu từ `mergeDelivery` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình lặp lại các sai sót của phiên bản đầu tiên. Chạy code merge các lần giao được chỉnh sửa ở cả hai phía, gồm cả một lần giao từ một điện thoại có đồng hồ chạy nhanh."),
+        p("Giờ hãy viết phần merge. Trình soạn thảo bắt đầu từ `mergeDelivery` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố tình lặp lại các sai sót của phiên bản đầu tiên. Chạy code merge các đơn giao được chỉnh sửa ở cả hai phía, gồm cả một đơn giao từ một điện thoại có đồng hồ chạy nhanh."),
         challenge("chal_coding_rno_152"),
     ],
 });

@@ -3,7 +3,7 @@
 export default ({ h2, p, bullets, code, callout, challenge }) => ({
     title: "Optimistic update và rollback",
     description:
-        "Nút Delivered của ứng dụng shipper đổi hàng ngay lập tức, rồi lật nó trở lại, để các lần giao bị từ chối trông như đã giao, và hoàn tác lần chạm của một shipper khi một lần chạm khác thất bại. Học vòng đời optimistic update trong TanStack Query - hủy, thay đổi, rollback một phần tử, đối soát - và sửa mutation.",
+        "Nút Delivered của ứng dụng shipper làm hàng trong danh sách đổi ngay lập tức, rồi lật nó trở lại, để các đơn giao bị từ chối trông như đã giao, và hoàn tác một lần chạm của shipper khi một lần chạm khác thất bại. Học vòng đời optimistic update trong TanStack Query - hủy, thay đổi, rollback một phần tử, đối soát - và sửa mutation.",
 
     scenario: {
         role: "Lập trình viên mobile tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
@@ -36,7 +36,7 @@ useMutation({
         bullets([
             "**Optimistic nghĩa là: hiện kết quả mong đợi, rồi xác nhận nó.** `onMutate` chạy trước request và thay đổi cache; `onError` đặt mọi thứ về chỗ cũ; `onSettled` (thành công hay lỗi) hỏi server sự thật.",
             "**Hủy, đừng refetch, trước khi thay đổi.** Một lần refetch bắt đầu trước lần chạm trả về danh sách từ trước lần chạm và đè lên thay đổi. `cancelQueries` bỏ kết quả của nó; `invalidateQueries` sẽ bắt đầu một lần fetch khác có cùng vấn đề.",
-            "**Rollback thứ bạn đã thay đổi, không phải cả danh sách.** Một snapshot của cả danh sách còn chứa những hàng khác; khôi phục nó sẽ hoàn tác những lần chạm khác đã diễn ra từ lúc đó. Hãy lưu đúng một lần giao bạn đã thay đổi và đặt lại đúng cái đó.",
+            "**Rollback thứ bạn đã thay đổi, không phải cả danh sách.** Một snapshot của cả danh sách còn chứa những hàng khác; khôi phục nó sẽ hoàn tác những lần chạm khác đã diễn ra từ lúc đó. Hãy lưu đúng một đơn giao bạn đã thay đổi và đặt lại đúng cái đó.",
             "**Luôn đối soát.** Sau một lỗi, giá trị cũ cũng chưa chắc là sự thật: khách đã hủy, nên server nói `cancelled`. Hãy invalidate trong `onSettled` bất kể kết cục ra sao.",
             "**Trong một ứng dụng offline-first, cùng vòng đời đó áp dụng cho lần ghi local.** Hàng SQLite thay đổi ngay lập tức và entry outbox mang theo action; khi api từ chối nó hẳn, hàng được khôi phục và phiên bản của server thay thế nó ở lần pull tiếp theo.",
         ]),
@@ -66,7 +66,7 @@ export function useCompleteDelivery() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: KEY }),
   });
 }`, "src/deliveries/useCompleteDelivery.ts"),
-        callout("info", "Hai lần chạm đang bay (in flight)",
+        callout("info", "Hai lần chạm đang chờ phản hồi (in flight)",
             "Khi có nhiều mutation trên cùng một danh sách, lần refetch trong mỗi `onSettled` có thể thoáng hiện trạng thái của server trước khi request còn lại được xử lý. Tài liệu của TanStack gợi ý chỉ invalidate khi mutation liên quan cuối cùng settle (kiểm tra `queryClient.isMutating({ mutationKey })`). Api của thử thách áp dụng mỗi request ngay khi nó tới, nên khoảng hở này không xuất hiện ở đó."),
 
         h2("Kiểm chứng"),
@@ -83,7 +83,7 @@ adb emu network delay none`, "terminal"),
         bullets([
             "**Thiếu `await` trên `cancelQueries`.** Việc hủy là bất đồng bộ; không có `await`, lệnh `setQueryData` optimistic vẫn có thể thua một lần fetch resolve ở giữa. Hãy giữ `onMutate` là async và await nó.",
             "**Rollback từ một stale closure.** Đọc `deliveries` từ lần render của component thay vì từ `getQueryData` sẽ khôi phục một danh sách của một lần render trước đó. Luôn đọc cache bên trong các callback.",
-            "**Nuốt lỗi.** Rollback trong im lặng khiến shipper nghĩ lần chạm bị bỏ qua và chạm lại. Hãy cho thấy chuyện gì đã xảy ra, và để giá trị đã đối soát trên màn hình.",
+            "**Nuốt lỗi.** Rollback âm thầm khiến shipper nghĩ lần chạm bị bỏ qua và chạm lại. Hãy cho thấy chuyện gì đã xảy ra, và để giá trị đã đối soát trên màn hình.",
         ]),
 
         p("Giờ hãy sửa mutation. Trình soạn thảo bắt đầu từ `completeDeliveryOptions` với các khối chính bị thiếu, mỗi khối được đánh dấu bằng một dòng `// [ ]`: bấm vào một mảnh để điền một dòng, hoặc kéo nó vào dòng đó. Các mảnh bao gồm cả những phiên bản có bug của tuần trước. Chạy code phát lại các lần chạm, các lần refetch ở chế độ nền, các lần hủy và các câu trả lời đến muộn, rồi in ra thứ danh sách hiển thị sau mỗi bước."),
