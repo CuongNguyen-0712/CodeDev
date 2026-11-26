@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useMemo } from "react";
 
-const AdminContext = createContext({ can: () => false, environment: "development" });
+const AdminContext = createContext({ can: () => false, granted: new Set(), environment: "development" });
 
 /**
  * Admin viewer state for client components: `can(permission)` decides which controls are shown.
@@ -11,7 +11,7 @@ const AdminContext = createContext({ can: () => false, environment: "development
 export function AdminProvider({ permissions = [], environment = "development", children }) {
     const granted = useMemo(() => new Set(permissions), [permissions]);
     const can = useCallback((permission) => granted.has(permission), [granted]);
-    const value = useMemo(() => ({ can, environment }), [can, environment]);
+    const value = useMemo(() => ({ can, granted, environment }), [can, granted, environment]);
 
     return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;
 }

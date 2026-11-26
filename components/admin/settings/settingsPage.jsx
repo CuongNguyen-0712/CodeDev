@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { adminClient } from "@/clients/premium.client";
 import { adminKeys } from "@/keys/admin.keys";
-import { SETTINGS_SECTIONS } from "@/lib/adminPermissions";
+import { SETTINGS_SECTIONS, settingsSectionsFor } from "@/lib/adminPermissions";
 import { useAdmin } from "@/components/admin/adminContext";
 import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import PageHeader from "@/components/admin/shell/pageHeader";
@@ -191,8 +191,8 @@ function Section({ section, data }) {
 }
 
 export default function SettingsPage({ section }) {
-    const { can } = useAdmin();
-    const sections = SETTINGS_SECTIONS.filter((item) => can(item.permission || "platform.settings"));
+    const { granted } = useAdmin();
+    const sections = settingsSectionsFor(granted);
     const current = SETTINGS_SECTIONS.find((item) => item.key === section) || SETTINGS_SECTIONS[0];
     // The time zone is a browser preference: it needs no deployment settings (and their permission).
     const query = useQuery({ queryKey: [...adminKeys.all, "settings"], queryFn: () => adminClient.getSettings(), ...QUERY_TIMES.live, retry: retryTransient, enabled: current.key !== "timezone" });
