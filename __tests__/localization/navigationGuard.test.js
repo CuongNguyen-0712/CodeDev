@@ -10,6 +10,9 @@ const ROOTS = ["app/[locale]", "components", "contexts", "hooks", "router"].map(
 const SKIP_DIR = path.resolve("components/admin");
 // footer.jsx renders next/link with getPathname() hrefs on purpose (see the comment in that file).
 const ALLOWED_LINK = new Set([path.resolve("components/ui/footer.jsx")]);
+// signInLink.jsx reads the prefixed pathname on purpose: its server snapshot must equal window.location
+// (with /vi) or hydration mismatches; __tests__/auth/signInLink.test.jsx pins that. useRouter/redirect stay banned.
+const ALLOWED_RAW_PATHNAME = new Set([path.resolve("components/auth/signInLink.jsx")]);
 
 function sourceFiles(dir) {
     return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -29,6 +32,7 @@ describe("learner navigation imports", () => {
     it.each(files.map((file) => [path.relative(process.cwd(), file).replaceAll("\\", "/"), file]))("%s", (_name, file) => {
         const source = readFileSync(file, "utf8");
         if (!ALLOWED_LINK.has(file)) expect(source).not.toMatch(/import\s+Link\b[^;]*from\s+["']next\/link["']/);
-        expect(source).not.toMatch(/import\s*\{[^}]*\b(useRouter|usePathname|redirect)\b[^}]*\}\s*from\s+["']next\/navigation["']/);
+        const banned = ALLOWED_RAW_PATHNAME.has(file) ? "useRouter|redirect" : "useRouter|usePathname|redirect";
+        expect(source).not.toMatch(new RegExp(`import\\s*\\{[^}]*\\b(${banned})\\b[^}]*\\}\\s*from\\s+["']next\\/navigation["']`));
     });
 });

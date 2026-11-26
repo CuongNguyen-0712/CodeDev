@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useSyncExternalStore } from "react";
+// Plain next/navigation on purpose: the prefixed pathname matches window.location, so the snapshot hydrates.
 import { usePathname, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { currentPagePath, signInHref } from "@/lib/verifyLock";
