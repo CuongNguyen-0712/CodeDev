@@ -167,4 +167,8 @@ describe("category translations", () => {
         expect(categoryTranslationSql({ category: "Unknown" }, cats)).toEqual([]);
         expect(categoryTranslationSql({}, cats)).toEqual([]);
     });
+
+    it("rejects an entry without a name (a typo must not write NULL silently)", () => {
+        expect(() => categoryTranslationSql({ category: "X" }, [{ locale: "vi", data: { X: { nmae: "Sai" } } }])).toThrow(/non-empty "name"/);
+    });
 });

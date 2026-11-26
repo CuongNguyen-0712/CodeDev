@@ -158,11 +158,11 @@ await redis.quit();`, "ttl-audit.ts"),
 
         h2("9. Lỗi thường gặp"),
         bullets([
-            "**Cho rằng TTL bảo vệ một key.** Nó giới hạn một key sống bao lâu, không quyết định key đó có bị evict hay không. Dấu hiệu: session trên một instance allkeys-*.",
-            "**Một policy volatile-* với các cache key không có TTL.** Cache phình ra, các key có TTL bị evict, rồi các lần ghi thất bại. Dấu hiệu: INFO keyspace với expires thấp hơn nhiều so với keys.",
-            "**Coi AOF là \"không bao giờ mất gì\".** everysec mất khoảng một giây; failover mất các lần ghi chưa được replicate. Dấu hiệu: dữ liệu có bản sao duy nhất nằm trong Redis.",
-            "**Không có cảnh báo bộ nhớ dưới maxmemory.** Tín hiệu đầu tiên là một sự cố ngừng hoạt động. Dấu hiệu: một danh sách cảnh báo không có used_memory / maxmemory.",
-            "**Chạy KEYS, MONITOR hoặc --bigkeys trên một primary đang bận.** Chúng tiêu tốn thời gian thật của server. Dấu hiệu: các mục SLOWLOG cho KEYS; hãy chạy scan trên một replica.",
+            "**Cho rằng TTL bảo vệ một key.** Nó giới hạn một key sống bao lâu, không quyết định key đó có bị evict hay không. Cách nhận ra: session trên một instance allkeys-*.",
+            "**Một policy volatile-* với các cache key không có TTL.** Cache phình ra, các key có TTL bị evict, rồi các lần ghi thất bại. Cách nhận ra: INFO keyspace với expires thấp hơn nhiều so với keys.",
+            "**Coi AOF là \"không bao giờ mất gì\".** everysec mất khoảng một giây; failover mất các lần ghi chưa được replicate. Cách nhận ra: dữ liệu có bản sao duy nhất nằm trong Redis.",
+            "**Không có cảnh báo bộ nhớ dưới maxmemory.** Tín hiệu đầu tiên là một sự cố ngừng hoạt động. Cách nhận ra: một danh sách cảnh báo không có used_memory / maxmemory.",
+            "**Chạy KEYS, MONITOR hoặc --bigkeys trên một primary đang bận.** Chúng tiêu tốn thời gian thật của server. Cách nhận ra: các mục SLOWLOG cho KEYS; hãy chạy scan trên một replica.",
         ]),
 
         h2("10. Tóm tắt"),

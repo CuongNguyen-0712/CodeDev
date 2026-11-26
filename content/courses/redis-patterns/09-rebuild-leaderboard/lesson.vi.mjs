@@ -107,11 +107,11 @@ await redis.multi()
 
         h2("6. Lỗi thường gặp và cách nhận ra"),
         bullets([
-            "**DEL, rồi phát lại vào key đang dùng.** Reader thấy một bảng mới dựng một nửa. Dấu hiệu: một reader trong bài kiểm thử thấy ít phần tử hơn hoặc tổng điểm thấp hơn so với trước khi dựng lại.",
-            "**Không bắt kịp.** Các event được áp dụng trực tiếp vào bảng cũ trong lúc dựng lại biến mất cùng lần hoán đổi. Dấu hiệu: bước đối chiếu sau khi dựng lại tìm thấy những người học thiếu đúng các lần vượt qua họ đạt được trong lúc đó.",
-            "**Bắt kịp mà không khử trùng lặp.** Phát lại các id > W bằng ZINCRBY đơn thuần sẽ cộng lại mọi event mà consumer đang chạy đã áp dụng vào bảng mới. Dấu hiệu: những người học lệch đúng một event, tất cả đều hoạt động trong lúc dựng lại.",
-            "**Một truy vấn cho cả log, hoặc phân trang bằng OFFSET.** Ổn trên staging, nhưng timeout hoặc bộ nhớ tăng vọt với bảng trên production; OFFSET còn bỏ sót dòng khi có dòng mới đến. Dấu hiệu: query plan, hoặc giới hạn kích thước trang trong bài kiểm thử.",
-            "**Key tạm còn sót và log rỗng.** Key `:rebuild` của một lần chạy bị crash bị cộng vào bảng tiếp theo; RENAME một key chưa từng được tạo sẽ thất bại. Dấu hiệu: bài kiểm thử bắt đầu với phần còn sót, và một bài kiểm thử với log rỗng.",
+            "**DEL, rồi phát lại vào key đang dùng.** Reader thấy một bảng mới dựng một nửa. Cách nhận ra: một reader trong bài kiểm thử thấy ít phần tử hơn hoặc tổng điểm thấp hơn so với trước khi dựng lại.",
+            "**Không bắt kịp.** Các event được áp dụng trực tiếp vào bảng cũ trong lúc dựng lại biến mất cùng lần hoán đổi. Cách nhận ra: bước đối chiếu sau khi dựng lại tìm thấy những người học thiếu đúng các lần vượt qua họ đạt được trong lúc đó.",
+            "**Bắt kịp mà không khử trùng lặp.** Phát lại các id > W bằng ZINCRBY đơn thuần sẽ cộng lại mọi event mà consumer đang chạy đã áp dụng vào bảng mới. Cách nhận ra: những người học lệch đúng một event, tất cả đều hoạt động trong lúc dựng lại.",
+            "**Một truy vấn cho cả log, hoặc phân trang bằng OFFSET.** Ổn trên staging, nhưng timeout hoặc bộ nhớ tăng vọt với bảng trên production; OFFSET còn bỏ sót dòng khi có dòng mới đến. Cách nhận ra: query plan, hoặc giới hạn kích thước trang trong bài kiểm thử.",
+            "**Key tạm còn sót và log rỗng.** Key `:rebuild` của một lần chạy bị crash bị cộng vào bảng tiếp theo; RENAME một key chưa từng được tạo sẽ thất bại. Cách nhận ra: bài kiểm thử bắt đầu với phần còn sót, và một bài kiểm thử với log rỗng.",
         ]),
 
         h2("7. Tóm tắt"),

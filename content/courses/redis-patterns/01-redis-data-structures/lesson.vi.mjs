@@ -142,11 +142,11 @@ instance B: SET leaderboard:global {..., "u_88": 400, "u_91": 150}   OK   <- A's
 
         h2("6. Lỗi thường gặp"),
         bullets([
-            "**Một collection được serialize vào một string.** Dấu hiệu: `GET` + `JSON.parse` + sửa một mục + `JSON.stringify` + `SET` trong cùng một hàm, hoặc một key string có `STRLEN` cứ tăng theo số người dùng.",
-            "**Đọc-sửa-ghi qua nhiều lệnh.** Dấu hiệu: một giá trị được đọc bằng `GET`/`HGET`, sửa trong Node.js rồi ghi lại. Khi chạy đồng thời, nó làm mất cập nhật. Hãy dùng lệnh atomic (`INCRBY`, `HINCRBY`, `ZINCRBY`) hoặc một transaction.",
-            "**Dùng set hoặc hash cho thứ có thứ tự.** Dấu hiệu: `HGETALL` hoặc `SMEMBERS` rồi sort trong code ứng dụng để lấy top N. Cách đó đọc toàn bộ collection mỗi lần; sorted set chỉ đọc phần bạn trả về.",
-            "**Collection không có giới hạn.** Dấu hiệu: `LPUSH` hoặc `XADD` không có `LTRIM` hay `MAXLEN`, hoặc key không có TTL mà không ai xóa. `--bigkeys` sẽ tìm ra chúng vài tháng sau.",
-            "**Redis là bản duy nhất.** Dấu hiệu: một tính năng có dữ liệu không tồn tại ở đâu khác, và không có script dựng lại. Hãy hỏi chuyện gì xảy ra sau `FLUSHALL` hoặc một lần failover; nếu câu trả lời là \"chúng ta mất nó\", nó thuộc về PostgreSQL.",
+            "**Một collection được serialize vào một string.** Cách nhận ra: `GET` + `JSON.parse` + sửa một mục + `JSON.stringify` + `SET` trong cùng một hàm, hoặc một key string có `STRLEN` cứ tăng theo số người dùng.",
+            "**Đọc-sửa-ghi qua nhiều lệnh.** Cách nhận ra: một giá trị được đọc bằng `GET`/`HGET`, sửa trong Node.js rồi ghi lại. Khi chạy đồng thời, nó làm mất cập nhật. Hãy dùng lệnh atomic (`INCRBY`, `HINCRBY`, `ZINCRBY`) hoặc một transaction.",
+            "**Dùng set hoặc hash cho thứ có thứ tự.** Cách nhận ra: `HGETALL` hoặc `SMEMBERS` rồi sort trong code ứng dụng để lấy top N. Cách đó đọc toàn bộ collection mỗi lần; sorted set chỉ đọc phần bạn trả về.",
+            "**Collection không có giới hạn.** Cách nhận ra: `LPUSH` hoặc `XADD` không có `LTRIM` hay `MAXLEN`, hoặc key không có TTL mà không ai xóa. `--bigkeys` sẽ tìm ra chúng vài tháng sau.",
+            "**Redis là bản duy nhất.** Cách nhận ra: một tính năng có dữ liệu không tồn tại ở đâu khác, và không có script dựng lại. Hãy hỏi chuyện gì xảy ra sau `FLUSHALL` hoặc một lần failover; nếu câu trả lời là \"chúng ta mất nó\", nó thuộc về PostgreSQL.",
         ]),
 
         h2("7. Tóm tắt"),

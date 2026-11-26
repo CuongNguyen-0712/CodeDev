@@ -192,11 +192,11 @@ SELECT user_id, total, version
 
         h2("8. Lỗi thường gặp với event trùng lặp và event đến muộn"),
         bullets([
-            "**Cho rằng việc gửi là exactly-once.** Hầu hết queue hứa at-least-once, và chỉ cần một lần deploy là đủ. Dấu hiệu: tìm trong log của consumer attempt=2 hoặc một cờ gửi lại quanh mỗi lần deploy.",
-            "**Coi khử trùng lặp là sắp thứ tự.** Một marker id chặn cùng một message hai lần, không chặn một message cũ hơn một lần. Dấu hiệu: một bài kiểm thử với hai event khác nhau cho một người học được gửi theo thứ tự mới nhất trước.",
-            "**Sửa triệu chứng bằng \"điểm số chỉ tăng\".** Nó che giấu sự cố này và làm mất mọi lần hiệu chỉnh. Dấu hiệu: một bài kiểm thử trong đó phiên bản mới hơn có tổng điểm thấp hơn.",
-            "**Giữ trạng thái khử trùng lặp trong tiến trình consumer.** Nó riêng cho từng instance và mất đi sau mỗi lần khởi động lại. Dấu hiệu: chạy bài phát lại với một lần khởi động lại ở giữa.",
-            "**Marker không có TTL, hoặc có TTL ngắn hơn thời gian gửi lại.** Trường hợp đầu làm bộ nhớ Redis tăng mãi, trường hợp sau để các bản trùng lặp muộn lọt qua. Dấu hiệu: TTL trên một marker, và tuổi gửi lại tối đa của queue trong cấu hình của nó.",
+            "**Cho rằng việc gửi là exactly-once.** Hầu hết queue hứa at-least-once, và chỉ cần một lần deploy là đủ. Cách nhận ra: tìm trong log của consumer attempt=2 hoặc một cờ gửi lại quanh mỗi lần deploy.",
+            "**Coi khử trùng lặp là sắp thứ tự.** Một marker id chặn cùng một message hai lần, không chặn một message cũ hơn một lần. Cách nhận ra: một bài kiểm thử với hai event khác nhau cho một người học được gửi theo thứ tự mới nhất trước.",
+            "**Sửa triệu chứng bằng \"điểm số chỉ tăng\".** Nó che giấu sự cố này và làm mất mọi lần hiệu chỉnh. Cách nhận ra: một bài kiểm thử trong đó phiên bản mới hơn có tổng điểm thấp hơn.",
+            "**Giữ trạng thái khử trùng lặp trong tiến trình consumer.** Nó riêng cho từng instance và mất đi sau mỗi lần khởi động lại. Cách nhận ra: chạy bài phát lại với một lần khởi động lại ở giữa.",
+            "**Marker không có TTL, hoặc có TTL ngắn hơn thời gian gửi lại.** Trường hợp đầu làm bộ nhớ Redis tăng mãi, trường hợp sau để các bản trùng lặp muộn lọt qua. Cách nhận ra: TTL trên một marker, và tuổi gửi lại tối đa của queue trong cấu hình của nó.",
         ]),
 
         h2("9. Tóm tắt"),

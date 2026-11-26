@@ -138,11 +138,11 @@ return 1`, "fill-if-unchanged.lua"),
 
         h2("7. Lỗi thường gặp"),
         bullets([
-            "**Một đường ghi không có invalidation.** Endpoint admin, import, script và SQL thủ công đều thay đổi dòng. Dấu hiệu: tìm trong code mọi UPDATE của bảng và kiểm tra từng cái có gọi invalidation không; với SQL thủ công, hãy có một bước trong runbook hoặc một job chạy bằng trigger.",
-            "**SET từ đường cập nhật.** Dấu hiệu: method ghi dựng ra một giá trị để cache. Hãy hỏi chuyện gì xảy ra nếu SET của một writer chậm hơn tới sau của bạn.",
-            "**Xóa trước commit, hoặc bên trong transaction.** Dấu hiệu: lệnh DEL nằm phía trên `await tx.commit()` hoặc bên trong callback của transaction.",
-            "**Quên các key được suy ra.** Key khóa học bị xóa, danh sách danh mục thì không. Dấu hiệu: một họ key nhúng cột bị thay đổi nhưng không có trong danh sách key của entity.",
-            "**Kiểm tra phiên bản không atomic.** `GET key:ver` rồi `SET key` thành hai lệnh để hở một khoảng trống. Dấu hiệu: không có Lua script, `WATCH`/`MULTI`, hay thứ tương đương bao quanh lệnh SET có điều kiện.",
+            "**Một đường ghi không có invalidation.** Endpoint admin, import, script và SQL thủ công đều thay đổi dòng. Cách nhận ra: tìm trong code mọi UPDATE của bảng và kiểm tra từng cái có gọi invalidation không; với SQL thủ công, hãy có một bước trong runbook hoặc một job chạy bằng trigger.",
+            "**SET từ đường cập nhật.** Cách nhận ra: method ghi dựng ra một giá trị để cache. Hãy hỏi chuyện gì xảy ra nếu SET của một writer chậm hơn tới sau của bạn.",
+            "**Xóa trước commit, hoặc bên trong transaction.** Cách nhận ra: lệnh DEL nằm phía trên `await tx.commit()` hoặc bên trong callback của transaction.",
+            "**Quên các key được suy ra.** Key khóa học bị xóa, danh sách danh mục thì không. Cách nhận ra: một họ key nhúng cột bị thay đổi nhưng không có trong danh sách key của entity.",
+            "**Kiểm tra phiên bản không atomic.** `GET key:ver` rồi `SET key` thành hai lệnh để hở một khoảng trống. Cách nhận ra: không có Lua script, `WATCH`/`MULTI`, hay thứ tương đương bao quanh lệnh SET có điều kiện.",
         ]),
 
         h2("8. Tóm tắt"),

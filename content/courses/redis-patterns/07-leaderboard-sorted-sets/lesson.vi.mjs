@@ -122,11 +122,11 @@ async function top(redis: Redis, key: string, n: number): Promise<Entry[]> {
 
         h2("7. Lỗi thường gặp và cách nhận ra"),
         bullets([
-            "**Hiện ZREVRANK làm thứ hạng.** Người học giỏi nhất là \"#0\". Dấu hiệu: một bài kiểm thử cho người học đứng đầu mong đợi thứ hạng 1.",
-            "**Index bắt đầu âm.** `rank - 2` với hai người học đứng đầu đếm từ cuối bảng và không trả về gì (hoặc trả về sai người). Dấu hiệu: một cửa sổ rỗng hoặc kỳ lạ cho thứ hạng 1 và 2 trong một bài kiểm thử; chặn dưới bằng `Math.max(0, ...)`.",
-            "**Top bằng 0 trả về tất cả.** `ZREVRANGE key 0 n-1` với `n = 0` là `0 -1`. Dấu hiệu: một cảnh báo về kích thước response, hoặc một bài kiểm thử với `n = 0` mong đợi danh sách rỗng.",
-            "**Năm dương lịch trong key tuần ISO.** Những ngày cuối tháng 12 rơi vào bảng của đầu năm đó. Dấu hiệu: một bài kiểm thử với 2024-12-30 và 2027-01-01 mong đợi 2025-W01 và 2026-W53.",
-            "**Không đặt hết hạn, hoặc thời hạn trượt.** `TTL` bằng `-1`, hoặc một TTL nhảy lên lại sau mỗi event, và các tuần cũ xuất hiện trở lại sau một event đến muộn. Dấu hiệu: scan `lb:week:*` và kiểm tra TTL; phát lại một event đến muộn trong một bài kiểm thử.",
+            "**Hiện ZREVRANK làm thứ hạng.** Người học giỏi nhất là \"#0\". Cách nhận ra: một bài kiểm thử cho người học đứng đầu mong đợi thứ hạng 1.",
+            "**Index bắt đầu âm.** `rank - 2` với hai người học đứng đầu đếm từ cuối bảng và không trả về gì (hoặc trả về sai người). Cách nhận ra: một cửa sổ rỗng hoặc kỳ lạ cho thứ hạng 1 và 2 trong một bài kiểm thử; chặn dưới bằng `Math.max(0, ...)`.",
+            "**Top bằng 0 trả về tất cả.** `ZREVRANGE key 0 n-1` với `n = 0` là `0 -1`. Cách nhận ra: một cảnh báo về kích thước response, hoặc một bài kiểm thử với `n = 0` mong đợi danh sách rỗng.",
+            "**Năm dương lịch trong key tuần ISO.** Những ngày cuối tháng 12 rơi vào bảng của đầu năm đó. Cách nhận ra: một bài kiểm thử với 2024-12-30 và 2027-01-01 mong đợi 2025-W01 và 2026-W53.",
+            "**Không đặt hết hạn, hoặc thời hạn trượt.** `TTL` bằng `-1`, hoặc một TTL nhảy lên lại sau mỗi event, và các tuần cũ xuất hiện trở lại sau một event đến muộn. Cách nhận ra: scan `lb:week:*` và kiểm tra TTL; phát lại một event đến muộn trong một bài kiểm thử.",
         ]),
 
         h2("8. Tóm tắt"),

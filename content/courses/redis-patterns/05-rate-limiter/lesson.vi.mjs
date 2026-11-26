@@ -138,11 +138,11 @@ async canActivate(ctx: ExecutionContext): Promise<boolean> {
 
         h2("7. Lỗi thường gặp"),
         bullets([
-            "**EXPIRE ở mọi request.** Dấu hiệu: một lời gọi `expire` không có điều kiện ngay cạnh `incr`. Lưu lượng đều đặn không bao giờ để key hết hạn.",
-            "**INCR và EXPIRE không atomic.** Dấu hiệu: hai lệnh await liên tiếp mà không có gì ràng buộc chúng; hãy tìm các key rate limit có TTL -1.",
-            "**Giới hạn theo từng tiến trình.** Một bộ đếm in-memory trong mỗi instance của 6 instance API cho phép 6 x giới hạn. Dấu hiệu: một `Map` bộ đếm trong guard, và một load balancer đứng trước.",
-            "**Chỉ một key cho đăng nhập.** Chỉ theo IP thì bỏ sót việc đoán mật khẩu phân tán; chỉ theo tài khoản thì cho phép kẻ tấn công khóa người học. Dấu hiệu: một limiter ở chỗ mà mô hình mối đe dọa cần hai.",
-            "**Một Retry-After nói dối.** Trả về thời điểm kết thúc window hiện tại khi ước lượng sliding window vẫn vượt giới hạn khiến các client lịch sự retry vào thêm một lỗi 429 nữa. Dấu hiệu: retry-after được tính mà không tính tới window trước.",
+            "**EXPIRE ở mọi request.** Cách nhận ra: một lời gọi `expire` không có điều kiện ngay cạnh `incr`. Lưu lượng đều đặn không bao giờ để key hết hạn.",
+            "**INCR và EXPIRE không atomic.** Cách nhận ra: hai lệnh await liên tiếp mà không có gì ràng buộc chúng; hãy tìm các key rate limit có TTL -1.",
+            "**Giới hạn theo từng tiến trình.** Một bộ đếm in-memory trong mỗi instance của 6 instance API cho phép 6 x giới hạn. Cách nhận ra: một `Map` bộ đếm trong guard, và một load balancer đứng trước.",
+            "**Chỉ một key cho đăng nhập.** Chỉ theo IP thì bỏ sót việc đoán mật khẩu phân tán; chỉ theo tài khoản thì cho phép kẻ tấn công khóa người học. Cách nhận ra: một limiter ở chỗ mà mô hình mối đe dọa cần hai.",
+            "**Một Retry-After nói dối.** Trả về thời điểm kết thúc window hiện tại khi ước lượng sliding window vẫn vượt giới hạn khiến các client lịch sự retry vào thêm một lỗi 429 nữa. Cách nhận ra: retry-after được tính mà không tính tới window trước.",
         ]),
 
         h2("8. Tóm tắt"),

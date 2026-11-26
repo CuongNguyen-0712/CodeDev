@@ -152,11 +152,11 @@ export class SessionStore {
 
         h2("6. Lỗi thường gặp"),
         bullets([
-            "**`HSET` mà không có `EXPIRE`.** Dấu hiệu: `TTL sess:<id>` trả về `-1`; `INFO keyspace` cho thấy `expires` thấp hơn nhiều so với `keys`; bộ nhớ tăng theo tổng số lần đăng nhập thay vì theo số người dùng đang hoạt động.",
-            "**Trượt mà không có giới hạn tuyệt đối.** Dấu hiệu: `HGET sess:<id> createdAt` là một thời điểm nhiều ngày trước trên một key có `TTL` vẫn gần bằng idle TTL.",
-            "**Tìm session của người dùng bằng `SCAN` hoặc `KEYS`.** Dấu hiệu: độ trễ của đăng xuất mọi nơi tăng theo kích thước Redis thay vì theo số thiết bị của người dùng.",
-            "**Chỉ mục không bao giờ được dọn hoặc không bao giờ hết hạn.** Dấu hiệu: `SCARD user:<id>:sessions` lên tới hàng trăm với một người học có hai thiết bị, hoặc `TTL` của set là `-1`.",
-            "**Việc đọc được tính là sử dụng.** Dấu hiệu: một trang admin hoặc trang \"Thiết bị của bạn\" gọi cùng hàm với auth guard; session cũ không bao giờ hết hạn với những người dùng hay xem danh sách thiết bị.",
+            "**`HSET` mà không có `EXPIRE`.** Cách nhận ra: `TTL sess:<id>` trả về `-1`; `INFO keyspace` cho thấy `expires` thấp hơn nhiều so với `keys`; bộ nhớ tăng theo tổng số lần đăng nhập thay vì theo số người dùng đang hoạt động.",
+            "**Trượt mà không có giới hạn tuyệt đối.** Cách nhận ra: `HGET sess:<id> createdAt` là một thời điểm nhiều ngày trước trên một key có `TTL` vẫn gần bằng idle TTL.",
+            "**Tìm session của người dùng bằng `SCAN` hoặc `KEYS`.** Cách nhận ra: độ trễ của đăng xuất mọi nơi tăng theo kích thước Redis thay vì theo số thiết bị của người dùng.",
+            "**Chỉ mục không bao giờ được dọn hoặc không bao giờ hết hạn.** Cách nhận ra: `SCARD user:<id>:sessions` lên tới hàng trăm với một người học có hai thiết bị, hoặc `TTL` của set là `-1`.",
+            "**Việc đọc được tính là sử dụng.** Cách nhận ra: một trang admin hoặc trang \"Thiết bị của bạn\" gọi cùng hàm với auth guard; session cũ không bao giờ hết hạn với những người dùng hay xem danh sách thiết bị.",
         ]),
 
         challenge("chal_coding_rdp_132"),

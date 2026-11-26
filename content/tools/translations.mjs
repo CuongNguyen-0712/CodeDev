@@ -119,6 +119,7 @@ export function categoryTranslationSql(course, categoryTranslations) {
     for (const { locale, data } of categoryTranslations) {
         const t = course.category && Object.hasOwn(data, course.category) ? data[course.category] : null;
         if (!t) continue;
+        if (typeof t.name !== "string" || !t.name.trim()) throw new Error(`categories.${locale}.json: "${course.category}" needs a non-empty "name"`);
         out.push(`INSERT INTO catalog.category_translations (category_id, locale, name, description)
 SELECT id, ${lit(locale)}, ${lit(t.name)}, ${lit(t.description)}
 FROM catalog.category WHERE name = ${lit(course.category)}

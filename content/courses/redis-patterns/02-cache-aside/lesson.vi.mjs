@@ -147,11 +147,11 @@ export class CourseCatalogService {
 
         h2("6. Lỗi thường gặp"),
         bullets([
-            "**Không có TTL.** Dấu hiệu: `redis-cli TTL course:<id>` trả về `-1`, hoặc `SET` không có `EX` trong code. Key bị cũ sau lần chỉnh sửa đầu tiên và không bao giờ rời khỏi bộ nhớ.",
-            "**Cùng một TTL cho mọi key.** Dấu hiệu: biểu đồ database có các đỉnh với chu kỳ cố định bằng TTL, và `TTL` cho cùng một giá trị trên các key được ghi cùng lúc.",
-            "**Cache lỗi thành \"không tìm thấy\".** Dấu hiệu: một khối `catch` đặt kết quả thành `null` (hoặc `[]`) rồi tiếp tục ghi cache. Triệu chứng là một lỗi 404 kéo dài hơn sự cố database đúng bằng TTL.",
-            "**Không có negative caching, hoặc dùng TTL đầy đủ cho nó.** Dấu hiệu: một scraper hoặc một link hỏng đẩy tải database lên trong khi hit rate trông vẫn ổn; hoặc một khóa học mới publish trả về 404 trong nhiều phút.",
-            "**Tin tưởng dạng dữ liệu được cache.** Dấu hiệu: `JSON.parse(raw) as CourseDto` mà không có phương án cho các giá trị do bản release trước ghi, và method của `Date` được gọi trên các trường lấy từ cache.",
+            "**Không có TTL.** Cách nhận ra: `redis-cli TTL course:<id>` trả về `-1`, hoặc `SET` không có `EX` trong code. Key bị cũ sau lần chỉnh sửa đầu tiên và không bao giờ rời khỏi bộ nhớ.",
+            "**Cùng một TTL cho mọi key.** Cách nhận ra: biểu đồ database có các đỉnh với chu kỳ cố định bằng TTL, và `TTL` cho cùng một giá trị trên các key được ghi cùng lúc.",
+            "**Cache lỗi thành \"không tìm thấy\".** Cách nhận ra: một khối `catch` đặt kết quả thành `null` (hoặc `[]`) rồi tiếp tục ghi cache. Triệu chứng là một lỗi 404 kéo dài hơn sự cố database đúng bằng TTL.",
+            "**Không có negative caching, hoặc dùng TTL đầy đủ cho nó.** Cách nhận ra: một scraper hoặc một link hỏng đẩy tải database lên trong khi hit rate trông vẫn ổn; hoặc một khóa học mới publish trả về 404 trong nhiều phút.",
+            "**Tin tưởng dạng dữ liệu được cache.** Cách nhận ra: `JSON.parse(raw) as CourseDto` mà không có phương án cho các giá trị do bản release trước ghi, và method của `Date` được gọi trên các trường lấy từ cache.",
         ]),
 
         challenge("chal_coding_rdp_122"),

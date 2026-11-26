@@ -139,11 +139,11 @@ return false`, "incr-if-exists.lua"),
 
         h2("7. Lỗi thường gặp"),
         bullets([
-            "**Redis là nơi ghi duy nhất.** Dấu hiệu: một handler thay đổi dữ liệu người dùng nhìn thấy mà không có lần ghi database nào, hoặc lần ghi database của nó đã bị xóa trong diff.",
-            "**Tăng mà không kiểm tra idempotency.** Dấu hiệu: `ZINCRBY`/`INCRBY` không có event id, hoặc một INSERT bị bỏ qua kết quả (`rowCount`, conflict).",
-            "**Cập nhật Redis trước database.** Nếu sau đó INSERT thất bại hoặc hóa ra là trùng lặp, Redis đã tính nó rồi. Dấu hiệu: lời gọi Redis nằm phía trên lời gọi database.",
-            "**Tăng một projection đang bị thiếu.** Sau một lần khởi động lại, lần cộng điểm đầu tiên tạo ra một bảng xếp hạng chỉ có một người học, và các lần đọc không còn thấy key bị thiếu nữa. Dấu hiệu: không có kiểm tra EXISTS, script hay bước dựng lại nào trước lệnh tăng.",
-            "**Coi cấu hình persistence là sự bền vững.** Dấu hiệu: một tài liệu thiết kế viết \"Redis có AOF, nên an toàn\" cho dữ liệu không được phép mất.",
+            "**Redis là nơi ghi duy nhất.** Cách nhận ra: một handler thay đổi dữ liệu người dùng nhìn thấy mà không có lần ghi database nào, hoặc lần ghi database của nó đã bị xóa trong diff.",
+            "**Tăng mà không kiểm tra idempotency.** Cách nhận ra: `ZINCRBY`/`INCRBY` không có event id, hoặc một INSERT bị bỏ qua kết quả (`rowCount`, conflict).",
+            "**Cập nhật Redis trước database.** Nếu sau đó INSERT thất bại hoặc hóa ra là trùng lặp, Redis đã tính nó rồi. Cách nhận ra: lời gọi Redis nằm phía trên lời gọi database.",
+            "**Tăng một projection đang bị thiếu.** Sau một lần khởi động lại, lần cộng điểm đầu tiên tạo ra một bảng xếp hạng chỉ có một người học, và các lần đọc không còn thấy key bị thiếu nữa. Cách nhận ra: không có kiểm tra EXISTS, script hay bước dựng lại nào trước lệnh tăng.",
+            "**Coi cấu hình persistence là sự bền vững.** Cách nhận ra: một tài liệu thiết kế viết \"Redis có AOF, nên an toàn\" cho dữ liệu không được phép mất.",
         ]),
 
         h2("8. Tóm tắt"),

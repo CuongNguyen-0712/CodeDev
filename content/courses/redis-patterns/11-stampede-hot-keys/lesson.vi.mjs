@@ -164,11 +164,11 @@ SELECT state, count(*) FROM pg_stat_activity GROUP BY state;`, "psql"),
 
         h2("8. Lỗi thường gặp"),
         bullets([
-            "**Lock không có EX.** Một lần crash để lại một lock không bao giờ biến mất, và key không bao giờ được dựng lại. Dấu hiệu: SET ... NX không có EX hay PX, hoặc TTL bằng -1 trên một lock key.",
-            "**TTL của lock ngắn hơn lần nạp.** Lock hết hạn giữa lúc nạp và một lần nạp thứ hai bắt đầu. Dấu hiệu: so sánh TTL của lock với p99 của truy vấn nạp, không phải giá trị trung bình.",
-            "**Giải phóng bằng DEL đơn thuần.** Một bên giữ lock mất quá nhiều thời gian sẽ xóa lock của bên giữ tiếp theo. Dấu hiệu: một lệnh DEL trên lock key mà không so sánh token.",
-            "**Bên chờ poll trong một vòng lặp dày đặc.** 1.800 request gọi GET mỗi mili giây chuyển stampede từ PostgreSQL sang Redis. Dấu hiệu: số lệnh GET tăng vọt trong INFO commandstats lúc hết hạn; hãy poll mỗi 50-100 ms với một giới hạn thời gian.",
-            "**Sửa stampede bằng một connection pool lớn hơn.** Càng nhiều truy vấn giống hệt nhau cùng lúc thì mỗi truy vấn càng chậm. Dấu hiệu: pg_stat_statements cho thấy cùng một truy vấn với số calls bằng kích thước pool.",
+            "**Lock không có EX.** Một lần crash để lại một lock không bao giờ biến mất, và key không bao giờ được dựng lại. Cách nhận ra: SET ... NX không có EX hay PX, hoặc TTL bằng -1 trên một lock key.",
+            "**TTL của lock ngắn hơn lần nạp.** Lock hết hạn giữa lúc nạp và một lần nạp thứ hai bắt đầu. Cách nhận ra: so sánh TTL của lock với p99 của truy vấn nạp, không phải giá trị trung bình.",
+            "**Giải phóng bằng DEL đơn thuần.** Một bên giữ lock mất quá nhiều thời gian sẽ xóa lock của bên giữ tiếp theo. Cách nhận ra: một lệnh DEL trên lock key mà không so sánh token.",
+            "**Bên chờ poll trong một vòng lặp dày đặc.** 1.800 request gọi GET mỗi mili giây chuyển stampede từ PostgreSQL sang Redis. Cách nhận ra: số lệnh GET tăng vọt trong INFO commandstats lúc hết hạn; hãy poll mỗi 50-100 ms với một giới hạn thời gian.",
+            "**Sửa stampede bằng một connection pool lớn hơn.** Càng nhiều truy vấn giống hệt nhau cùng lúc thì mỗi truy vấn càng chậm. Cách nhận ra: pg_stat_statements cho thấy cùng một truy vấn với số calls bằng kích thước pool.",
         ]),
 
         h2("9. Tóm tắt"),

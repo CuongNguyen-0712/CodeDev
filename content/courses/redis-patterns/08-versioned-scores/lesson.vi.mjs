@@ -112,11 +112,11 @@ const changed = await redis.setIfNewer("lb:all", "lb:ver", msg.learnerId, msg.to
 
         h2("7. Lỗi thường gặp và cách nhận ra"),
         bullets([
-            "**So sánh phiên bản như string.** Trong Lua (`stored >= ARGV[3]`) hoặc trong TypeScript (`\"10\" < \"9\"`). Dấu hiệu: một người học bị đứng yên ở một tổng điểm khi phiên bản của họ chạm 10; hãy kiểm thử 9 -> 10.",
-            "**Áp dụng phiên bản bằng nhau.** `version >= stored` giữ trạng thái đúng nhưng báo message trùng lặp là đã áp dụng và kích hoạt lại các side effect như thông báo \"bạn vừa lên hạng\". Dấu hiệu: số trùng lặp luôn bằng 0 ngay cả khi relay đang retry.",
-            "**Quên tombstone.** Xóa phiên bản cùng với phần tử khiến một tổng điểm cũ hơn bị trễ đưa một người học đã ẩn trở lại. Dấu hiệu: một bài kiểm thử gửi lần xóa v8, rồi tổng điểm v7.",
-            "**Coi 0 là một lần xóa.** `if (!total) zrem(...)` xóa một người học có lần vượt qua duy nhất bị thu hồi. Dấu hiệu: một bài kiểm thử với tổng điểm 0 mong đợi người học vẫn ở trên bảng với 0.",
-            "**Kiểm tra trong ứng dụng, ghi trong Redis.** HGET, so sánh, ZADD từ TypeScript với hai worker. Dấu hiệu: một dòng thời gian hai worker trong một buổi review, hoặc thỉnh thoảng có tổng điểm cũ khi tải cao; hãy chuyển bước kiểm tra vào một script.",
+            "**So sánh phiên bản như string.** Trong Lua (`stored >= ARGV[3]`) hoặc trong TypeScript (`\"10\" < \"9\"`). Cách nhận ra: một người học bị đứng yên ở một tổng điểm khi phiên bản của họ chạm 10; hãy kiểm thử 9 -> 10.",
+            "**Áp dụng phiên bản bằng nhau.** `version >= stored` giữ trạng thái đúng nhưng báo message trùng lặp là đã áp dụng và kích hoạt lại các side effect như thông báo \"bạn vừa lên hạng\". Cách nhận ra: số trùng lặp luôn bằng 0 ngay cả khi relay đang retry.",
+            "**Quên tombstone.** Xóa phiên bản cùng với phần tử khiến một tổng điểm cũ hơn bị trễ đưa một người học đã ẩn trở lại. Cách nhận ra: một bài kiểm thử gửi lần xóa v8, rồi tổng điểm v7.",
+            "**Coi 0 là một lần xóa.** `if (!total) zrem(...)` xóa một người học có lần vượt qua duy nhất bị thu hồi. Cách nhận ra: một bài kiểm thử với tổng điểm 0 mong đợi người học vẫn ở trên bảng với 0.",
+            "**Kiểm tra trong ứng dụng, ghi trong Redis.** HGET, so sánh, ZADD từ TypeScript với hai worker. Cách nhận ra: một dòng thời gian hai worker trong một buổi review, hoặc thỉnh thoảng có tổng điểm cũ khi tải cao; hãy chuyển bước kiểm tra vào một script.",
         ]),
 
         h2("8. Tóm tắt"),
