@@ -2,7 +2,7 @@
 // least 10 characters, checked by the server (docs/superpowers/specs/2026-11-26-admin-functional-gaps-design.md 4.1).
 import { describe, expect, it } from "vitest";
 
-import { adminCatalogDeleteSchema, adminChatReportActionSchema, adminStructureChangeSchema } from "@/lib/validation/admin";
+import { adminAnnouncementActionSchema, adminCatalogDeleteSchema,adminChatReportActionSchema, adminStructureChangeSchema } from "@/lib/validation/admin";
 import { adminBlogActionSchema } from "@/lib/validation/blog";
 import {
     adminCoursePatchSchema, adminGrantSchema, adminOfferDeleteSchema, adminOfferSchema, adminPointsAdjustSchema,
@@ -48,5 +48,13 @@ describe("adminReason", () => {
         expect(valid(adminBlogActionSchema, { action: "reject", reason: short })).toBe(false);
         expect(valid(adminBlogActionSchema, { action: "reject", reason: ok })).toBe(true);
         expect(valid(adminBlogActionSchema, { action: "approve" })).toBe(true);
+    });
+
+    it("needs a reason to cancel or retract an announcement, not to retry one", () => {
+        expect(valid(adminAnnouncementActionSchema, { action: "cancel" })).toBe(false);
+        expect(valid(adminAnnouncementActionSchema, { action: "retract" })).toBe(false);
+        expect(valid(adminAnnouncementActionSchema, { action: "retract", reason: short })).toBe(false);
+        expect(valid(adminAnnouncementActionSchema, { action: "cancel", reason: ok })).toBe(true);
+        expect(valid(adminAnnouncementActionSchema, { action: "retry" })).toBe(true);
     });
 });

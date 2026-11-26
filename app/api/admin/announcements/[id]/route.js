@@ -8,7 +8,7 @@ import { announcementService } from "@/services/announcement.service";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// PATCH { action: "cancel" } before it is sent, or { action: "retract", reason? } after (audited).
+// PATCH { action: "cancel", reason } before it is sent, { action: "retract", reason } after (audited), or { action: "retry" }.
 export const PATCH = apiRoute(
     async ({ req, userId, params }) => {
         const actor = await requirePermission(userId, ["admin.read", "announcement.send"]);
@@ -18,8 +18,8 @@ export const PATCH = apiRoute(
         const ip = RateLimiter.getClientIp(req);
         if (input.action === "retry") return announcementService.retry({ actor, id: params.id, ip });
         return input.action === "cancel"
-            ? announcementService.cancel({ actor, id: params.id, ip })
-            : announcementService.retract({ actor, id: params.id, reason: input.reason || null, ip });
+            ? announcementService.cancel({ actor, id: params.id, reason: input.reason, ip })
+            : announcementService.retract({ actor, id: params.id, reason: input.reason, ip });
     },
     { context: "api/admin/announcements/[id]", csrf: true, limiter: rateLimiters.admin }
 );

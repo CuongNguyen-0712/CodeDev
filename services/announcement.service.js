@@ -199,11 +199,11 @@ export const announcementService = {
         return done ? { id: done.id, recipients: done.recipients } : null;
     },
 
-    cancel: async ({ actor, id, ip = null }) => {
+    cancel: async ({ actor, id, reason = null, ip = null }) => {
         await withTransaction(async (client) => {
             const row = await announcementDb.transition(client, { id, from: ["queued", "scheduled"], to: "cancelled" });
             if (!row) throw new ApiError("Only an announcement awaiting delivery can be cancelled.", 409, { code: "NOT_SCHEDULED" });
-            await adminDb.audit(client, { actorId: actor.id, action: "announcement.cancel", targetType: "announcement", targetId: id, ip });
+            await adminDb.audit(client, { actorId: actor.id, action: "announcement.cancel", targetType: "announcement", targetId: id, reason, ip });
         });
         return view(await announcementDb.get(id));
     },
