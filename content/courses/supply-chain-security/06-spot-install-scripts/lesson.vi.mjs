@@ -120,7 +120,7 @@ ignore-scripts=true`, ".npmrc"),
 
         h2("6. Cách kiểm chứng bản sửa"),
         bullets([
-            "**Một package canary.** Giữ một package nội bộ tí hon có postinstall ghi ra một file, thêm nó vào một dự án fixture kiểm thử, chạy các bước install của CI trên đó, và assert rằng file không tồn tại. Cách đó kiểm thử pipeline, không chỉ công cụ lập kế hoạch.",
+            "**Một package canary.** Giữ một package nội bộ tí hon có postinstall ghi ra một file, thêm nó vào một dự án fixture kiểm thử, chạy các step install của CI trên đó, và assert rằng file không tồn tại. Cách đó kiểm thử pipeline, không chỉ công cụ lập kế hoạch.",
             "**Các bài kiểm thử cho công cụ lập kế hoạch mà code của trợ lý sẽ trượt:** một package mới kèm postinstall (blocked, not allowlisted), một phiên bản được nâng của một package trong allowlist (version mismatch), cùng phiên bản với integrity khác (integrity mismatch), một git dependency có prepare (git dependency).",
             "**Một bản kiểm kê bạn so sánh được.** Liệt kê mọi package có install script và so nó với allowlist trên mọi PR; một mục mới trong danh sách là một mục cần review.",
         ]),

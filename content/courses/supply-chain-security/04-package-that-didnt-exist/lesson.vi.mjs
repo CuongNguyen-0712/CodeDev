@@ -118,7 +118,7 @@ for (const [name, spec] of Object.entries(dependencies)) {
         h2("5. Chọn cách sửa"),
         p("Viết ra những gì công cụ kiểm tra phải làm, dựa trên bằng chứng, trước khi viết code:"),
         bullets([
-            "**Mỗi mục một phát hiện.** Số phát hiện bằng số dependency, và một bước CI assert điều đó. Một lần bỏ qua âm thầm trở thành không thể xảy ra, không chỉ là khó xảy ra.",
+            "**Mỗi mục một phát hiện.** Số phát hiện bằng số dependency, và một step CI assert điều đó. Một lần bỏ qua âm thầm trở thành không thể xảy ra, không chỉ là khó xảy ra.",
             "**Parse mọi dạng tên mà npm chấp nhận trong `dependencies`:** không có scope (`zod`), có scope (`@tanstack/react-query`) và alias (`\"form-utils\": \"npm:@codedev-ui/form-utils@^1.2.0\"`). Một alias cài package đứng sau `npm:`, nên đó mới là cái tên cần kiểm tra, không phải key.",
             "**Scope được so sánh cả chuỗi** với hai danh sách đã được review trong repository: các scope CodeDev sở hữu, và các scope bên thứ ba mà ai đó đã review (`@types`, `@tanstack`). Một scope không nằm trong danh sách nào được báo cáo là unknown, **dù package có tồn tại hay không**. Điều đó chặn một scope do ảo giác trước khi có người đăng ký nó.",
             "**Scope sở hữu cũng được tra cứu.** Một `@codedev/billing-client` bị thiếu là một lỗi gõ nhầm hoặc một cái tên ai đó có thể chiếm trên registry công khai, chính là trường hợp dependency confusion của bài 3.3.",
@@ -131,7 +131,7 @@ for (const [name, spec] of Object.entries(dependencies)) {
         challenge("chal_quiz_ssc_211"),
 
         h2("6. Thử thách: sửa check-deps"),
-        p("File thử thách chứa `checkDependencies(dependencies, policy, registry)` đúng như nó hôm thứ Hai. Test runner đưa cho nó chính sách (scope sở hữu và scope đã biết), một snapshot registry dưới dạng danh sách tên, và object `dependencies` của một `package.json`, rồi in ra các phát hiện. Chạy code khởi đầu với ca kiểm thử công khai đầu tiên và so số phát hiện với số dependency: đó là bằng chứng B thu nhỏ. Sau đó làm cho nó báo cáo mọi mục, với các status và quy tắc trong phần mô tả."),
+        p("File thử thách chứa `checkDependencies(dependencies, policy, registry)` đúng như nó hôm thứ Hai. Runner kiểm thử đưa cho nó chính sách (scope sở hữu và scope đã biết), một snapshot registry dưới dạng danh sách tên, và object `dependencies` của một `package.json`, rồi in ra các phát hiện. Chạy code khởi đầu với ca kiểm thử công khai đầu tiên và so số phát hiện với số dependency: đó là bằng chứng B thu nhỏ. Sau đó làm cho nó báo cáo mọi mục, với các status và quy tắc trong phần mô tả."),
         challenge("chal_coding_ssc_212"),
 
         h2("7. Cách kiểm chứng bản sửa"),

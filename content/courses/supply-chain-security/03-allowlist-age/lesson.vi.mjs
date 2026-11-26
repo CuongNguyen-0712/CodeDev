@@ -28,7 +28,7 @@ $ npm view csv-writer-fast time --json
 
 # maintainers' advisory, 2026-10-22T16:20Z
 #   "2.7.4 was not published by us. Do not install it. Use 2.7.3."`, "terminal and pull request timeline"),
-        p("Một bản release bị chiếm thường được phát hiện trong vòng vài giờ hoặc vài ngày: bởi các maintainer, bởi các công cụ quét bảo mật theo dõi những lần publish mới, bởi những người dùng đầu tiên có firewall lên tiếng. Ai cài đặt trong khoảng thời gian đó chính là mục tiêu. Bot đã cài nó trong bốn giờ đầu, vì \"patch mới nhất\" là toàn bộ chính sách của nó."),
+        p("Một bản release bị chiếm thường được phát hiện trong vòng vài giờ hoặc vài ngày: bởi các maintainer, bởi các scanner bảo mật theo dõi những lần publish mới, bởi những người dùng đầu tiên có firewall lên tiếng. Ai cài đặt trong khoảng thời gian đó chính là mục tiêu. Bot đã cài nó trong bốn giờ đầu, vì \"patch mới nhất\" là toàn bộ chính sách của nó."),
         p("Nửa sau của tuần là một vấn đề khác. Một pull request có AI hỗ trợ vào web app thêm các dòng này:"),
         code("json", `
    "dependencies": {
@@ -65,10 +65,10 @@ $ npm view csv-writer-fast time --json
         callout("warning", "Đừng bao giờ cho phép một prefix của tên không có scope",
             "Một mục như lodash* hay eslint-plugin-* trông giống một scope nhưng không phải: ngày mai ai cũng có thể publish lodash-deep-merge-pro hay eslint-plugin-codedev. Wildcard theo prefix chỉ an toàn với những scope mà bạn kiểm soát bên publish."),
         h3("Đã ai kịp nhận ra chưa? Cách ly"),
-        p("Cơ chế cách ly (quarantine, còn gọi là cooldown hoặc minimum release age) chặn một phiên bản cho tới khi nó đã công khai được N ngày. Nó không soi code; nó mua thời gian để những người khác soi. Vài ngày che được khoảng thời gian mà phần lớn các bản release bị chiếm được báo cáo và gỡ bỏ, nhưng không con số nào bảo đảm điều đó: hãy chọn N theo khẩu vị rủi ro của chính bạn, và nhớ rằng nó làm chậm các bản sửa tốt đúng N ngày đó."),
+        p("Cơ chế cách ly (quarantine, còn gọi là cooldown hoặc minimum release age) chặn một phiên bản cho tới khi nó đã công khai được N ngày. Nó không soi code; nó mua thời gian để những người khác soi. Vài ngày phủ được khoảng thời gian mà phần lớn các bản release bị chiếm được báo cáo và gỡ bỏ, nhưng không con số nào bảo đảm điều đó: hãy chọn N theo khẩu vị rủi ro của chính bạn, và nhớ rằng nó làm chậm các bản sửa tốt đúng N ngày đó."),
         p("Hãy tính trên ngày, không tính trên khoảng thời gian, để kết quả không phụ thuộc vào giờ job chạy: lấy ngày lịch UTC của thời điểm publish, cộng N ngày, và chặn chừng nào hôm nay còn sớm hơn ngày đó. Một timestamp viết kèm độ lệch múi giờ, như `2026-10-16T02:30:00+07:00`, là `2026-10-15T19:30:00Z`, tức ngày 15 tháng 10 theo UTC."),
         callout("info", "Công cụ của bạn có thể đã có sẵn",
-            "Một số công cụ dependency cung cấp minimum release age, ví dụ minimumReleaseAge của Renovate, và thiết lập before của chính npm chỉ cài các phiên bản được publish vào hoặc trước một ngày cho trước. Hãy kiểm tra tài liệu hiện hành của công cụ bạn dùng. Một cổng chặn trong CI vẫn đáng có: nó còn che cả con người và trợ lý AI sửa package.json bằng tay."),
+            "Một số công cụ dependency cung cấp minimum release age, ví dụ minimumReleaseAge của Renovate, và thiết lập before của chính npm chỉ cài các phiên bản được publish vào hoặc trước một ngày cho trước. Hãy kiểm tra tài liệu hiện hành của công cụ bạn dùng. Một cổng chặn trong CI vẫn đáng có: nó còn phủ cả con người và trợ lý AI sửa package.json bằng tay."),
         h3("Ngoại lệ: khẩn cấp, chính xác và tạm thời"),
         p("Đôi khi bạn phải cài một phiên bản ngay hôm nay: một bản sửa bảo mật cho một advisory ảnh hưởng tới bạn. Một ngoại lệ cho đúng một `name@version` đi qua allowlist và cách ly, kèm một ticket nói ai quyết định và vì sao, và một ngày hết hạn mà sau đó nó không còn được tính. Ba quy tắc giữ cho ngoại lệ không trở thành lỗ hổng vĩnh viễn:"),
         bullets([

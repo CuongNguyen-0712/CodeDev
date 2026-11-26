@@ -154,7 +154,7 @@ jobs:
         h2("Nguồn tham khảo"),
         bullets([
             "GitHub Docs: About secret scanning, và Push protection",
-            "gitleaks (github.com/gitleaks/gitleaks): rules, allowlists và marker trong dòng gitleaks:allow",
+            "gitleaks (github.com/gitleaks/gitleaks): rules, allowlists và marker trên một dòng gitleaks:allow",
             "TruffleHog: phép kiểm tra entropy nguyên bản (ngưỡng base64 4,5, ngưỡng hex 3,0, độ dài tối thiểu 20)",
             "AWS IAM User Guide: Manage access keys for IAM users (rotate access key)",
         ]),

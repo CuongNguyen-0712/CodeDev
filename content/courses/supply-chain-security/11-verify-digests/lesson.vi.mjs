@@ -26,7 +26,7 @@ gsutil -m rsync -r dist/ gs://codedev-cdn/app/`, "deploy-web.sh"),
 2026-10-23T08:43:57Z  release-job@codedev-ci   WRITE  codedev-releases/2026.10.3/web.tar.gz        size=4.1MB
                       (workflow: preview, ref: refs/pull/1902/merge)
 2026-10-23T09:10:30Z  deploy-job@codedev-ci    READ   codedev-releases/2026.10.3/web.tar.gz`, "bucket access log"),
-        p("Pull request 1902 đến từ một fork. Lần build preview của nó đã ghi `web.tar.gz` của riêng nó vào đường dẫn của bản release thật, do nhầm lẫn hay không thì chưa rõ. Job deploy xin \"file tên web.tar.gz trong thư mục 2026.10.3\" và nhận được nó. Không có gì trong pipeline hỏi câu hỏi duy nhất quan trọng: **đây có phải những byte mà job release đã build không?**"),
+        p("Pull request 1902 đến từ một fork. Lần build preview của nó đã ghi `web.tar.gz` của riêng nó vào đường dẫn của bản release thật, dù do nhầm lẫn hay cố ý. Job deploy xin \"file tên web.tar.gz trong thư mục 2026.10.3\" và nhận được nó. Không có gì trong pipeline hỏi câu hỏi duy nhất quan trọng: **đây có phải những byte mà job release đã build không?**"),
 
         h2("2. Tái hiện và đọc bằng chứng"),
         p("Hãy so sánh byte, không so sánh tên. Manifest do job release ghi vẫn giữ digest gốc, nên chỗ không khớp hiện ra chỉ với một lệnh:"),
@@ -104,7 +104,7 @@ function webhookValid(secret: string, rawBody: Buffer, header: string | undefine
         bullets([
             "**Cố ý can thiệp.** Trong một môi trường test, đổi một byte của một artifact sau khi ký: cổng chặn phải từ chối với một lỗi digest không khớp. Sửa luôn digest trong manifest: lúc này nó phải từ chối với một lỗi chữ ký sai.",
             "**Gỡ trường chữ ký.** Một cổng chặn coi chữ ký bị thiếu là \"không có gì để kiểm tra\" sẽ cho qua cuộc tấn công ở mục 3. Bài kiểm thử phải mong đợi một lần từ chối.",
-            "**Cho nó ăn các chữ ký sai định dạng.** Quá ngắn, không phải hex, hex viết hoa. Cổng chặn phải từ chối hoặc chấp nhận một cách gọn gàng và không bao giờ crash; một lần crash trong script deploy thường bị một lần thử lại bắt lấy rồi bỏ qua luôn step đó.",
+            "**Đưa cho nó các chữ ký sai định dạng.** Quá ngắn, không phải hex, hex viết hoa. Cổng chặn phải từ chối hoặc chấp nhận một cách gọn gàng và không bao giờ crash; một lần crash trong script deploy thường bị một lần thử lại bắt lấy rồi bỏ qua luôn step đó.",
             "**Ký lại bằng dạng chuẩn hóa từ một bản cài đặt thứ hai.** Nếu một script shell hoặc Python ký theo định dạng trong tài liệu tạo ra chữ ký mà cổng chặn của bạn chấp nhận, thì định dạng thực sự đã được đặc tả chứ không chỉ là \"code của chúng ta làm gì thì là thế\".",
             "**Kiểm tra thứ đang chạy.** Sau lần deploy, so sánh `imageID` của các pod và digest của các file trên CDN với manifest đã ký.",
         ]),
@@ -129,10 +129,10 @@ function webhookValid(secret: string, rawBody: Buffer, header: string | undefine
 
         h2("Nguồn tham khảo"),
         bullets([
-            "SLSA specification (provenance và các build level) - slsa.dev",
-            "Sigstore documentation: ký và xác minh bằng cosign - docs.sigstore.dev",
-            "Node.js documentation: crypto.timingSafeEqual và crypto.createHmac - nodejs.org/api/crypto.html",
-            "npm documentation: npm audit signatures và provenance - docs.npmjs.com",
+            "Đặc tả SLSA (provenance và các build level) - slsa.dev",
+            "Tài liệu Sigstore: ký và xác minh bằng cosign - docs.sigstore.dev",
+            "Tài liệu Node.js: crypto.timingSafeEqual và crypto.createHmac - nodejs.org/api/crypto.html",
+            "Tài liệu npm: npm audit signatures và provenance - docs.npmjs.com",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
             "Chọn một artifact mà pipeline của bạn deploy (một image, một bundle, một binary) và lần theo nó từ job build tới production. Ghi lại mọi nơi nó được tham chiếu bằng một cái tên dời được (một tag, một đường dẫn, \"latest\") và mọi danh tính ghi được vào đó. Sau đó thêm phép kiểm tra nhỏ nhất bịt được khoảng hở: ghi lại digest lúc build và so sánh nó lúc deploy. Nếu registry hoặc CI của bạn hỗ trợ ký hoặc attestation, hãy thử ký một image và xác minh nó trong một job riêng."),

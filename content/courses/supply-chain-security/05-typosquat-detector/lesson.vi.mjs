@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Kỹ sư DevOps, nền tảng học CodeDev",
         problem:
-            "Sau sự cố với @codedev-ui/form-utils (bài 2.1), trưởng nhóm bảo mật yêu cầu kiểm tra lại mọi dependency được phê duyệt trong tháng vừa qua. Hai lần phê duyệt nổi bật trong nhật ký allowlist của web app CodeDev: crossenv, được phê duyệt với ghi chú \"cross-env, standard\", và reqeust, được phê duyệt với ghi chú \"request, used in the seed script\". Cả hai đều được thêm bởi các PR có AI hỗ trợ, cả hai đều qua review, và không cái nào là package mà người review tưởng.",
+            "Sau sự cố với @codedev-ui/form-utils (bài 2.1), trưởng nhóm bảo mật yêu cầu kiểm tra lại mọi dependency được phê duyệt trong tháng vừa qua. Hai lần phê duyệt nổi bật trong nhật ký allowlist của web app CodeDev: crossenv, được phê duyệt với ghi chú \"cross-env, standard\" (cross-env, gói chuẩn), và reqeust, được phê duyệt với ghi chú \"request, used in the seed script\" (request, dùng trong script seed). Cả hai đều được thêm bởi các PR có AI hỗ trợ, cả hai đều qua review, và không cái nào là package mà người review tưởng.",
     },
 
     content: [
@@ -113,7 +113,7 @@ exact       react-dom             react-dom      0`, "detector output, PR #1207 
         numbered([
             "Typosquat và nhiều slopsquat được dựng để đọc giống một cái tên phổ biến: hoán đổi, thiếu chữ cái, dấu phân cách, đổi chữ số, suffix và scope lạ. Người review đọc theo hình dạng, nên phép kiểm tra này phải được tự động hóa.",
             "Chuẩn hóa tên theo cách người đọc nhìn thấy, rồi dùng Damerau-Levenshtein để một phép hoán đổi được tính là một lần sửa. Exact nghĩa là tên thô khớp; khoảng cách 0 sau khi chuẩn hóa là cảnh báo mạnh nhất.",
-            "Dùng ngưỡng theo độ dài (tên ngắn chỉ khớp sau khi chuẩn hóa), giữ các tên bạn đã review trong danh sách phổ biến, và nhớ rằng clear chỉ có nghĩa là \"không gần một cái tên đã biết\": allowlist, tuổi và các phép kiểm tra scope che phần còn lại.",
+            "Dùng ngưỡng theo độ dài (tên ngắn chỉ khớp sau khi chuẩn hóa), giữ các tên bạn đã review trong danh sách phổ biến, và nhớ rằng clear chỉ có nghĩa là \"không gần một cái tên đã biết\": allowlist, tuổi và các phép kiểm tra scope lo phần còn lại.",
         ]),
 
         h2("Nguồn tham khảo"),

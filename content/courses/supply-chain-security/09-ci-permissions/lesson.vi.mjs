@@ -60,7 +60,7 @@ Secret source: Actions`, "job log of run 9201377645, Set up job"),
 laptop: npm http fetch GET 200 https://npm.codedev.test/@codedev%2fgrading-client 41ms
 CI:     npm http fetch GET 200 https://registry.npmjs.org/@codedev%2fgrading-client 212ms
 CI:     added 1 package: @codedev/grading-client@2.99.0`, "npm install, --loglevel http"),
-        p("Phiên bản mới nhất trên registry riêng là 2.6.1. Ai đó đã publish 2.99.0 lên registry công khai dưới cùng tên đó, một con số được chọn để thỏa `^2.4.0`. Đó là **dependency confusion**: cùng một tên tồn tại ở hai registry và lần build chọn nhầm cái sai. Laptop an toàn chỉ vì `~/.npmrc` của từng lập trình viên ánh xạ scope `@codedev` tới registry riêng; runner của CI thì không có config trong thư mục home."),
+        p("Phiên bản mới nhất trên registry riêng là 2.6.1. Ai đó đã publish 2.99.0 lên registry công khai dưới cùng tên đó, một con số được chọn để thỏa `^2.4.0`. Đó là **dependency confusion**: cùng một tên tồn tại ở hai registry và lần build chọn nhầm registry. Laptop an toàn chỉ vì `~/.npmrc` của từng lập trình viên ánh xạ scope `@codedev` tới registry riêng; runner của CI thì không có config trong thư mục home."),
         callout("warning", "Ứng phó như thể cả hai token đã bị dùng",
             "Thu hồi VERCEL_TOKEN và xóa deploy hook; kiểm tra repository xem có tag, branch và file workflow mới nào được tạo trong lần chạy đó không; gỡ @codedev/grading-client@2.99.0 khỏi mọi lockfile và cache, và coi bất kỳ máy nào đã cài nó là đã bị xâm nhập. Báo cáo package đó cho npm. Sau đó sửa pipeline, để fork kế tiếp không lặp lại được chuyện này."),
 

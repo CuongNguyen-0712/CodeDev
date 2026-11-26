@@ -35,7 +35,7 @@ dependency-review / check (pull_request)
     install scripts ..... postinstall: "node setup.js"   FAIL  (not on the scripts allowlist)
     lockfile ............ +41 packages, 3 of them with install scripts
     license ............. "SEE LICENSE IN LICENSE.txt"   REVIEW`, "PR #1931"),
-        p("Không có gì ở đây chứng minh package này độc hại. Nó có thể là một dự án mới thật lòng. Nhưng không ai trong team chọn nó: một trợ lý đã chọn, cho một bài toán không cần thư viện, và lần review code chỉ phủ 60 dòng trợ lý viết, không phủ 41 package nó mang vào. Trợ lý chọn dependency dựa trên việc một cái tên trông hợp lý tới đâu trong ngữ cảnh. Chúng không kiểm tra registry, và chúng có thể nêu tên những package không tồn tại (slopsquatting, bài 2.2). Lần review là nơi một con người đưa ra quyết định mà trợ lý không thể đưa ra."),
+        p("Không có gì ở đây chứng minh package này độc hại. Nó có thể là một dự án mới có thiện chí. Nhưng không ai trong team chọn nó: một trợ lý đã chọn, cho một bài toán không cần thư viện, và lần review code chỉ phủ 60 dòng trợ lý viết, không phủ 41 package nó mang vào. Trợ lý chọn dependency dựa trên việc một cái tên trông hợp lý tới đâu trong ngữ cảnh. Chúng không kiểm tra registry, và chúng có thể nêu tên những package không tồn tại (slopsquatting, bài 2.2). Lần review là nơi một con người đưa ra quyết định mà trợ lý không thể đưa ra."),
 
         h2("2. Tự đọc bằng chứng"),
         p("Mọi dòng trong output CI đó đều tái hiện được bằng tay với vài lệnh, và bạn nên biết chúng trước khi tin một công cụ chạy chúng:"),
@@ -103,7 +103,7 @@ jobs:
           node scripts/deps/sbom-diff.mjs base.cdx.json head.cdx.json --policy scripts/deps/policy.json   # base.cdx.json: SBOM of the target branch`, "dependency-review.yml"),
         bullets([
             "**Chạy nó với install script bị tắt và một token chỉ đọc.** Job này soi các package không đáng tin; nó không được thực thi chúng khi thông tin xác thực nằm trong tầm với.",
-            "**Thất bại kèm một lý do mà con người hành động được.** \"fast-csv-parse-pro: first published 9 days ago, policy 30\" dẫn tới một quyết định; \"dependency check failed\" (kiểm tra dependency thất bại) dẫn tới một lần thử lại.",
+            "**Thất bại kèm một lý do mà con người hành động được.** \"fast-csv-parse-pro: first published 9 days ago, policy 30\" (publish lần đầu 9 ngày trước, chính sách là 30) dẫn tới một quyết định; \"kiểm tra dependency thất bại\" dẫn tới một lần thử lại.",
             "**Làm cho ngoại lệ tường minh và được review.** Các mục allowlist cho tên và install script nằm trong repository, có người phụ trách và lý do, và thay đổi trên chúng cần sự phê duyệt của một code owner. Một ngoại lệ mà ai cũng thêm được ngay trong cùng pull request thì không phải là một phép kiểm tra.",
             "**Giữ bản gốc để so sánh.** Các phép kiểm tra như \"new packages\" (package mới) và diff SBOM so sánh pull request với branch đích, nên một bản release có 1.800 package chỉ tạo ra một lần review cho năm package đã thay đổi.",
         ]),
@@ -152,10 +152,10 @@ jobs:
 
         h2("Nguồn tham khảo"),
         bullets([
-            "npm documentation: npm view, npm install --ignore-scripts và package-lock.json - docs.npmjs.com",
-            "npm documentation: provenance statements và npm audit signatures - docs.npmjs.com",
-            "SLSA specification - slsa.dev",
-            "GitHub documentation: dependency review - docs.github.com",
+            "Tài liệu npm: npm view, npm install --ignore-scripts và package-lock.json - docs.npmjs.com",
+            "Tài liệu npm: provenance statements và npm audit signatures - docs.npmjs.com",
+            "Đặc tả SLSA - slsa.dev",
+            "Tài liệu GitHub: dependency review - docs.github.com",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
             "Lấy ba dependency được thêm gần nhất vào một dự án bạn đang làm và chạy bảy câu hỏi trên từng cái, bằng các lệnh ở mục 2. Ghi lại cái nào bạn vẫn sẽ thêm, cái nào bạn thay được bằng thư viện chuẩn hoặc một package đã có trong cây, và phép kiểm tra nào CI của bạn chưa có. Sau đó nhờ một trợ lý AI gợi ý một thư viện để giải một việc nhỏ trong dự án đó và review câu trả lời của nó theo cùng cách trước khi bạn cài bất cứ thứ gì."),

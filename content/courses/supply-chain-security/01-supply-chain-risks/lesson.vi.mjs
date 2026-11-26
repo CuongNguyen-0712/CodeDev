@@ -3,7 +3,7 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Rủi ro chuỗi cung ứng: những gì có thể hỏng giữa npm install và production",
     description:
-        "Một bản release patch của một dependency bắc cầu, được publish từ tài khoản maintainer bị chiếm, đã chạy install script của nó bên trong lần build image của CodeDev và đọc các secret của CI. Hãy vẽ ra mọi bước từ npm install tới production mà code hoặc quyết định của người khác có thể đi vào: typosquatting, slopsquatting, dependency confusion, maintainer bị xâm nhập, install script và CI bị xâm nhập. Bạn sẽ học biện pháp kiểm soát nào che bước nào, và các cấp SLSA cùng provenance cam kết và không cam kết điều gì.",
+        "Một bản release patch của một dependency bắc cầu, được publish từ tài khoản maintainer bị chiếm, đã chạy install script của nó bên trong lần build image của CodeDev và đọc các secret của CI. Hãy vẽ ra mọi bước từ npm install tới production mà code hoặc quyết định của người khác có thể đi vào: typosquatting, slopsquatting, dependency confusion, tài khoản maintainer bị xâm nhập, install script và CI bị xâm nhập. Bạn sẽ học biện pháp kiểm soát nào bảo vệ bước nào, và các cấp SLSA cùng provenance cam kết và không cam kết điều gì.",
 
     scenario: {
         role: "Kỹ sư DevOps, nền tảng học CodeDev",
@@ -75,10 +75,10 @@ $ npm view frontmatter-lite@3.2.4 scripts
         ]),
         h3("Registry: dependency confusion"),
         p("Một công ty dùng các tên package nội bộ không có scope như `codedev-grading-utils` trên một registry riêng. Nếu một lần build cũng chạm tới được registry công khai, và ai đó publish cùng tên ở đó với phiên bản cao hơn, resolver có thể chọn bản công khai. Kiểu tấn công này không cần lỗi gõ nhầm hay tài khoản bị xâm nhập: chỉ cần một cái tên tồn tại ở hai nơi và một resolver được phép tìm ở cả hai. Các scope bạn sở hữu (`@codedev/...`) cộng với ánh xạ registry theo từng scope sẽ đóng gần hết lỗ hổng này (bài 3.3)."),
-        h3("Bên publish: maintainer bị xâm nhập"),
+        h3("Bên publish: tài khoản maintainer bị xâm nhập"),
         p("Trường hợp SEC-187. Một package thật, đáng tin nhận một bản release độc hại vì npm token hoặc mật khẩu của maintainer bị đánh cắp, maintainer trao package cho một người lạ, hoặc chính pipeline release của dự án bị xâm nhập. Mọi phép kiểm tra dựa trên *tên* đều đạt: đó đúng là package ấy. Chỉ các phép kiểm tra trên *phiên bản* mới giúp được: một lockfile không dịch chuyển nếu chưa qua review, và một cơ chế cách ly từ chối các phiên bản chưa đủ vài ngày tuổi (bài 1.2 và 1.3)."),
         h3("Cài đặt: lifecycle script"),
-        p("npm chạy các script `preinstall`, `install` và `postinstall` của mọi package trong cây trong lúc `npm install` và `npm ci`, với quyền hạn của người dùng chạy lệnh và môi trường của tiến trình đó. Trên laptop của lập trình viên, điều đó nghĩa là SSH key và thông tin xác thực cloud; trên một CI runner, đó là bất cứ secret nào job để lộ. `npm ci --ignore-scripts` tắt chúng cho cả lần cài đặt; bài 2.3 nói về những package nào thực sự cần chúng."),
+        p("npm chạy các script `preinstall`, `install` và `postinstall` của mọi package trong cây trong lúc `npm install` và `npm ci`, với quyền hạn của người dùng chạy lệnh và môi trường của tiến trình đó. Trên laptop của lập trình viên, điều đó nghĩa là SSH key và thông tin xác thực cloud; trên một CI runner, đó là bất cứ secret nào job cung cấp. `npm ci --ignore-scripts` tắt chúng cho cả lần cài đặt; bài 2.3 nói về những package nào thực sự cần chúng."),
         h3("Build và CI: chính pipeline"),
         bullets([
             "**Action bên thứ ba được tham chiếu bằng tag.** `uses: some-org/some-action@v3` chạy bất cứ commit nào tag đó đang trỏ tới hôm nay. Ai kiểm soát repository đó cũng có thể dời tag.",
@@ -102,12 +102,12 @@ $ npm view frontmatter-lite@3.2.4 scripts
 
         challenge("chal_quiz_ssc_111"),
 
-        h2("5. Biện pháp kiểm soát nào che bước nào"),
-        p("Không một phép kiểm tra đơn lẻ nào che được cả con đường. Hãy viết ra, cho pipeline của chính bạn, biện pháp kiểm soát nào đáp lại kiểu tấn công nào, và chỗ nào còn hở. Đây là bản đồ cho phần còn lại của khóa học:"),
+        h2("5. Biện pháp kiểm soát nào bảo vệ bước nào"),
+        p("Không một phép kiểm tra đơn lẻ nào phủ được cả con đường. Hãy viết ra, cho pipeline của chính bạn, biện pháp kiểm soát nào đáp lại kiểu tấn công nào, và chỗ nào còn hở. Đây là bản đồ cho phần còn lại của khóa học:"),
         bullets([
             "**Typosquat / slopsquat (tên):** một allowlist các tên đã được phê duyệt, một phép kiểm tra khoảng cách so với các tên phổ biến, một lần tra registry từ chối tên mới hoặc tên lạ - bài 1.3, 2.1 và 2.2.",
             "**Dependency confusion (registry):** scope do bạn sở hữu, mỗi scope một registry, một lockfile mà các URL `resolved` chỉ trỏ tới những registry được phép - bài 1.2 và 3.3.",
-            "**Maintainer bị xâm nhập (phiên bản):** một lockfile chỉ thay đổi trong các pull request đã được review, `npm ci` ở mọi nơi, cách ly các phiên bản mới ra - bài 1.2 và 1.3.",
+            "**Tài khoản maintainer bị xâm nhập (phiên bản):** một lockfile chỉ thay đổi trong các pull request đã được review, `npm ci` ở mọi nơi, cách ly các phiên bản mới ra - bài 1.2 và 1.3.",
             "**Install script:** `--ignore-scripts` theo mặc định, một danh sách tường minh các package được phép chạy chúng, không có secret trong các bước cài đặt - bài 2.3.",
             "**Secret:** quét diff và log, để một token bị lộ được bắt trước khi nó bị dùng - bài 3.1 và 3.2.",
             "**CI:** action được ghim theo commit SHA, `permissions` theo từng job, token ngắn hạn - bài 3.3.",
@@ -130,7 +130,7 @@ RUN npm run build                    # no NPM_TOKEN or DEPLOY_KEY in this stage`
             "**Một phiên bản xuất hiện khi nào:** `npm view <name> time --json`; một bản release sau một quãng im lặng dài, vào một giờ lạ, đáng được xem xét.",
             "**Một phiên bản có chạy code lúc cài đặt không:** `npm view <name>@<version> scripts`, so với phiên bản trước.",
             "**Lần build có dùng lockfile không:** tìm `npm install` trong các Dockerfile và workflow (phải là `npm ci`) và kiểm tra rằng `package-lock.json` được copy trước khi lệnh đó chạy.",
-            "**Một bước đọc được những secret nào:** liệt kê tên biến (không bao giờ liệt kê giá trị) trong job, ví dụ `env | cut -d= -f1 | sort`, rồi so với những gì bước đó cần.",
+            "**Một step đọc được những secret nào:** liệt kê tên biến (không bao giờ liệt kê giá trị) trong job, ví dụ `env | cut -d= -f1 | sort`, rồi so với những gì step đó cần.",
             "**Chữ ký và provenance:** `npm audit signatures` sau `npm ci`; nó báo cáo các package có chữ ký registry đã được xác minh và attestation đã được xác minh.",
         ]),
 

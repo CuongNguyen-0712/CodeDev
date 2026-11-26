@@ -152,8 +152,8 @@ console.log(r && cmp(parse("5.9.0")!, r.upper!) < 0);   // false: 5.9.0 is outsi
             "**`npm ci` thất bại khi có sai lệch.** Xóa một dòng khỏi lockfile trong một branch tạm rồi chạy `npm ci`: nó phải dừng với lỗi \"in sync\". Nếu lần build của bạn vẫn đạt, nó không dùng lockfile.",
             "**Cái gì được cài, và vì sao:** `npm ls <name> --all` hiện phiên bản và đường dẫn; so nó với mục lock.",
             "**Các host registry trong lockfile:** `grep -o '\"resolved\": \"[^\"]*' package-lock.json | cut -d/ -f3 | sort | uniq -c` liệt kê mọi host; bất cứ thứ gì ngoài các registry của bạn là một phát hiện.",
-            "**Thay đổi lockfile trong một pull request:** `git diff --stat main -- package-lock.json` làm lộ ra một thay đổi 2.000 dòng bị ẩn; các công cụ như lockfile-lint tự động hóa việc kiểm tra host và scheme.",
-            "**Công cụ kiểm tra của bạn:** đưa cho nó một lockfile được cài sẵn từng loại vấn đề, như các ca kiểm thử ẩn của thử thách làm, và giữ các fixture đó trong repository.",
+            "**Thay đổi lockfile trong một pull request:** `git diff --stat main -- package-lock.json` làm hiện ra một thay đổi 2.000 dòng bị ẩn; các công cụ như lockfile-lint tự động hóa việc kiểm tra host và scheme.",
+            "**Công cụ kiểm tra của bạn:** đưa cho nó một lockfile được gài sẵn từng loại vấn đề, như các ca kiểm thử ẩn của thử thách làm, và giữ các fixture đó trong repository.",
         ]),
 
         h2("6. Lỗi thường gặp, và cách nhận ra"),
