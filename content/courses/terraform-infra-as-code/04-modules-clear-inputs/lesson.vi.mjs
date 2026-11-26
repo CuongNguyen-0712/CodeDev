@@ -3,7 +3,7 @@
 export default ({ h2, p, bullets, code, callout, challenge }) => ({
     title: "Module với input rõ ràng",
     description:
-        "Bucket của site web và site admin ở Rice Rocket là những khối resource copy-paste đã lệch dần khỏi nhau, và module đầu tiên thay thế chúng lại nhận `type = any`, nên một lỗi gõ nhầm đã để một bucket ở trạng thái công khai. Bạn sẽ học module là gì, input có kiểu với default tùy chọn, validation và output hẹp giúp việc gọi nó an toàn như thế nào, và vì sao một module tái sử dụng không cấu hình provider nào, rồi viết module static-site.",
+        "Bucket của site web và site admin ở Rice Rocket là những khối resource copy-paste đã lệch dần khỏi nhau, và module đầu tiên thay thế chúng lại nhận `type = any`, nên một lỗi gõ nhầm đã để một bucket ở trạng thái công khai. Bạn sẽ học module là gì, input có kiểu với giá trị mặc định tùy chọn, validation và output hẹp giúp việc gọi nó an toàn như thế nào, và vì sao một module tái sử dụng không cấu hình provider nào, rồi viết module static-site.",
 
     scenario: {
         role: "Lập trình viên backend tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
@@ -158,8 +158,8 @@ grep -rn 'provider "' modules/   # no output: the module configures no provider`
         h2("Lỗi thường gặp"),
         bullets([
             "**Giá trị mặc định không an toàn.** Một lỗi gõ nhầm hoặc một tùy chọn bị thiếu sẽ rơi về giá trị mặc định, nên mặc định `false` cho một lớp bảo vệ là một lỗ hổng. Hãy đọc mọi giá trị mặc định của `optional(...)` và tự hỏi chuyện gì xảy ra khi bên gọi quên nó.",
-            "**Chuyển resource hiện có vào một module.** Các địa chỉ thay đổi (`aws_s3_bucket.web` trở thành `module.web.aws_s3_bucket.this`) và plan hiện destroy rồi create. Hãy thêm các khối `moved` trước khi apply; bài 5 nói về chúng.",
-            "**Output làm rò rỉ chi tiết bên trong.** Một output chứa cả resource cho bên gọi đọc bất cứ thứ gì; đổi tên một attribute bên trong module khi đó sẽ làm hỏng họ. Hãy grep `module.<name>.` ở các bên gọi trước khi thay đổi một output.",
+            "**Chuyển resource hiện có vào một module.** Các địa chỉ thay đổi (`aws_s3_bucket.web` trở thành `module.web.aws_s3_bucket.this`) và plan hiện hủy rồi tạo lại. Hãy thêm các khối `moved` trước khi apply; bài 5 nói về chúng.",
+            "**Output làm rò rỉ chi tiết bên trong.** Một output chứa cả resource cho bên gọi đọc bất cứ thứ gì; đổi tên một attribute bên trong module khi đó sẽ làm hỏng code của họ. Hãy grep `module.<name>.` ở các bên gọi trước khi thay đổi một output.",
         ]),
 
         p("Giờ hãy viết module. Trình soạn thảo bắt đầu từ `modules/static-site/main.tf` nhưng thiếu các khối chính, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình lặp lại sai lầm của module đầu tiên. Chạy code plan một root module gọi module của bạn cho site web và site admin, rồi thử một kiểu sai, một tên không hợp lệ và một site không có versioning."),

@@ -34,7 +34,7 @@ Plan: 1 to add, 0 to change, 1 to destroy.`, "terraform plan"),
             "**`# forces replacement` chỉ ra nguyên nhân.** Một số attribute không thể thay đổi qua API (`identifier`, `engine` và `username` của một RDS instance, `bucket` của một S3 bucket); đổi một cái là thay thế cả đối tượng. Với database, bị thay thế nghĩa là trống rỗng.",
             "**`(known after apply)` không phải là lỗi.** Các giá trị do provider gán (`id`, `arn`, `endpoint`) chưa được biết cho đến khi đối tượng tồn tại. Khi thay thế, chúng lại trở thành chưa biết: đó là một dấu hiệu nữa cho thấy đối tượng sẽ là đối tượng mới.",
             "**Dòng tóm tắt là cổng chặn.** `Plan: X to add, Y to change, Z to destroy.` Số destroy khác 0 trên một resource có trạng thái cần được xem lại lần hai, lần nào cũng vậy.",
-            "**`lifecycle` mã hóa điều người review không được bỏ sót.** `prevent_destroy = true` biến mọi plan hủy hoặc thay thế đối tượng thành một lỗi. `ignore_changes = [allocated_storage]` để một attribute lại cho bên quản lý nó sau khi tạo (ở đây là RDS autoscaling). `create_before_destroy` đảo thứ tự của một lần thay thế cho những đối tượng có thể tồn tại hai bản cùng lúc.",
+            "**`lifecycle` ghi lại điều người review không được bỏ sót.** `prevent_destroy = true` biến mọi plan hủy hoặc thay thế đối tượng thành một lỗi. `ignore_changes = [allocated_storage]` để một attribute lại cho bên quản lý nó sau khi tạo (ở đây là RDS autoscaling). `create_before_destroy` đảo thứ tự của một lần thay thế cho những đối tượng có thể tồn tại hai bản cùng lúc.",
             "**Plan đã lưu.** `terraform plan -out tfplan` ghi plan ra file; `terraform apply tfplan` chạy đúng plan đó và từ chối nếu state đã thay đổi từ lúc ấy. `terraform show -json tfplan` cho CI một danh sách hành động máy đọc được để kiểm tra.",
         ]),
 
@@ -101,7 +101,7 @@ terraform apply tfplan
         ]),
 
         challenge("chal_quiz_tf_121"),
-        p("Giờ hãy bảo vệ database. Trình soạn thảo bắt đầu từ `infra/database.tf` nhưng thiếu các dòng chính, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình làm yên lặng sai plan. Chạy code plan file với state đã ghi nhận và instance thật, gồm cả phần lưu trữ RDS đã tăng lên và tên staging cũ."),
+        p("Giờ hãy bảo vệ database. Trình soạn thảo bắt đầu từ `infra/database.tf` nhưng thiếu các dòng chính, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình làm yên lặng nhầm plan. Chạy code plan file với state đã ghi nhận và instance thật, gồm cả phần lưu trữ RDS đã tăng lên và tên staging cũ."),
         challenge("chal_coding_tf_122"),
     ],
 });

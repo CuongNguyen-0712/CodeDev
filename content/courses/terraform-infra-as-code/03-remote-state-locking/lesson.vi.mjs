@@ -13,7 +13,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
 
     content: [
         h2("Bối cảnh"),
-        p("Mai và Tuấn mỗi người pull main, thêm một resource rồi chạy `terraform apply` trong cùng một phút, cả hai đều dựa trên `infra/terraform.tfstate` lấy từ git:"),
+        p("Mai và Tuan mỗi người pull main, thêm một resource rồi chạy `terraform apply` trong cùng một phút, cả hai đều dựa trên `infra/terraform.tfstate` lấy từ git:"),
         code("text", `
 mai:  + aws_s3_bucket.web                     Apply complete! Resources: 1 added.
 tuan: + aws_cloudwatch_log_group.worker       Apply complete! Resources: 1 added.
@@ -26,7 +26,7 @@ $ terraform plan
   # aws_s3_bucket.web will be created
 Plan: 1 to add, 0 to change, 0 to destroy.`, "terminal"),
         bullets([
-            "Cả hai lần apply đều bắt đầu từ cùng một state; state của Tuấn, được commit sau cùng, không có ghi nhận nào về bucket của Mai. Bucket tồn tại trong AWS, và plan kế tiếp muốn tạo lại nó (rồi thất bại: tên đã có người dùng).",
+            "Cả hai lần apply đều bắt đầu từ cùng một state; state của Tuan, được commit sau cùng, không có ghi nhận nào về bucket của Mai. Bucket tồn tại trong AWS, và plan kế tiếp muốn tạo lại nó (rồi thất bại: tên đã có người dùng).",
             "Sau đó một đợt review bảo mật grep lịch sử: các phiên bản trước của state chứa attribute `password` của database dưới dạng plain text.",
         ]),
 

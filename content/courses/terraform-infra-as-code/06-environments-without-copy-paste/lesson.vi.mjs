@@ -40,7 +40,7 @@ resource "aws_db_instance" "main" {
 }`, "infra/main.tf"),
         bullets([
             "Job CI không hề chạy `terraform workspace select`, nên mọi plan của CI chạy trong workspace `default` và plan một database tên `rice-rocket-default`.",
-            "Trên một laptop, `terraform workspace show` vẫn báo `production` từ hôm trước khi một kỹ sư apply thứ họ tin là một thay đổi cho staging.",
+            "Trên một laptop, `terraform workspace show` vẫn báo `production` từ hôm trước, đúng lúc một kỹ sư apply thứ họ tin là một thay đổi cho staging.",
             "Mỗi khác biệt mới giữa các môi trường là thêm một biểu thức điều kiện đâu đó trong file, và không ai liệt kê được mọi khác biệt ở một chỗ.",
         ]),
 
