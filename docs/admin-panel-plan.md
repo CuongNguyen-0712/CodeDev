@@ -33,7 +33,11 @@ Code trên nhánh `develop`, chưa push. A1 đã đóng trên production (migrat
 - `/studio` không có trên production: `app/studio` và cấu hình Sanity bị `.gitignore`, Studio chỉ chạy local. Guard `content.studio` đã thêm vào bản local.
 - Breadcrumb hiện id của user / run / course, chưa hiện tên.
 
-**Tiếp theo:** P7 (mục 10.3: sửa theo security audit 2026-11-02, menu tài khoản, quay lại trang admin sau đăng nhập). **Chưa làm:** ⌘K command menu (P5), OpenTelemetry G3 (P6), màn Payments (module 07, tuỳ chọn), số đếm trên mục sidebar, thanh nổi ở đáy trên điện thoại, kéo giãn sidebar.
+**Đã làm sau 2026-11-01 (chưa ghi ở các mục dưới):** ⌘K command menu có tìm user / course / challenge / order / run; Announcements (soạn, hẹn giờ, xem trước người nhận); kiểm duyệt Blog và bình luận blog; Chat reports; hộp thư Feedback và bình luận khoá học (§11); Ratings (§12); trạng thái bản dịch khoá học; Content KPI và EXP audit trên Challenges; Time zone theo trình duyệt; biểu đồ Activity 14 / 30 / 90 ngày trên Overview.
+
+**P8 (2026-11-26):** mọi thao tác đổi tiền, điểm, quyền truy cập, trạng thái công khai cần lý do ≥ 10 ký tự, kiểm ở schema của route (`adminReason`, `lib/validation/premium.js`) và hỏi trong `ConfirmDialog`; Time zone mở cho mọi admin.
+
+**Tiếp theo:** P9 (màn và API còn thiếu), P10 (số đếm sidebar, thao tác hàng loạt, CSV), P11 (backlog UI/UX), theo `docs/superpowers/specs/2026-11-26-admin-functional-gaps-design.md`. **Chưa làm, ngoài P9–P11:** OpenTelemetry G3 (P6).
 
 **Việc cần làm trên production, theo thứ tự:**
 
