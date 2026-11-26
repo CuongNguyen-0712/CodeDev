@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import {
     AlertDialog,
@@ -23,18 +23,27 @@ const MIN_REASON = 10;   // same as adminReason in lib/validation/premium.js
  * audit entries) and keeps the dialog open with an inline error instead of ignoring a short answer.
  * `confirmPhrase` makes the admin type a word (the username) first, for actions that lock someone out.
  * `children` adds fields (a date); `validate()` returns an error message or null before confirming.
+ * `onCancel` runs when the dialog closes without confirming (Cancel, Escape, outside click).
  */
 export function ConfirmDialog({
     open, onOpenChange, title, description, confirmLabel, destructive = true, reasonLabel, onConfirm,
-    minReason = MIN_REASON, confirmPhrase, children, validate,
+    minReason = MIN_REASON, confirmPhrase, children, validate, onCancel,
 }) {
     const id = useId();
     const [reason, setReason] = useState("");
     const [phrase, setPhrase] = useState("");
     const [error, setError] = useState("");
 
+    // Set by confirm until the next open: the confirm button is also a Radix close, which reports
+    // onOpenChange(false) a second time, and that close is not a cancel.
+    const confirmed = useRef(false);
+    useEffect(() => { if (open) confirmed.current = false; }, [open]);
+
     const handleOpenChange = (next) => {
-        if (!next) { setReason(""); setPhrase(""); setError(""); }
+        if (!next) {
+            setReason(""); setPhrase(""); setError("");
+            if (!confirmed.current) onCancel?.();
+        }
         onOpenChange(next);
     };
 
@@ -47,6 +56,7 @@ export function ConfirmDialog({
             setError(problem);
             return;
         }
+        confirmed.current = true;
         onConfirm(reasonLabel ? reason.trim() : undefined);
         handleOpenChange(false);
     };

@@ -182,7 +182,7 @@ function SimpleSelect({ id, label, value, options, onChange, disabled }) {
     );
 }
 
-function CourseEditor({ course, courses, taxonomy, can }) {
+export function CourseEditor({ course, courses, taxonomy, can }) {
     const { showAlert } = useApp();
     const update = useAdminUpdateCourse();
     const publish = useAdminPublish();
@@ -205,7 +205,7 @@ function CourseEditor({ course, courses, taxonomy, can }) {
     const [money, setMoney] = useState(moneyOffer ? String(moneyOffer.amount) : "");
     const [currency, setCurrency] = useState(moneyOffer?.currency || "VND");
     const [points, setPoints] = useState(pointsOffer ? String(pointsOffer.amount) : "");
-    // { title, description, confirmLabel, destructive?, run(reason) } while a change waits for a confirmation and its reason.
+    // { title, description, confirmLabel, destructive?, run(reason), cancel? } while a change waits for a confirmation and its reason.
     const [pendingConfirm, setPendingConfirm] = useState(null);
 
     const otherCourses = useMemo(() => courses.filter((c) => c.id !== course.id && c.publishStatus !== "archived"), [courses, course.id]);
@@ -236,9 +236,11 @@ function CourseEditor({ course, courses, taxonomy, can }) {
     const applyStatus = () => {
         if (status === course.publishStatus) return;
         const run = (reason) => publish.mutate({ courseId: course.id, status, reason }, { onSuccess: () => done(`Course is now ${status}`), onError: fail });
+        // Cancelling puts the select back, so it never shows a status the course does not have.
+        const cancel = () => setStatus(course.publishStatus);
         setPendingConfirm(status === "archived"
-            ? { title: "Archive this course?", description: "Learners lose access to archived courses.", confirmLabel: "Archive", run }
-            : { title: `Change status to ${status}?`, description: `${course.title} goes from ${course.publishStatus} to ${status}.`, confirmLabel: "Change status", destructive: status !== "published", run });
+            ? { title: "Archive this course?", description: "Learners lose access to archived courses.", confirmLabel: "Archive", run, cancel }
+            : { title: `Change status to ${status}?`, description: `${course.title} goes from ${course.publishStatus} to ${status}.`, confirmLabel: "Change status", destructive: status !== "published", run, cancel });
     };
 
     const savePrice = (priceType) => {
@@ -381,7 +383,8 @@ function CourseEditor({ course, courses, taxonomy, can }) {
 
             <ConfirmDialog
                 open={Boolean(pendingConfirm)}
-                onOpenChange={(open) => !open && setPendingConfirm(null)}
+                onOpenChange={(open) => { if (!open) setPendingConfirm(null); }}
+                onCancel={() => pendingConfirm?.cancel?.()}
                 title={pendingConfirm?.title}
                 description={pendingConfirm?.description}
                 confirmLabel={pendingConfirm?.confirmLabel}

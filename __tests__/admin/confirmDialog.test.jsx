@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
@@ -22,5 +23,38 @@ describe("ConfirmDialog", () => {
         fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "  long enough now  " } });
         fireEvent.click(screen.getByRole("button", { name: "Archive" }));
         expect(onConfirm).toHaveBeenCalledWith("long enough now");
+    });
+
+    it("does not call onCancel when the admin confirms", () => {
+        const onCancel = vi.fn();
+        render(<ConfirmDialog open onOpenChange={() => {}} title="t" description="d" confirmLabel="Go" onConfirm={() => {}} onCancel={onCancel} />);
+        fireEvent.click(screen.getByRole("button", { name: "Go" }));
+        expect(onCancel).not.toHaveBeenCalled();
+    });
+
+    it("calls onCancel when the admin cancels", () => {
+        const onCancel = vi.fn();
+        render(<ConfirmDialog open onOpenChange={() => {}} title="t" description="d" confirmLabel="Go" onConfirm={() => {}} onCancel={onCancel} />);
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        expect(onCancel).toHaveBeenCalledTimes(1);
+    });
+
+    it("still reports a cancel after an earlier confirm, when its parent controls `open`", () => {
+        const onCancel = vi.fn();
+        function Parent() {
+            const [open, setOpen] = useState(false);
+            return (
+                <>
+                    <button type="button" onClick={() => setOpen(true)}>Open</button>
+                    <ConfirmDialog open={open} onOpenChange={setOpen} title="t" description="d" confirmLabel="Go" onConfirm={() => {}} onCancel={onCancel} />
+                </>
+            );
+        }
+        render(<Parent />);
+        fireEvent.click(screen.getByRole("button", { name: "Open" }));
+        fireEvent.click(screen.getByRole("button", { name: "Go" }));
+        fireEvent.click(screen.getByRole("button", { name: "Open" }));
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        expect(onCancel).toHaveBeenCalledTimes(1);
     });
 });
