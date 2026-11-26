@@ -80,7 +80,7 @@ psql "$DATABASE_URL" -c "SELECT archived_count, failed_count, last_failed_time F
         h2("Lỗi thường gặp"),
         bullets([
             "**Một `archive_command` thất bại trong im lặng.** Khi archiving thất bại, WAL dồn đống trên server và archive có một lỗ hổng; một lần PITR sau này sẽ dừng tại lỗ hổng đó. Theo dõi `pg_stat_archiver.failed_count` và `last_failed_time`, và đặt cảnh báo trên chúng.",
-            "**Các thời hạn lưu giữ không chồng lấn.** Base backup giữ 7 ngày với WAL giữ 3 ngày cho bạn một window 3 ngày là cùng. Hãy giữ WAL từ lúc bắt đầu của base backup cũ nhất mà bạn dựa vào.",
+            "**Các thời hạn lưu giữ không chồng lấn.** Base backup giữ 7 ngày với WAL giữ 3 ngày cho bạn một khoảng khôi phục nhiều nhất là 3 ngày. Hãy giữ WAL từ lúc bắt đầu của base backup cũ nhất mà bạn dựa vào.",
             "**Khôi phục đè lên production.** Đưa instance production lùi về 14:05 sẽ vứt bỏ mọi thao tác ghi kể từ đó. Hãy khôi phục sang một instance mới, so sánh, sao chép trở lại; chỉ chuyển hẳn sang khi chính database đã mất.",
         ]),
 

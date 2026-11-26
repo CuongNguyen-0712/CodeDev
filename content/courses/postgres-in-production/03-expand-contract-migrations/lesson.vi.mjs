@@ -31,7 +31,7 @@ UPDATE orders SET phone_e164 = '+84' || substr(phone_e164, 2);`, "migrations/004
 
         h2("Phần cốt lõi bạn cần"),
         bullets([
-            "**Hai phiên bản chạy cùng lúc.** Một lần rolling update thay pod từng vài cái một, và HPA có thể thêm pod cũ trong lúc đó. Migration chỉ chạy một lần, nên schema sau nó phải hoạt động với code cũ và với code mới.",
+            "**Hai phiên bản chạy cùng lúc.** Một lần rolling update thay pod mỗi lần vài cái, và HPA có thể thêm pod cũ trong lúc đó. Migration chỉ chạy một lần, nên schema sau nó phải hoạt động với code cũ và với code mới.",
             "**Expand.** Chỉ những thay đổi bằng cách thêm vào, tương thích ngược: một cột mới nullable, một bảng mới, một index mới được dựng concurrently. Code cũ không nhận ra chúng.",
             "**Giữ cả hai bên luôn có dữ liệu.** Code mới ghi cả hai cột. Những hàng mà pod cũ vẫn insert nhận giá trị mới từ một trigger (hoặc từ việc code mới đọc cột cũ làm fallback).",
             "**Backfill theo lô.** Các hàng hiện có được chuyển đổi vài nghìn hàng một lần, mỗi lô là một transaction ngắn riêng, nên row lock được nhả ngay và job có thể dừng rồi chạy tiếp. Một lệnh `UPDATE` duy nhất trên cả bảng giữ mọi row lock cho tới khi nó commit.",
@@ -65,7 +65,7 @@ WHERE id IN (
   LIMIT 5000
 );
 -- repeat until "UPDATE 0"`, "jobs/backfill_phone_e164.sql"),
-        p("Release 2 đưa lên code ghi cả hai cột và đọc `phone_e164`; migration của nó rỗng. Release 3 đưa lên code chỉ dùng `phone_e164`. Khi rollout đó đã xong, migration contract xóa những gì chỉ code cũ cần:"),
+        p("Release 2 đưa lên production code ghi cả hai cột và đọc `phone_e164`; migration của nó rỗng. Release 3 đưa lên production code chỉ dùng `phone_e164`. Khi rollout đó đã xong, migration contract xóa những gì chỉ code cũ cần:"),
         code("sql", `
 DROP TRIGGER orders_phone_sync ON orders;
 DROP FUNCTION orders_phone_sync();

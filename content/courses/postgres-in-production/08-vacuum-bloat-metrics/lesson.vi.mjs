@@ -29,7 +29,7 @@ FROM pg_stat_user_tables WHERE relname = 'courier_locations';
 
         h2("Phần cốt lõi bạn cần"),
         bullets([
-            "**MVCC để lại các hàng chết.** Một UPDATE ghi một phiên bản hàng mới và đánh dấu phiên bản cũ là chết; một DELETE đánh dấu nó là chết. Các reader có snapshot cũ hơn có thể vẫn cần phiên bản cũ, nên nó ở lại cho tới khi vacuum xóa nó.",
+            "**MVCC để lại các hàng chết.** Một UPDATE ghi một phiên bản hàng mới và đánh dấu phiên bản cũ là chết; một DELETE đánh dấu nó là chết. Các bên đọc có snapshot cũ hơn có thể vẫn cần phiên bản cũ, nên nó ở lại cho tới khi vacuum xóa nó.",
             "**Khi nào autovacuum bắt đầu.** Một bảng được vacuum khi `n_dead_tup > autovacuum_vacuum_threshold + autovacuum_vacuum_scale_factor * reltuples` (mặc định 50 và 0,2; `reltuples` là ước lượng số hàng trong `pg_class`). Các storage parameter riêng của bảng (`ALTER TABLE ... SET (...)`) ghi đè thiết lập của server. PostgreSQL 18 còn thêm `autovacuum_vacuum_max_threshold`, một mức trần cho các bảng rất lớn.",
             "**Xmin horizon.** Vacuum chỉ được xóa những phiên bản đã chết trước snapshot cũ nhất còn đang dùng. Một transaction bị bỏ mở, một replication slot không hoạt động với `xmin` cũ, hoặc một prepared transaction bị quên sẽ kìm horizon đó lại: autovacuum chạy và báo các hàng là \"dead but not yet removable\".",
             "**VACUUM giải phóng không gian bên trong file.** Không gian của các hàng đã xóa được các hàng mới dùng lại; file chỉ nhỏ đi khi có các page trống nằm ở cuối file. Thu nhỏ một bảng bị bloat cần ghi lại toàn bộ bảng: `VACUUM FULL` (lock bảng suốt quá trình ghi lại) hoặc `pg_repack` (online, lock ngắn).",

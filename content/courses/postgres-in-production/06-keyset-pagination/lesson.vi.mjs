@@ -31,12 +31,12 @@ LIMIT 50 OFFSET $2;          -- $2 = (page - 1) * 50`, "api: GET /admin/orders?p
 
         h2("Phần cốt lõi bạn cần"),
         bullets([
-            "**OFFSET là công việc, không phải một cú nhảy.** `OFFSET n` vẫn sinh ra n hàng đầu tiên rồi loại bỏ chúng; chi phí tăng theo số trang.",
+            "**OFFSET là công việc, không phải một cú nhảy.** `OFFSET n` vẫn sinh ra n hàng đầu tiên rồi loại bỏ chúng; chi phí tăng theo số thứ tự của trang.",
             "**Một thứ tự duy nhất, ổn định.** Riêng `created_at` thì không duy nhất. Hãy thêm primary key làm cột cuối: `ORDER BY created_at DESC, id DESC`. Giờ mỗi hàng có đúng một vị trí.",
-            "**Seek thay vì bỏ qua.** Ghi nhớ hàng cuối của trang và hỏi các hàng nằm hẳn sau nó: `WHERE (created_at, id) < ($last_created_at, $last_id)`. Một phép so sánh row-value so từng cột một, nên các giá trị `created_at` bằng nhau được phân định bằng `id`. Các hàng mới được insert phía trên cursor không bao giờ làm xê dịch trang tiếp theo.",
+            "**Seek thay vì bỏ qua.** Ghi nhớ hàng cuối của trang và lấy các hàng nằm hẳn sau nó: `WHERE (created_at, id) < ($last_created_at, $last_id)`. Một phép so sánh row-value so từng cột một, nên các giá trị `created_at` bằng nhau được phân định bằng `id`. Các hàng mới được insert phía trên cursor không bao giờ làm xê dịch trang tiếp theo.",
             "**Một index theo cùng thứ tự.** `(restaurant_id, created_at, id)` cho phép database nhảy tới nhà hàng, seek tới cursor và đọc 50 entry tiếp theo; PostgreSQL quét ngược nó cho thứ tự DESC. Mọi trang tốn như nhau.",
             "**Một cursor mờ.** Gửi cho trình duyệt `next=<base64 of {\"created_at\", \"id\"}>`, không phải giá trị cột thô hay một số trang. Client không thể tự tay dựng trang 2.000, và server có thể đổi nội dung cursor sau này. Hãy validate nó: cursor là dữ liệu do người dùng nhập.",
-            "**Thứ bạn phải từ bỏ.** Không có \"nhảy tới trang 2.000\" và không có tổng số đếm giá rẻ. Danh sách admin cần nút tiếp và nút trước; với số đếm, hãy hiện một ước lượng hoặc một con số có mức trần.",
+            "**Thứ bạn phải từ bỏ.** Không có \"nhảy tới trang 2.000\" và không có tổng số đếm với chi phí thấp. Danh sách admin cần nút tiếp và nút trước; với số đếm, hãy hiện một ước lượng hoặc một con số có mức trần.",
         ]),
 
         h2("Áp dụng vào dự án"),

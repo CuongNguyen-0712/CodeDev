@@ -33,7 +33,7 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 3;`, "psql"),
 
         h2("Phần cốt lõi bạn cần"),
         bullets([
-            "**Xếp hạng theo tổng thời gian.** `total_exec_time` = `calls` x `mean_exec_time` là nơi server tiêu thời gian của nó. Một truy vấn nhanh chạy liên tục có thể tốn hơn một báo cáo chậm.",
+            "**Xếp hạng theo tổng thời gian.** `total_exec_time` = `calls` x `mean_exec_time` là nơi server tiêu tốn thời gian. Một truy vấn nhanh chạy liên tục có thể tốn hơn một báo cáo chậm.",
             "**Đọc plan, đừng đọc truy vấn.** `EXPLAIN (ANALYZE, BUFFERS)` chạy truy vấn và hiển thị từng bước: `Seq Scan` đọc cả bảng, `Index Scan` đi theo một index và lấy các hàng, `Bitmap Heap Scan` gom các kết quả khớp trước rồi mới đọc các page. `Index Cond` là phần index đã thu hẹp; `Filter` kèm `Rows Removed by Filter` là phần đã đọc rồi bỏ đi; `Buffers` đếm số page 8 kB đã chạm tới.",
             "**Thứ tự cột của composite index: so sánh bằng trước, rồi tới cột khoảng giá trị hoặc cột ORDER BY.** `(customer_id, created_at)` nhảy tới một khách hàng và đi qua một khoảng ngày theo thứ tự. `(created_at, customer_id)` đi qua cả khoảng ngày và lọc khách hàng. Một index cũng phục vụ `ORDER BY ... LIMIT` khi các cột của nó sau các cột so sánh bằng khớp với ORDER BY, nên không cần sort và lượt quét dừng sau 20 hàng.",
             "**Partial index cho một tập con nóng.** `CREATE INDEX ... WHERE status IN ('pending', 'cooking')` chỉ chứa các đơn hàng đang hoạt động, vài phần trăm của bảng. Planner chỉ dùng nó khi WHERE của truy vấn suy ra được đúng điều kiện đó.",
@@ -75,7 +75,7 @@ DROP INDEX CONCURRENTLY orders_total_vnd_idx;
 DROP INDEX CONCURRENTLY orders_public_code_idx;
 -- orders_courier_id_idx stays: the courier app's query uses it`, "migrations/0042_orders_indexes.sql"),
         callout("info", "Trong thử thách: EXPLAIN QUERY PLAN của SQLite",
-            "Thử thách chạy cùng các index đó trên SQLite. Plan của nó đọc khác nhưng trả lời cùng những câu hỏi: `SEARCH orders USING INDEX orders_by_customer_created (customer_id=? AND created_at>? AND created_at<?)` là `Index Cond` của PostgreSQL trên cả hai cột, `SCAN orders` là một `Seq Scan`, và `USE TEMP B-TREE FOR ORDER BY` là một node `Sort` riêng."),
+            "Thử thách chạy cùng các index đó trên SQLite. Plan của nó trông khác nhưng trả lời cùng những câu hỏi: `SEARCH orders USING INDEX orders_by_customer_created (customer_id=? AND created_at>? AND created_at<?)` là `Index Cond` của PostgreSQL trên cả hai cột, `SCAN orders` là một `Seq Scan`, và `USE TEMP B-TREE FOR ORDER BY` là một node `Sort` riêng."),
 
         h2("Kiểm chứng"),
         code("sql", `

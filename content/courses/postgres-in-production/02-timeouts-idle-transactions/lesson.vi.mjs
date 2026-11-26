@@ -37,7 +37,7 @@ rocket=# SELECT pid, usename, state, wait_event_type, now() - state_change AS in
             "**Ba đồng hồ.** `xact_start` là lúc transaction bắt đầu, `query_start` là lúc truy vấn hiện tại hoặc gần nhất bắt đầu, `state_change` là lúc trạng thái đổi lần cuối. Một session đã idle bao lâu là `now() - state_change`.",
             "**Mỗi kiểu lỗi một timeout.** `statement_timeout` hủy một statement chạy quá lâu; `lock_timeout` giới hạn thời gian chờ một lock; `idle_in_transaction_session_timeout` chấm dứt một session idle bên trong transaction; PostgreSQL 17 thêm `transaction_timeout` cho cả một transaction; `idle_session_timeout` kết thúc các session idle (hiếm khi cần phía sau một pool).",
             "**Đặt chúng đúng chỗ.** Theo role (`ALTER ROLE api SET statement_timeout = '5s'`) cho các giá trị mặc định, được áp dụng khi một session bắt đầu; theo transaction (`SET LOCAL statement_timeout = '10min'`) cho riêng báo cáo cần lâu hơn.",
-            "**Hủy hay chấm dứt.** `pg_cancel_backend(pid)` dừng truy vấn đang chạy và giữ session; `pg_terminate_backend(pid)` kết thúc session và rollback transaction của nó. Một session idle trong transaction không chạy truy vấn nào, nên chỉ có chấm dứt nó mới giải phóng các lock của nó.",
+            "**Hủy hay chấm dứt.** `pg_cancel_backend(pid)` dừng truy vấn đang chạy và giữ session; `pg_terminate_backend(pid)` kết thúc session và rollback transaction của nó. Một session idle trong transaction không chạy truy vấn nào, nên chỉ có chấm dứt nó mới nhả các lock của nó.",
             "**Không bao giờ chờ mạng bên trong transaction.** Gọi nhà cung cấp thanh toán trước (với một idempotency key), rồi mở một transaction ngắn để ghi lại kết quả.",
         ]),
 

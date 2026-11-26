@@ -22,7 +22,7 @@ code: '53300', severity: 'FATAL'
 $ kubectl -n rice-rocket get hpa api
 NAME   REFERENCE        TARGETS   MINPODS   MAXPODS   REPLICAS
 api    Deployment/api   91%/70%   3         12        12`, "terminal"),
-        p("Một bản sửa nhanh đặt PgBouncer ở phía trước với chế độ transaction. Lỗi biến mất, và một tuần sau báo cáo multi-tenant thỉnh thoảng bắt đầu đọc nhầm schema."),
+        p("Một bản sửa nhanh đặt PgBouncer ở phía trước với chế độ transaction. Lỗi biến mất, và một tuần sau báo cáo multi-tenant bắt đầu thỉnh thoảng đọc nhầm schema."),
 
         h2("Phần cốt lõi bạn cần"),
         bullets([
