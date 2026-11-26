@@ -8,7 +8,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
     scenario: {
         role: "Lập trình viên Android của ứng dụng shipper Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
         problem:
-            "Shipper được trả tiền theo ngày kinh doanh ở TP. Hồ Chí Minh. Thẻ Today tự tạo api client của riêng nó và đọc đồng hồ cùng múi giờ của điện thoại, nên nó sai trên một số điện thoại, không kiểm thử được nếu không có mạng, và chập chờn quanh nửa đêm.",
+            "Shipper được trả tiền theo ngày kinh doanh ở TP. Hồ Chí Minh. Thẻ Today tự tạo api client của riêng nó và đọc đồng hồ cùng múi giờ của điện thoại, nên nó sai trên một số điện thoại, không kiểm thử được nếu không có mạng, và flaky quanh nửa đêm.",
     },
 
     content: [

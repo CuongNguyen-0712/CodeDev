@@ -94,7 +94,7 @@ curl -s localhost:8080/actuator/metrics/resilience4j.retry.calls | jq '.availabl
         ]),
 
         challenge("chal_quiz_jrm_111"),
-        p("Giờ hãy giới hạn lời gọi thanh toán. Trình soạn thảo chứa `Main.java`: vòng lặp gọi bị thiếu các khối then chốt, mỗi chỗ đánh dấu bằng một dòng `// [ ]`. Nhấp vào một mảnh để điền vào một dòng, hoặc kéo nó vào dòng đó; một số mảnh cố ý lặp lại sai lầm của sự cố. Runner kiểm thử ở phía dưới phát lại các lượt checkout với một nhà cung cấp chạy theo kịch bản và in số lần thử cùng thời gian trôi qua của từng lượt."),
+        p("Giờ hãy giới hạn lời gọi thanh toán. Trình soạn thảo chứa `Main.java`: vòng lặp gọi bị thiếu các khối then chốt, mỗi chỗ đánh dấu bằng một dòng `// [ ]`. Nhấp vào một mảnh để điền vào một dòng, hoặc kéo nó vào dòng đó; một số mảnh cố ý lặp lại sai lầm của sự cố. Test runner ở phía dưới phát lại các lượt checkout với một nhà cung cấp chạy theo kịch bản và in số lần thử cùng thời gian trôi qua của từng lượt."),
         challenge("chal_coding_jrm_112"),
     ],
 });

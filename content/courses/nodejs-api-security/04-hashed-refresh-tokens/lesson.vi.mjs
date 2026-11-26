@@ -181,7 +181,7 @@ export class RefreshTokenService {
         ]),
 
         h2("8. Bài tập: lưu refresh token dưới dạng hash"),
-        p("Viết `issueRefreshToken` và `validateRefreshToken` cho một kho lưu trữ trong bộ nhớ phản chiếu bảng ở trên. Runner kiểm thử diễn lại sự cố: nó cấp token cho nhiều người dùng và thiết bị, thu hồi một số, đẩy một đồng hồ giả qua thời điểm hết hạn, đưa ra các giá trị sao chép thẳng từ kho lưu trữ (như một kẻ tấn công có bản backup sẽ làm) và cuối cùng quét kho lưu trữ, các log event của bạn và các kết quả của bạn để tìm bất kỳ token hay hash đã lưu nào."),
+        p("Viết `issueRefreshToken` và `validateRefreshToken` cho một kho lưu trữ trong bộ nhớ phản chiếu bảng ở trên. Test runner diễn lại sự cố: nó cấp token cho nhiều người dùng và thiết bị, thu hồi một số, đẩy một đồng hồ giả qua thời điểm hết hạn, đưa ra các giá trị sao chép thẳng từ kho lưu trữ (như một kẻ tấn công có bản backup sẽ làm) và cuối cùng quét kho lưu trữ, các log event của bạn và các kết quả của bạn để tìm bất kỳ token hay hash đã lưu nào."),
         challenge("chal_coding_nas_212"),
 
         h2("9. Tóm tắt"),

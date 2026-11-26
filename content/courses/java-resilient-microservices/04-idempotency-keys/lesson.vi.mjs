@@ -90,7 +90,7 @@ psql -c "select count(*) from charges where order_id = 'ORD-9001'"      # 1`, "t
             "**So sánh body cẩu thả.** Hãy hash một dạng chuẩn hóa (hoặc các trường định nghĩa thao tác) và so sánh hash bằng `equals`; một key bị dùng lại cho đơn hàng khác phải thất bại với 422, không phải phát lại câu trả lời của đơn đầu tiên.",
         ]),
 
-        p("Giờ hãy viết các quyết định của store. Trình soạn thảo chứa `Main.java` với idempotency store của payment-service, bị thiếu các khối then chốt, mỗi chỗ đánh dấu bằng một dòng `// [ ]`: nhấp vào một mảnh để điền vào một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố ý lặp lại các bug trừ tiền hai lần. Runner kiểm thử phát lại các request theo thời gian, kể cả các bản trùng lặp đến khi request đầu tiên vẫn đang chạy, rồi đếm số lần trừ tiền."),
+        p("Giờ hãy viết các quyết định của store. Trình soạn thảo chứa `Main.java` với idempotency store của payment-service, bị thiếu các khối then chốt, mỗi chỗ đánh dấu bằng một dòng `// [ ]`: nhấp vào một mảnh để điền vào một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố ý lặp lại các bug trừ tiền hai lần. Test runner phát lại các request theo thời gian, kể cả các bản trùng lặp đến khi request đầu tiên vẫn đang chạy, rồi đếm số lần trừ tiền."),
         challenge("chal_coding_jrm_142"),
     ],
 });

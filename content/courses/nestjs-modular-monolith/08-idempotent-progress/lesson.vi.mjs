@@ -148,7 +148,7 @@ it("ends in the same state whatever the order and the repeats", () => {
         ]),
 
         h2("7. Viết các quy tắc tiến độ"),
-        p("Bài tập cho bạn kiểu event, các kho dữ liệu dưới dạng đối tượng giả trong bộ nhớ (một repository tiến độ bài học, một kho event đã xử lý và một event bus) và một runner kiểm thử phát lại các event có bản trùng, event muộn và giá trị không hợp lệ. Viết `record` sao cho tiến độ không bao giờ đi lùi, một eventId đã biết không thay đổi gì và `course.completed` được xuất bản đúng một lần:"),
+        p("Bài tập cho bạn kiểu event, các kho dữ liệu dưới dạng đối tượng giả trong bộ nhớ (một repository tiến độ bài học, một kho event đã xử lý và một event bus) và một test runner phát lại các event có bản trùng, event muộn và giá trị không hợp lệ. Viết `record` sao cho tiến độ không bao giờ đi lùi, một eventId đã biết không thay đổi gì và `course.completed` được xuất bản đúng một lần:"),
         code("typescript", `
 record(event: ProgressEvent): RecordResult {
     // 1. invalid? (ids, lesson in the course, integer percent 0..100) -> nothing changes

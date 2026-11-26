@@ -115,7 +115,7 @@ writeFileSync("fixtures/explain-runs.json", JSON.stringify(runs, null, 2));`, "r
         h2("8. Lỗi thường gặp và cách nhận ra"),
         bullets([
             "**Để mặc định cho một tính năng thiên về sự thật.** Mặc định thường là 1. Cách nhận ra: tìm `temperature` trong phần tích hợp; nếu nó không được đặt, bạn đang đưa lên giá trị mặc định của nhà cung cấp.",
-            "**Hứa output giống hệt từ temperature 0.** Các bài kiểm thử so sánh chính xác văn bản của một model thật sẽ thất bại ngẫu nhiên. Cách nhận ra: các lần chạy CI chập chờn; thay vào đó hãy kiểm thử fixture, thuộc tính hoặc câu trả lời đã lưu.",
+            "**Hứa output giống hệt từ temperature 0.** Các bài kiểm thử so sánh chính xác văn bản của một model thật sẽ thất bại ngẫu nhiên. Cách nhận ra: các lần chạy CI flaky; thay vào đó hãy kiểm thử fixture, thuộc tính hoặc câu trả lời đã lưu.",
             "**Đo bằng một lần chạy.** \"Tôi đã thử và nhận cùng câu trả lời hai lần\" nói lên rất ít. Cách nhận ra: hỏi một kết luận dựa trên bao nhiêu lần chạy; hãy ghi ít nhất 10.",
             "**Đổi temperature và top_p cùng lúc.** Hai núm vặn làm những việc tương tự khiến kết quả khó giải thích. Cách nhận ra: xem body của request; chỉ đổi một trong hai.",
             "**So sánh chuỗi thô.** Một dấu xuống dòng ở cuối hay một chữ hoa bị tính là câu trả lời khác và làm một prompt ổn định trông như không ổn định. Cách nhận ra: các câu trả lời khác nhau trông giống hệt trên màn hình; hãy chuẩn hóa trước khi so sánh.",

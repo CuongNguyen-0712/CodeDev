@@ -209,7 +209,7 @@ const service = moduleRef.get(EnrollmentService);    // built by Nest, with the 
         p("Để ý một chi tiết: `EnrollmentModule` vẫn import `DatabaseModule`, nên với cách dựng này Nest vẫn tạo service database, dù không gì dùng đến nó. Nếu service đó kết nối ngay khi khởi động, hãy override cả nó. Unit test ở trên tránh hẳn câu hỏi này; hãy dùng testing module khi chính cách nối là thứ bạn muốn kiểm thử."),
 
         h2("5. Đến lượt bạn: inject repository và đồng hồ"),
-        p("Quyền truy cập Premium trên CodeDev kéo dài 30 ngày kể từ lúc người học đăng ký học. Hãy viết một `EnrollmentService` có constructor nhận một `EnrollmentRepository` và một `Clock`, với `enroll`, `hasAccess` và `daysLeft`. Runner kiểm thử dựng nó với một repository trong bộ nhớ (có lúc đã chứa sẵn lượt đăng ký học, có lúc bị một công cụ admin thay đổi sau lưng bạn) và một đồng hồ cố định chỉ chạy khi bài kiểm thử bảo nó chạy, rồi thực hiện một danh sách thao tác. Quy tắc chính xác nằm trong mô tả bài tập và trong các comment của file khởi đầu."),
+        p("Quyền truy cập Premium trên CodeDev kéo dài 30 ngày kể từ lúc người học đăng ký học. Hãy viết một `EnrollmentService` có constructor nhận một `EnrollmentRepository` và một `Clock`, với `enroll`, `hasAccess` và `daysLeft`. Test runner dựng nó với một repository trong bộ nhớ (có lúc đã chứa sẵn lượt đăng ký học, có lúc bị một công cụ admin thay đổi sau lưng bạn) và một đồng hồ cố định chỉ chạy khi bài kiểm thử bảo nó chạy, rồi thực hiện một danh sách thao tác. Quy tắc chính xác nằm trong mô tả bài tập và trong các comment của file khởi đầu."),
         challenge("chal_coding_nmm_122"),
 
         h2("6. Cách kiểm chứng"),

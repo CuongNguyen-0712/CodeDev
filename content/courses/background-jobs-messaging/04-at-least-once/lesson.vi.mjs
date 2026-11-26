@@ -62,7 +62,7 @@ HAVING count(*) > 1;
             "**Ack sau khi làm việc: at-least-once.** Job chỉ bị xóa khi worker báo thành công. Nếu worker chết sau side effect nhưng trước lần ack, job quay lại và side effect xảy ra lần nữa.",
         ]),
         p("Không có vị trí thứ ba. Lần ack là một message qua mạng: nó có thể bị mất, hoặc tiến trình có thể chết ngay một lệnh trước khi gửi nó. Vì vậy **phân phối exactly-once** không phải thứ một hàng đợi có thể cho bạn từ đầu đến cuối. Thứ bạn có thể xây là **tác động exactly-once**: phân phối at-least-once cộng với một worker nhận ra một job nó đã xử lý. Tính chất đó gọi là **idempotency**: xử lý cùng một job hai lần có cùng tác động như xử lý một lần."),
-        p("Các hàng đợi thật đều ghi rõ điều này trong tài liệu. Hàng đợi standard của Amazon SQS nói một message được phân phối ít nhất một lần và đôi khi nhiều hơn một lần. BullMQ xử lý lại một job khi lock của nó hết hạn trong lúc worker vẫn đang bận hoặc đã chết (một job \"stalled\"). Hàng đợi FIFO trong SQS loại trùng lặp các lần *gửi* trong một window năm phút, giúp chống lại một producer gửi lại, nhưng một message vẫn được nhận lại nếu consumer không xóa nó kịp thời. Hãy xem tài liệu hiện hành của hàng đợi bạn dùng; giả định an toàn luôn là \"job này có thể đến hai lần\"."),
+        p("Các hàng đợi thật đều ghi rõ điều này trong tài liệu. Hàng đợi standard của Amazon SQS nói một message được phân phối ít nhất một lần và đôi khi nhiều hơn một lần. BullMQ xử lý lại một job khi lock của nó hết hạn trong lúc worker vẫn đang bận hoặc đã chết (một job \"stalled\"). Hàng đợi FIFO trong SQS khử trùng lặp các lần *gửi* trong một window năm phút, giúp chống lại một producer gửi lại, nhưng một message vẫn được nhận lại nếu consumer không xóa nó kịp thời. Hãy xem tài liệu hiện hành của hàng đợi bạn dùng; giả định an toàn luôn là \"job này có thể đến hai lần\"."),
         h3("Trước tiên hãy hỏi: side effect đã idempotent sẵn chưa?"),
         p("Không phải job nào cũng cần thêm cơ chế. Một số side effect tự bản chất đã idempotent, và khi đó một lần phân phối trùng là vô hại:"),
         bullets([
@@ -76,7 +76,7 @@ HAVING count(*) > 1;
         bullets([
             "**Job id** bắt được các lần phân phối lại của *cùng một* message: lần crash trong log của chúng ta. Nó không bắt được cùng một yêu cầu được enqueue hai lần dưới hai id, chuyện xảy ra khi lời gọi enqueue của API bị timeout và được gửi lại, hoặc khi hai đường code cùng quyết định một khóa học đã hoàn thành.",
             "**Business key** mô tả chính tác động: một chứng chỉ cho mỗi người học mỗi khóa học, nên là `certificate:<userId>:<courseId>`. Nó bắt được cả hai loại bản trùng. Hãy dùng nó bất cứ khi nào quy tắc nghiệp vụ nói \"tối đa một lần cho mỗi X\".",
-            "**Key do producer chọn** (một idempotency key gửi kèm job, giống header `Idempotency-Key` của một HTTP API) phù hợp khi cùng một hành động nghiệp vụ có thể hợp lệ xảy ra hai lần, như hai lần thanh toán riêng biệt cùng số tiền. Producer tạo một key cho mỗi hành động và worker loại trùng lặp theo nó.",
+            "**Key do producer chọn** (một idempotency key gửi kèm job, giống header `Idempotency-Key` của một HTTP API) phù hợp khi cùng một hành động nghiệp vụ có thể hợp lệ xảy ra hai lần, như hai lần thanh toán riêng biệt cùng số tiền. Producer tạo một key cho mỗi hành động và worker khử trùng lặp theo nó.",
         ]),
         callout("warning", "Một key quá thô cũng là bug",
             "`certificate:<userId>` sẽ chặn chứng chỉ thứ hai của người học cho một khóa học khác. Hãy viết quy tắc bằng lời trước (\"một chứng chỉ cho mỗi người học và khóa học\") và dựng key từ đúng các trường trong câu đó."),
@@ -157,7 +157,7 @@ export class PointsProcessor extends WorkerHost {
             "**Kiểm tra, rồi hành động, trong hai bước.** `if (!(await processed.has(key)))` theo sau là side effect để lại một khoảng hở cho worker thứ hai và không sống sót qua một lần crash giữa side effect và `processed.add(key)`. Cách nhận ra: phép kiểm tra đã xử lý và side effect không nằm trong một transaction, hoặc lần claim key là một `SELECT` thay vì một lệnh insert nguyên tử.",
             "**Dùng job id làm key khi producer có thể enqueue hai lần.** Các lần phân phối lại bị bắt; một lần enqueue được gửi lại thì không. Cách nhận ra: các bản trùng trong dữ liệu có các hàng mang hai job id khác nhau.",
             "**Bắt mọi lỗi rồi trả về.** Handler ghi log lỗi rồi trả về, nên hàng đợi đánh dấu job là xong dù không có gì được ghi. Cách nhận ra: một `try/catch` bao quanh toàn bộ handler mà không ném lại; các job \"completed\" kèm log lỗi.",
-            "**Một kho loại trùng lặp quên quá sớm.** Key trong Redis với TTL một giờ, hoặc trong bộ nhớ của một tiến trình worker. Cách nhận ra: các bản trùng chỉ xuất hiện với những lần phân phối lại sau một khoảng trễ dài, hoặc chỉ khi một worker khác nhận job.",
+            "**Một kho khử trùng lặp quên quá sớm.** Key trong Redis với TTL một giờ, hoặc trong bộ nhớ của một tiến trình worker. Cách nhận ra: các bản trùng chỉ xuất hiện với những lần phân phối lại sau một khoảng trễ dài, hoặc chỉ khi một worker khác nhận job.",
         ]),
 
         h2("7. Tóm tắt"),

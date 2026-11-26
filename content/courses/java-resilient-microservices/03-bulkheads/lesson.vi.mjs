@@ -90,7 +90,7 @@ curl -s 'localhost:8080/actuator/metrics/resilience4j.bulkhead.available.concurr
         ]),
 
         challenge("chal_quiz_jrm_131"),
-        p("Giờ hãy cô lập các dependency. Trình soạn thảo chứa `Main.java` với các bulkhead semaphore mô phỏng theo Resilience4j, bị thiếu các khối then chốt, mỗi chỗ đánh dấu bằng một dòng `// [ ]`: nhấp vào một mảnh để điền vào một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố ý lặp lại sai lầm của tối cuối tháng. Runner kiểm thử phát lại các lời gọi theo thời gian tới payments, couriers và reports, rồi in thời điểm mỗi lời gọi bắt đầu, kết thúc hoặc bị từ chối."),
+        p("Giờ hãy cô lập các dependency. Trình soạn thảo chứa `Main.java` với các bulkhead semaphore mô phỏng theo Resilience4j, bị thiếu các khối then chốt, mỗi chỗ đánh dấu bằng một dòng `// [ ]`: nhấp vào một mảnh để điền vào một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố ý lặp lại sai lầm của tối cuối tháng. Test runner phát lại các lời gọi theo thời gian tới payments, couriers và reports, rồi in thời điểm mỗi lời gọi bắt đầu, kết thúc hoặc bị từ chối."),
         challenge("chal_coding_jrm_132"),
     ],
 });

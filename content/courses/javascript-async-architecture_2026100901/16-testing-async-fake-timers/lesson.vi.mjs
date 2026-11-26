@@ -3,16 +3,16 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
     title: "Kiểm thử code bất đồng bộ một cách tất định",
     description:
-        "Bài kiểm thử async kiểu ngủ rồi cầu may vừa chậm vừa chập chờn. Bạn sẽ học cách điều khiển thời gian bằng fake timer, hiểu vì sao đẩy đồng hồ tới không giống với xả hết promise, điều khiển thứ tự bằng deferred promise, kiểm thử việc hủy và rejection - và xây chiếc đồng hồ giả làm cho tất cả những điều đó hoạt động.",
+        "Bài kiểm thử async kiểu ngủ rồi cầu may vừa chậm vừa flaky. Bạn sẽ học cách điều khiển thời gian bằng fake timer, hiểu vì sao đẩy đồng hồ tới không giống với xả hết promise, điều khiển thứ tự bằng deferred promise, kiểm thử việc hủy và rejection - và xây chiếc đồng hồ giả làm cho tất cả những điều đó hoạt động.",
 
     scenario: {
         role: "Kỹ sư frontend, team dashboard analytics",
         problem:
-            "Tầng dữ liệu của dashboard - polling tự làm mới, thử lại với backoff, hủy request - có 140 bài kiểm thử chạy mất bốn phút và lỗi khoảng một trong hai mươi lần chạy CI. Ai cũng đã quen bấm \"Re-run\". Sprint trước, một lỗi hồi quy thật đã lọt qua theo cách đó: một thay đổi khiến vòng lặp thử lại bắn mỗi 50 ms thay vì lùi dần, và bài kiểm thử bị lỗi đã bị gạt đi là \"lại cái bài chập chờn đó\". Bạn được giao làm cho bộ kiểm thử nhanh và tất định đến mức nhàm chán.",
+            "Tầng dữ liệu của dashboard - polling tự làm mới, thử lại với backoff, hủy request - có 140 bài kiểm thử chạy mất bốn phút và lỗi khoảng một trong hai mươi lần chạy CI. Ai cũng đã quen bấm \"Re-run\". Sprint trước, một lỗi hồi quy thật đã lọt qua theo cách đó: một thay đổi khiến vòng lặp thử lại bắn mỗi 50 ms thay vì lùi dần, và bài kiểm thử bị lỗi đã bị gạt đi là \"lại cái bài flaky đó\". Bạn được giao làm cho bộ kiểm thử nhanh và tất định đến mức nhàm chán.",
     },
 
     content: [
-        h2("1. Vì sao bài kiểm thử async chập chờn"),
+        h2("1. Vì sao bài kiểm thử async flaky"),
         p("Đây là bài kiểm thử cứ lỗi trên CI. Trên laptop, nó gần như lần nào cũng qua:"),
         code("javascript", `
 import { test, expect, vi } from "vitest";
@@ -30,8 +30,8 @@ test("refreshes every 20 ms", async () => {
 
     expect(load).toHaveBeenCalledTimes(3);
 });`, "poller.test.js"),
-        p("Bài kiểm thử giả định rằng 50 ms thời gian thực tế (wall time) chứa đúng ba nhịp 20 ms cộng lời gọi đầu tiên. Trên một runner CI đang tải nặng, timer bắn muộn, một lần dừng để garbage collection ngốn 15 ms, và số lần gọi là 2. Tăng sleep lên 500 ms thì nó trở nên chậm thay vì chập chờn - và vẫn sai, vì giờ số lần gọi phụ thuộc vào việc timer trôi muộn bao nhiêu."),
-        p("Gần như mọi bài kiểm thử async chập chờn đều có một trong những nguyên nhân sau:"),
+        p("Bài kiểm thử giả định rằng 50 ms thời gian thực tế (wall time) chứa đúng ba nhịp 20 ms cộng lời gọi đầu tiên. Trên một runner CI đang tải nặng, timer bắn muộn, một lần dừng để garbage collection ngốn 15 ms, và số lần gọi là 2. Tăng sleep lên 500 ms thì nó trở nên chậm thay vì flaky - và vẫn sai, vì giờ số lần gọi phụ thuộc vào việc timer trôi muộn bao nhiêu."),
+        p("Gần như mọi bài kiểm thử async flaky đều có một trong những nguyên nhân sau:"),
         bullets([
             "**Dùng thời gian thực làm công cụ đồng bộ**: `await sleep(n)` nghĩa là \"tôi hy vọng đến lúc đó công việc đã xong\". Hy vọng không mở rộng được cho 140 bài kiểm thử trên một runner dùng chung.",
             "**Giả định về thứ tự**: hai request độc lập được kỳ vọng xong theo thứ tự chúng bắt đầu, vì trên máy của lập trình viên thì chúng như vậy.",

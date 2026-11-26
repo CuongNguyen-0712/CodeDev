@@ -196,7 +196,7 @@ it("returns the existing enrollment when the request is repeated", async () => {
         ]),
 
         h2("7. Viết các quy tắc đăng ký học"),
-        p("Bài tập cho bạn các lỗi domain, các interface repository với đối tượng giả trong bộ nhớ và một runner kiểm thử phát lại các thao tác enroll và cancel trên dữ liệu seed. Giống các hàng từ PostgreSQL, các object mà repository giả trả về là bản sao: một thay đổi chỉ được lưu qua `save()`. Viết `enroll` với đủ bảy bước, kể cả phần kích hoạt lại bị bỏ ra khỏi mục 4:"),
+        p("Bài tập cho bạn các lỗi domain, các interface repository với đối tượng giả trong bộ nhớ và một test runner phát lại các thao tác enroll và cancel trên dữ liệu seed. Giống các hàng từ PostgreSQL, các object mà repository giả trả về là bản sao: một thay đổi chỉ được lưu qua `save()`. Viết `enroll` với đủ bảy bước, kể cả phần kích hoạt lại bị bỏ ra khỏi mục 4:"),
         code("typescript", `
 enroll(userId: string, courseId: string): EnrollResult {
     // 1. course exists?                      2. active enrollment? -> return it

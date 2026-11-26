@@ -32,7 +32,7 @@ test("tie-break hint", async () => {
         bullets([
             "**Lần chạy #2281** thất bại trên một gợi ý đúng. Model lấy mẫu câu trả lời của nó; cách diễn đạt thay đổi trong khi ý nghĩa thì không. Không có gì trong code của CodeDev sai cả.",
             "**Lần chạy #2284** thất bại vì trạng thái của provider, không phải của chúng ta. Mọi bài kiểm thử cần mạng đều thừa hưởng tính sẵn sàng, rate limit và độ trễ của mạng.",
-            "**Lần chạy #2287** đạt, sau 412 lời gọi model có trả tiền và gần bốn phút. Mỗi lần push, mỗi pull request và mỗi lần chạy lại một lần chạy chập chờn đều phải trả tiền lần nữa.",
+            "**Lần chạy #2287** đạt, sau 412 lời gọi model có trả tiền và gần bốn phút. Mỗi lần push, mỗi pull request và mỗi lần chạy lại một lần chạy flaky đều phải trả tiền lần nữa.",
             "**Thứ hoàn toàn không được kiểm thử:** service làm gì khi model trả về JSON hỏng, bị timeout, trả 429, hoặc tạo ra một gợi ý lộ lời giải. Model thật hiếm khi làm những việc này theo yêu cầu, nên những đường code quan trọng nhất không có bài kiểm thử nào.",
         ]),
         p("Bài học không phải là \"đừng bao giờ gọi model\". Bài học là hai câu hỏi khác nhau đã bị trộn vào một bộ kiểm thử: **code của chúng ta có xử lý đúng mọi kiểu câu trả lời của model không?** (tất định, ở mỗi lần push) và **model, với prompt này, có đủ tốt không?** (thống kê, được đo riêng)."),
@@ -190,7 +190,7 @@ const checks = {
 
         h2("10. Lỗi thường gặp"),
         bullets([
-            "**Unit test chạy trên model thật.** Cách nhận ra: một key của provider trong các secret CI của một service mà các bài kiểm thử pull request lẽ ra phải tất định, và những lần thất bại chập chờn rồi đạt khi chạy lại.",
+            "**Unit test chạy trên model thật.** Cách nhận ra: một key của provider trong các secret CI của một service mà các bài kiểm thử pull request lẽ ra phải tất định, và những lần thất bại flaky rồi đạt khi chạy lại.",
             "**Khẳng định text chính xác từ một model.** Cách nhận ra: `toBe(\"...a full sentence...\")` trên output không đến từ một fixture.",
             "**Một fallback sang model thật khi thiếu fixture.** Cách nhận ra: gateway phát lại có một `catch` gọi adapter thật, và CI \"thường\" đạt.",
             "**Fixture không bao giờ thay đổi.** Được ghi một năm trước cho một prompt mà từ đó đã thay đổi ba lần. Cách nhận ra: `promptVersion` của fixture khác với phiên bản mà service render.",

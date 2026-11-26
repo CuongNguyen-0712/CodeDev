@@ -118,7 +118,7 @@ app.useGlobalPipes(new ValidationPipe({
             "**Tìm các phép tra cứu `in` và `obj[key]` trong whitelist.** Cả hai đều thấy các tên được kế thừa; hãy dùng một mảng, một `Set` hoặc `Object.hasOwn()`.",
             "**Viết bài kiểm thử mà trợ lý không viết.** Field thừa, `__proto__` và `constructor`, sai kiểu, một body không phải object, một body quá lớn. Lần sau hãy thêm chúng vào yêu cầu: \"cũng trả về các bài kiểm thử cố đặt isAdmin\".",
         ]),
-        p("Bạn sẽ tự review trình validate của trợ lý trong bài tập. File chứa trình validate, một `UsersRepository` giả chép mọi thuộc tính nó nhận được (như update của một ORM), controller và một runner kiểm thử in ra response, những gì repository nhận được và người dùng đã lưu. Các bài kiểm thử công khai đạt với code của trợ lý, như các bài kiểm thử của PR; các bài kiểm thử ẩn gửi đúng thứ kẻ tấn công đã gửi."),
+        p("Bạn sẽ tự review trình validate của trợ lý trong bài tập. File chứa trình validate, một `UsersRepository` giả chép mọi thuộc tính nó nhận được (như update của một ORM), controller và một test runner in ra response, những gì repository nhận được và người dùng đã lưu. Các bài kiểm thử công khai đạt với code của trợ lý, như các bài kiểm thử của PR; các bài kiểm thử ẩn gửi đúng thứ kẻ tấn công đã gửi."),
         challenge("chal_coding_nmm_422"),
 
         h2("5. Cách kiểm chứng bản sửa"),

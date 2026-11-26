@@ -74,7 +74,7 @@ class CourierSignalViewModelTest {
 
         h2("Lỗi thường gặp"),
         bullets([
-            "**Công việc thoát khỏi test dispatcher.** Một `Dispatchers.IO` được hard-code bên trong view model chạy trên các thread thật, nên `advanceTimeBy` không có tác dụng gì với nó và bài kiểm thử bị treo hoặc chập chờn. Hãy inject dispatcher.",
+            "**Công việc thoát khỏi test dispatcher.** Một `Dispatchers.IO` được hard-code bên trong view model chạy trên các thread thật, nên `advanceTimeBy` không có tác dụng gì với nó và bài kiểm thử bị treo hoặc flaky. Hãy inject dispatcher.",
             "**Assert đúng tại ranh giới.** Với `advanceTimeBy(120_000)`, một task đến hạn tại 120000 vẫn chưa chạy trong kotlinx-coroutines-test (chỉ các task trước hẳn thời điểm mới thì mới chạy); hãy đẩy thêm một mili giây hoặc gọi `runCurrent()`. Đọc tài liệu cho phiên bản của bạn để biết quy tắc chính xác.",
             "**Quên `resetMain`.** Một test dispatcher `Main` bị rò rỉ sẽ làm hỏng class kiểm thử tiếp theo. Dùng một JUnit rule hoặc `@After` để đặt lại nó.",
         ]),

@@ -180,7 +180,7 @@ async function postRefresh(): Promise<string> {
             "**Sửa hàng triệu chứng.** Đổi WHERE trên cả family thành `id` làm lần đăng xuất này biến mất và giữ nguyên chuyện cả hai cùng thành công. Cách nhận ra: truy vấn bất biến tìm thấy những family có hai token còn sống.",
             "**Kiểm tra trong code, ghi trong SQL.** Bất kỳ `if (row.x)` nào theo sau là một lệnh `UPDATE` không lặp lại điều kiện đều là một race. Cách nhận ra: lệnh UPDATE không có `AND used_at IS NULL` và code bỏ qua số hàng.",
             "**Một lock chỉ sống trong một process.** Một mutex, một `Map` các token đang bay (in flight) hay một hàng đợi Node.js chẳng làm được gì giữa api-1 và api-2. Cách nhận ra: lock là một object JavaScript, không phải một hàng database hay một key Redis.",
-            "**Kiểm thử race bằng thời điểm thật.** Hai lời gọi `fetch` trong `Promise.all` chồng lấn ở vài lần chạy và không chồng lấn ở những lần khác, nên bài kiểm thử chập chờn. Cách nhận ra: một bài kiểm thử concurrency lúc đạt lúc không dù code không đổi; hãy thay nó bằng một thứ tự đan xen có lịch chạy.",
+            "**Kiểm thử race bằng thời điểm thật.** Hai lời gọi `fetch` trong `Promise.all` chồng lấn ở vài lần chạy và không chồng lấn ở những lần khác, nên bài kiểm thử flaky. Cách nhận ra: một bài kiểm thử concurrency lúc đạt lúc không dù code không đổi; hãy thay nó bằng một thứ tự đan xen có lịch chạy.",
         ]),
 
         h2("9. Tóm tắt"),

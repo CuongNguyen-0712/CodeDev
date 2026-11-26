@@ -89,7 +89,7 @@ curl -s 'localhost:8080/actuator/metrics/resilience4j.circuitbreaker.not.permitt
             "**Mỗi instance một breaker, mỗi instance tự quyết.** Mỗi pod order-service có breaker và window riêng; với 10 pod và mức tối thiểu thấp, một số pod mở trong khi số khác thì không. Hãy xem trạng thái theo từng pod trong metrics, không chỉ tổng.",
         ]),
 
-        p("Giờ hãy viết các quyết định của breaker. Trình soạn thảo chứa `Main.java` với một breaker mô phỏng CircuitBreaker theo số lượng của Resilience4j, bị thiếu các khối then chốt, mỗi chỗ đánh dấu bằng một dòng `// [ ]`: nhấp vào một mảnh để điền vào một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố ý lặp lại sai lầm của cái breaker viết vội. Runner kiểm thử phát lại các lời gọi theo thời gian và in trạng thái trước mỗi lời gọi cùng mọi lần đổi trạng thái."),
+        p("Giờ hãy viết các quyết định của breaker. Trình soạn thảo chứa `Main.java` với một breaker mô phỏng CircuitBreaker theo số lượng của Resilience4j, bị thiếu các khối then chốt, mỗi chỗ đánh dấu bằng một dòng `// [ ]`: nhấp vào một mảnh để điền vào một dòng, hoặc kéo nó vào dòng đó. Một số mảnh cố ý lặp lại sai lầm của cái breaker viết vội. Test runner phát lại các lời gọi theo thời gian và in trạng thái trước mỗi lời gọi cùng mọi lần đổi trạng thái."),
         challenge("chal_coding_jrm_122"),
     ],
 });

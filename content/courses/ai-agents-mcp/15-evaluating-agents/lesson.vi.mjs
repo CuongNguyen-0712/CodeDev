@@ -45,7 +45,7 @@ const run = await runAgent({ model, tools, policy, budget, userMessage: "When do
 assert.deepEqual(run.toolCalls.map((c) => c.name), ["get_enrollment"]);`, "agentLoop.test.ts"),
         p("Model giả trả về cùng các lượt bất kể system prompt nói gì. Đó chính là mục đích của nó: nó làm cho **code của bạn** kiểm thử được một cách tất định. Nó chứng minh vòng lặp dừng ở giới hạn số bước, chính sách chặn một thao tác ghi không được duyệt, output của tool được bọc thành dữ liệu và mọi lời gọi đều được audit. Nó không thể cho bạn biết model thật hành xử thế nào với một prompt mới, một phiên bản model mới hay một mô tả tool mới."),
         bullets([
-            "**Bài kiểm thử hồi quy với model giả** kiểm tra harness: vòng lặp, giới hạn, ngân sách, quyền hạn, audit, xử lý lỗi. Chạy chúng ở mỗi commit. Chúng không bao giờ được chập chờn.",
+            "**Bài kiểm thử hồi quy với model giả** kiểm tra harness: vòng lặp, giới hạn, ngân sách, quyền hạn, audit, xử lý lỗi. Chạy chúng ở mỗi commit. Chúng không bao giờ được flaky.",
             "**Eval kịch bản với model thật** kiểm tra hành vi: agent có giải quyết được nhiệm vụ không, với những tool chấp nhận được, ở mức chi phí chấp nhận được? Chạy chúng ở mỗi thay đổi về prompt, model, mô tả hoặc schema của một tool, và trước khi ra mắt. Chúng không tất định, nên hãy chạy mỗi kịch bản vài lần.",
         ]),
         p("Thay đổi v15 chỉ đụng tới hành vi, nên chỉ loại thứ hai mới bắt được nó. Nhóm chỉ có loại thứ nhất."),

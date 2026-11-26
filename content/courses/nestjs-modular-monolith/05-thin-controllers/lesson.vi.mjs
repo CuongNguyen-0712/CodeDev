@@ -188,7 +188,7 @@ it("caps the page size and never sends HTTP strings to the service", async () =>
         ]),
 
         h2("7. Viết controller"),
-        p("Bài tập cho bạn `CatalogService`, đã viết sẵn và không được thay đổi, cùng một controller rỗng với ba handler. Request là các object thuần với giá trị query dạng string và một `user` đã xác thực; response là `{ status, headers, body }`. Runner kiểm thử gửi các request, in mỗi response với các key JSON đã sắp xếp, và in các lời gọi service mà mỗi handler đã thực hiện, nên một lỗi 400 mà vẫn gọi service, hay một body thừa một field, đều hiện ra rõ ràng:"),
+        p("Bài tập cho bạn `CatalogService`, đã viết sẵn và không được thay đổi, cùng một controller rỗng với ba handler. Request là các object thuần với giá trị query dạng string và một `user` đã xác thực; response là `{ status, headers, body }`. Test runner gửi các request, in mỗi response với các key JSON đã sắp xếp, và in các lời gọi service mà mỗi handler đã thực hiện, nên một lỗi 400 mà vẫn gọi service, hay một body thừa một field, đều hiện ra rõ ràng:"),
         code("typescript", `
 class CodeDevController {
   constructor(private readonly service: CatalogService) {}

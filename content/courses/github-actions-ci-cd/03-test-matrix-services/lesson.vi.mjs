@@ -3,7 +3,7 @@
 export default ({ h2, p, bullets, code, callout, challenge }) => ({
     title: "Test matrix, fail-fast và một Postgres thật",
     description:
-        "Test matrix tích hợp đầu tiên của Rice Rocket tự hủy sau một lỗi, tìm database ở một hostname không tồn tại trên runner, và chập chờn trong lúc Postgres đang khởi động. Bạn sẽ học cách matrix mở rộng với include, fail-fast và continue-on-error quyết định điều gì, và cách một job kết nối tới một service container Postgres.",
+        "Test matrix tích hợp đầu tiên của Rice Rocket tự hủy sau một lỗi, tìm database ở một hostname không tồn tại trên runner, và flaky trong lúc Postgres đang khởi động. Bạn sẽ học cách matrix mở rộng với include, fail-fast và continue-on-error quyết định điều gì, và cách một job kết nối tới một service container Postgres.",
 
     scenario: {
         role: "Lập trình viên backend tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",

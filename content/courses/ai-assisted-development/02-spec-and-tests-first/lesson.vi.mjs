@@ -214,7 +214,7 @@ Run  npx vitest run tests/bookmarks.test.ts  and show the output.`, "the request
             "**Chỉ có bài kiểm thử cho đường suôn sẻ.** Cách nhận ra: không tên bài kiểm thử nào nhắc tới giới hạn, input không hợp lệ, lặp lại hay thứ tự. Đó chính là những trường hợp agent sẽ đoán.",
             "**Quy tắc không có thứ tự ưu tiên.** Hai quy tắc có thể cùng kích hoạt trên một input và spec không nói quy tắc nào thắng. Cách nhận ra: với mỗi cặp quy tắc, hỏi \"một input có thể vi phạm cả hai không?\". Nếu có, spec cần một thứ tự và một bài kiểm thử cho input đó.",
             "**Để agent sửa bài kiểm thử cho qua.** Cách nhận ra: `git diff -- tests/` trên branch của agent không rỗng. Nếu một bài kiểm thử sai, sửa nó là quyết định của bạn, làm trong một commit riêng.",
-            "**Bài kiểm thử phụ thuộc vào đồng hồ.** `new Date()` bên trong code được kiểm thử khiến bài kiểm thử thứ tự chập chờn hoặc không thể viết. Cách nhận ra: service tự đọc thời gian thay vì nhận nó vào.",
+            "**Bài kiểm thử phụ thuộc vào đồng hồ.** `new Date()` bên trong code được kiểm thử khiến bài kiểm thử thứ tự flaky hoặc không thể viết. Cách nhận ra: service tự đọc thời gian thay vì nhận nó vào.",
         ]),
 
         h2("9. Tóm tắt"),
