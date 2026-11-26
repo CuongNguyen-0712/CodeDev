@@ -12,8 +12,10 @@ vi.mock("@/components/shadcn/select", () => ({
 }));
 vi.mock("@/contexts/appContext", () => ({ useApp: () => ({ showAlert: vi.fn() }) }));
 const mutation = () => ({ mutate: vi.fn(), isPending: false });
+// Publishing fails, as when the server refuses the change.
+const failingPublish = () => ({ mutate: (_input, { onError }) => onError({ status: 409, message: "refused" }), isPending: false });
 vi.mock("@/mutations/premium.mutation", () => ({
-    useAdminPublish: mutation, useAdminRemoveOffer: mutation, useAdminSetOffer: mutation, useAdminUpdateCourse: mutation,
+    useAdminPublish: failingPublish, useAdminRemoveOffer: mutation, useAdminSetOffer: mutation, useAdminUpdateCourse: mutation,
 }));
 
 const { CourseEditor } = await import("@/components/admin/courseAdmin");
@@ -31,6 +33,16 @@ describe("CourseEditor publishing", () => {
         fireEvent.change(statuses, { target: { value: "archived" } });
         fireEvent.click(screen.getByRole("button", { name: "Apply" }));
         fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        expect(statuses.value).toBe("draft");
+    });
+
+    it("puts the status back when the server refuses the change", () => {
+        render(<Dialog open><CourseEditor course={course} courses={[course]} taxonomy={taxonomy} can={(p) => p === "course.publish"} /></Dialog>);
+        const statuses = screen.getAllByLabelText("status").find((el) => [...el.options].some((o) => o.value === "archived"));
+        fireEvent.change(statuses, { target: { value: "unpublished" } });
+        fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+        fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "course is out of date" } });
+        fireEvent.click(screen.getByRole("button", { name: "Change status" }));
         expect(statuses.value).toBe("draft");
     });
 });

@@ -32,6 +32,13 @@ describe("ConfirmDialog", () => {
         expect(onCancel).not.toHaveBeenCalled();
     });
 
+    it("calls onCancel when the admin presses Escape", () => {
+        const onCancel = vi.fn();
+        render(<ConfirmDialog open onOpenChange={() => {}} title="t" description="d" confirmLabel="Go" onConfirm={() => {}} onCancel={onCancel} />);
+        fireEvent.keyDown(document.activeElement, { key: "Escape" });
+        expect(onCancel).toHaveBeenCalledTimes(1);
+    });
+
     it("calls onCancel when the admin cancels", () => {
         const onCancel = vi.fn();
         render(<ConfirmDialog open onOpenChange={() => {}} title="t" description="d" confirmLabel="Go" onConfirm={() => {}} onCancel={onCancel} />);

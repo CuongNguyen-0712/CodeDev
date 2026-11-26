@@ -235,7 +235,10 @@ export function CourseEditor({ course, courses, taxonomy, can }) {
 
     const applyStatus = () => {
         if (status === course.publishStatus) return;
-        const run = (reason) => publish.mutate({ courseId: course.id, status, reason }, { onSuccess: () => done(`Course is now ${status}`), onError: fail });
+        const run = (reason) => publish.mutate({ courseId: course.id, status, reason }, {
+            onSuccess: () => done(`Course is now ${status}`),
+            onError: (error) => { setStatus(course.publishStatus); fail(error); },
+        });
         // Cancelling puts the select back, so it never shows a status the course does not have.
         const cancel = () => setStatus(course.publishStatus);
         setPendingConfirm(status === "archived"

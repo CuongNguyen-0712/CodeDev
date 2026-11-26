@@ -23,7 +23,7 @@ const MIN_REASON = 10;   // same as adminReason in lib/validation/premium.js
  * audit entries) and keeps the dialog open with an inline error instead of ignoring a short answer.
  * `confirmPhrase` makes the admin type a word (the username) first, for actions that lock someone out.
  * `children` adds fields (a date); `validate()` returns an error message or null before confirming.
- * `onCancel` runs when the dialog closes without confirming (Cancel, Escape, outside click).
+ * `onCancel` runs when the dialog closes without confirming (Cancel or Escape).
  */
 export function ConfirmDialog({
     open, onOpenChange, title, description, confirmLabel, destructive = true, reasonLabel, onConfirm,
