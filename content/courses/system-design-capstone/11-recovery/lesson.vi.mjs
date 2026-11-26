@@ -84,7 +84,7 @@ function apply(p: ChainableCommander, version: number, e: ProgressEvent) {
   p.zincrby(\`lb:v\${version}:alltime\`, e.points, e.user_id);
   p.zincrby(\`lb:v\${version}:weekly:\${e.week}\`, e.points, e.user_id);
 }`, "leaderboard-rebuild.worker.ts"),
-        p("Đường đọc kiểm tra con trỏ và fallback sang snapshot. Lưu ý rằng một Redis bị mất cũng làm mất `lb:current`, nên một con trỏ bị thiếu nghĩa là \"rebuilding\" (đang dựng lại), không bao giờ là \"bảng trống\":"),
+        p("Đường đọc kiểm tra con trỏ và fallback sang snapshot. Lưu ý rằng một Redis bị mất cũng làm mất `lb:current`, nên một con trỏ bị thiếu nghĩa là \"rebuilding\" (đang dựng lại), không bao giờ là \"empty board\" (bảng trống):"),
         code("typescript", `
 async function readBoard(board: string, n: number): Promise<BoardRead> {
   const live = await redis.get("lb:current");                // null after Redis was lost

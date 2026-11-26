@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Kỹ sư backend phụ trách budget hạ tầng của CodeDev",
         problem:
-            "Sau kỳ thi tháng Mười, kết quả chấm bài trễ 25 phút, và bản sửa được đưa ra ngay trong đêm đó là đặt số replica tối thiểu của deployment trình chấm bài thành 1.530, số slot cần để chấm mức đỉnh ngày thi 340 bài nộp/giây mà không hề có tồn đọng. Không ai đặt lại nó. Giờ bộ phận tài chính chuyển tiếp hóa đơn tháng Mười: 47.569 USD cho một nền tảng có budget 5.000 USD mỗi tháng. Cũng trong tuần đó, một kỹ sư đề xuất chuyển sang một region thứ hai active-active \"để đạt 99,99%\" với khoảng 3.000 USD thêm mỗi tháng. Trưởng nhóm yêu cầu một trang: mỗi thành phần tốn bao nhiêu, cái gì đáng trả tiền, và cái gì không.",
+            "Sau kỳ thi tháng Mười, kết quả chấm bài trễ 25 phút, và bản sửa được đưa ra ngay trong đêm đó là đặt số replica tối thiểu của deployment trình chấm bài thành 1.530, số slot cần để chấm mức đỉnh ngày thi 340 bài nộp/giây mà không hề có tồn đọng. Không ai đặt lại nó. Giờ bộ phận tài chính chuyển tiếp hóa đơn tháng Mười: 47.569 USD cho một nền tảng có budget 5.000 USD mỗi tháng. Cũng trong tuần đó, một kỹ sư đề xuất chuyển sang một region thứ hai active-active \"để đạt 99,99%\" với khoảng 3.000 USD thêm mỗi tháng. Team lead yêu cầu một trang: mỗi thành phần tốn bao nhiêu, cái gì đáng trả tiền, và cái gì không.",
     },
 
     content: [

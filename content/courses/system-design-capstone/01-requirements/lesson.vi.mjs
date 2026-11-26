@@ -36,14 +36,14 @@ Support tickets
   #8812 "I submitted at 9:59, the deadline was 10:00, it says my answer was late"
   #8830 "Lesson 7 was 100% yesterday, now it shows 60%"            (41 similar)
   #8841 "The leaderboard shows Minh first with twice the points he has"`, "exam day, SQL Data Modeling cohort"),
-        p("Dòng nào của v1 nghe cũng hợp lý, và dòng nào cũng vô dụng trong buổi review. 31 giây có phải là \"nhanh\" không? Trang trạng thái nói R3 được giữ. Deadline được xét theo thời điểm API nhận code hay thời điểm một trình chấm bài xử lý tới nó? Một bài học tụt từ 100% xuống 60% có phải là \"được lưu một cách đáng tin cậy\" vì hàng đó vẫn tồn tại không? Một yêu cầu không thể làm một phép kiểm tra thất bại thì cũng không thể dẫn dắt một thiết kế."),
+        p("Dòng nào của v1 nghe cũng hợp lý, và dòng nào cũng vô dụng trong buổi review. 31 giây có phải là \"fast\" (nhanh) không? Trang trạng thái nói R3 được giữ. Deadline được xét theo thời điểm API nhận code hay thời điểm một trình chấm bài xử lý tới nó? Một bài học tụt từ 100% xuống 60% có phải là \"saved reliably\" (được lưu một cách đáng tin cậy) vì hàng đó vẫn tồn tại không? Một yêu cầu không thể làm một phép kiểm tra thất bại thì cũng không thể dẫn dắt một thiết kế."),
 
         h2("2. Đọc bằng chứng: bốn lời phàn nàn, bốn loại yêu cầu"),
         p("Trước khi viết bất cứ thứ gì mới, hãy phân loại bằng chứng. Mỗi lời phàn nàn chỉ vào một thuộc tính khác nhau của hệ thống, và mỗi thuộc tính sẽ kéo kiến trúc theo một hướng khác nhau:"),
         bullets([
-            "**Độ trễ.** \"Mất 31 giây mới chấp nhận code của tôi.\" Người học không quan tâm việc chấm mất bao lâu bằng việc họ phải nhìn spinner bao lâu trước khi nền tảng xác nhận đã nhận bài nộp. Có hai khoảng thời gian khác nhau ẩn trong chữ \"nhanh\": chấp nhận bài nộp và trả về kết quả.",
+            "**Độ trễ.** \"Mất 31 giây mới chấp nhận code của tôi.\" Người học không quan tâm việc chấm mất bao lâu bằng việc họ phải nhìn spinner bao lâu trước khi nền tảng xác nhận đã nhận bài nộp. Có hai khoảng thời gian khác nhau ẩn trong chữ \"fast\": chấp nhận bài nộp và trả về kết quả.",
             "**Độ khả dụng.** 4,1% bài nộp thất bại trong khi health check vẫn xanh. Độ khả dụng đo trên `/health` đo việc một tiến trình có trả lời hay không; người học trải nghiệm độ khả dụng trên từng request tới những thao tác họ dùng.",
-            "**Độ bền và tính đúng đắn của tiến độ.** Một bài học đã hoàn thành quay về 60%. Không có gì bị mất trên đĩa; một lần ghi đến sau với giá trị cũ hơn đã thay thế giá trị mới hơn. \"Được lưu một cách đáng tin cậy\" phải bao gồm cả hai: lần ghi sống sót qua lỗi, và một giá trị đã lưu không bao giờ đi lùi.",
+            "**Độ bền và tính đúng đắn của tiến độ.** Một bài học đã hoàn thành quay về 60%. Không có gì bị mất trên đĩa; một lần ghi đến sau với giá trị cũ hơn đã thay thế giá trị mới hơn. \"Saved reliably\" phải bao gồm cả hai: lần ghi sống sót qua lỗi, và một giá trị đã lưu không bao giờ đi lùi.",
             "**Tính công bằng.** Một bài nộp lúc 9:59 bị đánh dấu trễ, và một bảng xếp hạng có số điểm gấp đôi. Công bằng trong ngày thi nghĩa là luật như nhau cho mọi người dù tải ra sao: timestamp nào được tính, ai được chấm trước, điểm được đếm thế nào.",
         ]),
         p("Hãy để ý điều còn thiếu: không ai phàn nàn rằng một tính năng không tồn tại. Người học vẫn đăng ký học, học, nộp bài và xem kết quả được. Nền tảng thất bại ở chỗ nó làm những việc đó tốt đến mức nào, dưới một mức tải cụ thể."),
@@ -182,7 +182,7 @@ node scripts/check-requirements.ts samples.json`, "terminal"),
 
         h2("6. Lỗi thường gặp"),
         bullets([
-            "**Tính từ thay cho con số.** \"Nhanh\", \"mở rộng được\", \"độ khả dụng cao\". Cách nhận ra: thử viết phép kiểm tra ở mục 4; nếu bạn không chọn được ngưỡng, yêu cầu đó chưa xong.",
+            "**Tính từ thay cho con số.** \"Fast\", \"scalable\" (mở rộng được), \"highly available\" (độ khả dụng cao). Cách nhận ra: thử viết phép kiểm tra ở mục 4; nếu bạn không chọn được ngưỡng, yêu cầu đó chưa xong.",
             "**Đo server thay vì thao tác của người dùng.** Uptime của `/health`, CPU dưới 70%. Cách nhận ra: tín hiệu vẫn xanh trong một sự cố mà người học cảm nhận được, như đã xảy ra trong ngày thi.",
             "**Một độ trễ cho hai thao tác.** \"Bài nộp trong vòng 2 s\" khi việc chấm mất tới 8 s ép ra một thiết kế không thể tồn tại. Cách nhận ra: mục tiêu nhỏ hơn lượng công việc mà thao tác cần; hãy tách việc chấp nhận khỏi việc hoàn tất.",
             "**Tính nhất quán không được nêu ra.** Không ai ghi lại rằng bảng xếp hạng có thể chậm, nên mọi độ trễ trông như một bug, hoặc rằng điểm không bao giờ được nhân đôi, nên không ai kiểm thử điều đó. Cách nhận ra: một tài liệu yêu cầu không có chữ nào về độ cũ hay trùng lặp của dữ liệu được suy ra.",

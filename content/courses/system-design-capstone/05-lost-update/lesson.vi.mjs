@@ -157,6 +157,6 @@ HAVING count(*) > 1;            -- must return no rows`, "duplicate versions"),
             "Martin Fowler, Patterns of Distributed Systems (Versioned Value) - martinfowler.com/articles/patterns-of-distributed-systems/",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Hãy tìm trong một codebase bạn biết một hàm load một bản ghi, sửa nó rồi save nó (ORM `save()` sau `findOne()` là hình dạng thường gặp). Viết một bài kiểm thử chạy hai lời gọi với thứ tự đan xen được kiểm soát, ví dụ bằng cách bọc repository để mỗi lời gọi chờ một promise mà bạn resolve bằng tay. Nếu nó làm mất một lần cập nhật, hãy sửa bằng phương án ở mục 3 phù hợp với mức tranh chấp, và giữ lại bài kiểm thử."),
+            "Hãy tìm trong một codebase bạn biết một hàm load một bản ghi, sửa nó rồi save nó (ORM `save()` sau `findOne()` là hình dạng thường gặp). Viết một bài kiểm thử chạy hai lệnh gọi với thứ tự đan xen được kiểm soát, ví dụ bằng cách bọc repository để mỗi lệnh gọi chờ một promise mà bạn resolve bằng tay. Nếu nó làm mất một lần cập nhật, hãy sửa bằng phương án ở mục 3 phù hợp với mức tranh chấp, và giữ lại bài kiểm thử."),
     ],
 });
