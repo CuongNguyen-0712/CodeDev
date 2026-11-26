@@ -3,7 +3,7 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
     title: "Vì sao phần đuôi quan trọng: một lời gọi chậm mỗi trang",
     description:
-        "Mọi service đứng sau trang tổng quan khóa học đều đạt mục tiêu, và p99 của nó chỉ là một lời gọi trong một trăm, vậy mà cứ bốn lần tải trang thì một lần mất gần một giây. Bạn sẽ học vì sao một trang phải chờ 30 lời gọi backend sẽ cảm nhận p99 của từng lời gọi ở khoảng 26% số lần tải (1 - 0.99^30), fan-out tăng theo dữ liệu thế nào, cách kiểm tra ước tính bằng một mô phỏng và bằng trace, và bản sửa nào đi trước: ít lời gọi hơn, phần đuôi ngắn hơn, deadline và, một cách thận trọng, hedged request.",
+        "Mọi service đứng sau trang tổng quan khóa học đều đạt mục tiêu, và p99 của nó chỉ là một lời gọi trong một trăm, vậy mà cứ bốn lần tải trang thì một lần mất gần một giây. Bạn sẽ học vì sao một trang phải chờ 30 lời gọi backend sẽ cảm nhận p99 của từng lời gọi ở khoảng 26% số lần tải (1 - 0,99^30), fan-out tăng theo dữ liệu thế nào, cách kiểm tra ước tính bằng một mô phỏng và bằng trace, và cách sửa nào đi trước: ít lời gọi hơn, phần đuôi ngắn hơn, deadline và, một cách thận trọng, hedged request.",
 
     scenario: {
         role: "Kỹ sư QA điều tra một trang chậm, nền tảng học CodeDev",
@@ -41,7 +41,7 @@ GET /api/courses/:id/overview                                902 ms
         p("Hai mươi chín lời gọi kết thúc trong khoảng 50 ms, và người học vẫn chờ 902 ms, vì một lời gọi rơi vào 1% chậm nhất của progress-service. Khi các lời gọi chạy song song, request mất thời gian bằng lời gọi **chậm nhất** của nó, không phải lời gọi điển hình. Khi chúng chạy lần lượt, nó mất **tổng** thời gian, tệ hơn cho request điển hình và chẳng tốt hơn cho phần đuôi."),
 
         h2("3. Phép tính của fan-out"),
-        p("Gọi một request là \"nhanh\" khi nó không nằm trong 1% chậm nhất, vùng phía trên p99. Một lời gọi nhanh với xác suất 0,99. Nếu các lời gọi độc lập, cả n lời gọi của một trang đều nhanh với xác suất 0.99^n, do đó:"),
+        p("Gọi một request là \"nhanh\" khi nó không nằm trong 1% chậm nhất, vùng phía trên p99. Một lời gọi nhanh với xác suất 0,99. Nếu các lời gọi độc lập, cả n lời gọi của một trang đều nhanh với xác suất 0,99^n, do đó:"),
         code("text", `
 P(page waits for at least one slow call)  =  1 - 0.99^n
 
@@ -53,16 +53,16 @@ P(page waits for at least one slow call)  =  1 - 0.99^n
     30      0.740         26.0%     <- the overview page
    100      0.366         63.4%`, "one slow call per page"),
         p("Với 30 lời gọi, 26% số lần tải trang phải chờ một lời gọi chậm: đó là con số 1 trong 4 của sự cố, và là lý do p75 của trang nằm ở vùng 800 ms trong khi mỗi lời gọi riêng lẻ có p75 là 50 ms. p99 của từng lời gọi đã trở thành p74 của trang."),
-        p("Cùng phép tính đó chạy ở mọi tầng phía trên. Một người học mở 10 trang như vậy trong một buổi học thực hiện 300 lời gọi progress; khả năng buổi học của họ có ít nhất một trang chậm là 1 - 0.99^300 = 95%. **Với người học, p99 của một lời gọi backend không phải sự kiện hiếm; nó là một phần của gần như mọi buổi học.**"),
+        p("Cùng phép tính đó chạy ở mọi tầng phía trên. Một người học mở 10 trang như vậy trong một buổi học thực hiện 300 lời gọi progress; khả năng buổi học của họ có ít nhất một trang chậm là 1 - 0,99^300 = 95%. **Với người học, p99 của một lời gọi backend không phải sự kiện hiếm; nó là một phần của gần như mọi buổi học.**"),
         h3("Tính ngược lại: mỗi lời gọi phải đạt được gì"),
-        p("Nếu request overview cần nhanh trong 99% trường hợp, thì cả 30 lời gọi của nó phải cùng nhanh với xác suất 0,99. Khi đó mỗi lời gọi cần nhanh với xác suất 0.99^(1/30) = 0,99967. Nói cách khác, p99 của trang được quyết định bởi khoảng **p99.97** của từng lời gọi. Đó là lý do các team chạy fan-out lớn nhìn vào p99.9 và xa hơn: ở quy mô của họ, đó là những con số người dùng cảm nhận."),
+        p("Nếu request overview cần nhanh trong 99% trường hợp, thì cả 30 lời gọi của nó phải cùng nhanh với xác suất 0,99. Khi đó mỗi lời gọi cần nhanh với xác suất 0,99^(1/30) = 0,99967. Nói cách khác, p99 của trang được quyết định bởi khoảng **p99.97** của từng lời gọi. Đó là lý do các team chạy fan-out lớn nhìn vào p99.9 và xa hơn: ở quy mô của họ, đó là những con số người dùng cảm nhận."),
         callout("info", "Tính độc lập là một giả định",
-            "1 - 0.99^n giả định các lời gọi chậm độc lập với nhau. Sự chậm trong thực tế thường co cụm: một lần tạm dừng do garbage collection hoặc một instance ốm làm chậm nhiều lời gọi của cùng một trang cùng lúc. Khi đó số trang bị ảnh hưởng ít hơn công thức dự đoán, nhưng những trang đó bị ảnh hưởng nặng hơn. Những nguyên nhân khác, như một database dùng chung đang ở giới hạn, làm mọi thứ chậm cùng nhau. Hãy dùng công thức để ước tính và để giải thích, rồi đo request cha để biết chắc."),
+            "1 - 0,99^n giả định các lời gọi chậm độc lập với nhau. Sự chậm trong thực tế thường co cụm: một lần tạm dừng do garbage collection hoặc một instance ốm làm chậm nhiều lời gọi của cùng một trang cùng lúc. Khi đó số trang bị ảnh hưởng ít hơn công thức dự đoán, nhưng những trang đó bị ảnh hưởng nặng hơn. Những nguyên nhân khác, như một database dùng chung đang ở giới hạn, làm mọi thứ chậm cùng nhau. Hãy dùng công thức để ước tính và để giải thích, rồi đo request cha để biết chắc."),
         h3("Khi phần đuôi không quan trọng lắm"),
         bullets([
             "**Một request chỉ thực hiện một lời gọi.** Khi đó p99 của lời gọi là p99 của request, và phép tính fan-out không thêm được gì.",
             "**Công việc không ai chờ.** Một báo cáo hằng đêm hoặc một job nền quan tâm tới tổng thông lượng và thời gian hoàn thành, không phải độ trễ của từng lời gọi nội bộ.",
-            "**Các lời gọi nằm ngoài critical path.** Nếu trang render mà không cần phần gợi ý khóa học rồi điền vào sau, thì một lời gọi recommendations chậm không làm trễ thứ người học tìm đến.",
+            "**Các lời gọi nằm ngoài critical path.** Nếu trang render mà không cần phần gợi ý rồi điền vào sau, thì một lời gọi recommendations chậm không làm trễ thứ người học tìm đến.",
         ]),
 
         h2("4. Kiểm tra phép tính bằng một mô phỏng"),
@@ -108,22 +108,22 @@ predicted 1 - 0.99**30:      26.0%`, "output"),
         challenge("chal_quiz_qpr_131"),
 
         h2("5. Sửa gì trước"),
-        p("Mỗi bản sửa dưới đây rẻ hơn và an toàn hơn bản sửa đứng sau nó. Hãy bắt đầu từ trên cùng và đo sau mỗi bước."),
+        p("Mỗi cách sửa dưới đây rẻ hơn và an toàn hơn cách sửa đứng sau nó. Hãy bắt đầu từ trên cùng và đo sau mỗi bước."),
         numbered([
-            "**Thực hiện ít lời gọi hơn.** Request overview hỏi progress-service 24 lần về một người học và một khóa học. Một lời gọi gộp (`GET /progress?courseId=...`) hoặc một truy vấn làm cùng việc đó. Bảy lời gọi thay vì 30 cắt tỷ lệ trang dính một lời gọi chậm từ 26,0% xuống 1 - 0.99^7 = 6,8%, và bỏ được 23 round trip qua mạng. Nó còn chặn fan-out tăng theo dữ liệu: nếu không, một khóa học 60 bài sẽ thực hiện 66 lời gọi và dính một lời gọi chậm ở 48,5% số lần tải.",
-            "**Rút ngắn phần đuôi tại nguyên nhân của nó.** 1% lời gọi progress chậm đến từ các lần làm mới cache. Nếu làm mới ở chế độ nền đưa tỷ lệ chậm từ 1% xuống 0,1%, thì một trang 30 lời gọi bị ảnh hưởng ở 1 - 0.999^30 = 3,0% số lần tải. Phần đuôi của một lời gọi thường có một nguyên nhân cụ thể: cache nguội, một lock, một lần tạm dừng do garbage collection, một instance hỏng. Hãy tìm nó trong các trace chậm trước khi bạn thiết kế vòng qua nó.",
-            "**Đặt deadline cho các phần không bắt buộc.** Nếu phần gợi ý khóa học chưa về sau, chẳng hạn, 150 ms, hãy render trang không có nó và điền vào sau. Cách này chỉ dùng được cho những phần mà trang thiếu vẫn sống được; tiến độ của người học không nằm trong số đó.",
+            "**Thực hiện ít lời gọi hơn.** Request overview hỏi progress-service 24 lần về một người học và một khóa học. Một lời gọi gộp (`GET /progress?courseId=...`) hoặc một truy vấn làm cùng việc đó. Bảy lời gọi thay vì 30 cắt tỷ lệ trang dính một lời gọi chậm từ 26,0% xuống 1 - 0,99^7 = 6,8%, và bỏ được 23 round trip qua mạng. Nó còn chặn fan-out tăng theo dữ liệu: nếu không, một khóa học 60 bài sẽ thực hiện 66 lời gọi và dính một lời gọi chậm ở 48,5% số lần tải.",
+            "**Rút ngắn phần đuôi tại nguyên nhân của nó.** 1% lời gọi progress chậm đến từ các lần làm mới cache. Nếu làm mới ở chế độ nền đưa tỷ lệ chậm từ 1% xuống 0,1%, thì một trang 30 lời gọi bị ảnh hưởng ở 1 - 0,999^30 = 3,0% số lần tải. Phần đuôi của một lời gọi thường có một nguyên nhân cụ thể: cache nguội, một lock, một lần tạm dừng do garbage collection, một instance hỏng. Hãy tìm nó trong các trace chậm trước khi bạn thiết kế vòng qua nó.",
+            "**Đặt deadline cho các phần không bắt buộc.** Nếu phần gợi ý chưa về sau, chẳng hạn, 150 ms, hãy render trang không có nó và điền vào sau. Cách này chỉ dùng được cho những phần mà trang thiếu vẫn sống được; tiến độ của người học không nằm trong số đó.",
             "**Hedge, một cách thận trọng.** Một hedged request gửi bản sao thứ hai của một lời gọi tới một replica khác khi bản đầu chưa trả lời sau khoảng p95 của lời gọi, và dùng câu trả lời nào về trước. Nó cắt phần đuôi khi sự chậm là ngẫu nhiên và cục bộ ở một replica, với cái giá là thêm vài phần trăm tải. Chỉ hedge các thao tác đọc idempotent, đặt trần cho phần tải thêm, và nhớ rằng khi cả hệ thống chậm vì quá tải thì các bản sao thêm làm nó tệ hơn.",
         ]),
         callout("tip", "Đơn giản nhất trước",
-            "Gộp các lời gọi theo từng bài học là bản sửa nhàm chán và thường là bản sửa tốt nhất. Hedging là bản sửa thông minh cần cẩn thận nhất. Đừng với tới nó trong khi một truy vấn duy nhất có thể thay cho 24 lời gọi."),
+            "Gộp các lời gọi theo từng bài học là cách sửa nhàm chán và thường là cách sửa tốt nhất. Hedging là cách sửa thông minh cần cẩn thận nhất. Đừng với tới nó trong khi một truy vấn duy nhất có thể thay cho 24 lời gọi."),
 
         h2("6. Cách kiểm chứng"),
         bullets([
             "**Đo request mà người dùng chờ.** Báo cáo percentile của request cha (span overview, hoặc số đo từ người dùng thật), không chỉ của từng lời gọi backend. Mục tiêu ở cấp trang là mục tiêu duy nhất cho bạn biết người học có phải chờ hay không.",
             "**Đếm fan-out từ trace, không phải từ code.** Số span con của mỗi request phụ thuộc vào dữ liệu: nó tăng theo số bài học, khóa học hoặc bạn bè. Hãy xem phân phối của nó (bao nhiêu lời gọi ở p50 và ở p99 của các request) trong trace của bạn.",
             "**So sánh dự đoán với phép đo.** Dự đoán tỷ lệ trang chậm bằng 1 - (1 - q)^n từ tỷ lệ chậm q của từng lời gọi, rồi đo nó. Chênh lệch lớn nghĩa là các lời gọi chậm có tương quan với nhau, và nguyên nhân nhiều khả năng là thứ dùng chung.",
-            "**Chạy lại cùng load profile sau mỗi bản sửa.** So sánh p75, p95 và p99 của trang trước và sau dưới cùng mức tải, với đủ mẫu (bài 1.2), và kiểm tra rằng bản sửa không đẩy tải sang chỗ khác.",
+            "**Chạy lại cùng load profile sau mỗi cách sửa.** So sánh p75, p95 và p99 của trang trước và sau dưới cùng mức tải, với đủ mẫu (bài 1.2), và kiểm tra rằng cách sửa không đẩy tải sang chỗ khác.",
         ]),
 
         h2("7. Lỗi thường gặp"),
@@ -137,7 +137,7 @@ predicted 1 - 0.99**30:      26.0%`, "output"),
 
         h2("8. Tóm tắt"),
         bullets([
-            "Một request chờ n lời gọi sẽ dính ít nhất một lời gọi thuộc 1% chậm nhất với xác suất 1 - 0.99^n: 9,6% với 10 lời gọi, 26% với 30, 63% với 100. Phần đuôi của từng lời gọi trở thành trường hợp điển hình của trang.",
+            "Một request chờ n lời gọi sẽ dính ít nhất một lời gọi thuộc 1% chậm nhất với xác suất 1 - 0,99^n: 9,6% với 10 lời gọi, 26% với 30, 63% với 100. Phần đuôi của từng lời gọi trở thành trường hợp điển hình của trang.",
             "Mục tiêu phải đặt trên request mà người dùng chờ. Để giữ được p99 của một trang 30 lời gọi, mỗi lời gọi cần khoảng p99.97 của nó, và đó là lý do các fan-out lớn theo dõi p99.9 và xa hơn.",
             "Sửa theo thứ tự: ít lời gọi hơn (gộp), phần đuôi ngắn hơn tại nguyên nhân của nó, deadline cho các phần không bắt buộc, và chỉ sau đó mới đến hedged request cho các thao tác đọc idempotent. Kiểm chứng bằng percentile ở cấp trang dưới cùng mức tải.",
         ]),

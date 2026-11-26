@@ -113,9 +113,9 @@ async def fixed_rate(send, rate_per_s, duration_s, connections):
 
         challenge("chal_coding_qpr_232"),
 
-        h2("6. Cách kiểm chứng bản sửa"),
+        h2("6. Cách kiểm chứng cách sửa"),
         bullets([
-            "**Một lần khựng được chèn vào trên staging.** Cố ý giữ lock (ví dụ một transaction giữ lock trên bảng scores trong 2 s, hoặc một lỗi độ trễ trong một proxy như Toxiproxy) vào một thời điểm đã biết, và kiểm tra rằng báo cáo đã sửa đặt khoảng tốc độ x thời gian tạm dừng request lên trên mức độ trễ bình thường.",
+            "**Một lần khựng được chèn vào trên staging.** Cố ý giữ lock (ví dụ một transaction giữ lock trên bảng scores trong 2 s, hoặc một lỗi độ trễ chèn vào ở một proxy như Toxiproxy) vào một thời điểm đã biết, và kiểm tra rằng báo cáo đã sửa đặt khoảng tốc độ x thời gian tạm dừng request lên trên mức độ trễ bình thường.",
             "**Hai đồng hồ cạnh nhau.** Báo cáo done - sent và done - due cùng nhau cho một lần chạy. Trên một lần chạy khỏe mạnh chúng khớp nhau; khi chúng tách xa, phần chênh lệch là thời gian xếp hàng phía trình tạo tải mà người dùng hẳn đã cảm nhận.",
             "**Đối chiếu chéo với server.** Histogram độ trễ của chính API cũng không thấy thời gian chờ phía client, nên nó khớp với done - sent. Một chênh lệch giữa các con số phía client đã hiệu chỉnh và các con số phía server là điều được lường trước khi có lần khựng, và nó cho bạn biết độ trễ xảy ra trước khi request tới API: trong trình tạo tải, load balancer hoặc connection pool.",
             "**Số hàng so với lịch, và dropped_iterations bằng không,** trước khi bất kỳ percentile nào đi vào báo cáo.",

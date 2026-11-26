@@ -48,7 +48,7 @@ grader node: 24 sandboxes; grading queue wait grows sharply above ~80% busy`, "e
         h3("Nhu cầu: một dự báo cộng với sai số của chính nó"),
         p("Mức đỉnh dự báo là 340 bài nộp/s. Hai dự báo gần nhất bị vượt 9% và 17%, nên kế hoạch cộng thêm 20% cho sai số của dự báo: **tải thiết kế** là 340 x 1,2 = 408 bài nộp/s. Đó là một khoảng dự trữ có lý do. \"Nhân đôi cho chắc\" là một khoảng dự trữ không có lý do: nó tốn gấp đôi số máy mà vẫn không nói được như thế đã đủ chưa."),
         h3("Năng lực xử lý mỗi đơn vị: đo tại mục tiêu"),
-        p("Một đơn vị là bất cứ thứ gì bạn thêm vào để tăng năng lực: một instance API, một node chấm bài, một kết nối trong pool. Năng lực xử lý của nó là mức tải cao nhất mà ở đó step test vẫn đạt mục tiêu, ở đây là 130/s mỗi instance API. Hãy lập kế hoạch dưới mức đó, với các lý do nêu rõ:"),
+        p("Một đơn vị là bất cứ thứ gì bạn bổ sung thêm: một instance API, một node chấm bài, một kết nối trong pool. Năng lực xử lý của nó là mức tải cao nhất mà ở đó step test vẫn đạt mục tiêu, ở đây là 130/s mỗi instance API. Hãy lập kế hoạch dưới mức đó, với các lý do nêu rõ:"),
         bullets([
             "**Cân bằng tải không đều.** Instance bận nhất nhận tới 10% trên mức trung bình trong bài kiểm thử.",
             "**Các lần chạy dao động.** Cùng một bậc đo vào những ngày khác nhau sẽ khác nhau (bài 4.1); một kế hoạch cần lần chạy tốt nhất mới đứng vững thì mong manh.",
@@ -67,7 +67,7 @@ grader node: 24 sandboxes; grading queue wait grows sharply above ~80% busy`, "e
         h3("Khả năng chịu hỏng hóc và một giới hạn tiếp nhận"),
         bullets([
             "**N+1.** Dàn máy phải giữ được tải thiết kế khi mất một đơn vị, vì một ngày nào đó một node sẽ hỏng hoặc được deploy lại đúng giờ bận nhất. 408/s cần 5 instance API ở 100/s; kế hoạch có **6**. Mất một node chấm bài để lại 33 x 24 = 792 sandbox, bận 82%: vẫn trong điểm uốn, nên 34 node đã bao được trường hợp đó.",
-            "**Một giới hạn tiếp nhận trên mức kế hoạch, dưới năng lực xử lý đã được chứng minh.** Vượt quá kế hoạch, nền tảng nên từ chối nhanh (`503` kèm `Retry-After`) thay vì sụp đổ với tất cả mọi người. Giới hạn là **480/s** với một hạn mức ngắn cho đợt dồn dập: trên tải thiết kế 408/s, và dưới mức 500/s mà 5 instance còn sống gánh được ở giới hạn lập kế hoạch. Bài 5.1 đã cho thấy một giới hạn ở 350/s gây ra gì ở mức đỉnh 340/s.",
+            "**Một giới hạn tiếp nhận (admission limit) trên mức kế hoạch, dưới năng lực xử lý đã được chứng minh.** Vượt quá kế hoạch, nền tảng nên từ chối nhanh (`503` kèm `Retry-After`) thay vì sụp đổ với tất cả mọi người. Giới hạn là **480/s** với một hạn mức ngắn cho đợt dồn dập: trên tải thiết kế 408/s, và dưới mức 500/s mà 5 instance còn sống gánh được ở giới hạn lập kế hoạch. Bài 5.1 đã cho thấy một giới hạn ở 350/s gây ra gì ở mức đỉnh 340/s.",
         ]),
         callout("warning", "Đừng chồng các khoảng dự trữ lên nhau một cách mù quáng",
             "Mỗi khoảng dự trữ ở trên bao một rủi ro khác nhau: sai số của dự báo, cân bằng tải không đều, nhiễu giữa các lần chạy, một đơn vị hỏng, hàng chờ khi gần bão hòa. Nhân năm \"hệ số an toàn\" 1,5 với nhau cho ra 7,6 lần số máy và che mất việc mỗi hệ số bao rủi ro nào. Hãy liệt kê từng khoảng dự trữ kèm rủi ro nó bao và bằng chứng cho độ lớn của nó; nếu hai khoảng bao cùng một rủi ro, hãy giữ một."),
@@ -168,7 +168,7 @@ admission limit      480/s      > 408 design, < 500 = 5 x 100 after a loss   rej
         h2("7. Tóm tắt"),
         numbered([
             "Năng lực xử lý là mức tải cao nhất mà ở đó mục tiêu vẫn được giữ, đo bằng một step test, không phải lấy tải chia cho mức sử dụng của một tài nguyên: CPU ở 40% không nói gì về cái pool hỏng trước tiên.",
-            "Lập kế hoạch từ bằng chứng: tải thiết kế = dự báo cộng sai số đo được của nó (340 lên 408/s), các đơn vị ở một giới hạn lập kế hoạch dưới điểm uốn đo được (100 trên 130/s mỗi instance), Little's Law cho pool và sandbox, một mức trần sử dụng, N+1 và một giới hạn tiếp nhận, mỗi khoảng dự trữ kèm rủi ro nó bao.",
+            "Lập kế hoạch từ bằng chứng: tải thiết kế = dự báo cộng sai số đo được của nó (340 lên 408/s), các đơn vị ở một giới hạn lập kế hoạch dưới điểm uốn đo được (100 so với 130/s mỗi instance), Little's Law cho pool và sandbox, một mức trần sử dụng, N+1 và một giới hạn tiếp nhận, mỗi khoảng dự trữ kèm rủi ro nó bao.",
             "Kiểm chứng kế hoạch bằng một bài kiểm thử tải ở tải thiết kế với một đơn vị bị gỡ ra, theo dõi các chỉ báo sớm với các ngưỡng kích hoạt đã thống nhất trong ngày thi, và so sánh dự báo với thực tế sau đó để các khoảng dự trữ của kế hoạch tiếp theo đến từ dữ liệu.",
         ]),
 

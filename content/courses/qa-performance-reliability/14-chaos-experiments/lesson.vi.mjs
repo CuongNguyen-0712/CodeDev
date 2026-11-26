@@ -30,7 +30,7 @@ good = 202 Accepted within 2 s, valid requests only (lesson 5.1)`, "pooler-incid
 
         h2("2. Đọc bằng chứng: vì sao CPU nói có"),
         p("CPU trên pooler còn sống là một metric **tài nguyên**: nó nói một thành phần đang bận đến đâu. Nó tăng, đúng như một thành phần tiếp quản thêm việc phải thế, nên nó xác nhận mô hình trong đầu kỹ sư đó. Nó không thể cho thấy một lỗi xảy ra ở nơi khác, ở đây là trong pool của API, và nó không thể cho bạn biết request của một người học có thành công hay không."),
-        p("Tỷ lệ tốt của lượt nộp bài là một metric **đầu ra**: nó đếm những gì hệ thống giao được cho người học, theo cùng định nghĩa với SLO ở bài 5.1. Nó tụt lúc 19:40 và hồi phục lúc 19:54, khớp đúng với lỗi. Bài 3.2 đã nêu cùng ý đó về kiểm thử tải: một tài nguyên ở mức 40% không nói gì về việc nút thắt cổ chai đầu tiên có nằm ở nơi khác hay không."),
+        p("Tỷ lệ tốt của lượt nộp bài là một metric **đầu ra**: nó đếm những gì hệ thống giao được cho người học, theo cùng định nghĩa với SLO ở bài 5.1. Nó tụt lúc 19:40 và hồi phục lúc 19:54, khớp đúng với lỗi đã chèn. Bài 3.2 đã nêu cùng ý đó về kiểm thử tải: một tài nguyên ở mức 40% không nói gì về việc nút thắt cổ chai đầu tiên có nằm ở nơi khác hay không."),
         callout("info", "Vì sao p95 nằm đúng ở 5,0 s",
             "Một percentile ngừng nhúc nhích ở một con số tròn thường là một timeout, không phải một số đo. 5,0 s là statement timeout: mọi request mượn phải một kết nối chết đều kết thúc ở đó. Khi bạn thấy một đường đi ngang ở một giới hạn đã cấu hình, hãy tìm thành phần sở hữu giới hạn đó."),
 
@@ -48,21 +48,21 @@ When one of the two poolers is stopped while the API serves 200 submissions/s,
   - the API stops using connections to the stopped pooler within 30 s`, "hypothesis.txt"),
         p("\"Hệ thống vẫn chịu lỗi tốt\" không phải là một giả thuyết: không kết quả nào mâu thuẫn được với nó. \"Failover hoạt động\" cũng không phải, trừ khi nó nói hoạt động cho ai và bạn sẽ đo bằng cách nào."),
         h3("Sự kiện: mỗi lần một lỗi có thật ngoài đời"),
-        p("Hãy chèn những lỗi xảy ra ngoài đời thật: một instance dừng, một dependency chậm thêm 300 ms, một pooler khởi động lại, một ổ đĩa đầy, một dependency trả lời 503. Mỗi lần một lỗi, để một thay đổi của steady state chỉ có một nguyên nhân. Các công cụ như Chaos Toolkit, LitmusChaos, AWS Fault Injection Service hay Toxiproxy có thể chèn lỗi theo lịch; định dạng cấu hình của chúng khác nhau và thay đổi theo thời gian, nên hãy kiểm tra tài liệu hiện hành."),
+        p("Hãy chèn những lỗi (fault) xảy ra ngoài đời thật: một instance dừng, một dependency chậm thêm 300 ms, một pooler khởi động lại, một ổ đĩa đầy, một dependency trả lời 503. Mỗi lần một lỗi, để một thay đổi của steady state chỉ có một nguyên nhân. Các công cụ như Chaos Toolkit, LitmusChaos, AWS Fault Injection Service hay Toxiproxy có thể chèn lỗi theo lịch; định dạng cấu hình của chúng khác nhau và thay đổi theo thời gian, nên hãy kiểm tra tài liệu hiện hành."),
         h3("Bán kính ảnh hưởng: bắt đầu nhỏ, mở rộng theo bằng chứng"),
         p("Bán kính ảnh hưởng (blast radius) là những ai và những gì có thể bị tổn hại nếu giả thuyết sai. Chỉ mở rộng nó sau khi bước nhỏ hơn đã xác nhận giả thuyết:"),
         numbered([
             "**Staging dưới tải.** Chạy bài kiểm thử tải ngày thi ở bài 5.1 tại 200/s và chèn lỗi ở đó. Không người học nào có thể bị tổn hại, và trình tạo tải theo mô hình mở giúp đo được tác động.",
-            "**Production, nhỏ và ngắn.** Một pooler phục vụ một phần nhỏ traffic, ngoài giờ cuộc thi và kỳ thi, trong vài phút, với các điều kiện dừng đã được kích hoạt và kỹ sư trực (on-call) được báo trước.",
-            "**Production ở phạm vi bạn dựa vào.** Chỉ khi cả hai bước trước đều đứng vững, và không bao giờ trong một kỳ thi, khi error budget còn thấp, hay trong một sự cố khác.",
+            "**Production, nhỏ và ngắn.** Một pooler phục vụ một phần nhỏ traffic, ngoài giờ cuộc thi và kỳ thi, trong vài phút, với các điều kiện dừng đã được bật sẵn và kỹ sư trực (on-call) được báo trước.",
+            "**Production ở phạm vi bạn dựa vào.** Chỉ khi cả hai bước trước đều đứng vững, và không bao giờ trong một kỳ thi, khi error budget còn ít, hay trong một sự cố khác.",
         ]),
         h3("Điều kiện dừng: quyết định từ trước, do máy kiểm tra"),
-        p("Điều kiện dừng (abort condition) nói khi nào thí nghiệm dừng lại và lỗi được rollback, bất kể giả thuyết nói gì. Chúng được viết trước lần chạy, được kiểm tra tự động mỗi phút, và bất kỳ ai cũng có thể dừng bằng tay. Các điều kiện điển hình cho luồng nộp bài:"),
+        p("Điều kiện dừng (abort condition) nói khi nào thí nghiệm dừng lại và lỗi đã chèn được rollback, bất kể giả thuyết nói gì. Chúng được viết trước lần chạy, được kiểm tra tự động mỗi phút, và bất kỳ ai cũng có thể dừng bằng tay. Các điều kiện điển hình cho luồng nộp bài:"),
         bullets([
             "**Mức sàn của steady state:** tỷ lệ tốt của lượt nộp bài dưới 99,0% trong 2 phút liên tiếp. Một phút xấu có thể là nhiễu; hai phút liền nhau là một xu hướng.",
             "**Chốt chặn cứng:** một chỉ số chẩn đoán vượt qua một vạch báo trước tổn hại, chẳng hạn hàng đợi chấm bài trên 5.000 job. Dừng ngay, không chờ thêm phút thứ hai.",
             "**Chốt chặn budget:** thí nghiệm chỉ được tiêu tối đa một phần cố định của error budget, ví dụ 5% budget 28 ngày.",
-            "**Rollback:** một lệnh gỡ bỏ lỗi, đã được kiểm thử trên staging trước lần chạy production. Một lần dừng cần ai đó nhớ ra cách khởi động lại một pooler thì không phải là một lần dừng.",
+            "**Rollback:** một lệnh gỡ bỏ lỗi đã chèn, đã được kiểm thử trên staging trước lần chạy production. Một lần dừng cần ai đó nhớ ra cách khởi động lại một pooler thì không phải là một lần dừng.",
         ]),
         h3("Khi nào không nên chạy một thí nghiệm chaos"),
         bullets([
@@ -125,7 +125,7 @@ assert first_abort_minute(run, floor=0.990, consecutive=2, max_queue=5_000) is N
 
         h2("5. Cách kiểm chứng một thí nghiệm"),
         bullets([
-            "**Kiểm thử phanh trước.** Trên staging, ép điều kiện dừng xảy ra (ví dụ cho grader trả về 503 trong hai phút) và kiểm tra rằng runner dừng lỗi và chạy rollback mà không ai phải đụng vào.",
+            "**Kiểm thử phanh trước.** Trên staging, ép điều kiện dừng xảy ra (ví dụ cho grader trả về 503 trong hai phút) và kiểm tra rằng runner dừng việc chèn lỗi và chạy rollback mà không ai phải đụng vào.",
             "**So sánh với một baseline hoặc một nhóm đối chứng.** Đo steady state trong 10 phút trước khi chèn lỗi, hoặc giữ một nhóm đối chứng (các instance không bị chèn lỗi) chạy cùng lúc. Một thay đổi bạn không so sánh được với thứ gì thì không phải là một kết quả.",
             "**Ghi kết quả đối chiếu với giả thuyết.** Mỗi dòng của giả thuyết được xác nhận hoặc bị bác bỏ kèm con số đo được, thời điểm dừng nếu có, và phát hiện rút ra. \"Trông ổn\" không phải là một kết quả.",
             "**Chạy lại sau khi sửa.** Một giả thuyết bị bác bỏ trở thành một thí nghiệm hồi quy: cùng file đó, chạy lại sau khi sửa và chạy lại trước mỗi kỳ thi.",
