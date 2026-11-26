@@ -36,7 +36,7 @@ app.get("/cart/:id", async (req, res) => {
             "Các vấn đề về event loop ẩn mình trong những bài kiểm thử một người dùng. Một bước đồng bộ 300 ms là vô hình khi một người dùng API, và cộng thêm 300 ms vào mọi request đồng thời khi một nghìn người dùng."),
 
         h2("2. Event loop xếp lịch code của bạn như thế nào"),
-        p("Node.js chạy JavaScript của bạn trên một luồng duy nhất. Công việc phải chờ - socket, file, timer, phản hồi từ database - được giao cho hệ điều hành hoặc thread pool của libuv, và khi nó hoàn tất thì một **callback** được đưa vào hàng đợi. Event loop nhặt các callback đó lên theo từng phase:"),
+        p("Node.js chạy JavaScript của bạn trên một thread duy nhất. Công việc phải chờ - socket, file, timer, phản hồi từ database - được giao cho hệ điều hành hoặc thread pool của libuv, và khi nó hoàn tất thì một **callback** được đưa vào hàng đợi. Event loop nhặt các callback đó lên theo từng phase:"),
         image("event-loop-phases", {
             alt: "Năm phase của event loop - timers, pending, poll, check, close - trong một vòng lặp, với các microtask queue (process.nextTick, rồi tới promise job) được xả hết sau mỗi callback, và một ghi chú rằng code đồng bộ chặn mọi phase.",
             caption: "Macrotask chờ tới phase của chúng. Microtask chạy ngay khi callback hiện tại return - nextTick trước, rồi tới promise.",
@@ -195,7 +195,7 @@ process.on("unhandledRejection", (reason) => {
     process.exit(1);
 });`),
         callout("warning", "Đừng chạy tiếp sau một unhandled rejection",
-            "Một handler toàn cục ghi log rồi tiếp tục phục vụ sẽ che giấu bug và có thể để lại trạng thái dở dang (một đơn hàng đã thanh toán mà không có hàng trong sổ cái). Hãy ghi log, ngừng nhận traffic và để instance khởi động lại - bài 4.2 chỉ cách xả hết các request đang bay trước."),
+            "Một handler toàn cục ghi log rồi tiếp tục phục vụ sẽ che giấu bug và có thể để lại trạng thái dở dang (một đơn hàng đã thanh toán mà không có hàng trong sổ cái). Hãy ghi log, ngừng nhận traffic và để instance khởi động lại - bài 4.2 chỉ cách drain các request đang bay trước."),
 
         h2("7. Checklist"),
         bullets([

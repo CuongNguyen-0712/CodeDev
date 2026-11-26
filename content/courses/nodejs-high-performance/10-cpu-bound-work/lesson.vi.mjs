@@ -51,7 +51,7 @@ curl -X POST localhost:3000/fraud/score-batch -H 'content-type: application/json
 
 # find the hot function: writes a .cpuprofile you can open in Chrome DevTools
 node --cpu-prof --cpu-prof-dir=./profiles src/server.js`),
-        p("Probe ghi log một độ trễ gần bằng thời lượng của batch, bảng độ trễ của autocannon cho thấy một cái đuôi dài, và CPU profile chỉ thẳng vào `model.score`. Bài 4.3 cho thấy cách biến probe này thành một metric đàng hoàng bằng `monitorEventLoopDelay`."),
+        p("Probe ghi log một độ trễ event loop gần bằng thời lượng của batch, bảng độ trễ request của autocannon cho thấy một cái đuôi dài, và CPU profile chỉ thẳng vào `model.score`. Bài 4.3 cho thấy cách biến probe này thành một metric đàng hoàng bằng `monitorEventLoopDelay`."),
         image("event-loop-blocking", {
             alt: "Ba dòng thời gian của cùng một job chấm điểm 400 ms và hai lần thanh toán: một vòng lặp chặn khiến cả hai lần thanh toán phải chờ tới mốc 400 ms; chia nhỏ tác vụ cho mỗi lần thanh toán chạy xen giữa các chunk; một worker pool chạy việc chấm điểm trên core khác nên các lần thanh toán được phục vụ ngay khi tới.",
             caption: "Cùng một lượng việc CPU, ba cách xếp lịch. Chỉ có thời gian các request khác phải chờ là thay đổi.",
@@ -148,11 +148,11 @@ if (cluster.isPrimary) {
 
         h2("6. Chọn đúng công cụ"),
         numbered([
-            "**Có thật là CPU không?** Profile trước đã. Query chậm và lệnh gọi HTTP chậm là I/O - chúng không chặn event loop và không công cụ nào ở đây giúp được.",
+            "**Có thật là CPU không?** Profile trước đã. Truy vấn chậm và lệnh gọi HTTP chậm là I/O - chúng không chặn event loop và không công cụ nào ở đây giúp được.",
             "**Việc nhỏ, tách được, thỉnh thoảng mới chạy** (một báo cáo trên vài nghìn hàng): chia nhỏ nó bằng `setImmediate` và giữ nó trên main thread.",
             "**Việc nặng hoặc không tách được** (model chấm điểm, resize ảnh, tạo PDF, JSON lớn): một pool `worker_threads` với hàng đợi có giới hạn.",
             "**Cả service bị nặng CPU khi chịu tải**: thêm tiến trình - cluster trên VM, replica trong Kubernetes.",
-            "**Job rất nặng hoặc chạy lâu** (hàng phút): đưa chúng hẳn ra khỏi đường xử lý request - đặt một job vào queue và để các service worker riêng xử lý nó.",
+            "**Job rất nặng hoặc chạy lâu** (hàng phút): đưa chúng hẳn ra khỏi đường xử lý request - đặt một job vào hàng đợi và để các service worker riêng xử lý nó.",
         ]),
         challenge("chal_quiz_nhp_401"),
 

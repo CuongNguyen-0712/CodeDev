@@ -61,7 +61,7 @@ setInterval(() => {
 
 module.exports.getLagP99Ms = () => lagP99Ms;`, "src/observability/eventLoop.js"),
         bullets([
-            "**p99 của độ trễ dưới ~20 ms** là bình thường với một API. Các giá trị kéo dài từ 100 ms trở lên nghĩa là có việc CPU, áp lực GC hoặc lệnh gọi đồng bộ trên main thread (bài 4.1).",
+            "**p99 của độ trễ event loop dưới ~20 ms** là bình thường với một API. Các giá trị kéo dài từ 100 ms trở lên nghĩa là có việc CPU, áp lực GC hoặc lệnh gọi đồng bộ trên main thread (bài 4.1).",
             "**Event loop utilization** gần 1 nghĩa là event loop không bao giờ rỗi: tiến trình đã bão hòa ngay cả khi CPU của máy trông vừa phải.",
             "`collectDefaultMetrics()` của `prom-client` export cùng dữ liệu đó dưới tên `nodejs_eventloop_lag_p99_seconds`, kèm các metric về GC và heap.",
         ]),
@@ -156,16 +156,16 @@ app.use((req, res, next) => {
             "Đếm các request bị cắt tải theo lý do và đặt cảnh báo cho chúng: cắt tải là triệu chứng cho thấy năng lực xử lý hoặc code cần được chú ý, không phải một cách sửa.",
             "Client phải tôn trọng `Retry-After` và thử lại với backoff và jitter (bài 2.2), nếu không việc cắt tải chỉ nắn lại hình dạng của cơn bão retry.",
         ]),
-        challenge("chal_coding_nhp_423", "Quyết định trước khi đếm: một request bị từ chối không bao giờ được làm thay đổi bộ đếm in-flight. Cấp cho mỗi request được nhận một cờ released riêng."),
+        challenge("chal_coding_nhp_423", "Quyết định trước khi đếm: một request bị từ chối không bao giờ được làm thay đổi bộ đếm request đang bay. Cấp cho mỗi request được nhận một cờ released riêng."),
 
         h2("6. Checklist"),
         bullets([
             "Đặt cảnh báo trên p95/p99 theo từng route, không bao giờ trên số trung bình; đặt timeout của client vào một cạnh bucket của histogram.",
             "Tổng hợp histogram (số đếm của bucket) giữa các instance, rồi mới tính quantile - không bao giờ lấy trung bình các bách phân vị.",
-            "Export p99 của độ trễ event loop và utilization theo từng instance; điều tra khi độ trễ kéo dài trên ~100 ms.",
+            "Export p99 của độ trễ event loop và utilization theo từng instance; điều tra khi độ trễ event loop kéo dài trên ~100 ms.",
             "Ghi các metric RED trong một middleware với route template làm label để giữ cardinality thấp.",
             "Ghi log JSON với một request id do AsyncLocalStorage mang theo và được trả về trong `x-request-id`.",
-            "Cắt tải sớm bằng 503 + `Retry-After` khi độ trễ cao hoặc có quá nhiều request đang bay, đếm nó, và không bao giờ cắt tải probe liveness.",
+            "Cắt tải sớm bằng 503 + `Retry-After` khi độ trễ event loop cao hoặc có quá nhiều request đang bay, đếm nó, và không bao giờ cắt tải probe liveness.",
         ]),
     ],
 });

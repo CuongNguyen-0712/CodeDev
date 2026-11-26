@@ -29,7 +29,7 @@ async function scoreTransaction(tx) {
             "Phần lớn các sự cố dây chuyền bắt đầu bằng độ trễ, không phải lỗi. Một dependency trả lời trong 30 giây biến service của bạn thành một hàng đợi. Timeout, giới hạn thử lại và circuit breaker tồn tại để biến 'chậm' trở lại thành một thất bại nhanh, tường minh mà bạn xử lý được."),
 
         h2("2. Mọi lệnh gọi mạng đều cần một timeout"),
-        p("`fetch` dựng sẵn của Node (undici) mặc định chờ tới **5 phút** để nhận response header, và phần lớn các client database và HTTP cũng tương tự. Đừng bao giờ dựa vào mặc định: hãy cấp cho mọi lệnh gọi đi ra một deadline tường minh vừa với ngân sách hướng tới người dùng."),
+        p("`fetch` dựng sẵn của Node (undici) mặc định chờ tới **5 phút** để nhận response header, và phần lớn các client database và HTTP cũng tương tự. Đừng bao giờ dựa vào mặc định: hãy cấp cho mọi lệnh gọi đi ra một deadline tường minh vừa với ngân sách thời gian dành cho người dùng."),
         p("Cách hiện đại là một `AbortSignal`. Abort không chỉ khiến bạn thôi chờ - nó đóng socket và nhả slot của pool:"),
         code("javascript", `
 const res = await fetch(\`\${FRAUD_URL}/score\`, {

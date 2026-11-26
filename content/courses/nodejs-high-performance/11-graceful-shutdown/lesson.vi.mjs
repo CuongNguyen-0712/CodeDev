@@ -3,7 +3,7 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
     title: "Graceful shutdown & health check",
     description:
-        "Mỗi lần deploy làm hỏng vài giao dịch thanh toán. Theo chân một pod từ SIGTERM tới lúc thoát, xây một quy trình shutdown ngừng nhận traffic, drain các request đang bay trong một deadline rồi mới đóng các pool, và nối các probe readiness và liveness sao cho chúng giúp ích thay vì gây hại.",
+        "Mỗi lần deploy làm hỏng vài giao dịch thanh toán. Theo chân một pod từ SIGTERM tới lúc thoát, xây một quy trình shutdown ngừng nhận traffic, drain (xả hết) các request đang bay (in flight) trong một deadline rồi mới đóng các pool, và nối các probe readiness và liveness sao cho chúng giúp ích thay vì gây hại.",
 
     scenario: {
         role: "Lập trình viên backend, team nền tảng của một ví điện tử",
@@ -20,7 +20,7 @@ process.on("SIGTERM", async () => {
     await db.end();      // in-flight requests still need the pool
     process.exit(0);     // whatever is still running is cut off mid-flight
 });`, "src/server.js"),
-        p("`server.close()` chỉ ngăn server chấp nhận connection **mới**. Nó trả về ngay lập tức; các request đang chạy vẫn tiếp tục ở phía sau. Một dòng sau đó, pool database bị đóng ngay dưới chân chúng, và `process.exit(0)` giết nốt những gì còn sống sót. Một lần nạp tiền đã trừ tiền thẻ ngân hàng nhưng chưa cộng tiền vào ví bị mất giữa chừng."),
+        p("`server.close()` chỉ ngăn server chấp nhận connection **mới**. Nó trả về ngay lập tức; các request đang chạy vẫn tiếp tục chạy nền. Một dòng sau đó, pool database bị đóng ngay dưới chân chúng, và `process.exit(0)` giết nốt những gì còn sống sót. Một lần nạp tiền đã trừ tiền thẻ ngân hàng nhưng chưa cộng tiền vào ví bị mất giữa chừng."),
         callout("error", "Thanh toán làm dở tệ hơn thanh toán thất bại",
             "Một request chưa hề bắt đầu có thể được thử lại an toàn. Một request bị cắt giữa hai side effect (thẻ đã bị trừ tiền, ví chưa được cộng tiền) cần đối soát thủ công. Graceful shutdown là một phần của tính đúng đắn, không phải phần trau chuốt."),
 
@@ -80,7 +80,7 @@ process.on("SIGINT", onSignal);`, "src/shutdown.js"),
             "Một hook preStop như sleep 5 làm trễ chính SIGTERM, và thời gian của nó bị tính vào khoảng ân hạn. Hãy đặt khoảng chờ hoặc trong preStop (hữu ích khi không sửa được app) hoặc trong handler, và tính nó vào terminationGracePeriodSeconds."),
 
         h2("4. Drain các request đang bay với một deadline"),
-        p("`server.close(callback)` là primitive để drain (xả hết) trong `node:http`: nó ngừng chấp nhận connection mới và gọi callback khi mọi connection hiện có đã kết thúc. Chờ callback đó chính là điều giữ pool sống cho các request đang bay (in flight)."),
+        p("`server.close(callback)` là primitive để drain trong `node:http`: nó ngừng chấp nhận connection mới và gọi callback khi mọi connection hiện có đã kết thúc. Chờ callback đó chính là điều giữ pool sống cho các request vẫn đang chạy."),
         p("Có hai thứ có thể khiến callback đó không bao giờ được gọi:"),
         bullets([
             "**Connection keep-alive.** Một socket keep-alive rỗi vẫn được tính là một connection đang mở. Từ Node.js 19, `server.close()` cũng đóng các socket rỗi; trên Node.js 18 hãy tự gọi `server.closeIdleConnections()`. Các socket keep-alive đang bận sẽ đóng sau response hiện tại của chúng - đặt header `Connection: close` trong lúc shutdown bảo client đừng tái sử dụng chúng.",

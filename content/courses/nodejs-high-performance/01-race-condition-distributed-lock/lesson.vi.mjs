@@ -3,7 +3,7 @@
 export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
     title: "Race condition khi thanh toán & distributed lock",
     description:
-        "Hai khoản thanh toán chạm vào cùng một ví điện tử cùng một lúc và cả hai đều được duyệt. Bạn sẽ tái hiện lỗi chi tiêu hai lần, thấy vì sao một tiến trình Node.js đơn luồng vẫn bị race, rồi sửa nó bằng cập nhật nguyên tử và một Redis lock do chính bạn viết.",
+        "Hai khoản thanh toán chạm vào cùng một ví điện tử cùng một lúc và cả hai đều được duyệt. Bạn sẽ tái hiện lỗi chi tiêu hai lần, thấy vì sao một tiến trình Node.js single-thread vẫn bị race, rồi sửa nó bằng cập nhật nguyên tử và một Redis lock do chính bạn viết.",
 
     scenario: {
         role: "Lập trình viên backend, team thanh toán của một ví điện tử",
@@ -43,8 +43,8 @@ DOUBLE SPEND: more money approved than the wallet held.`),
         callout("warning", "Bug về tính đúng đắn, không phải bug hiệu năng",
             "Thêm server, cache hay thử lại làm chuyện này tệ hơn chứ không tốt hơn: các lần thử lại và các cú chạm hai lần chính là thứ tạo ra những request đồng thời cho cùng một ví."),
 
-        h2("2. Vì sao một luồng duy nhất vẫn bị race"),
-        p("Node.js chạy JavaScript của bạn trên một luồng, nên hai dòng không bao giờ thực thi cùng một khoảnh khắc. Nhưng mỗi `await` trả quyền điều khiển về cho event loop. Trong lúc request A chờ database, request B chạy - và đọc đúng số dư mà A vừa đọc."),
+        h2("2. Vì sao một thread duy nhất vẫn bị race"),
+        p("Node.js chạy JavaScript của bạn trên một thread, nên hai dòng không bao giờ thực thi cùng một khoảnh khắc. Nhưng mỗi `await` trả quyền điều khiển về cho event loop. Trong lúc request A chờ database, request B chạy - và đọc đúng số dư mà A vừa đọc."),
         image("race-timeline", {
             alt: "Dòng thời gian của hai khoản thanh toán đồng thời: cả hai đọc số dư 100.000, cả hai qua được phép kiểm tra, cả hai ghi 20.000; một lần trừ tiền bị mất.",
             caption: "Cả hai request đều đọc trước khi bên nào kịp ghi. Lần ghi thứ hai âm thầm ghi đè lần thứ nhất.",
@@ -54,7 +54,7 @@ DOUBLE SPEND: more money approved than the wallet held.`),
             "**Check-then-act**: quyết định (`balance >= amount`) dựa trên một giá trị có thể thay đổi trước khi bạn hành động theo nó.",
             "**Read-modify-write**: giá trị mới được tính trong bộ nhớ của ứng dụng rồi ghi ngược lại, ghi đè bất cứ điều gì đã xảy ra ở giữa.",
         ]),
-        p("Khoảng hở giữa lần đọc và lần ghi là **critical section**. Tính đúng đắn đòi hỏi rằng, với một ví, chỉ có đúng một request ở bên trong nó tại một thời điểm."),
+        p("Khoảng hở giữa lần đọc và lần ghi là **critical section**. Tính đúng đắn đòi hỏi rằng, với một ví, chỉ có một request ở bên trong nó tại một thời điểm."),
         challenge("chal_quiz_nhp_101"),
 
         h2("3. Tính nguyên tử: một bước không thể chia nhỏ"),
