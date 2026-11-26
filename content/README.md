@@ -88,6 +88,11 @@ Bản dịch khóa học là file nội dung, đi vào DB qua cùng seed với t
 
 - Tên danh mục dịch chung cho mọi khóa: `content/categories.<locale>.json` = `{ "<tên tiếng Anh>": { "name": "…", "description": "…" } }` (khóa là `category` trong `course.json`). Seed mỗi khóa chỉ ghi upsert `catalog.category_translations` cho đúng danh mục của khóa đó, giá trị lấy từ file nên nhiều khóa cùng danh mục ghi cùng giá trị; danh mục không có trong file thì không ghi gì. `description` hiện để trống (NULL) vì `catalog.category` chưa có mô tả tiếng Anh; giá trị NULL không ghi đè giá trị đã có (ví dụ do admin nhập).
 
+- Thứ tự đưa bản dịch lên production (chủ dự án làm; agent không làm): (1) đẩy tài liệu dịch lên Sanity và xuất bản
+  (`push-lesson.mjs <lesson> --env .env.production --publish`, hoặc `build-course.mjs <course> --push --publish`);
+  (2) áp seed của khóa (`apply-seed.mjs db/seeds/<course>.sql --env .env.production --yes`, thử trên nhánh Neon trước);
+  (3) xuất bản bản dịch khóa học trong admin. Làm ngược thứ tự thì trang học hiện thân bài tiếng Anh cho tới khi tài liệu dịch được xuất bản.
+
 ## Pipeline
 
 ```bash
