@@ -38,7 +38,7 @@ fingerprint("refunds are processed within 30 days")    # '7a9e...' - a different
             "**Chia cho phần hợp.** Chia cho một phía là đo mức độ chứa trong (containment) - \"A có nằm trong B không?\" - và nó đánh dấu mọi đoạn trích ngắn của một bài viết dài là bản trùng lặp.",
         ]),
         callout("info", "Chọn k và ngưỡng",
-            "Shingle từ k = 3 đến 5 từ là mức thường dùng cho đoạn văn; k nhỏ hơn làm các văn bản không liên quan trông giống nhau, k lớn hơn làm các chỉnh sửa nhỏ trông lớn. Bắt đầu ngưỡng quanh 0,8, rồi xem các cặp ngay trên và ngay dưới ngưỡng trong dữ liệu của chính bạn trước khi tin nó."),
+            "Shingle theo từ với k = 3 đến 5 là mức thường dùng cho đoạn văn; k nhỏ hơn làm các văn bản không liên quan trông giống nhau, k lớn hơn làm các chỉnh sửa nhỏ trông lớn. Bắt đầu ngưỡng quanh 0,8, rồi xem các cặp ngay trên và ngay dưới ngưỡng trong dữ liệu của chính bạn trước khi tin nó."),
 
         h2("3. Bước khử trùng lặp"),
         p("Job import giữ bản sao đầu tiên nó thấy và loại một tài liệu tới sau khi tài liệu đó đủ giống một tài liệu **đã được giữ**. So sánh với cả các tài liệu đã bị loại sẽ để các bản trùng lặp nối chuỗi: B là bản sao của A và bị loại, C là bản sao của B nhưng khác rõ so với A - mà vẫn bị loại."),
@@ -52,7 +52,7 @@ def dedupe(docs: list[dict], k: int, threshold: float) -> list[str]:
         kept.append((doc["id"], signature))
     return [doc_id for doc_id, _ in kept]`, "dedupe.py"),
         p("Vòng lặp thì ổn. Các helper nó gọi thì không: phiên bản trên production để lọt bản sao, loại các mục FAQ trích một bài viết, coi các văn bản chỉ khác nhau ở từ cuối là giống hệt nhau, và crash với một tài liệu rỗng. Hãy tìm và sửa ba helper đó."),
-        challenge("chal_fix_py_rag_121", "Nhẩm thử từng helper trên một input tí hon: tokens(\"Refunds, refunds!\") trả về gì, một văn bản 7 token có bao nhiêu shingle ở k = 3, và jaccard() của một tập 4 shingle nằm trong một tập 21 shingle bằng bao nhiêu?"),
+        challenge("chal_fix_py_rag_121", "Nhẩm thử từng helper trên một input rất nhỏ: tokens(\"Refunds, refunds!\") trả về gì, một văn bản 7 token có bao nhiêu shingle ở k = 3, và jaccard() của một tập 4 shingle nằm trong một tập 21 shingle bằng bao nhiêu?"),
 
         h2("4. Ở quy mô lớn: MinHash và LSH"),
         p("So sánh mỗi tài liệu mới với mọi tài liệu đã giữ là O(n²) - ổn với vài nghìn bài viết, quá chậm với hàng triệu trang web. Hai kỹ thuật chuẩn giữ nguyên ý tưởng đó và làm nó nhanh:"),
@@ -81,7 +81,7 @@ def dedupe(docs: list[dict], k: int, threshold: float) -> list[str]:
             "Ngưỡng được kiểm tra với các cặp thật ở cả hai phía của nó.",
             "Một tài liệu chỉ được so sánh với các tài liệu đã được giữ; bản sao đầu tiên thắng.",
             "Các tài liệu bị loại được log kèm tài liệu mà chúng trùng lặp.",
-            "Các kho dữ liệu lớn dùng MinHash + LSH thay vì so sánh mọi cặp.",
+            "Các kho tài liệu lớn dùng MinHash + LSH thay vì so sánh mọi cặp.",
         ]),
     ],
 });

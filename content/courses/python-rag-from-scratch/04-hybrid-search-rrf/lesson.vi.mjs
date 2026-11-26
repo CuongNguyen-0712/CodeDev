@@ -8,7 +8,7 @@ export default ({ h2, p, bullets, numbered, code, callout, image, challenge }) =
     scenario: {
         role: "Kỹ sư backend trong team trợ lý hỗ trợ",
         problem:
-            "Team đã chuyển trợ lý từ BM25 sang embedding và các câu hỏi được diễn đạt lại tốt lên nhiều. Các câu hỏi chính xác thì tệ đi: \"sync error E1042\" giờ trả về ba bài viết chung chung về sync, và trang mô tả E1042 xếp thứ 14 - model embedding coi mã lỗi đó là nhiễu. Bản sửa đầu tiên cộng hai điểm lại với nhau, cosine similarity (0 đến 1) cộng BM25 (0 đến khoảng 25). Với mọi truy vấn chứa một từ phổ biến, giờ một mình BM25 quyết định thứ tự.",
+            "Team đã chuyển trợ lý từ BM25 sang embedding và các câu hỏi được diễn đạt lại tốt lên nhiều. Các câu hỏi cần khớp chính xác thì tệ đi: \"sync error E1042\" giờ trả về ba bài viết chung chung về sync, và trang mô tả E1042 xếp thứ 14 - model embedding coi mã lỗi đó là nhiễu. Bản sửa đầu tiên cộng hai điểm lại với nhau, cosine similarity (0 đến 1) cộng BM25 (0 đến khoảng 25). Với mọi truy vấn chứa một từ phổ biến, giờ một mình BM25 quyết định thứ tự.",
     },
 
     content: [
@@ -61,7 +61,7 @@ def rrf(rankings, top, k=60, weights=None):
             "**Log hạng theo từng retriever** cạnh hạng sau hợp nhất. Khi một câu trả lời sai, bạn thấy được retriever nào đã bỏ sót tài liệu.",
         ]),
         callout("info", "Sao không chuẩn hóa điểm luôn?",
-            "Chuẩn hóa min-max ánh xạ mỗi danh sách về 0-1, nhưng kết quả phụ thuộc vào tài liệu tốt nhất và tệ nhất của riêng truy vấn đó: một kết quả BM25 khớp gần hoàn hảo đẩy mọi kết quả từ khóa khác về phía 0. Hạng không có giá trị ngoại lai như vậy, đó là lý do RRF là mặc định vững chắc còn hợp nhất dựa trên điểm là phương án thay thế đã qua tinh chỉnh."),
+            "Chuẩn hóa min-max ánh xạ mỗi danh sách về 0-1, nhưng kết quả phụ thuộc vào tài liệu tốt nhất và tệ nhất của riêng truy vấn đó: một kết quả BM25 khớp gần hoàn hảo đẩy mọi kết quả từ khóa khác về phía 0. Hạng không có giá trị ngoại lai như vậy, đó là lý do RRF là mặc định vững chắc còn hợp nhất dựa trên điểm là phương án thay thế cần tinh chỉnh."),
 
         h2("5. Lỗi thường gặp"),
         bullets([

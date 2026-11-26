@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Kỹ sư backend trong team trợ lý hỗ trợ, đang trực sự cố",
         problem:
-            "Thứ Năm, 10:20. Một trưởng nhóm hỗ trợ chuyển lên một ticket: một khách hàng dùng gói năm được trả lời \"Tiền hoàn sẽ tới trong vòng 30 ngày\" và đã khiếu nại vì trang chính sách ghi 14. Từ thứ Hai, nhân viên hỗ trợ đánh giá 69% số câu trả lời về hoàn tiền và thanh toán được lấy mẫu là đúng, giảm từ 88%. Trong kênh sự cố, câu trả lời đầu tiên là \"truy xuất lại hỏng rồi, tăng k lên đi\". Dashboard truy xuất thì nói khác: recall@5 là 0,94, đúng bằng tuần trước. Bước kiểm tra trích dẫn tự động cho đạt 99% số câu, nhiều hơn bao giờ hết.",
+            "Thứ Năm, 10:20. Một trưởng nhóm hỗ trợ chuyển lên một ticket: một khách hàng dùng gói năm được trả lời \"The refund arrives within 30 days\" (tiền hoàn sẽ tới trong vòng 30 ngày) và đã khiếu nại vì trang chính sách ghi 14. Từ thứ Hai, nhân viên hỗ trợ đánh giá 69% số câu trả lời về hoàn tiền và thanh toán được lấy mẫu là đúng, giảm từ 88%. Trong kênh sự cố, phản hồi đầu tiên là \"truy xuất lại hỏng rồi, tăng k lên đi\". Dashboard truy xuất thì nói khác: recall@5 là 0,94, đúng bằng tuần trước. Bước kiểm tra trích dẫn tự động cho đạt 99% số câu, cao hơn bao giờ hết.",
     },
 
     content: [
@@ -70,7 +70,7 @@ agent review: correct       0.88         0.69     (120 sampled refund and billin
             "**Được đóng gói nguyên vẹn chưa, và ở đâu?** Chunk đó có trong prompt, đầy đủ, và gần đầu không? Nếu nó được truy xuất nhưng bị bỏ, bị cắt hay bị vùi, đó là thất bại ở đóng gói - và recall@k không thấy được, vì recall được đo trên output của retriever, trước khi đóng gói.",
             "**Được trả lời từ ngữ cảnh chưa?** Mọi khẳng định có đến từ nguồn mà nó trích dẫn không? Nếu model có dữ kiện mà vẫn trả lời sai, hoặc trích dẫn một nguồn không nói điều nó khẳng định, đó là thất bại ở bước sinh: prompt, model hoặc các phép kiểm tra output.",
         ]),
-        p("Giai đoạn nơi chunk bị mất là nơi bản sửa thuộc về. Sửa một giai đoạn sau là che triệu chứng; sửa một giai đoạn trước là thay đổi thứ đang chạy tốt. Đó là lý do \"tăng k\" là phản xạ sai ở đây: E cho thấy recall không đổi từ lúc release, và A cho thấy chunk đúng đã được truy xuất rồi."),
+        p("Chunk bị mất ở giai đoạn nào thì bản sửa nằm ở giai đoạn đó. Sửa một giai đoạn sau là che triệu chứng; sửa một giai đoạn trước là thay đổi thứ đang chạy tốt. Đó là lý do \"tăng k\" là phản xạ sai ở đây: E cho thấy recall không đổi từ lúc release, và A cho thấy chunk đúng đã được truy xuất rồi."),
         callout("info", "Khi chiếc thang này chưa đủ",
             "Nếu chunk liên quan nằm trong prompt, nguyên vẹn và ở đầu, mà câu trả lời vẫn mâu thuẫn với nó, nguyên nhân là bước sinh - nhưng hãy kiểm tra cả nhãn nữa. Nhãn của golden set cũ đi khi chính sách thay đổi; một câu trả lời \"sai\" mà khớp với trang chính sách mới hơn là vấn đề gán nhãn, không phải vấn đề của model."),
         challenge("chal_quiz_py_rag_331"),
@@ -98,7 +98,7 @@ agent review: correct       0.88         0.69     (120 sampled refund and billin
 
         h2("5. Bản sửa: theo thứ tự hạng, bỏ qua, không bao giờ cắt"),
         p("Quay về các quy tắc ở bài 3.1: đóng gói theo thứ tự hạng, bỏ qua chunk không vừa, không bao giờ cắt chunk. Thứ tự của retriever là ước lượng tốt nhất về độ hữu ích mà bạn có; sắp xếp lại theo kích thước là tối ưu sai thứ. Và một chunk bị cắt ở ranh giới token còn tệ hơn không có chunk nào: nó trông như một nguồn, chiếm một số trích dẫn, và có thể kết thúc ngay giữa chính câu quan trọng."),
-        p("Kiểm tra bản sửa trên sự cố trước khi bạn viết bất kỳ dòng code nào: theo thứ tự hạng, kb-refunds#1 tốn 13 và kb-refunds-annual#1 tốn 35. 13 + 35 = 48, nằm trong cùng ngân sách 50 token, nên cả hai vừa nguyên vẹn. Nếu bạn thật sự cần dùng phần ngân sách còn thừa, hãy thêm **các câu trọn vẹn** của một chunk bị bỏ qua và đánh dấu chúng là một phần trong trích dẫn; và nếu một chunk then chốt thường xuyên không vừa, hãy tách nó lúc đánh index (bài 1.1), nơi bạn kiểm soát các ranh giới."),
+        p("Kiểm tra bản sửa trên sự cố trước khi bạn viết bất kỳ dòng code nào: theo thứ tự hạng, kb-refunds#1 tốn 13 và kb-refunds-annual#1 tốn 35. 13 + 35 = 48, nằm trong cùng ngân sách 50 token, nên cả hai đều vừa, nguyên vẹn. Nếu bạn thật sự cần dùng phần ngân sách còn thừa, hãy thêm **các câu trọn vẹn** của một chunk bị bỏ qua và đánh dấu trong trích dẫn rằng đó chỉ là trích một phần; và nếu một chunk then chốt thường xuyên không vừa, hãy tách nó lúc đánh index (bài 1.1), nơi bạn kiểm soát các ranh giới."),
         code("python", `
 CHUNKS = [  # rank order, as in evidence A
     {"id": "kb-refunds#1", "source": "kb-refunds",
@@ -121,11 +121,11 @@ def test_best_chunk_is_packed_whole_and_in_rank_order():
         h2("6. Kiểm chứng - và sửa bước kiểm tra đã che giấu nó"),
         p("\"Câu hỏi của ticket giờ được trả lời đúng\" là một điểm dữ liệu. Hãy kiểm chứng ở mức mà sự cố đã xảy ra:"),
         bullets([
-            "**Thêm một metric đóng gói cạnh recall@k.** Với mỗi câu hỏi trong golden set: có chunk liên quan nào trong ngữ cảnh đã đóng gói, nguyên vẹn không? Gọi nó là context recall. Recall@5 đứng ở 0,94 suốt sự cố; con số này thì đã giảm ngay trong ngày release.",
+            "**Thêm một metric đóng gói cạnh recall@k.** Với mỗi câu hỏi trong golden set: có chunk liên quan nào trong ngữ cảnh đã đóng gói, nguyên vẹn không? Gọi nó là context recall. Recall@5 đứng ở 0,94 suốt sự cố; con số này thì lẽ ra đã giảm ngay trong ngày release.",
             "**Chạy lại phần review ở mức câu trả lời** trên cùng 120 câu hỏi được lấy mẫu; tỷ lệ đúng phải quay về mức trước release.",
             "**Phát lại câu hỏi bị chuyển lên** và đọc lại B và D: [2] phải là chunk đầy đủ về gói năm, và câu trả lời phải nói 14 ngày và trích dẫn nó.",
         ]),
-        p("Rồi tới bước kiểm tra trích dẫn. Nó tồn tại để bắt đúng trường hợp D: một khẳng định gắn với một nguồn không nói điều đó. Nó đã báo 2/2. Lý do nằm ở E: tỷ lệ đạt của nó tăng từ 0,97 lên 0,99 trong khi câu trả lời tệ đi. Một chốt chặn có con số đẹp lên trong khi chất lượng giảm thì không đo thứ bạn nghĩ. Đọc code của nó cho thấy ba vấn đề: nó tìm mỗi con số trong **toàn bộ ngữ cảnh** thay vì trong nguồn được trích dẫn, nó so sánh con số như chuỗi con (\"3\" được tìm thấy bên trong \"30\"), và nó chỉ giữ một dòng cho mỗi nguồn, dù bài 3.1 cho hai chunk của một nguồn cùng một con số."),
+        p("Rồi tới bước kiểm tra trích dẫn. Nó tồn tại để bắt đúng trường hợp D: một khẳng định gắn với một nguồn không nói điều đó. Nó đã báo 2/2. Lý do nằm ở E: tỷ lệ đạt của nó tăng từ 0,97 lên 0,99 trong khi câu trả lời tệ đi. Một chốt chặn có con số đẹp lên trong khi chất lượng giảm thì không đo thứ bạn nghĩ. Đọc code của nó cho thấy ba vấn đề: nó tìm mỗi con số trong **toàn bộ ngữ cảnh** thay vì trong nguồn được trích dẫn, nó so sánh con số như chuỗi con (\"3\" được tìm thấy bên trong \"30\"), và nó chỉ giữ một dòng cho mỗi nguồn, dù bài 3.1 cho hai chunk của một nguồn cùng một số trích dẫn."),
         challenge("chal_fix_py_rag_332"),
         callout("tip", "Phép kiểm tra từ vựng là mức sàn, không phải thẩm phán",
             "So sánh các con số giữa một khẳng định và nguồn nó trích dẫn bắt được những câu trả lời sai đắt giá nhất - số ngày, giá, giới hạn, mã lỗi - trong vài micro giây, và không ai thuyết phục nó đổi kết quả được. Nó không phán xét được cách diễn đạt lại hay lập luận; với những thứ đó, hãy thêm một judge LLM hoặc con người review trên một mẫu, dựng trên cùng golden set. Chạy phép kiểm tra rẻ trên mọi câu trả lời và phép kiểm tra đắt trên một mẫu."),
@@ -136,14 +136,14 @@ def test_best_chunk_is_packed_whole_and_in_rank_order():
             "**Đọc output của retriever thay vì prompt.** Cách nhận ra: cuộc điều tra trích chunk từ index, không phải ngữ cảnh đã đóng gói mà model nhận được. Hãy log chính xác ngữ cảnh cùng với mọi câu trả lời.",
             "**Tin vào metric truy xuất cho một vấn đề end-to-end.** Cách nhận ra: recall@k đi ngang trong khi chất lượng câu trả lời giảm. Hãy đo từng giai đoạn: recall@k, context recall, mức hỗ trợ của trích dẫn, độ đúng của câu trả lời.",
             "**Cắt chunk để lấp đầy ngân sách.** Cách nhận ra: các dòng được đóng gói không kết thúc ở ranh giới câu, hoặc một chunk bị cắt chiếm một số trích dẫn.",
-            "**Chốt chặn kiểm tra toàn bộ ngữ cảnh.** Cách nhận ra: tỷ lệ đạt của trích dẫn tăng khi chất lượng giảm. Hãy kiểm tra mỗi khẳng định với nguồn nó trích dẫn, và chỉ nguồn đó.",
+            "**Chốt chặn kiểm tra toàn bộ ngữ cảnh.** Cách nhận ra: tỷ lệ đạt của bước kiểm tra trích dẫn tăng khi chất lượng giảm. Hãy kiểm tra mỗi khẳng định với nguồn nó trích dẫn, và chỉ nguồn đó.",
         ]),
 
         h2("8. Tóm tắt"),
         numbered([
             "Đi dọc pipeline theo thứ tự - được truy xuất, được đóng gói nguyên vẹn, được trả lời từ nguồn được trích dẫn - và sửa giai đoạn đầu tiên mà chunk đúng bị mất.",
             "recall@k được đo trước khi đóng gói; một packer sắp xếp lại, bỏ hay cắt chunk sẽ làm hỏng câu trả lời trong khi recall không đổi. Hãy đo cả context recall và độ đúng của câu trả lời.",
-            "Một bước kiểm tra trích dẫn phải so sánh mỗi khẳng định với nguồn nó trích dẫn, theo số nguyên vẹn; một bước tìm trong toàn bộ ngữ cảnh sẽ cho đạt chính câu trả lời sai mà nó được xây để bắt.",
+            "Một bước kiểm tra trích dẫn phải so sánh mỗi khẳng định với nguồn nó trích dẫn, so nguyên cả con số; một bước tìm trong toàn bộ ngữ cảnh sẽ cho đạt chính câu trả lời sai mà nó được xây để bắt.",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm): viết báo cáo sự cố",
             "Viết báo cáo sự cố như bạn sẽ đăng trong kênh sự cố, tối đa mười hai dòng: khách hàng đã thấy gì, tác động (tỷ lệ câu trả lời về hoàn tiền và thanh toán bị ảnh hưởng, từ khi nào), giai đoạn mà chunk đúng bị mất và vì sao, vì sao recall@5 và bước kiểm tra trích dẫn không cảnh báo, bản sửa và cách nó được kiểm chứng, và hai việc tiếp theo sẽ bắt được sự cố kế tiếp sớm hơn (ví dụ context recall trong eval hằng tuần và một assertion về ranh giới câu trong các bài kiểm thử của packer). Mỗi khẳng định nên chỉ vào một bằng chứng, từ A đến E."),

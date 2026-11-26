@@ -70,7 +70,7 @@ prompt = render_prompt(t"""<context>
 Answer from the context only and cite sources as [n].
 Question: {question}""")`, "prompt.py"),
         bullets([
-            "`t\"...\"` được đánh giá như một f-string nhưng trả về một `Template`; không có gì được nối lại cho tới khi `render_prompt` quyết định mỗi giá trị đi vào thế nào.",
+            "`t\"...\"` được tính giá trị như một f-string nhưng trả về một `Template`; không có gì được nối lại cho tới khi `render_prompt` quyết định mỗi giá trị đi vào thế nào.",
             "Escape các dấu phân cách giữ văn bản được truy xuất nằm trong khối của nó. Nó không làm prompt injection thành bất khả thi - hãy giữ quyền hạn của tool hẹp và coi cả output của model là không đáng tin - nhưng nó loại bỏ kiểu tấn công rẻ nhất.",
             "Cùng một đối tượng template có thể render khác nhau cho việc log (các giá trị bị che) và cho model.",
         ]),

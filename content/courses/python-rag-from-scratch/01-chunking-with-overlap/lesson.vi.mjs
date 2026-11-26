@@ -3,12 +3,12 @@
 export default ({ h2, p, bullets, numbered, code, callout, image, challenge }) => ({
     title: "Chunking tài liệu có chồng lấp",
     description:
-        "Trợ lý hỗ trợ trả lời \"có thể hoàn tiền trong vòng ngày\" vì con số nằm đúng trên ranh giới giữa hai chunk. Bạn sẽ học vì sao truy xuất làm việc trên chunk, kích thước window và độ chồng lấp đánh đổi recall với chi phí ra sao, và viết bộ chunker theo từ có chồng lấp mà phần còn lại của khóa học dựa vào.",
+        "Trợ lý hỗ trợ trả lời \"có thể hoàn tiền trong vòng vài ngày\" vì con số nằm đúng trên ranh giới giữa hai chunk. Bạn sẽ học vì sao truy xuất làm việc trên chunk, kích thước window và độ chồng lấp đánh đổi recall với chi phí ra sao, và viết bộ chunker theo từ có chồng lấp mà phần còn lại của khóa học dựa vào.",
 
     scenario: {
         role: "Kỹ sư backend trong team trợ lý hỗ trợ",
         problem:
-            "Trợ lý trả lời các câu hỏi về thanh toán từ 1.800 bài viết của trung tâm trợ giúp. Từ khi ra mắt, 14% câu trả lời về hoàn tiền bị sai hoặc mơ hồ: \"có thể hoàn tiền trong vòng ngày\", \"hãy liên hệ bộ phận hỗ trợ để biết thời hạn\". Các bài viết thì đúng. Job nạp dữ liệu cắt mỗi bài viết thành các đoạn cố định 1.000 ký tự trước khi embed chúng, và câu \"Refunds are processed within 30 days of the request\" bị cắt ngay sau \"within\" - retriever tìm thấy một nửa dữ kiện, và model đoán phần còn lại.",
+            "Trợ lý trả lời các câu hỏi về thanh toán từ 1.800 bài viết của trung tâm trợ giúp. Từ khi ra mắt, 14% câu trả lời về hoàn tiền bị sai hoặc mơ hồ: \"có thể hoàn tiền trong vòng vài ngày\", \"hãy liên hệ bộ phận hỗ trợ để biết thời hạn\". Các bài viết thì đúng. Job nạp dữ liệu cắt mỗi bài viết thành các đoạn cố định 1.000 ký tự trước khi embed chúng, và câu \"Refunds are processed within 30 days of the request\" bị cắt ngay sau \"within\" - retriever tìm thấy một nửa dữ kiện, và model đoán phần còn lại.",
     },
 
     content: [
@@ -48,7 +48,7 @@ def chunk_chars(text: str, size: int = 1000) -> list[str]:
         h2("4. Bộ chunker"),
         p("Window theo từ rất dễ viết gần đúng. Những quy tắc quan trọng:"),
         numbered([
-            "**Tách theo mọi khoảng trắng** bằng `str.split()` (không tham số): tab, dòng mới và chuỗi dấu cách đều ngăn cách các từ, và khoảng trắng ở đầu hay cuối không sinh ra từ rỗng. Nối các từ của một chunk bằng một dấu cách.",
+            "**Tách theo mọi khoảng trắng** bằng `str.split()` (không tham số): tab, ký tự xuống dòng và chuỗi dấu cách đều ngăn cách các từ, và khoảng trắng ở đầu hay cuối không sinh ra từ rỗng. Nối các từ của một chunk bằng một dấu cách.",
             "**Validate window.** `overlap >= size` sẽ không bao giờ tiến lên; độ chồng lấp âm sẽ âm thầm bỏ qua các từ giữa các chunk. Cả hai đều là lỗi cấu hình: raise `ValueError` ngay lập tức.",
             "**Dừng ở cuối.** Vòng lặp kết thúc ngay khi một window chạm tới từ cuối cùng. Bước mù quáng bằng `range(0, len(words), step)` sẽ thêm một chunk thừa ở cuối chỉ gồm những từ chunk trước đã có - một bản trùng lặp thắng khi điểm truy xuất bằng nhau và lãng phí ngữ cảnh.",
         ]),
@@ -65,7 +65,7 @@ def chunk_words(text: str, size: int, overlap: int) -> list[str]:
         h2("5. Vượt ra ngoài window cố định"),
         p("Window theo từ là baseline mà mọi hệ thống RAG nên vượt qua. Các cải tiến phổ biến, cái nào cũng đo được bằng các metric ở bài 3.2:"),
         bullets([
-            "**Tách theo cấu trúc:** cắt ở tiêu đề và đoạn văn trước, rồi áp dụng window bên trong các mục dài, để một chunk hiếm khi trải qua hai chủ đề.",
+            "**Tách theo cấu trúc:** cắt ở tiêu đề và đoạn văn trước, rồi áp dụng window bên trong các mục dài, để một chunk hiếm khi vắt qua hai chủ đề.",
             "**Bám theo câu:** dời mỗi ranh giới tới điểm kết thúc câu gần nhất, để không chunk nào bắt đầu hay kết thúc giữa câu.",
             "**Metadata trên mọi chunk:** giữ id tài liệu, tiêu đề, mục và vị trí. Bài 3.1 dùng nguồn để dựng trích dẫn, và một tiêu đề gắn vào đầu văn bản của chunk thường cải thiện truy xuất nhiều hơn mọi chỉnh sửa về kích thước.",
             "**Token thay cho từ:** khi bạn biết model embedding, hãy đếm bằng tokenizer của nó. Thuật toán vẫn vậy - chỉ đơn vị thay đổi.",

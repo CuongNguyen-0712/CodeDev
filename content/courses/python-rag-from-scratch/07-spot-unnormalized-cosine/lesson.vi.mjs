@@ -21,7 +21,7 @@ rank  chunk                    score   norm    words  source
 2     pdf-terms#p7             2.4000  4.031  2,380  pdf import (sum of 23 paragraphs)
 3     kb-e1042#1               1.0000  1.000     180  embeddings API
 4     kb-sync#2                0.9600  1.000     210  embeddings API`, "retrieval log, vector retriever"),
-        p("Hai dữ kiện trong log này đủ để nghi ngờ code trước cả khi đọc nó. Cosine similarity bị chặn bởi -1 và 1, còn 4,92 thì không. Và thứ hạng đi theo cột **norm** - độ dài của mỗi vector - gần như chính xác. Job import PDF dựng một vector cho mỗi trang bằng cách cộng các vector của những đoạn văn trong trang, nên một trang 41 đoạn văn có vector dài tới gấp 41 lần vector của một đoạn (ở đây là 7,6 lần, vì các đoạn của nó chỉ về các hướng khác nhau), chỉ về một hướng trung bình. Có thứ gì đó trong phần search để độ dài đó quyết định."),
+        p("Hai dữ kiện trong log này đủ để nghi ngờ code trước cả khi đọc nó. Cosine similarity bị chặn bởi -1 và 1, mà 4,92 thì nằm ngoài khoảng đó. Và thứ hạng đi theo cột **norm** - độ dài của mỗi vector - gần như chính xác. Job import PDF dựng một vector cho mỗi trang bằng cách cộng các vector của những đoạn văn trong trang, nên một trang 41 đoạn văn có vector dài tới gấp 41 lần vector của một đoạn (ở đây là 7,6 lần, vì các đoạn của nó chỉ về các hướng khác nhau), chỉ về một hướng trung bình. Có thứ gì đó trong phần search để độ dài đó quyết định."),
 
         h2("2. Yêu cầu và câu trả lời của AI"),
         p("Đây là yêu cầu team đã gửi, nguyên văn từng chữ:"),
@@ -69,11 +69,11 @@ cosine(q, v) = dot(q, v) / (|q| * |v|)          |v| = sqrt(v1² + ... + vn²)`, 
         challenge("chal_quiz_py_rag_231"),
 
         h2("4. Vì sao các bài kiểm thử không bắt được nó"),
-        p("Các bài kiểm thử đi kèm code của AI dựng vector theo cách API embedding làm - độ dài đơn vị. Với vector đơn vị, công thức có bug và công thức đúng trả về cùng những con số, nên mọi assertion đều đạt. Các bài kiểm thử chỉ xác nhận rằng code đồng ý với chính nó trên đúng loại input mà bug vô hình."),
+        p("Các bài kiểm thử đi kèm code của AI dựng vector theo cách API embedding làm - độ dài đơn vị. Với vector đơn vị, công thức có bug và công thức đúng trả về cùng những con số, nên mọi assertion đều đạt. Các bài kiểm thử chỉ xác nhận rằng code nhất quán với chính nó trên đúng loại input mà bug vô hình."),
         p("Một bài kiểm thử bắt được bug này phải phá vỡ giả định mà code âm thầm dựa vào. Hai cách rẻ:"),
         numbered([
             "**Bất biến theo tỷ lệ:** nhân một vector của chunk lên 10 lần. Điểm và hạng của nó không được thay đổi. Với tích vô hướng, điểm bị nhân lên 10 lần.",
-            "**Khoảng giá trị:** mọi điểm phải nằm giữa -1 và 1 (cho phép một dung sai tí hon cho sai số dấu phẩy động). Điểm 4,92 thất bại ngay.",
+            "**Khoảng giá trị:** mọi điểm phải nằm giữa -1 và 1 (cho phép một dung sai rất nhỏ cho sai số dấu phẩy động). Điểm 4,92 thất bại ngay.",
         ]),
         code("python", `
 CHUNKS = [{"id": "kb-e1042", "vector": [0.6, 0.8, 0.0]},
@@ -102,16 +102,16 @@ length = math.hypot(*[3.0, 4.0])                        # 5.0
 dot = math.sumprod([3.0, 4.0], [0.6, 0.8])              # 5.0
 cosine = dot / (length * math.hypot(*[0.6, 0.8]))       # 1.0 - same direction`, "cosine.py"),
         bullets([
-            "**Chia cho cả hai norm.** Chỉ chia cho độ dài của truy vấn là co mọi điểm theo cùng một số: thứ hạng vẫn sai. Chỉ chia cho độ dài của chunk sửa được thứ hạng nhưng điểm không còn là cosine, nên mọi ngưỡng (\"chỉ trả lời nếu điểm tốt nhất trên 0,75\") sẽ hỏng với các truy vấn không phải vector đơn vị.",
+            "**Chia cho cả hai norm.** Chỉ chia cho độ dài của truy vấn là chỉ đổi tỷ lệ mọi điểm theo cùng một hệ số: thứ hạng vẫn sai. Chỉ chia cho độ dài của chunk sửa được thứ hạng nhưng điểm không còn là cosine, nên mọi ngưỡng (\"chỉ trả lời nếu điểm tốt nhất trên 0,75\") sẽ hỏng với các truy vấn không phải vector đơn vị.",
             "**Giữ các phép kiểm tra vector 0 trước khi chia.** Một vector toàn số 0 không có hướng; chia cho độ dài của nó raise `ZeroDivisionError`.",
-            "**Làm tròn, rồi sắp xếp.** Hai vector cùng hướng và khác độ dài phải bằng điểm chính xác; làm tròn trước khiến nhiễu dấu phẩy động ở các chữ số cuối không còn ý nghĩa, và id quyết định.",
+            "**Làm tròn, rồi sắp xếp.** Hai vector cùng hướng và khác độ dài phải có điểm bằng nhau tuyệt đối; làm tròn trước khiến nhiễu dấu phẩy động ở các chữ số cuối không còn ý nghĩa, và id quyết định.",
         ]),
         p("Giờ hãy sửa code của AI. Các ca kiểm thử công khai đã đạt sẵn trên nó - chúng dùng vector đơn vị, như các bài gốc. Các ca kiểm thử ẩn thì không:"),
         challenge("chal_fix_py_rag_232"),
 
         h2("6. Cách kiểm chứng trên production"),
         bullets([
-            "**Kiểm tra norm của index.** Một truy vấn trên các vector đã lưu - giá trị nhỏ nhất, lớn nhất và vài bách phân vị của độ dài - cho bạn biết tích vô hướng và cosine có thể bất đồng hay không. Nếu bạn chuẩn hóa lúc ghi, hãy assert `abs(norm - 1) < 1e-3` trong job nạp dữ liệu để một pipeline mới không thể lén đưa vector dài vào.",
+            "**Kiểm tra norm của index.** Một truy vấn trên các vector đã lưu - giá trị nhỏ nhất, lớn nhất và vài percentile của độ dài - cho bạn biết tích vô hướng và cosine có thể bất đồng hay không. Nếu bạn chuẩn hóa lúc ghi, hãy assert `abs(norm - 1) < 1e-3` trong job nạp dữ liệu để một pipeline mới không thể lén đưa vector dài vào.",
             "**Đọc log truy xuất để tìm các điểm bất khả thi.** Điểm cosine trên 1, và thứ hạng đi theo độ dài vector hay độ dài chunk, là dấu vết đặc trưng của bug này.",
             "**So sánh trên golden set.** Chạy recall@5 và MRR@5 (bài 3.2) trước và sau bản sửa, và xem các câu hỏi đã thay đổi: những câu hỏi về mã lỗi như \"sync error E1042\" phải lấy lại được bài viết của chúng.",
             "**Biết toán tử của vector store bạn dùng.** pgvector chẳng hạn có các toán tử riêng cho khoảng cách cosine (`<=>`) và inner product âm (`<#>`); inner product trên vector chưa chuẩn hóa có cùng thiên lệch như code của AI.",

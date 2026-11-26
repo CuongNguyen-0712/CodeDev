@@ -66,7 +66,7 @@ def bm25_rank(docs, query, k, k1=1.5, b=0.75):
         h2("4. BM25 trong một RAG pipeline"),
         bullets([
             "**Định danh chính xác thắng.** Mã lỗi (`E1042`), SKU, tên API và số phiên bản là các token hiếm có IDF cao. Model embedding thường làm nhòe chúng; BM25 khớp chúng chính xác. Bài 2.2 kết hợp cả hai.",
-            "**Tokenize quyết định recall.** Không có stemming thì \"refunds\" không khớp \"refund\". Hãy thêm một stemmer hoặc lemmatizer cho từng ngôn ngữ, nhưng áp dụng cùng một cái cho cả tài liệu lẫn truy vấn.",
+            "**Cách tokenize quyết định recall.** Không có stemming thì \"refunds\" không khớp \"refund\". Hãy thêm một stemmer hoặc lemmatizer cho từng ngôn ngữ, nhưng áp dụng cùng một cái cho cả tài liệu lẫn truy vấn.",
             "**Trọng số theo field.** Khớp tiêu đề thường đáng giá hơn khớp phần thân: chấm điểm từng field riêng rồi cộng chúng với trọng số (BM25F).",
             "**Ở quy mô lớn hãy dùng index.** Vòng lặp ở đây quét mọi tài liệu; Lucene, Tantivy hay full-text search của Postgres giữ các posting list nên chỉ những tài liệu chứa một term của truy vấn mới bị đụng tới.",
         ]),

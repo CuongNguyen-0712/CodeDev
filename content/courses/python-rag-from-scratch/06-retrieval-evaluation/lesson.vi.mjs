@@ -8,7 +8,7 @@ export default ({ h2, p, bullets, numbered, code, callout, image, challenge }) =
     scenario: {
         role: "Kỹ sư backend trong team trợ lý hỗ trợ",
         problem:
-            "Hai tuần trước team đã tăng kích thước chunk từ 200 lên 600 từ: năm câu hỏi demo trông tốt hơn, và nó được đưa lên production. Từ đó, lượt không thích ở các câu trả lời về hoàn tiền và thanh toán tăng từ 9% lên 21%. Không ai nói được kích thước chunk có gây ra chuyện đó không, vì không có đánh giá offline. Giờ đã có một script viết vội, nhưng các con số của nó vô lý: recall thay đổi khi k thay đổi dù không có gì mới được truy xuất, và thêm câu hỏi mới vào bộ kiểm thử làm mọi metric giảm.",
+            "Hai tuần trước team đã tăng kích thước chunk từ 200 lên 600 từ: năm câu hỏi demo trông tốt hơn, và nó được đưa lên production. Từ đó, lượt không thích ở các câu trả lời về hoàn tiền và thanh toán tăng từ 9% lên 21%. Không ai nói được kích thước chunk có gây ra chuyện đó không, vì không có đánh giá offline. Giờ đã có một script viết vội, nhưng các con số của nó vô lý: recall thay đổi khi k thay đổi dù không có gì mới được truy xuất, và thêm câu hỏi mới vào bộ câu hỏi kiểm thử làm mọi metric giảm.",
     },
 
     content: [
