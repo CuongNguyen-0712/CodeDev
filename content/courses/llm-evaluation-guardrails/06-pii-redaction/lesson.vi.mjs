@@ -76,7 +76,7 @@ function redactIps(text: string): { text: string; count: number } {
 
 redactIps("GET /courses from 10.0.0.1, retry from 10.0.0.1, then 172.16.4.20 (client v1.2.3.4.5)");
 // { text: "GET /courses from [IP_1], retry from [IP_1], then [IP_2] (client v1.2.3.4.5)", count: 3 }`, "redactIps.ts"),
-        p("Chuỗi phiên bản `1.2.3.4.5` được giữ nguyên vì lookahead từ chối một kết quả khớp có dấu chấm hoặc chữ số theo sau. Mọi quy tắc che dữ liệu nên đi kèm một ví dụ phủ định như vậy trong các bài kiểm thử của nó."),
+        p("Chuỗi phiên bản `1.2.3.4.5` được giữ nguyên vì lookahead từ chối một kết quả khớp có dấu chấm hoặc chữ số theo sau. Mọi quy tắc che dữ liệu nên đi kèm một ví dụ âm tính như vậy trong các bài kiểm thử của nó."),
         h3("Thứ tự quan trọng"),
         p("Khi nhiều loại chạy trên cùng một văn bản, hãy chạy chúng theo thứ tự mà một loại chạy trước không thể bị loại chạy sau làm hỏng: email trước (một email có thể chứa chữ số và những từ giống tên), rồi đến số căn cước 12 chữ số, rồi số điện thoại (để mười chữ số đầu của một số căn cước không bao giờ bị nhầm là số điện thoại), rồi đến tên. Mỗi bước làm việc trên văn bản mà bước trước để lại, và các placeholder như `[EMAIL_1]` không chứa gì mà các pattern sau khớp được."),
 
@@ -109,6 +109,6 @@ redactIps("GET /courses from 10.0.0.1, retry from 10.0.0.1, then 172.16.4.20 (cl
             "Thay giá trị bằng bí danh nhất quán trong một tài liệu và đặt lại giữa các tài liệu, và đếm số lần thay thế theo loại để giám sát chính bộ che dữ liệu.",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Thu thập 50 dòng log thật từ một dự án của bạn (hoặc tự tạo), viết các file fixture dương tính và âm tính ở mục 6, và chạy bộ che dữ liệu của bạn trên chúng trong một bài kiểm thử. Sau đó thêm một loại nữa mà log của bạn chứa - địa chỉ IP, số tài khoản ngân hàng, hoặc mã số sinh viên của một trường đại học đối tác - với key riêng và một ví dụ phủ định."),
+            "Thu thập 50 dòng log thật từ một dự án của bạn (hoặc tự tạo), viết các file fixture dương tính và âm tính ở mục 6, và chạy bộ che dữ liệu của bạn trên chúng trong một bài kiểm thử. Sau đó thêm một loại nữa mà log của bạn chứa - địa chỉ IP, số tài khoản ngân hàng, hoặc mã số sinh viên của một trường đại học đối tác - với key riêng và một ví dụ âm tính."),
     ],
 });

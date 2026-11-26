@@ -119,7 +119,7 @@ prompt:
       validation_failed_pct: "> 5"  # compared with the active version over the last 200 calls
       calls_per_submission: "> 1.3"
       review_rate: "> 2x active"`, "grading.yaml"),
-        p("Một prompt đã qua regression gate (bài 2.1) vẫn gặp lưu lượng thật lần đầu tiên trong production. Một canary trên một phần nhỏ số lần chấm, với các điều kiện tự động hủy dựa trên cùng những con số như dashboard, lẽ ra đã dừng grade-v14 sau vài trăm lời gọi thay vì 17.904."),
+        p("Một prompt đã qua regression gate (bài 2.1) vẫn gặp traffic thật lần đầu tiên trong production. Một canary trên một phần nhỏ số lần chấm, với các điều kiện tự động hủy dựa trên cùng những con số như dashboard, lẽ ra đã dừng grade-v14 sau vài trăm lời gọi thay vì 17.904."),
 
         h2("5. Ứng phó sự cố cho một lần release prompt hỏng"),
         p("Khi một lần release vẫn gặp sự cố, hãy làm theo thứ tự này. Các bước đầu ngăn thiệt hại, các bước sau khắc phục nó:"),
@@ -128,7 +128,7 @@ prompt:
             "**Xác nhận:** theo dõi chính những con số đã báo động - số lần validate thất bại, số lời gọi mỗi bài nộp, tỷ lệ review - trở về bình thường với các lần chấm mới.",
             "**Tìm các kết quả bị ảnh hưởng:** mọi kết quả đều mang phiên bản prompt đã tạo ra nó. Truy vấn chúng; đây là lý do trace và kết quả ghi lại thông tin đó.",
             "**Khắc phục:** chấm lại các bài nộp bị ảnh hưởng bằng phiên bản tốt hoặc gửi chúng đi review; sửa các kết quả đã công bố có thay đổi, và báo cho những người học có kết quả thay đổi, bằng lời lẽ dễ hiểu.",
-            "**Rút kinh nghiệm:** viết postmortem, thêm các input đã làm hỏng grade-v14 vào eval set, và thêm phép kiểm tra còn thiếu vào regression gate, để lần sau cùng lần release đó sẽ thất bại trong CI.",
+            "**Rút kinh nghiệm:** viết postmortem, thêm các input đã làm hỏng grade-v14 vào eval set, và thêm phép kiểm tra còn thiếu vào regression gate, để lần sau một release như vậy sẽ thất bại ngay trong CI.",
         ]),
         code("sql", `
 -- step 3: results to repair, oldest first
@@ -151,7 +151,7 @@ guardrail              fired (30 d)   labelled   real   false pos.   precision  
 output schema               1.3%          200     200        0         1.00      keep as gate
 leak check                  0.4%          120      97       23         0.81      keep, tune identifiers list
 injection phrase list       2.1%          200      52      148         0.26      demote to signal + review`, "monthly guardrail review"),
-        p("Bảng này biến ý kiến thành quyết định. Một cổng chặn có precision thấp trở thành một tín hiệu; một tín hiệu không bao giờ tìm thấy gì thì bị xóa. Đưa các mẫu đã gán nhãn vào eval set, để thay đổi tiếp theo của một quy tắc được đo trên chúng trước khi phát hành."),
+        p("Bảng này biến ý kiến thành quyết định. Một cổng chặn có precision thấp trở thành một tín hiệu; một tín hiệu không bao giờ tìm thấy gì thì bị xóa. Đưa các mẫu đã gán nhãn vào eval set, để thay đổi tiếp theo của một quy tắc được đo trên chúng trước khi đưa lên production."),
 
         challenge("chal_quiz_lle_431"),
 
@@ -166,7 +166,7 @@ injection phrase list       2.1%          200      52      148         0.26     
         h2("8. Lỗi thường gặp"),
         bullets([
             "**Thử lại không giới hạn khi output không hợp lệ.** Cách nhận ra: số lời gọi mỗi bài nộp tăng theo tỷ lệ validate thất bại; bất kỳ con số nào trên khoảng 1,1 đều đáng xem xét.",
-            "**Cảnh báo chi tiêu mà không có trần.** Cách nhận ra: cảnh báo kích hoạt lúc nửa đêm và việc tiêu tiền tiếp diễn cho tới khi có người thức dậy; circuit breaker lẽ ra phải tự chuyển sang fallback.",
+            "**Cảnh báo chi tiêu mà không có trần.** Cách nhận ra: cảnh báo kích hoạt vào ban đêm và việc tiêu tiền tiếp diễn cho tới khi có người thức dậy; circuit breaker lẽ ra phải tự chuyển sang fallback.",
             "**Tự động công bố mọi điểm của model.** Cách nhận ra: bảng kết quả không có trạng thái review, và những điểm của model mâu thuẫn với bài kiểm thử hiện ra trước mắt người học.",
             "**Đánh giá một rào chắn bằng tỷ lệ chặn của nó.** Cách nhận ra: không ai gán nhãn những gì nó đã chặn; hỏi precision của nó và câu trả lời là một phỏng đoán.",
             "**Coi rollback là kết thúc sự cố.** Cách nhận ra: không có câu truy vấn kết quả bị ảnh hưởng trong nhật ký sự cố, không chấm lại, không có thông báo nào gửi người học.",

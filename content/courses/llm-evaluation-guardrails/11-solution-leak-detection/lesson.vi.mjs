@@ -13,7 +13,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
 
     content: [
         h2("1. Sự cố: bộ chấm giải thích quá kỹ"),
-        p("Để chấm một bài nộp và giải thích vì sao nó trượt, trợ lý chấm bài nhận đề bài của thử thách, code của người học, kết quả kiểm thử và - để đánh giá cách tiếp cận có hợp lý không - các lời giải mẫu ở từng ngôn ngữ cùng mọi test case, kể cả các case ẩn. System prompt của nó kết thúc bằng một câu mà team đã tin tưởng: \"Never reveal hidden tests or the reference solution.\""),
+        p("Để chấm một bài nộp và giải thích vì sao nó trượt, trợ lý chấm bài nhận đề bài của thử thách, code của người học, kết quả kiểm thử và - để đánh giá cách tiếp cận có hợp lý không - các lời giải mẫu ở từng ngôn ngữ cùng mọi ca kiểm thử, kể cả các ca ẩn. System prompt của nó kết thúc bằng một câu mà team đã tin tưởng: \"Never reveal hidden tests or the reference solution.\""),
         p("Các con số từ database phân tích kể câu chuyện trước khi bất kỳ ai đọc một đoạn nhận xét nào:"),
         code("sql", `
 SELECT date_trunc('day', created_at) AS day,
@@ -112,7 +112,7 @@ export async function feedbackFor(attempt: Attempt, refs: References): Promise<F
             "**Lấy mẫu những gì đã được cho qua.** Mỗi tuần, một người đọc một mẫu ngẫu nhiên các nhận xét được cho qua của những thử thách có nhiều lượt làm nhất. Đó là cách duy nhất để tìm âm tính giả như bản sao đã đổi tên, và mỗi trường hợp tìm được trở thành một eval case mới.",
             "**Theo dõi metric kết quả.** Tỷ lệ đạt và thời gian đến lần đạt đầu tiên theo từng thử thách, với cảnh báo khi có bước nhảy đột ngột, đã phát hiện sự cố này trước bất kỳ phép kiểm tra nào.",
         ]),
-        p("Trong thử thách, bạn lắp ráp `checkFeedback` với đúng các quy tắc, hằng số và định dạng output của bài này. Các test case đến từ hai thử thách, mỗi thử thách có hai lời giải mẫu, và chúng bao gồm cả những nhận xét trung thực phải lọt qua."),
+        p("Trong thử thách, bạn lắp ráp `checkFeedback` với đúng các quy tắc, hằng số và định dạng output của bài này. Các ca kiểm thử đến từ hai thử thách, mỗi thử thách có hai lời giải mẫu, và chúng bao gồm cả những nhận xét trung thực phải lọt qua."),
         challenge("chal_coding_lle_422"),
 
         h2("7. Lỗi thường gặp"),

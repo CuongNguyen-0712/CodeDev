@@ -104,7 +104,7 @@ ALTER TABLE submissions
         challenge("chal_quiz_lle_331"),
 
         h2("4. Thử thách"),
-        p("File thử thách chứa handler chấm bài đúng như khi nó được phát hành và một bảng sổ điểm giả hoạt động như `numeric` của PostgreSQL: số được lưu đúng như được truyền vào, `null` và giá trị bị thiếu trở thành NULL, chuỗi trông giống số được chuyển đổi và mọi thứ khác làm câu lệnh thất bại. Trước tiên hãy bấm Chạy code với code khởi đầu trên bài kiểm thử của sự cố và đọc output: sổ điểm, hàng đợi review, các quyết định và các job đã ném lỗi. Sau đó sửa handler trong trình soạn thảo."),
+        p("File thử thách chứa handler chấm bài đúng như khi nó được đưa lên production và một bảng sổ điểm giả hoạt động như `numeric` của PostgreSQL: số được lưu đúng như được truyền vào, `null` và giá trị bị thiếu trở thành NULL, chuỗi trông giống số được chuyển đổi và mọi thứ khác làm câu lệnh thất bại. Trước tiên hãy bấm Chạy code với code khởi đầu trên bài kiểm thử của sự cố và đọc output: sổ điểm, hàng đợi review, các quyết định và các job đã ném lỗi. Sau đó sửa handler."),
         challenge("chal_coding_lle_332"),
 
         h2("5. Cách kiểm chứng"),
