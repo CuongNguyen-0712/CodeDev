@@ -157,6 +157,8 @@ server variables are missing in that deployment.
 Outside Vercel, `CLIENT_IP_HEADER` names the one header the proxy sets to the client address.
 `DB_POOL_MAX` and `DB_IDLE_TIMEOUT_MS` are optional: the pool (transactions only) defaults to 2 connections and a 5 s idle timeout
 per instance on Vercel, 10 and 30 s elsewhere; point `DATABASE_URL` at the Neon `-pooler` host.
+The project runs on Fluid compute: `lib/db.js` attaches the pool with `attachDatabasePool`
+(`@vercel/functions`), so an instance closes idle connections before it is suspended.
 Never set `MINIO_*` there.
 
 Vercel Web Analytics and Speed Insights: enable both in the Vercel project (Project > Analytics,
