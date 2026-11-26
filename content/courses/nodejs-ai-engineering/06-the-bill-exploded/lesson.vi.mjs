@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend đang trực cho tính năng gợi ý AI trên CodeDev",
         problem:
-            "Chủ nhật, 10:20. Nhóm tài chính chuyển tiếp một email tự động từ provider của model: dự án codedev-hints đã dùng hơn 80% ngân sách tháng, vào ngày 25 của tháng. Usage hôm qua bằng khoảng 40 lần một ngày bình thường. Trên nền tảng không có gì trông sai: nút Gợi ý hoạt động, gợi ý vẫn về, không cảnh báo nào kêu. Thay đổi duy nhất của hint service trong tuần này là release 2026.10.23-1, mang theo PR #611 \"hint: give the model the whole repo for better hints; retry until the JSON is valid\".",
+            "Chủ nhật, 10:20. Team tài chính chuyển tiếp một email tự động từ provider của model: dự án codedev-hints đã dùng hơn 80% ngân sách tháng, vào ngày 25 của tháng. Usage hôm qua bằng khoảng 40 lần một ngày bình thường. Trên nền tảng không có gì trông sai: nút Gợi ý hoạt động, gợi ý vẫn về, không cảnh báo nào kêu. Thay đổi duy nhất của hint service trong tuần này là release 2026.10.23-1, mang theo PR #611 \"hint: give the model the whole repo for better hints; retry until the JSON is valid\".",
     },
 
     content: [
@@ -179,6 +179,6 @@ test("a model that never returns valid JSON costs at most 3 small calls", async 
             "Tài liệu của provider bạn dùng về báo cáo usage, ngân sách và hạn mức chi tiêu, và cách nó đếm token (kiểm tra phiên bản hiện hành)",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm): viết ghi chú sự cố và một quy tắc cảnh báo chi phí",
-            "Viết ghi chú sự cố như cách bạn sẽ đăng lên kênh sự cố, tối đa mười dòng: chuyện gì đã xảy ra và trong bao lâu, tác động tính bằng token (và bằng tiền, theo bảng giá hiện hành của provider bạn dùng), nguyên nhân gốc trong một câu, vì sao review và giám sát không bắt được nó, cách sửa, cách nó được kiểm chứng, và hai việc cần làm tiếp. Mọi nhận định nên chỉ vào một mảnh bằng chứng, từ A đến D. Sau đó viết một quy tắc cảnh báo chi phí lẽ ra đã kêu hôm thứ Sáu, ví dụ dựa trên số input token mỗi request gợi ý, số lời gọi provider trên mỗi POST /hints, hoặc số input token mỗi giờ so với cùng giờ tuần trước, kèm ngưỡng của nó và ai sẽ được gọi."),
+            "Viết ghi chú sự cố như cách bạn sẽ đăng lên kênh sự cố, tối đa mười dòng: chuyện gì đã xảy ra và trong bao lâu, tác động tính bằng token (và bằng tiền, theo bảng giá hiện hành của provider bạn dùng), nguyên nhân gốc trong một câu, vì sao review và giám sát không bắt được nó, cách sửa, cách nó được kiểm chứng, và hai việc cần làm tiếp. Mọi nhận định nên chỉ vào một mảnh bằng chứng, từ A đến D. Sau đó viết một quy tắc cảnh báo chi phí lẽ ra đã kêu hôm thứ Sáu, ví dụ dựa trên số input token mỗi request gợi ý, số lời gọi provider trên mỗi POST /hints, hoặc số input token mỗi giờ so với cùng giờ tuần trước, kèm ngưỡng của nó và người trực nào sẽ được gọi."),
     ],
 });

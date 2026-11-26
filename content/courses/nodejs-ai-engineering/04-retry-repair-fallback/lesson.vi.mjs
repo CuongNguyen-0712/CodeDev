@@ -55,7 +55,7 @@ count  share  what the log says
         p("Hãy đọc mỗi nhóm để xem nó nói gì về lần thử **tiếp theo**:"),
         bullets([
             "**503 và 429** là provider đang nói \"chưa phải lúc\". Cùng request đó muộn hơn một chút có nhiều khả năng thành công. Những lỗi này đáng thử lại, với một khoảng chờ ở giữa.",
-            "**401** hôm thứ Sáu đến từ một key đã được xoay vòng. Cùng request đó với cùng key đó sẽ nhận cùng câu trả lời một giây sau, năm lần liên tiếp. Thử lại chỉ thêm lời gọi và thời gian chờ trước cùng một lỗi.",
+            "**401** hôm thứ Sáu đến từ một key đã được rotate. Cùng request đó với cùng key đó sẽ nhận cùng câu trả lời một giây sau, năm lần liên tiếp. Thử lại chỉ thêm lời gọi và thời gian chờ trước cùng một lỗi.",
             "**JSON không hợp lệ và `level` sai** quay về với status 200: model đã trả lời, câu trả lời có hình dạng sai. Gửi lại y nguyên request có thể cho câu trả lời tốt hơn, hoặc lại đúng lỗi đó, và lần nào cũng trả tiền cho cả prompt, gồm cả code của người học.",
             "**`finish=length`** nghĩa là việc sinh dừng lại vì chạm giới hạn output token, không phải vì model đã xong. Hỏi lại với cùng giới hạn và cùng prompt rất có thể sẽ dừng ở đúng chỗ đó.",
         ]),

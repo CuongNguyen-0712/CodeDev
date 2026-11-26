@@ -52,7 +52,7 @@ Workflow "Refund triage" - executions, 2026-10-23 (times UTC+7)
         bullets([
             "**`onError: continue` trên một bước ghi.** Ai đó đặt nó vào tháng Năm khi API helpdesk chập chờn và workflow liên tục dừng. Trên bước hoàn tiền, nó biến một lần hoàn tiền thất bại thành một lần chạy thành công, và bước kế tiếp nói với người học điều ngược lại với sự thật.",
             "**Credential.** `codedev-admin` là một admin API token lưu một lần trong workspace dùng chung. Mọi workflow trong workspace đó đều dùng được nó, và nó làm được nhiều hơn hẳn việc tạo khoản hoàn tiền. Đó là hình dạng mà OWASP gọi là LLM06 Excessive Agency: một bước do model điều khiển giữ những quyền nó không cần.",
-            "**Prompt.** Lịch sử phiên bản ghi \"Đã lưu bởi ops-lan, 2026-10-22 17:41\". Các chữ \"Hãy hào phóng với gói trả theo năm\" được thêm vào trong workflow production. Không ai review thay đổi đó, và không có bộ eval nào cho thấy tác động của nó.",
+            "**Prompt.** Lịch sử phiên bản ghi \"Đã lưu bởi ops-lan, 2026-10-22 17:41\". Các chữ \"Hãy hào phóng với gói trả theo năm\" được thêm vào trong workflow production. Không ai review thay đổi đó, và không có eval set nào cho thấy tác động của nó.",
         ]),
         p("Mục lịch sử có ích sau khi sự việc đã xảy ra: nó cho bạn biết ai đã đổi gì và khi nào. Nó không ngăn thay đổi tới production, và không ai thấy diff cho tới khi một người học phàn nàn."),
 

@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend của tính năng gợi ý AI trên CodeDev",
         problem:
-            "Thứ Ba, 19:40-20:25, giờ đông nhất của lớp buổi tối. Trang status của provider model về sau gọi đó là \"độ trễ tăng cao\". Trên CodeDev, nút Gợi ý quay từ 30 đến 60 giây; người học bấm lại, hoặc tải lại bài học rồi bấm lại. Lưu lượng POST /hints tăng gấp ba, provider bắt đầu trả lời 429, và hint service, vốn giữ mọi lời gọi chậm ở trạng thái mở, hết socket và làm chậm luôn endpoint run-tests dùng chung process với nó. Suốt 45 phút không ai nhận được gợi ý, và không ai được cho biết vì sao.",
+            "Thứ Ba, 19:40-20:25, giờ đông nhất của lớp buổi tối. Trang status của provider model về sau gọi đó là \"độ trễ tăng cao\". Trên CodeDev, nút Gợi ý quay từ 30 đến 60 giây; người học bấm lại, hoặc tải lại bài học rồi bấm lại. Traffic POST /hints tăng gấp ba, provider bắt đầu trả lời 429, và hint service, vốn giữ mọi lời gọi chậm ở trạng thái mở, hết socket và làm chậm luôn endpoint run-tests dùng chung process với nó. Suốt 45 phút không ai nhận được gợi ý, và không ai được cho biết vì sao.",
     },
 
     content: [
@@ -60,7 +60,7 @@ function attemptSignal(deadlineAt: number, now: number): AbortSignal | null {
 }`, "deadline.ts"),
         p("`AbortSignal.timeout(ms)` tự abort sau `ms` mili giây, và một `fetch` bị abort sẽ reject với một `DOMException` tên là `TimeoutError`. Hãy truyền signal xuống qua gateway của bạn tới bất kỳ HTTP client hay SDK nào bạn dùng; phần lớn nhận một signal hoặc một tùy chọn timeout. Trong kiểm thử, hãy inject đồng hồ và timeout thay vì chờ thời gian thật."),
         callout("warning", "Timeout dừng việc chờ của bạn, không dừng công việc của provider",
-            "Khi bạn abort một lời gọi, request có thể đã đang chạy ở phía provider. Nó có thể chạy xong, và số token nó dùng có thể hiện lên trong usage của bạn và trên hóa đơn. Request bị hủy được tính thế nào tùy vào provider: hãy kiểm tra tài liệu của nó, và một lần so sánh log lời gọi của chính bạn với bản export usage của nó. Vì vậy một lần thử lại sau timeout không miễn phí."),
+            "Khi bạn abort một lời gọi, request có thể đã đang chạy ở phía provider. Nó có thể chạy xong, và số token nó dùng có thể hiện lên trong usage của bạn và trên hóa đơn. Request bị hủy được tính thế nào tùy vào provider: hãy kiểm tra tài liệu của nó, và so sánh một lần log lời gọi của chính bạn với bản xuất usage của nó. Vì vậy một lần thử lại sau timeout không miễn phí."),
 
         h2("3. 429 và Retry-After: giới hạn của provider"),
         p("Provider giới hạn lượng mà một tài khoản (hoặc một API key, hoặc một project) được gửi: thường là số request mỗi phút và số token mỗi phút, đôi khi là số request mỗi ngày, thường khác nhau theo model. Khi bạn vượt quá, họ trả lời **429 Too Many Requests**. Response thường cho biết cần chờ bao lâu: header chuẩn `Retry-After` (một số giây, hoặc một ngày giờ HTTP) và, ở nhiều provider, các header thêm về hạn mức còn lại và thời điểm nó được đặt lại. Tên của chúng khác nhau giữa các provider: hãy đọc tên của provider bạn dùng từ API reference, không phải từ một bài blog."),
@@ -125,7 +125,7 @@ export class CircuitBreaker {
     if (this.failures.length >= this.threshold) this.openedAt = now;
   }
 }`, "circuitBreaker.ts"),
-        p("Chỉ đếm những lỗi nói lên điều gì đó về sức khỏe của provider: timeout, 429, 5xx. Một lỗi 400 do một prompt quá khổ hay một lỗi 401 sau lần xoay vòng key không nên mở breaker cho tất cả mọi người (lỗi 401 thì cần một cảnh báo). Giữ một breaker cho mỗi provider và model, và đưa trạng thái của nó lên dashboard: \"breaker đã mở lúc 19:47\" là bản tóm tắt sự cố nhanh nhất bạn từng có."),
+        p("Chỉ đếm những lỗi nói lên điều gì đó về sức khỏe của provider: timeout, 429, 5xx. Một lỗi 400 do một prompt quá khổ hay một lỗi 401 sau lần rotate key không nên mở breaker cho tất cả mọi người (lỗi 401 thì cần một cảnh báo). Giữ một breaker cho mỗi provider và model, và đưa trạng thái của nó lên dashboard: \"breaker đã mở lúc 19:47\" là bản tóm tắt sự cố nhanh nhất bạn từng có."),
         callout("info", "Khi nào không cần bận tâm",
             "Một breaker đáng công khi một dependency có thể chậm hoặc sập trong nhiều phút và bạn có việc tốt hơn để làm thay vì chờ: một model dự phòng, một câu trả lời tĩnh. Với một provider và một deadline ngắn, riêng deadline đã giới hạn thiệt hại; hãy thêm breaker khi log cho thấy nhiều request chờ hết timeout của chúng trong một sự cố ngừng dịch vụ."),
 
@@ -201,7 +201,7 @@ export function hintOnce(key: string, run: () => Promise<HintResult>): Promise<H
             "**Một timeout cho mỗi lời gọi mà không có deadline.** Ba lần thử 10 s cộng backoff là hơn 30 s. Cách nhận ra: trường hợp xấu nhất của vòng lặp thử lại dài hơn điều sản phẩm đã hứa.",
             "**Chờ hết Retry-After trong khi người học đang chờ.** Cách nhận ra: một lệnh sleep không kiểm tra thời gian còn lại.",
             "**Đếm mọi lỗi là lỗi của provider.** Một đợt lỗi 400 dồn dập từ một prompt hỏng mở breaker cho tất cả mọi người. Cách nhận ra: `catch (err) { breaker.failure(); }` mà không phân loại.",
-            "**Một model dự phòng chưa ai kiểm thử.** Nó trả lời, nhưng ở một định dạng khác hoặc với gợi ý tệ hơn. Cách nhận ra: model dự phòng không có trong bộ eval hay các bài kiểm thử phiên bản prompt.",
+            "**Một model dự phòng chưa ai kiểm thử.** Nó trả lời, nhưng ở một định dạng khác hoặc với gợi ý tệ hơn. Cách nhận ra: model dự phòng không có trong eval set hay các bài kiểm thử phiên bản prompt.",
             "**Không có idempotency key.** Double click và các lần thử lại của client trở thành những lời gọi thêm phải trả tiền. Cách nhận ra: trong log có hai lời gọi provider cho một người học và một thử thách trong vòng vài giây.",
         ]),
 

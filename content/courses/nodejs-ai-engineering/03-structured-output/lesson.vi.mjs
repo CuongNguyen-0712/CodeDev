@@ -181,6 +181,6 @@ return { ok: true, hint: parsed.value };`, "hint.service.ts"),
             "Tài liệu của provider bạn dùng về structured output hoặc JSON mode: model nào hỗ trợ và keyword nào của schema được cưỡng chế (kiểm tra phiên bản hiện hành)",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Viết schema gợi ý thành một schema zod hoặc một JSON Schema được Ajv biên dịch trong một dự án của riêng bạn, cấu hình nó ở chế độ chặt (không chuyển kiểu ngầm, không key không biết) và chạy nó trên cùng các output đã ghi sẵn như bài tập. So sánh thông báo lỗi của nó với của bạn, và kiểm tra xem tính năng structured output của provider có cưỡng chế maxLength và maxItems cho model bạn dùng không."),
+            "Viết schema gợi ý thành một schema zod hoặc một JSON Schema được Ajv biên dịch trong một dự án của riêng bạn, cấu hình nó ở chế độ chặt (không chuyển kiểu ngầm, không nhận key lạ) và chạy nó trên cùng các output đã ghi sẵn như bài tập. So sánh thông báo lỗi của nó với của bạn, và kiểm tra xem tính năng structured output của provider có cưỡng chế maxLength và maxItems cho model bạn dùng không."),
     ],
 });
