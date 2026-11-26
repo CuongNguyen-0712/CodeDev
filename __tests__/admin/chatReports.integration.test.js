@@ -130,8 +130,9 @@ describe.skipIf(!hasDb)("admin chat reports (PostgreSQL)", () => {
         await expect(requirePermission(plain, ["admin.read", "chat.moderate"], { mfa: false })).rejects.toMatchObject({ status: 403 });
     });
 
-    it("the action schema takes hide or dismiss, and hide needs a reason", () => {
-        expect(adminChatReportActionSchema.safeParse({ action: "dismiss" }).success).toBe(true);
+    it("the action schema takes hide or dismiss, and both need a reason", () => {
+        expect(adminChatReportActionSchema.safeParse({ action: "dismiss" }).success).toBe(false);
+        expect(adminChatReportActionSchema.safeParse({ action: "dismiss", reason: "Not a violation" }).success).toBe(true);
         expect(adminChatReportActionSchema.safeParse({ action: "hide", reason: "Violates the rules" }).success).toBe(true);
         expect(adminChatReportActionSchema.safeParse({ action: "hide" }).success).toBe(false);
         expect(adminChatReportActionSchema.safeParse({ action: "delete" }).success).toBe(false);
