@@ -38,8 +38,8 @@ since Friday's release (2026-10-23 16:00): 5xx 0.4%, slower than 2 s 1.1%`, "sub
             "Metric phía server bỏ sót những request chưa bao giờ tới được server (DNS, TLS, một load balancer đã làm rơi chúng). Với một SLO đầu tiên, histogram của server là nguồn trung thực đơn giản nhất và đó là thứ bài học này dùng. Nếu load balancer hoặc trình duyệt cũng ghi kết cục của request, hãy so chúng với số liệu của server mỗi tháng một lần: một khoảng chênh lớn nghĩa là người dùng đang thất bại ở đâu đó bạn không đo."),
 
         h2("3. SLI, SLO, error budget: vì sao và khi nào"),
-        h3("SLI: tỷ số giữa event tốt và event hợp lệ"),
-        p("Một SLI là một tỷ lệ: **event tốt / event hợp lệ**, đo trên một cửa sổ. Biểu diễn nó thành một tỷ số giữa 0 và 1 khiến nó so sánh được giữa các endpoint và cho phép bạn lập luận về nó theo cùng một cách với độ khả dụng và độ trễ request. Với endpoint nộp bài, team đã thống nhất một SLI kết hợp:"),
+        h3("SLI: tỷ lệ giữa event tốt và event hợp lệ"),
+        p("Một SLI là một tỷ lệ: **event tốt / event hợp lệ**, đo trên một cửa sổ. Biểu diễn nó thành một tỷ lệ giữa 0 và 1 khiến nó so sánh được giữa các endpoint và cho phép bạn lập luận về nó theo cùng một cách với độ khả dụng và độ trễ request. Với endpoint nộp bài, team đã thống nhất một SLI kết hợp:"),
         bullets([
             "**Event hợp lệ:** một request `POST /submissions` đã tới được API và đúng định dạng. Các response 4xx do chính request gây ra (400, 401, 403, 413, 422) không phải event hợp lệ: service đã làm đúng việc của nó khi từ chối chúng.",
             "**Event tốt:** một request hợp lệ được trả lời với status dưới 500 **và** trong vòng 2 s (thời lượng phía server). Một 5xx là xấu; một 200 sau 9 s cũng là xấu, vì người học đã bỏ cuộc rồi.",
@@ -49,7 +49,7 @@ since Friday's release (2026-10-23 16:00): 5xx 0.4%, slower than 2 s 1.1%`, "sub
         h3("SLO: một mục tiêu trên một cửa sổ"),
         p("SLO là mục tiêu cho SLI trên một cửa sổ: **99,5% request nộp bài hợp lệ là tốt, trên 28 ngày trượt**. Mỗi phần là một lựa chọn:"),
         bullets([
-            "**Mục tiêu** đến từ những gì người học chịu được và những gì nền tảng làm được, không phải từ một mong ước. Bộ chấm bài phụ thuộc vào một sandbox pool và một database mà bản thân chúng không khả dụng 100%; một mục tiêu cao hơn những gì dependency cho bạn sẽ bị trượt mỗi tháng. 100% không bao giờ là một mục tiêu: nó không để lại chỗ cho dù chỉ một lần deploy.",
+            "**Mục tiêu** đến từ những gì người học chịu được và những gì nền tảng làm được, không phải từ một mong ước. Bộ chấm bài phụ thuộc vào một sandbox pool và một database mà bản thân chúng không khả dụng 100%; một mục tiêu cao hơn những gì dependency cho bạn sẽ không đạt mỗi tháng. 100% không bao giờ là một mục tiêu: nó không để lại chỗ cho dù chỉ một lần deploy.",
             "**Cửa sổ trượt** (28 ngày gần nhất, tính lại mỗi phút) dịch chuyển mượt mà. Một tháng lịch reset budget vào ngày 1, điều đó mời gọi các release rủi ro vào ngày 2 và hoảng loạn vào ngày 29. 28 ngày chứa đúng bốn lần mỗi thứ trong tuần, nên các kiểu traffic hằng tuần không làm lệch kết quả.",
             "**Ngưỡng độ trễ** (2 s) phải là một biên bucket của histogram. Giữa các biên, backend chỉ có thể nội suy (bài 7), và một SLI đếm \"request tới 2 s\" từ một bucket kết thúc ở 2,5 s là sai một cách lặng lẽ.",
         ]),
@@ -138,7 +138,7 @@ budget exhausted     freeze grader changes until the 28-day SLI is back above 99
             "**Một SLI lấy từ health check.** `GET /health` chạy qua web server, không qua bộ chấm bài. Cách nhận ra: SLI vẫn ở 100% trong một sự cố có ticket hỗ trợ; cách sửa là một SLI trên các request `POST /submissions` thật.",
             "**Trung bình thay cho ngưỡng.** Độ trễ request trung bình 410 ms che mất 1% request ở 9 s. Cách nhận ra: trung bình hầu như không nhúc nhích trong một sự cố mà người học nhận thấy; thay vào đó hãy đếm các request vượt ngưỡng.",
             "**Tính mọi 4xx là xấu.** Một người học dán một file 3 MB không phải là sự cố ngừng dịch vụ, và các lần thử lại của họ sẽ tiêu budget của bạn. Cách nhận ra: SLI tụt khi một người dùng hoặc một con bot gửi request không hợp lệ; hãy xem bảng tách theo status code. Hãy theo dõi một 4xx do bug của chính bạn gây ra (ví dụ, một thay đổi validate từ chối code hợp lệ) như một sự cố, không phải như nhiễu.",
-            "**Một mục tiêu chặt hơn các dependency.** 99,99% đặt trên một sandbox pool chỉ đạt 99,9% sẽ bị trượt mỗi tháng. Cách nhận ra: budget cạn ở mọi cửa sổ bất kể team làm gì; hãy đặt mục tiêu từ lịch sử đo được và từ các dependency.",
+            "**Một mục tiêu chặt hơn các dependency.** 99,99% đặt trên một sandbox pool chỉ đạt 99,9% sẽ không đạt mỗi tháng. Cách nhận ra: budget cạn ở mọi cửa sổ bất kể team làm gì; hãy đặt mục tiêu từ lịch sử đo được và từ các dependency.",
             "**Loại trừ các sự cố do bạn gây ra.** Các khoảng \"bảo trì theo kế hoạch\" và \"deploy lỗi\" bị lặng lẽ gỡ khỏi SLI khiến nó trông tuyệt vời và vô dụng. Cách nhận ra: danh sách loại trừ dài thêm sau mỗi sự cố; chỉ loại trừ traffic không người học nào gửi (synthetic check, bài kiểm thử tải).",
         ]),
 

@@ -107,14 +107,14 @@ median time to page, real outage   1 min                    11 min`, "backtest.t
             "**Backtest trước khi đưa lên production.** Phát lại ít nhất bốn tuần gần đây: mọi sự cố đã biết phải gọi người trực hoặc mở ticket, và mọi lần gọi phải là lần mà kỹ sư trực đồng ý là xứng đáng.",
             "**Đo cảnh báo, không chỉ service.** Theo dõi số lần gọi mỗi tuần, tỷ trọng lần gọi có hành động trong nhật ký, và thời gian từ lúc một sự cố đã biết bắt đầu đến lần gọi. Sau thay đổi, hai số đầu phải dịch nhiều và số thứ ba chỉ dịch một chút.",
             "**Tiêm một lỗi trên staging.** Một lỗi 30% với traffic giả lập trên mức tối thiểu phải gọi người trực trong khoảng 15 phút và tắt trong khoảng 5 phút sau khi bạn dừng nó; một phút lỗi đơn lẻ không được gọi người trực.",
-            "**Theo dõi hàng đợi ticket.** Một rule ticket chỉ có tác dụng nếu có người đọc ticket. Hãy đặt ticket của burn-3d lên bảng của team với một chủ sở hữu, nếu không chúng im lặng chẳng khác gì không có cảnh báo.",
+            "**Theo dõi hàng đợi ticket.** Một rule ticket chỉ có tác dụng nếu có người đọc ticket. Hãy đặt ticket của burn-3d lên bảng của team với một người phụ trách, nếu không chúng im lặng chẳng khác gì không có cảnh báo.",
             "**Review sau hai tuần.** Đọc mọi lần gọi và mọi ticket của chính sách mới ở buổi bàn giao trực on-call kế tiếp, và giữ script backtest trong repository để thay đổi kế tiếp bắt đầu từ dữ liệu.",
         ]),
 
         h2("7. Lỗi thường gặp"),
         bullets([
             "**Tinh chỉnh ngưỡng của một rule tức thời.** Bất kỳ ngưỡng một cửa sổ nào cũng đổi nhiễu lấy mù. Cách nhận ra: ngưỡng đã bị đổi nhiều lần và team vẫn phàn nàn về cả các lần gọi lẫn các sự cố bị bỏ lỡ.",
-            "**Dùng `for:` làm cách sửa nhiễu.** Nó giấu các đợt tăng vọt và làm chậm mọi lần gọi thật mà không bắt được các burn chậm. Cách nhận ra: `for: 5m` hoặc dài hơn trên một lần gọi có biểu thức dùng cửa sổ một phút.",
+            "**Dùng `for:` làm cách sửa nhiễu.** Nó giấu các đợt tăng vọt và làm chậm mọi lần gọi thật mà không bắt được các burn chậm. Cách nhận ra: `for: 5m` hoặc dài hơn trên một cảnh báo gọi người trực có biểu thức dùng cửa sổ một phút.",
             "**Giữ cảnh báo cũ \"phòng khi cần\".** Cả hai rule đều kích hoạt, nhiễu vẫn còn, và không ai tin cái nào. Cách nhận ra: hai cảnh báo trên cùng endpoint và SLI với cửa sổ khác nhau và cùng mức độ nghiêm trọng.",
             "**Gọi người trực theo rule chậm.** Một burn 1x trên 3 ngày lúc 03:00 không thể được sửa nhanh hơn so với lúc 09:00. Cách nhận ra: các lần gọi ban đêm từ burn-3d; hãy biến nó thành ticket.",
             "**Quên traffic thấp.** Không có số request tối thiểu, vài lần lỗi ban đêm vẫn gọi người trực. Cách nhận ra: những lần gọi ban đêm mà các cửa sổ chứa vài chục request.",

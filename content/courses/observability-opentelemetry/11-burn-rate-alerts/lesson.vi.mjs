@@ -142,12 +142,12 @@ console.log(detectionMinutes(0.05, 6, 360));     // ~216  - burn-6h, after 3.6 h
             "**Phát lại các tuần đã ghi.** Chạy chính sách trên số đếm theo từng phút của vài tuần gần nhất và liệt kê mọi lần gọi người trực và mọi ticket nó lẽ ra đã gửi. Mỗi lần gọi phải khớp với một thời điểm mà ai đó đồng ý là đáng bị đánh thức; mọi sự cố đã biết đều phải xuất hiện.",
             "**Kiểm tra bảng thời gian phát hiện.** Với một sự cố ngừng dịch vụ 100%, một sự cố 30% và một lỗi một phần 5%, hãy tính khi nào mỗi rule phải kích hoạt (như trên) và xác nhận lần phát lại khớp trong phạm vi một hai phút.",
             "**Tiêm một lỗi trên staging.** Cho bộ chấm bài trả về 503 với một tỷ trọng request cố định cùng traffic giả lập trên mức tối thiểu, và quan sát cảnh báo kích hoạt, rồi tắt trong khoảng một cửa sổ ngắn sau khi bạn dừng.",
-            "**Kiểm thử chính các rule.** `promtool test rules` đánh giá các rule cảnh báo của Prometheus trên các series giả lập bạn viết trong một file test, nên một lỗi gõ trong một label hay một hệ số sẽ thất bại trong CI thay vì lúc 03:00.",
+            "**Kiểm thử chính các rule.** `promtool test rules` đánh giá các rule cảnh báo của Prometheus trên các series giả lập bạn viết trong một file kiểm thử, nên một lỗi gõ trong một label hay một hệ số sẽ thất bại trong CI thay vì lúc 03:00.",
         ]),
 
         h2("6. Lỗi thường gặp"),
         bullets([
-            "**Cảnh báo trên chính cửa sổ SLO.** SLI 28 ngày vượt qua 99,5% nghĩa là budget đã hết rồi. Cách nhận ra: cảnh báo kích hoạt nhiều ngày sau sự cố, hoặc không bao giờ.",
+            "**Cảnh báo trên chính cửa sổ SLO.** SLI 28 ngày tụt xuống dưới 99,5% nghĩa là budget đã hết rồi. Cách nhận ra: cảnh báo kích hoạt nhiều ngày sau sự cố, hoặc không bao giờ.",
             "**Bỏ cửa sổ ngắn.** Cảnh báo tiếp tục kích hoạt tới một giờ sau khi phục hồi. Cách nhận ra: các cảnh báo tắt rất lâu sau lần rollback, và các kỹ sư trực thôi tin vào thông báo cảnh báo đã tắt.",
             "**Nhầm burn rate với phần trăm lỗi.** \"14,4\" không phải \"14,4% lỗi\"; với SLO 99,5%, ngưỡng của burn-1h là 7,2%. Cách nhận ra: một ngưỡng viết là `> 0.144` trong rule.",
             "**Gọi người trực theo rule chậm nhất.** Một burn 1x trên 3 ngày là một ticket, không phải một lần gọi lúc 03:00. Cách nhận ra: những lần gọi mà không ai hành động được gì trước buổi sáng.",
@@ -167,6 +167,6 @@ console.log(detectionMinutes(0.05, 6, 360));     // ~216  - burn-6h, after 3.6 h
             "Tài liệu Prometheus: alerting rules và unit testing rules với promtool",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Viết cùng ba rule đó cho một SLO thứ hai của CodeDev, \"mở một bài học\" ở 99,9% trên 28 ngày: các ngưỡng tỷ lệ lỗi, lượng budget mỗi rule tiêu trước khi kích hoạt, và thời gian phát hiện cho một lỗi 2% và một lỗi 20%. Sau đó viết một test promtool đưa vào một sự cố ngừng dịch vụ 30 phút ở 25% lỗi và kiểm tra rằng SubmitBurnRate1h kích hoạt rồi tắt."),
+            "Viết cùng ba rule đó cho một SLO thứ hai của CodeDev, \"mở một bài học\" ở 99,9% trên 28 ngày: các ngưỡng tỷ lệ lỗi, lượng budget mỗi rule tiêu trước khi kích hoạt, và thời gian phát hiện cho một lỗi 2% và một lỗi 20%. Sau đó viết một bài kiểm thử promtool đưa vào một sự cố ngừng dịch vụ 30 phút ở 25% lỗi và kiểm tra rằng SubmitBurnRate1h kích hoạt rồi tắt."),
     ],
 });

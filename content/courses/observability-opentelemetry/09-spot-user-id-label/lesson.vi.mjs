@@ -61,7 +61,7 @@ count(codedev_submissions_total)   Mon 6,120   Wed 24,730   Fri 41,980   ...   t
             "**Dữ liệu cá nhân ở sai chỗ.** Một metrics backend có quyền đọc rộng, thời hạn lưu giữ dài, đôi khi có nhà cung cấp ở một region khác, và không có cách thực tế nào để xóa dữ liệu của một người học khi được yêu cầu. Một user id ở đó là một quyết định về quyền riêng tư mà không ai đưa ra.",
         ]),
         callout("warning", "Tổng hợp trong truy vấn không xóa được một label",
-            "`sum without (user_id) (...)` làm một panel trông đúng và không thay đổi gì trong nơi lưu trữ hay trên hóa đơn: các label đã được gắn trong process của API, trước khi export. Để thôi trả tiền cho chúng, hãy thôi ghi chúng, hoặc loại bỏ chúng trong SDK (một View) hoặc trong collector trước khi export."),
+            "`sum without (user_id) (...)` làm một panel trông đúng và không thay đổi gì trong nơi lưu trữ hay trên hóa đơn: các label đã được gắn trong tiến trình của API, trước khi export. Để thôi trả tiền cho chúng, hãy thôi ghi chúng, hoặc loại bỏ chúng trong SDK (một View) hoặc trong collector trước khi export."),
 
         challenge("chal_quiz_otl_331"),
 

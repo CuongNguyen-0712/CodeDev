@@ -22,7 +22,7 @@ Panel: Submit requests per second
 Query: sum(delta(submit_requests_total[1m])) / 60
        14:02  -3034.3/s   <- deploy of codedev-api 2026.10.22
        14:03   38.9/s`, "Grafana, Platform overview"),
-        p("Cả hai truy vấn trông hợp lý và cả hai đều sai vì những lý do không liên quan gì tới code phục vụ việc nộp bài. Truy vấn thứ nhất tổng hợp các percentile; truy vấn thứ hai trừ các giá trị counter qua một lần khởi động lại process. Bài học này thay chúng bằng một histogram và hai hàm PromQL được xây cho đúng những việc này, và cho bạn thấy các hàm đó tính gì, để bạn tin được (và kiểm thử được) các con số."),
+        p("Cả hai truy vấn trông hợp lý và cả hai đều sai vì những lý do không liên quan gì tới code phục vụ việc nộp bài. Truy vấn thứ nhất tổng hợp các percentile; truy vấn thứ hai trừ các giá trị counter qua một lần khởi động lại tiến trình. Bài học này thay chúng bằng một histogram và hai hàm PromQL được xây cho đúng những việc này, và cho bạn thấy các hàm đó tính gì, để bạn tin được (và kiểm thử được) các con số."),
 
         h2("2. Tái hiện và đọc bằng chứng"),
         p("Hãy tách panel theo instance thay vì tổng hợp nó. Một instance nổi bật hẳn lên:"),
@@ -42,7 +42,7 @@ api-6   0.19 s                                        1,500`, "PromQL, last 5 mi
         p("Độ trễ request không phân bố quanh một giá trị trung bình như chiều cao trong một lớp học. Phần lớn request thì nhanh; một số ít rất chậm (cache nguội, một node chậm, một lock, một lần thử lại). **Trung bình cộng** trộn cả hai thành một con số không mô tả bên nào. Một **percentile** trả lời một câu hỏi người dùng cảm nhận được: p95 = 2,1 s nghĩa là 95% request hoàn thành trong vòng 2,1 s và 5% mất lâu hơn. Với 30 bài nộp mỗi người học mỗi ngày, một người học có p95 là 2,1 s phải chờ hơn 2,1 s khoảng một hoặc hai lần mỗi ngày."),
         p("Khi nào **không** nên với lấy p99: với 40 request trong một cửa sổ, p99 do đúng một request chậm nhất quyết định, và nó nhảy lung tung theo từng giá trị ngoại lai. Hãy dùng cửa sổ dài hơn, percentile thấp hơn, hoặc xem chính các request chậm trong trace (bài 5). Percentile là một thống kê về nhiều request; nó không phải phép đo của một request."),
         h3("Một histogram lưu gì"),
-        p("Một metric kiểu histogram không giữ các thời lượng. Nó giữ **một counter cho mỗi bucket**: bao nhiêu request mất nhiều nhất `le` (\"less than or equal\", nhỏ hơn hoặc bằng) giây, tính từ khi process khởi động. Ở định dạng text của Prometheus, một histogram có label route trông như sau:"),
+        p("Một metric kiểu histogram không giữ các thời lượng. Nó giữ **một counter cho mỗi bucket**: bao nhiêu request mất nhiều nhất `le` (\"less than or equal\", nhỏ hơn hoặc bằng) giây, tính từ khi tiến trình khởi động. Ở định dạng text của Prometheus, một histogram có label route trông như sau:"),
         code("text", `
 # TYPE http_server_request_duration_seconds histogram
 http_server_request_duration_seconds_bucket{http_route="/submissions",le="0.1"}   18210
@@ -57,10 +57,10 @@ http_server_request_duration_seconds_count{http_route="/submissions"} 62402`, "c
         bullets([
             "**Bucket có tính cộng dồn.** `le=\"0.5\"` bao gồm mọi thứ trong `le=\"0.25\"`. Số request nằm giữa 0,25 s và 0,5 s là hiệu của hai bucket: 60.455 - 51.870 = 8.585.",
             "**`le=\"+Inf\"` đếm mọi request**, nên nó luôn bằng `_count`. `_sum` là tổng mọi thời lượng, từ đó có trung bình (`_sum / _count`) nếu có lúc bạn cần.",
-            "**Mọi con số đều là counter.** Nó chỉ tăng, cho đến khi process khởi động lại và nó bắt đầu lại từ 0.",
+            "**Mọi con số đều là counter.** Nó chỉ tăng, cho đến khi tiến trình khởi động lại và nó bắt đầu lại từ 0.",
         ]),
         h3("Vì sao cộng được bucket mà không cộng được percentile"),
-        p("\"Số request trên api-1 mất nhiều nhất 0,5 s\" cộng \"số request trên api-5 mất nhiều nhất 0,5 s\" là \"số request trên cả hai mất nhiều nhất 0,5 s\". Số đếm thì cộng được. Percentile thì không: p95 của phần hợp phụ thuộc vào mỗi bên có bao nhiêu request và chúng phân bố ra sao, thứ mà một con số duy nhất cho mỗi instance đã vứt đi. Vì thế quy tắc là **cộng các bucket theo `le`, rồi mới tính quantile**, không bao giờ làm ngược lại. Đó cũng là lý do một percentile tính trong process (một *summary* của Prometheus, hay p95 trượt trong sự cố này) thì ổn với một process và vô dụng ngay khi bạn có hai."),
+        p("\"Số request trên api-1 mất nhiều nhất 0,5 s\" cộng \"số request trên api-5 mất nhiều nhất 0,5 s\" là \"số request trên cả hai mất nhiều nhất 0,5 s\". Số đếm thì cộng được. Percentile thì không: p95 của phần hợp phụ thuộc vào mỗi bên có bao nhiêu request và chúng phân bố ra sao, thứ mà một con số duy nhất cho mỗi instance đã vứt đi. Vì thế quy tắc là **cộng các bucket theo `le`, rồi mới tính quantile**, không bao giờ làm ngược lại. Đó cũng là lý do một percentile tính trong tiến trình (một *summary* của Prometheus, hay p95 trượt trong sự cố này) thì ổn với một tiến trình và vô dụng ngay khi bạn có hai."),
         callout("info", "Tên của OpenTelemetry và tên của Prometheus",
             "Quy ước ngữ nghĩa HTTP của OpenTelemetry định nghĩa histogram `http.server.request.duration` tính bằng giây, với các attribute như `http.request.method`, `http.route` và `http.response.status_code`. Khi export sang Prometheus, các version exporter gần đây biến nó thành `http_server_request_duration_seconds_bucket`, `_sum` và `_count`, và biến `http.route` thành label `http_route`. Các version instrumentation cũ hơn ghi `http.server.duration` tính bằng mili giây. Hãy kiểm tra SDK và exporter của bạn thực sự tạo ra gì trên `/metrics` trước khi viết truy vấn."),
 
@@ -82,8 +82,8 @@ http_server_request_duration_seconds_count{http_route="/submissions"} 62402`, "c
         challenge("chal_quiz_otl_311"),
 
         h2("5. Counter, lần khởi động lại và rate()"),
-        p("Mỗi bucket là một counter tăng mãi trong suốt đời của process. Một panel độ trễ cho \"5 phút gần nhất\" cần **mức tăng** trong cửa sổ, và đó là chỗ panel thứ hai sai. Ở lần deploy, `api-3` khởi động lại: counter của nó đi từ 184.220 về 210. `delta()` dành cho gauge và chỉ đơn giản lấy hiệu: -184.010 cho `api-3`, nhiều hơn 1.950 request mà năm instance còn lại phục vụ trong phút đó, nên tổng là số âm."),
-        p("`rate()` và `increase()` được viết cho counter. Khi một giá trị thấp hơn giá trị trước, chúng coi đó là một lần **reset**: process đã bắt đầu lại từ 0, nên mức tăng kể từ lần reset chính là giá trị mới (ở đây là 210), không phải một số âm. Hai quy tắc suy ra từ đó:"),
+        p("Mỗi bucket là một counter tăng mãi trong suốt đời của tiến trình. Một panel độ trễ cho \"5 phút gần nhất\" cần **mức tăng** trong cửa sổ, và đó là chỗ panel thứ hai sai. Ở lần deploy, `api-3` khởi động lại: counter của nó đi từ 184.220 về 210. `delta()` dành cho gauge và chỉ đơn giản lấy hiệu: -184.010 cho `api-3`, nhiều hơn 1.950 request mà năm instance còn lại phục vụ trong phút đó, nên tổng là số âm."),
+        p("`rate()` và `increase()` được viết cho counter. Khi một giá trị thấp hơn giá trị trước, chúng coi đó là một lần **reset**: tiến trình đã bắt đầu lại từ 0, nên mức tăng kể từ lần reset chính là giá trị mới (ở đây là 210), không phải một số âm. Hai quy tắc suy ra từ đó:"),
         bullets([
             "**Dùng `rate()` hoặc `increase()` cho counter, `delta()` chỉ cho gauge.** Bucket, `_count` và `_sum` đều là counter.",
             "**Áp dụng `rate()` trước, rồi mới `sum`.** Cộng các counter thô của các instance trước sẽ giấu lần reset của từng instance vào trong một tổng chỉ giảm đi một chút, và `rate()` không còn thấy nó nữa.",

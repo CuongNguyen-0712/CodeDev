@@ -14,7 +14,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     content: [
         h2("1. Sự cố"),
         p("Đây là tình huống của khóa học. Một trace lẽ ra phải giải thích độ trễ, còn trace này thì không: trong nó có một khoảng trống bằng hai phần ba request. Phản ứng phổ biến nhất là nghi ngờ pipeline tracing. Phương pháp của bài này là coi khoảng trống đó như bằng chứng, và tiếp tục hỏi \"800 ms đó đã đi đâu?\" cho tới khi một mảnh bằng chứng trả lời."),
-        p("Với mỗi span, giao diện trace hiện **thời lượng** và **self time** của nó: phần thời lượng không được span con nào phủ. Một root span chỉ gọi những thứ khác nên có self time vài mili giây. Self time lớn có nghĩa là một trong hai điều: code của chính span thực sự đang làm việc (CPU, một lệnh gọi chặn), hoặc một phần việc của nó diễn ra trong một thao tác không có span con trong trace này."),
+        p("Với mỗi span, giao diện trace hiện **thời lượng** và **self time** (thời gian riêng) của nó: phần thời lượng không được span con nào phủ. Một root span chỉ gọi những thứ khác nên có self time vài mili giây. Self time lớn có nghĩa là một trong hai điều: code của chính span thực sự đang làm việc (CPU, một lệnh gọi chặn), hoặc một phần việc của nó diễn ra trong một thao tác không có span con trong trace này."),
 
         h2("2. Bộ bằng chứng"),
         p("Năm mảnh bằng chứng được thu thập trong hai mươi phút đầu. Bài trắc nghiệm bên dưới nhắc tới chúng bằng chữ cái. Mọi mốc thời gian đều từ cùng một request, bài nộp `sub_9f2`, vào thứ Ba lúc 14:03:12."),
@@ -140,7 +140,7 @@ otelcol_exporter_queue_size{exporter="otlp/traces"}     12 (capacity 5,000)`, "C
             "**Một trace mới sau lần deploy.** Span kiểm tra đạo văn là một con từ khoảng 66 ms tới 866 ms, các con giờ phủ hết request, và self time của root giảm từ khoảng 800 ms xuống vài mili giây.",
             "**Số span mồ côi.** Số root span mới có tên `plagiarism.check` giảm về không với các request do phiên bản mới phục vụ, trong khi số `POST /submissions` giữ nguyên.",
             "**Log.** Các dòng `plagiarism verdict` mang `trace_id` của request.",
-            "**Câu hỏi về độ trễ bạn bắt đầu.** Khi span đã ở đúng chỗ, phần hồi quy p95 giờ được quy cho lệnh gọi kiểm tra đạo văn. Đó là một quyết định riêng (một timeout, một cache phán quyết, chạy bước kiểm tra trong worker thay vì trong request), và giờ bạn có bằng chứng để đưa ra nó.",
+            "**Câu hỏi về độ trễ mà bạn xuất phát.** Khi span đã ở đúng chỗ, phần hồi quy p95 giờ được quy cho lệnh gọi kiểm tra đạo văn. Đó là một quyết định riêng (một timeout, một cache phán quyết, chạy bước kiểm tra trong worker thay vì trong request), và giờ bạn có bằng chứng để đưa ra nó.",
         ]),
 
         h2("8. Lỗi thường gặp trong một sự cố thiếu thời gian"),

@@ -64,7 +64,7 @@ status class         5     40 x 5 x 5        =     1,000 series at most
         p("Hãy hỏi một câu về mọi label: **năm sau nó sẽ có bao nhiêu giá trị, và con số đó có lớn lên theo người dùng, nội dung hay thời gian không?**"),
         bullets([
             "**Có giới hạn, an toàn:** HTTP method, route template, status code hoặc nhóm status, service, region, môi trường deploy, một biến thể của feature flag, một ngôn ngữ lập trình từ một danh sách cố định, một *loại* lỗi từ một enum cố định.",
-            "**Có giới hạn nhưng lớn, hãy kiểm tra ngân sách:** slug của khóa học (lớn lên theo catalog), gói của khách hàng, tên pod Kubernetes (đổi ở mỗi lần deploy, nên các series cũ chất đống suốt thời hạn lưu giữ).",
+            "**Có giới hạn nhưng lớn, hãy kiểm tra budget:** slug của khóa học (lớn lên theo catalog), gói của khách hàng, tên pod Kubernetes (đổi ở mỗi lần deploy, nên các series cũ chất đống suốt thời hạn lưu giữ).",
             "**Không giới hạn, không bao giờ làm label:** user id, email, session id, request id hoặc trace id, URL thô hoặc query string, địa chỉ IP, thông báo lỗi dạng văn bản tự do, timestamp, thời lượng hoặc kích thước làm giá trị label.",
         ]),
         h3("Chi tiết đi đâu thay vào đó"),
@@ -74,7 +74,7 @@ status class         5     40 x 5 x 5        =     1,000 series at most
             "**Log và event phân tích** là một bản ghi cho mỗi lần xảy ra; một `GROUP BY user_id` trên một tuần event là một truy vấn bình thường với một warehouse.",
             "**Exemplar** gắn một trace id vào một số sample của metric, nên một bucket chậm trên panel độ trễ dẫn tới một trace ví dụ mà không cần label trace id. Việc hỗ trợ tùy vào SDK và backend: hãy kiểm tra cả hai.",
         ]),
-        p("Khi nào một label có cardinality cao là chấp nhận được? Khi số giá trị đã biết và đủ nhỏ so với ngân sách của bạn, và có người đã chủ ý quyết định nó: \"50 khóa học x 5 nhóm status = 250 series cho SLO ở mức khóa học, đã phê duyệt\". Không phải khi nó tình cờ còn nhỏ vào hôm nay."),
+        p("Khi nào một label có cardinality cao là chấp nhận được? Khi số giá trị đã biết và đủ nhỏ so với budget của bạn, và có người đã chủ ý quyết định nó: \"50 khóa học x 5 nhóm status = 250 series cho SLO ở mức khóa học, đã phê duyệt\". Không phải khi nó tình cờ còn nhỏ vào hôm nay."),
 
         challenge("chal_quiz_otl_321"),
 

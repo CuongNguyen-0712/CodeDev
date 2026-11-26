@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên backend đang trực, nền tảng học CodeDev (NestJS API, hàng đợi chấm bài và worker, PostgreSQL)",
         problem:
-            "Thứ Năm lúc 19:42, cảnh báo \"POST /submissions 5xx > 2%\" nổ ra cho https://api.codedev.test. Dashboard cho thấy độ trễ p95 là 2,6 s thay vì 180 ms và 4,2% bài nộp thất bại với 504 từ gateway. Kỹ sư trực tìm \"error\" trong log của API, worker chấm bài và grading-service, nhận về 40.000 dòng không có request id, và mất hai giờ đoán mò. Nguyên nhân - mọi request của API phải chờ một kết nối database vì một job bảng xếp hạng mới giữ gần hết pool - được tìm ra sáng hôm sau, trong đúng một trace.",
+            "Thứ Năm lúc 19:42, cảnh báo \"POST /submissions 5xx > 2%\" kích hoạt cho https://api.codedev.test. Dashboard cho thấy độ trễ p95 là 2,6 s thay vì 180 ms và 4,2% bài nộp thất bại với 504 từ gateway. Kỹ sư trực tìm \"error\" trong log của API, worker chấm bài và grading-service, nhận về 40.000 dòng không có request id, và mất hai giờ đoán mò. Nguyên nhân - mọi request của API phải chờ một kết nối database vì một job bảng xếp hạng mới giữ gần hết pool - được tìm ra sáng hôm sau, trong đúng một trace.",
     },
 
     content: [
@@ -151,7 +151,7 @@ service:
     metrics: { receivers: [otlp], processors: [memory_limiter, batch], exporters: [otlphttp] }
     logs:    { receivers: [otlp], processors: [memory_limiter, batch], exporters: [otlphttp] }`, "otel-collector.yaml"),
         callout("warning", "Khi nào không nên bắt đầu bằng một collector",
-            "Một service nhỏ duy nhất trên một nền tảng managed có thể export trực tiếp và thêm collector sau; code không đổi, chỉ endpoint đổi. Và collector là thêm một thứ có thể đổ: hãy cho nó một giới hạn bộ nhớ, theo dõi metric của chính nó (span bị bỏ, kích thước hàng đợi) và đừng để ứng dụng phải chờ nó - SDK export ở chế độ nền và bỏ dữ liệu thay vì chặn request."),
+            "Một service nhỏ duy nhất trên một nền tảng được quản lý có thể export trực tiếp và thêm collector sau; code không đổi, chỉ endpoint đổi. Và collector là thêm một thứ có thể đổ: hãy cho nó một giới hạn bộ nhớ, theo dõi metric của chính nó (span bị rơi, kích thước hàng đợi) và đừng để ứng dụng phải chờ nó - SDK export ở chế độ nền và bỏ dữ liệu thay vì chặn request."),
 
         h2("6. Cách kiểm chứng các tín hiệu trước sự cố tiếp theo"),
         bullets([
