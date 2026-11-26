@@ -130,8 +130,8 @@ export default function AccessAdmin() {
 
 // Points can never go below 0 (the adjustment is refused); EXP is floored at 0 (and the level recomputed).
 const BALANCE_KINDS = {
-    points: { title: "Points", unit: "pts", field: "points", resultField: "balanceAfter", floors: false },
-    exp: { title: "Experience (EXP)", unit: "EXP", field: "exp", resultField: "expAfter", floors: true },
+    points: { title: "Points", noun: "points", unit: "pts", field: "points", resultField: "balanceAfter", floors: false },
+    exp: { title: "Experience (EXP)", noun: "EXP", unit: "EXP", field: "exp", resultField: "expAfter", floors: true },
 };
 
 export function AdjustBalance({ kind, user, onAdjusted }) {
@@ -197,7 +197,7 @@ export function AdjustBalance({ kind, user, onAdjusted }) {
             <ConfirmDialog
                 open={confirming}
                 onOpenChange={setConfirming}
-                title={`Adjust ${config.title.toLowerCase()}?`}
+                title={`Adjust ${config.noun}?`}
                 description={`${user.username}: ${current.toLocaleString()} → ${after?.toLocaleString()} ${config.unit} (${value > 0 ? "+" : ""}${value}).${config.floors && rawAfter < 0 ? ` ${config.unit} never goes below 0.` : ""}`}
                 confirmLabel="Apply adjustment"
                 destructive={value < 0}

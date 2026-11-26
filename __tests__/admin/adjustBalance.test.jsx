@@ -19,5 +19,6 @@ describe("AdjustBalance confirmation", () => {
         fireEvent.change(screen.getByLabelText(/Amount/), { target: { value: "-500" } });
         fireEvent.click(screen.getByRole("button", { name: "Apply adjustment" }));
         expect(screen.getByRole("alertdialog").textContent).toMatch(/100 → 0 EXP \(-500\)\. EXP never goes below 0\./);
+        expect(screen.getByRole("heading", { name: "Adjust EXP?" })).toBeTruthy();
     });
 });
