@@ -6,7 +6,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
         "Một giảng viên chuyển một khóa học từ React sang Testing: trang Testing hiển thị nó ngay, trang React giữ nó hàng giờ, và bản hotfix revalidate toàn bộ site sau mỗi lần lưu đã nhân tải database lên mười lăm lần. Bạn sẽ học cách đặt tên cho dữ liệu được cache bằng tag, ghi lại trang nào đọc tag nào, ánh xạ mỗi domain event tới tập tag và path nhỏ nhất mà nó làm sai, chọn giữa revalidateTag, updateTag và revalidatePath trong Next.js 16, và chứng minh phép ánh xạ bằng một bài kiểm thử dạng bảng.",
 
     scenario: {
-        role: "Lập trình viên full-stack, nhóm catalog của CodeDev",
+        role: "Lập trình viên full-stack, team catalog của CodeDev",
         problem:
             "Thứ Hai, một giảng viên chuyển \"Testing React Apps\" từ danh mục React sang danh mục Testing mới. Trang https://app.codedev.test/courses?category=testing hiển thị khóa học chỉ sau vài giây, nhưng trang danh mục React vẫn liệt kê nó tới tận hôm sau, và người học bấm vào nó từ đó lại tới một khóa học gắn nhãn Testing. Một đồng đội đã ship một bản hotfix gọi revalidatePath(\"/\", \"layout\") sau mỗi lần lưu trong trang quản lý của giảng viên. Trang React đã được sửa, và sáng hôm sau dashboard database cho thấy số truy vấn catalog tăng mười lăm lần trong một ngày chỉnh sửa bình thường.",
     },
@@ -33,7 +33,7 @@ revalidatePath("/", "layout");`, "actions.ts (hotfix)"),
         p("`revalidatePath(\"/\", \"layout\")` nhắm vào root layout, thứ mọi trang dùng chung, nên mọi trang được cache và dữ liệu phía sau chúng đều được làm mới ở lần truy cập tiếp theo. Giảng viên lưu thường xuyên: giờ một lần sửa lỗi chính tả trong mô tả của một bài học buộc catalog, mọi trang danh mục và mọi trang khóa học phải dựng lại từ database. Đúng, nhưng tốn kém hơn nhiều so với mức cần thiết."),
 
         h2("2. Tái hiện và đọc bằng chứng"),
-        p("Một hàm được đánh dấu `\"use cache\"` chỉ chạy phần thân khi cache miss, nên một dòng log bên trong phần thân chính là một bộ đếm miss. Nhóm catalog đã thêm một dòng như vậy vào mỗi hàm dữ liệu trên một bản deploy preview:"),
+        p("Một hàm được đánh dấu `\"use cache\"` chỉ chạy phần thân khi cache miss, nên một dòng log bên trong phần thân chính là một bộ đếm miss. Team catalog đã thêm một dòng như vậy vào mỗi hàm dữ liệu trên một bản deploy preview:"),
         code("typescript", `
 // lib/catalog.ts
 import { cacheLife, cacheTag } from "next/cache";
@@ -84,7 +84,7 @@ getCatalogCards                  40              610`, "database dashboard, week
             "Trong Next.js 15 trở về trước, `revalidateTag(tag)` nhận một tham số và không có `updateTag`; trong Next.js 16, dạng một tham số bị deprecated và `\"use cache\"` cùng `cacheTag` và `cacheLife` đòi hỏi tùy chọn Cache Components trong next.config. `fetch(url, { next: { tags: [...] } })` cũng gắn tag cho một lần fetch được cache. Hãy xem hướng dẫn caching cho đúng phiên bản trong package.json của bạn trước khi chép code từ một bài blog."),
         h3("Khi nào không nên revalidate theo event"),
         bullets([
-            "**Dữ liệu đổi theo lịch, và có thể trễ một chút.** Một bảng xếp hạng làm mới mỗi 5 phút dùng thời hạn theo thời gian là ổn (bài 2.3). Hệ thống ống dẫn event cho nó là code thừa mà không đem lại lợi ích nào nhìn thấy được.",
+            "**Dữ liệu đổi theo lịch, và có thể trễ một chút.** Một bảng xếp hạng làm mới mỗi 5 phút dùng thời hạn theo thời gian là ổn (bài 2.3). Phần đấu nối event cho nó là code thừa mà không đem lại lợi ích nào nhìn thấy được.",
             "**Dữ liệu theo từng người dùng.** Lượt đăng ký học, tiến độ và giá riêng không nên nằm trong cache dùng chung chút nào, nên không có gì để revalidate (bài 3.3).",
             "**Xả cache trong hoảng loạn.** `revalidatePath(\"/\", \"layout\")` là hợp lý cho một lần duy nhất sau một lần deploy hỏng hoặc một data migration. Làm mặc định sau mỗi lần lưu, nó tắt cache trong khi bạn vẫn trả giá cho nó.",
         ]),

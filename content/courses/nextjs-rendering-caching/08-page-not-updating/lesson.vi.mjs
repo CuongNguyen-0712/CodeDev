@@ -6,7 +6,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
         "Một trợ lý AI được yêu cầu \"cache trang khóa học cho nhanh\". Nó làm đúng như vậy, với một tag và thời hạn một giờ, và các chỉnh sửa của giảng viên thôi hiện ra: một action làm hết hạn một tag mà không mục nào mang, action còn lại không làm hết hạn gì cả. Bạn sẽ học vì sao một cache không có kế hoạch invalidate là một bug dữ liệu cũ đang chờ xảy ra, vì sao một tag gõ sai lại thất bại trong im lặng, cách tìm mọi bên ghi dữ liệu được cache, khi nào dùng updateTag thay cho revalidateTag, và cách review code caching do AI sinh ra bằng một bài kiểm thử ghi-rồi-đọc.",
 
     scenario: {
-        role: "Lập trình viên full-stack kiêm người review code, nhóm catalog của CodeDev",
+        role: "Lập trình viên full-stack kiêm người review code, team catalog của CodeDev",
         problem:
             "Lúc 09:00, một giảng viên hạ giá \"Next.js Rendering & Caching\" từ 249.000 VND xuống 199.000 VND cho một đợt khuyến mãi một tuần. Cho tới khoảng 10:00, https://app.codedev.test/course/nextjs-rendering-caching vẫn hiển thị 249.000 VND, trong khi trang thanh toán, vốn đọc giá từ database, thu 199.000 VND. Bộ phận hỗ trợ nhận các ticket về \"giá khác nhau lúc thanh toán\", và giảng viên báo rằng thay đổi tiêu đề cũng mất tới một giờ mới hiện ra. Thay đổi gần đây duy nhất trên trang khóa học là một pull request về caching được viết cùng một trợ lý lập trình AI và được phê duyệt vì trang trở nên nhanh và trông đúng.",
     },

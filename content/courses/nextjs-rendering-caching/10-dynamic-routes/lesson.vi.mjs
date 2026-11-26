@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên frontend, nền tảng học CodeDev",
         problem:
-            "Thứ Hai, lần deploy https://app.codedev.test thất bại hai lần với \"CI job exceeded the 30 minute limit\". Lần thứ ba, chạy bằng tay, xong sau 41 phút. Log build cho thấy \"Generating static pages (12,214/12,214)\", so với 220 trang một tuần trước đó. Một pull request được merge hôm thứ Sáu đã thêm generateStaticParams vào trang bài học app/courses/[slug]/lessons/[lessonSlug]/page.tsx và trả về mọi bài học đã xuất bản, khoảng 12.000 bài. Nhóm API cũng báo có 24.400 request GET /v1/lessons/:id từ build runner trong 41 phút, 412 request trong số đó nhận về 429 Too Many Requests, và hỏi vì sao mỗi bài học bị fetch hai lần.",
+            "Thứ Hai, lần deploy https://app.codedev.test thất bại hai lần với \"CI job exceeded the 30 minute limit\". Lần thứ ba, chạy bằng tay, xong sau 41 phút. Log build cho thấy \"Generating static pages (12,214/12,214)\", so với 220 trang một tuần trước đó. Một pull request được merge hôm thứ Sáu đã thêm generateStaticParams vào trang bài học app/courses/[slug]/lessons/[lessonSlug]/page.tsx và trả về mọi bài học đã xuất bản, khoảng 12.000 bài. Team API cũng báo có 24.400 request GET /v1/lessons/:id từ build runner trong 41 phút, 412 request trong số đó nhận về 429 Too Many Requests, và hỏi vì sao mỗi bài học bị fetch hai lần.",
     },
 
     content: [
@@ -37,7 +37,7 @@ export default async function LessonPage({ params }: { params: Promise<{ slug: s
     const lesson = await api.get(\`/v1/courses/\${slug}/lessons/\${lessonSlug}\`);
     return <LessonView lesson={lesson} />;
 }`, "page.tsx (shipped)"),
-        p("Xét riêng lẻ, không có gì trong file này sai. Gộp lại, nó yêu cầu build render 12.000 trang, mỗi trang gọi hai lệnh API giống hệt nhau, trước khi lần deploy có thể hoàn tất. Phần lớn các trang đó được mở vài lần mỗi tháng; một số thậm chí không bao giờ được mở trước khi lần deploy tiếp theo vứt chúng đi và render lại."),
+        p("Xét riêng lẻ, không có gì trong file này sai. Gộp lại, nó yêu cầu build render 12.000 trang, mỗi trang thực hiện hai lệnh gọi API giống hệt nhau, trước khi lần deploy có thể hoàn tất. Phần lớn các trang đó được mở vài lần mỗi tháng; một số thậm chí không bao giờ được mở trước khi lần deploy tiếp theo vứt chúng đi và render lại."),
 
         h2("2. Tái hiện và đọc bằng chứng"),
         p("Chạy build production ở máy local với API staging và đo thời gian. Build in ra tiến độ trong lúc prerender, và một bảng route khi kết thúc:"),
@@ -66,7 +66,7 @@ real    41m12s`, "terminal"),
 GET /v1/lessons?status=published&limit=all        1
 GET /v1/courses/:slug/lessons/:lessonSlug         24,422   (12,211 distinct paths)
   -> 429 Too Many Requests                          412`, "API request log, grouped"),
-        p("`generateMetadata` và trang mỗi bên đều gọi `api.get()` cho cùng một bài học. Next.js memoize các lệnh gọi `fetch` có cùng URL và tùy chọn trong một lần render, nhưng client này không phải `fetch`, nên không có gì được dùng chung. 412 request chạm vào bộ giới hạn rate limit đã làm hỏng build của trang đó hoặc, với một client nuốt lỗi, lẽ ra đã được lưu thành một trang tĩnh trống."),
+        p("`generateMetadata` và trang mỗi bên đều gọi `api.get()` cho cùng một bài học. Next.js memoize các lệnh gọi `fetch` có cùng URL và tùy chọn trong một lần render, nhưng client này không phải `fetch`, nên không có gì được dùng chung. 412 request đụng bộ giới hạn (rate limiter) đã làm hỏng build của trang đó hoặc, với một client nuốt lỗi, lẽ ra đã được lưu thành một trang tĩnh trống."),
 
         h2("3. Dynamic segment và params"),
         p("Một tên thư mục trong ngoặc vuông là một **dynamic segment**: `app/courses/[slug]/page.tsx` phục vụ `/courses/react-basics`, `/courses/node-streams` và bất kỳ giá trị nào khác. Giá trị đến trong prop `params` của page, layout và `generateMetadata`, với mỗi segment trong path một key:"),
@@ -102,7 +102,7 @@ Lesson pages: 12,000 published, median 3 views per page per week`, "analytics"),
         bullets([
             "**Những trang phụ thuộc vào khách truy cập.** Trang chủ có tiến độ cá nhân không phải ứng viên: nó render theo từng request, bất kể params của nó là gì (bài 9).",
             "**Những tập trang khổng lồ, ít được truy cập.** Hàng nghìn trang, mỗi trang vài lượt xem, tốn thời gian build ở mỗi lần deploy mà gần như không được gì.",
-            "**Dữ liệu mà build không với tới được.** Nếu build runner không gọi được API production, build hoặc thất bại hoặc nướng cứng dữ liệu staging vào trang.",
+            "**Dữ liệu mà build không với tới được.** Nếu build runner không gọi được API production, build hoặc thất bại hoặc gắn chết dữ liệu staging vào trang.",
         ]),
         h3("notFound(): một khóa học không tồn tại là 404, không phải một trang trống"),
         p("Một slug không khớp với khóa học nào là bug dynamic route phổ biến nhất. Trả về `null` hoặc một layout trống sẽ render một trang với status `200`, thứ mà công cụ tìm kiếm index và cache lưu như một câu trả lời hợp lệ. Hãy gọi `notFound()` từ `next/navigation` thay vào đó: nó dừng render, hiển thị `not-found.tsx` gần nhất và trả lời `404`. Bên trong nó ném lỗi, nên code sau nó không chạy và TypeScript biết rằng sau đó giá trị không phải `null`."),
@@ -162,8 +162,8 @@ export default async function CoursePage({ params }: Props) {
     if (!course) notFound();                    // 404 + app/courses/[slug]/not-found.tsx
     return <CourseView course={course} />;
 }`, "app/courses/[slug]/page.tsx"),
-        p("Với các segment lồng nhau, `generateStaticParams` của segment con nhận params của segment cha, nên một route bài học có thể chỉ prerender bài học đầu tiên của mỗi khóa học phổ biến. Nhóm đã chọn không làm vậy: trang bài học được đọc bởi những người học đã đăng ký học, rải rác trên hàng nghìn trang, và render theo yêu cầu trong khoảng 150 ms."),
-        p("Sau thay đổi, build prerender 214 trang và hoàn tất trong 3 phút 40 giây, và build runner gọi 201 lệnh API thay vì 24.423."),
+        p("Với các segment lồng nhau, `generateStaticParams` của segment con nhận params của segment cha, nên một route bài học có thể chỉ prerender bài học đầu tiên của mỗi khóa học phổ biến. Team đã chọn không làm vậy: trang bài học được đọc bởi những người học đã đăng ký học, rải rác trên hàng nghìn trang, và render theo yêu cầu trong khoảng 150 ms."),
+        p("Sau thay đổi, build prerender 214 trang và hoàn tất trong 3 phút 40 giây, và build runner thực hiện 201 lệnh gọi API thay vì 24.423."),
 
         h2("6. Cách kiểm chứng"),
         numbered([

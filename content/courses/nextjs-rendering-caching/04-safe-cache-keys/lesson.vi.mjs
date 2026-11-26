@@ -8,12 +8,12 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên full-stack, nền tảng học CodeDev",
         problem:
-            "Hai ticket hỗ trợ trong cùng một buổi sáng. #5087: \"Tôi chọn Level: Advanced trong danh mục React và nhận được các khóa học cho người mới bắt đầu.\" #5091: \"Từ hôm qua danh mục hiện bằng tiếng Anh dù tài khoản của tôi đặt Tiếng Việt, nhưng chỉ thỉnh thoảng.\" Dashboard cache của GET /api/courses cho thấy tỷ lệ hit là 4%, với 1.800 mục cho 5 danh mục. Trong kênh sự cố, một đồng đội đề xuất thêm user id vào mọi cache key \"để không ai có thể thấy dữ liệu sai nữa\".",
+            "Hai ticket hỗ trợ trong cùng một buổi sáng. #5087: \"Tôi chọn Level: Advanced trong catalog React và nhận được các khóa học cho người mới bắt đầu.\" #5091: \"Từ hôm qua catalog hiện bằng tiếng Anh dù tài khoản của tôi đặt Tiếng Việt, nhưng chỉ thỉnh thoảng.\" Dashboard cache của GET /api/courses cho thấy tỷ lệ hit là 4%, với 1.800 mục cho 5 danh mục. Trong kênh sự cố, một đồng đội đề xuất thêm user id vào mọi cache key \"để không ai có thể thấy dữ liệu sai nữa\".",
     },
 
     content: [
         h2("1. Sự cố: một key cho nhiều câu trả lời, nhiều key cho một câu trả lời"),
-        p("Sprint trước, team đã đặt truy vấn danh mục sau một data cache nhỏ trên server, vì truy vấn danh sách khóa học join năm bảng và danh mục là trang đông nhất của https://app.codedev.test. Hàm dữ liệu trông như sau:"),
+        p("Sprint trước, team đã đặt truy vấn catalog sau một data cache nhỏ trên server, vì truy vấn danh sách khóa học join năm bảng và catalog là trang đông nhất của https://app.codedev.test. Hàm dữ liệu trông như sau:"),
         code("typescript", `
 // lib/catalog.ts (release 2026.10.19-1)
 import { cached } from "@/lib/cache";          // the team's wrapper: cached(key, ttlSeconds, load)
@@ -67,7 +67,7 @@ per-user           dashboard, lesson progress, my courses      one entry per inp
                                                                AND per user
 private-no-store   billing details, email-change tokens        never cached               private, no-store`, "three classes"),
         p("Dữ liệu công khai giống nhau với mọi người gửi cùng các đầu vào, nên nó có thể được dùng chung: bởi cache trên server, bởi CDN và bởi trình duyệt. Dữ liệu theo từng người dùng chỉ được cache trên server dưới một key chứa người dùng, và response phải bảo mọi cache dùng chung tránh xa (`private`). Dữ liệu riêng tư sẽ gây hại nếu từng bị phục vụ hai lần (thông tin thanh toán, token dùng một lần, bất cứ thứ gì bạn không muốn có trong log) thì không được cache chút nào."),
-        p("Thêm user id vào **mọi** key, như đề xuất trong kênh sự cố, không làm dữ liệu công khai an toàn hơn: nó vốn đã giống nhau với mọi người. Nó biến một mục danh mục thành một mục cho mỗi người học, tỷ lệ hit giảm gần như về không, và cache trở thành một đường đi chậm hơn tới database. Hãy giữ người dùng ngoài các key công khai, và giữ dữ liệu công khai và dữ liệu cá nhân ở các request riêng (bài 3.3 cho thấy cách tách một trang cần cả hai)."),
+        p("Thêm user id vào **mọi** key, như đề xuất trong kênh sự cố, không làm dữ liệu công khai an toàn hơn: nó vốn đã giống nhau với mọi người. Nó biến một mục catalog thành một mục cho mỗi người học, tỷ lệ hit giảm gần như về không, và cache trở thành một đường đi chậm hơn tới database. Hãy giữ người dùng ngoài các key công khai, và giữ dữ liệu công khai và dữ liệu cá nhân ở các request riêng (bài 3.3 cho thấy cách tách một trang cần cả hai)."),
         h3("Chuẩn hóa, để các request bằng nhau dựng ra key bằng nhau"),
         p("Người dùng và các link gửi cùng một request theo nhiều cách viết. Hãy dựng key từ một dạng đã chuẩn hóa:"),
         bullets([
@@ -98,7 +98,7 @@ private-no-store   billing details, email-change tokens        never cached     
         challenge("chal_quiz_nrc_211"),
 
         h2("4. Ví dụ minh họa: một hàm quyết định cả key lẫn header"),
-        p("Bản sửa giữ mọi quyết định cache của danh mục ở một chỗ, để key trên server, URL mà CDN thấy và header không thể lệch nhau:"),
+        p("Bản sửa giữ mọi quyết định cache của catalog ở một chỗ, để key trên server, URL mà CDN thấy và header không thể lệch nhau:"),
         code("typescript", `
 // lib/catalog-cache.ts
 const COURSE_QUERY_DEFAULTS = { category: "all", level: "all", page: "1", sort: "popular" } as const;

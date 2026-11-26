@@ -8,7 +8,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     scenario: {
         role: "Lập trình viên frontend, nền tảng học CodeDev",
         problem:
-            "Ticket hỗ trợ #5120: \"Khi mở một khóa học, tôi nhìn chằm chằm vào một trang trắng trong hai giây, đôi khi lâu hơn. Các trang khác hiển thị gì đó ngay lập tức.\" Số liệu real-user monitoring cho /courses/[slug] cũng đồng ý: time to first byte p75 là 1,9 s với người học đã đăng nhập và 0,3 s với khách truy cập. Trang tải khóa học, các chương của nó và tiến độ của người học lần lượt từng thứ một, và truy vấn tiến độ, vốn tổng hợp các bài nộp, mất từ 0,9 đến 1,4 s. Thứ Tư, một đồng đội thêm app/courses/[slug]/loading.tsx: trang trắng trở thành một skeleton toàn trang trong cùng hai giây đó, và tiêu đề khóa học, vốn công khai và sẵn sàng sau 120 ms, vẫn xuất hiện sau cùng.",
+            "Ticket hỗ trợ #5120: \"Khi mở một khóa học, tôi nhìn chằm chằm vào một trang trắng trong hai giây, đôi khi lâu hơn. Các trang web khác hiển thị gì đó ngay lập tức.\" Số liệu real-user monitoring cho /courses/[slug] cũng đồng ý: thời gian đến byte đầu tiên ở p75 là 1,9 s với người học đã đăng nhập và 0,3 s với khách truy cập. Trang tải khóa học, các chương của nó và tiến độ của người học lần lượt từng thứ một, và truy vấn tiến độ, vốn tổng hợp các bài nộp, mất từ 0,9 đến 1,4 s. Thứ Tư, một đồng đội thêm app/courses/[slug]/loading.tsx: trang trắng trở thành một skeleton toàn trang trong cùng hai giây đó, và tiêu đề khóa học, vốn công khai và sẵn sàng sau 120 ms, vẫn xuất hiện sau cùng.",
     },
 
     content: [
@@ -173,9 +173,9 @@ export class ProgressErrorBoundary extends Component<{ children: ReactNode }, { 
         bullets([
             "Tài liệu Next.js: loading.js and Streaming - nextjs.org/docs/app/api-reference/file-conventions/loading",
             "Tài liệu Next.js: error.js - nextjs.org/docs/app/api-reference/file-conventions/error",
-            "Tài liệu React: Suspense and use - react.dev/reference/react/Suspense, react.dev/reference/react/use",
+            "Tài liệu React: Suspense và use - react.dev/reference/react/Suspense, react.dev/reference/react/use",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Chọn một trang của bạn có tải dữ liệu cá nhân. Log thời điểm bắt đầu và kết thúc của mọi loader, vẽ waterfall ra giấy, rồi chuyển phần cá nhân chậm nhất vào Suspense boundary và error boundary riêng của nó. So sánh time to first byte và tổng thời gian bằng curl trước và sau, và cố ý làm phần chậm thất bại để kiểm tra rằng phần còn lại của trang vẫn sống sót."),
+            "Chọn một trang của bạn có tải dữ liệu cá nhân. Log thời điểm bắt đầu và kết thúc của mọi loader, vẽ waterfall ra giấy, rồi chuyển phần cá nhân chậm nhất vào Suspense boundary và error boundary riêng của nó. So sánh thời gian đến byte đầu tiên và tổng thời gian bằng curl trước và sau, và cố ý làm phần chậm thất bại để kiểm tra rằng phần còn lại của trang vẫn sống sót."),
     ],
 });

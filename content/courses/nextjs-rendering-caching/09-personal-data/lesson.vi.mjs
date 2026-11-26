@@ -43,7 +43,7 @@ cache-control: public, s-maxage=300
 age: 7
 x-cache: HIT
 {"course":{"id":"42","title":"Next.js Rendering & Caching",...},"enrollment":{"progress":35},"price":249000}`, "terminal"),
-        p("Request của Bình không bao giờ tới được server: `x-cache: HIT` (một header riêng của CDN, tên gọi khác nhau tùy nhà cung cấp) và `age: 7` cho biết CDN đã trả lời từ bản nó lưu cho Lan bảy giây trước đó. Không có gì trong response báo cho CDN rằng câu trả lời phụ thuộc vào cookie. Một cache dùng chung đặt key cho response theo URL và theo các request header được liệt kê trong `Vary`; ở đây `Vary` thậm chí còn không được đặt."),
+        p("Request của Binh không bao giờ tới được server: `x-cache: HIT` (một header riêng của CDN, tên gọi khác nhau tùy nhà cung cấp) và `age: 7` cho biết CDN đã trả lời từ bản nó lưu cho Lan bảy giây trước đó. Không có gì trong response báo cho CDN rằng câu trả lời phụ thuộc vào cookie. Một cache dùng chung đặt key cho response theo URL và theo các request header được liệt kê trong `Vary`; ở đây `Vary` thậm chí còn không được đặt."),
         p("Bản hotfix, `Cache-Control: no-store`, đúng về quyền riêng tư và tốn kém về mọi mặt khác. Dashboard database cho thấy lý do:"),
         code("text", `
                                  before release   public, s-maxage=300   no-store (hotfix)
@@ -58,7 +58,7 @@ enrollment query per minute             --              45                   1 9
             "**Cá nhân:** đã đăng ký học hay chưa, tiến độ, giá sau mã giảm giá của **chính người học này**, tên của họ, bài học tiếp theo của họ. Khác nhau với mỗi người học; tải nó theo từng request và không bao giờ lưu nó trong cache dùng chung.",
             "**Giá trị dẫn xuất đi theo đầu vào cá nhân nhất của nó.** Giá sau mã giảm giá được tính từ giá niêm yết công khai và một mã giảm giá cá nhân, nên nó là dữ liệu cá nhân. Hãy tính nó lúc request từ giá niêm yết trong cache; việc này tốn vài micro giây.",
         ]),
-        p("Sau đó ghép hai phần lại lúc request. Phần tốn kém (khóa học và các bài học của nó) được tải một lần cho mỗi thời hạn và dùng chung; phần nhỏ, rẻ (một hàng lượt đăng ký học, một hàng mã giảm giá) được tải cho từng người học. Dữ liệu cá nhân không chậm vì nó là dữ liệu cá nhân; nó thường chỉ là một lần tra cứu theo khóa chính."),
+        p("Sau đó ghép hai phần lại lúc request. Phần tốn kém (khóa học và các bài học của nó) được tải một lần cho mỗi thời hạn và dùng chung; phần nhỏ, rẻ (một hàng lượt đăng ký học, một hàng mã giảm giá) được tải cho từng người học. Dữ liệu cá nhân không chậm vì nó là dữ liệu cá nhân; nó thường chỉ là một lần tra cứu theo primary key."),
         h3("Trong Next.js 16: một hàm được cache và một component động"),
         p("Trong App Router, việc tách đến một cách tự nhiên từ cây component. Phần công khai là một hàm hoặc component `\"use cache\"` nhận id khóa học làm tham số. Phần cá nhân là một component đọc cookie của session, điều khiến nó trở thành động: nó chạy theo từng request, và bọc nó trong `<Suspense>` cho phép phần được cache của trang được gửi đi trước. Next.js báo lỗi nếu bạn gọi `cookies()` hoặc `headers()` bên trong một phạm vi `\"use cache\"`, một chốt chặn hữu ích trước dạng trực tiếp nhất của bug này."),
         callout("warning", "Kiểm tra API của phiên bản bạn dùng",
@@ -137,7 +137,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
         bullets([
             "**Cache kết quả đã ghép.** Trang hoặc response API trộn dữ liệu công khai và cá nhân được cache nguyên khối. Cách nhận ra: một mục trong cache dùng chung có nội dung phụ thuộc vào việc ai hỏi trước.",
             "**Một cache key cá nhân không có người dùng.** `enrollment:42` thay vì tải theo từng request. Cách nhận ra: một key chỉ dựng từ id khóa học mà lại lưu một field cá nhân.",
-            "**Đọc session bên trong hàm được cache.** Trong Next.js, `cookies()` bên trong `\"use cache\"` là một lỗi; ở các cache khác, nó lặng lẽ nướng cứng một người dùng vào mục cache. Cách nhận ra: một hàm được cache gọi `getSessionUser`.",
+            "**Đọc session bên trong hàm được cache.** Trong Next.js, `cookies()` bên trong `\"use cache\"` là một lỗi; ở các cache khác, nó lặng lẽ gắn chết một người dùng vào mục cache. Cách nhận ra: một hàm được cache gọi `getSessionUser`.",
             "**Cache-Control `public` trên một response đọc cookie.** Cách nhận ra: grep các route handler gọi helper session và đặt `s-maxage`.",
             "**Sửa rò rỉ bằng no-store ở mọi nơi.** An toàn và chậm. Cách nhận ra: số truy vấn công khai mỗi phút vọt lên bằng tốc độ request.",
         ]),

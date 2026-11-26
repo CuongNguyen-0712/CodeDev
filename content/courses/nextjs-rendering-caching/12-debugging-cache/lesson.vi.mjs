@@ -12,14 +12,14 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
     },
 
     content: [
-        h2("1. Sự cố: hai ticket, một lời than"),
+        h2("1. Sự cố: hai ticket, một chữ"),
         p("Cả hai ticket đều nói \"trang bị sai\", và phản xạ đầu tiên với cả hai là \"xóa cache\". Phản xạ đó đúng một nửa. Một **trang cũ** hiển thị dữ liệu từng đúng với mọi người cách đây một lúc: gây khó chịu, và được sửa bằng revalidate. Một **rò rỉ dữ liệu** hiển thị dữ liệu thuộc về người khác: nó có thể làm lộ tên, tiến độ và địa chỉ email, và purge một lần không sửa được nó, vì request tiếp theo có thể lại rò rỉ. Trước khi đụng vào bất cứ thứ gì, hãy tìm ra cache nào đã trả lời, và vì sao."),
         p("Một request tới ứng dụng web CodeDev có thể được trả lời bởi nhiều cache, mỗi cache có bằng chứng riêng của nó:"),
         bullets([
             "**Trình duyệt**: HTTP cache (header), và client router cache của Next.js, thứ giữ trong bộ nhớ các trang đã truy cập trong session. Bằng chứng: tab Network của DevTools hiển thị `(disk cache)` hoặc `(memory cache)`, hoặc hoàn toàn không có request nào với một lần điều hướng phía client.",
             "**CDN hoặc reverse proxy** đứng trước ứng dụng. Bằng chứng: `Age` và một header trạng thái cache trong response.",
             "**Server Next.js**: một trang đã prerender hoặc đã revalidate được phục vụ từ cache của nó. Bằng chứng: các ký hiệu route trong output của build và, trên server tự host, một header trạng thái cache.",
-            "**Tầng dữ liệu**: `fetch` với các tùy chọn caching, `\"use cache\"`, `unstable_cache`, hoặc cache riêng của nhóm đặt trước API. Bằng chứng: chỉ có log của bạn, vì response HTTP trông giống hệt nhau trong cả hai trường hợp.",
+            "**Tầng dữ liệu**: `fetch` với các tùy chọn caching, `\"use cache\"`, `unstable_cache`, hoặc cache riêng của team đặt trước API. Bằng chứng: chỉ có log của bạn, vì response HTTP trông giống hệt nhau trong cả hai trường hợp.",
         ]),
 
         h2("2. Tái hiện bằng curl"),
@@ -35,7 +35,7 @@ content-type: text/html; charset=utf-8
 
 $ curl -s https://app.codedev.test/courses/react-basics | grep -o 'data-price="[0-9]*"'
 data-price="249000"`, "ticket #5301, at 09:50"),
-        p("Sau đó tái hiện những gì người học đã thấy. Yêu cầu Trang chủ hai lần với hai tài khoản thử nghiệm khác nhau trên staging, hoặc với session của chính bạn và không có session, rồi so sánh:"),
+        p("Sau đó tái hiện những gì người học đã thấy. Gửi request tới Trang chủ hai lần bằng hai tài khoản thử nghiệm khác nhau trên staging, hoặc với session của chính bạn và không có session, rồi so sánh:"),
         code("bash", `
 $ curl -s -D - -o /dev/null -b "session=$SESSION_TEST_A" https://app.codedev.test/dashboard
 

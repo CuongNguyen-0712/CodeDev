@@ -43,7 +43,7 @@ export function EnrollmentCard({ enrollment }: { enrollment: Enrollment }) {
         p("`toLocaleString()` và `toLocaleDateString()` không có tham số sẽ dùng locale và múi giờ **của máy đang chạy code**. Component này chạy hai lần: một lần trên web server (Node, en-US, UTC) và một lần trong trình duyệt của người học (vi-VN, Asia/Ho_Chi_Minh). Hai máy, hai câu trả lời. Với một laptop đặt tiếng Anh ở văn phòng, hai câu trả lời tình cờ giống nhau, vì thế không ai tái hiện được lỗi."),
 
         h2("2. Tái hiện và đọc bằng chứng"),
-        p("Bạn không cần một laptop đặt tiếng Việt. Trong Chrome DevTools, mở bảng **Sensors** (Ctrl+Shift+P, gõ \"sensors\"), và trong mục **Location** đặt **Timezone ID** tùy chỉnh là `Asia/Ho_Chi_Minh` và **Locale** là `vi-VN`. Tải lại Trang chủ ở chế độ development: lớp phủ báo lỗi của Next.js hiển thị sự không khớp dưới dạng diff, dòng của client có `+` và dòng của server có `-`:"),
+        p("Bạn không cần một laptop đặt tiếng Việt. Trong Chrome DevTools, mở panel **Sensors** (Ctrl+Shift+P, gõ \"sensors\"), và trong mục **Location** đặt **Timezone ID** tùy chỉnh là `Asia/Ho_Chi_Minh` và **Locale** là `vi-VN`. Tải lại Trang chủ ở chế độ development: lớp phủ báo lỗi của Next.js hiển thị sự không khớp dưới dạng diff, dòng của client có `+` và dòng của server có `-`:"),
         code("text", `
   <EnrollmentCard enrollment={{...}}>
     <article>
@@ -112,7 +112,7 @@ export default async function DashboardPage() {
 }`, "app/dashboard/page.tsx"),
         p("Giờ đây `EnrollmentCard` render hai chuỗi mà nó nhận được; nó không bao giờ định dạng gì cả, nên cả hai lần render in ra cùng một text. Truyền locale và `timeZone` tường minh bên trong client component cũng sẽ chạy được trong đa số trường hợp, nhưng Node của server và trình duyệt của người học mang theo bản dữ liệu locale Unicode (ICU) riêng của mỗi bên, và những chi tiết nhỏ như loại khoảng trắng trước AM/PM đã thay đổi giữa các phiên bản. Định dạng một lần, trên server, loại bỏ rủi ro đó."),
         callout("warning", "Đừng đọc Accept-Language trên một trang được cache để chọn locale",
-            "Đọc headers() để chọn locale khiến route trở thành động (bài 1.1). Trên một trang công khai được cache như danh mục, hãy định dạng bằng locale cố định của trang web (giá trên CodeDev luôn hiển thị theo vi-VN VND), hoặc đưa locale vào URL (/vi/courses, /en/courses) để mỗi ngôn ngữ là một trang được cache riêng."),
+            "Đọc headers() để chọn locale khiến route trở thành động (bài 1.1). Trên một trang công khai được cache như catalog, hãy định dạng bằng locale cố định của trang web (giá trên CodeDev luôn hiển thị theo vi-VN VND), hoặc đưa locale vào URL (/vi/courses, /en/courses) để mỗi ngôn ngữ là một trang được cache riêng."),
         h3("Id: useId"),
         p("Một id tạo bằng `Math.random()` khác nhau ở mỗi lần render, nên một `<label htmlFor>` và `<input id>` của nó không còn khớp nhau sau hydration. `useId` tạo id từ vị trí của component trong cây, thứ giống nhau trên server và trong trình duyệt:"),
         code("tsx", `
@@ -180,6 +180,6 @@ export function ContinueLink() {
             "MDN Web Docs, Intl.DateTimeFormat và Intl.NumberFormat (các tùy chọn locale và timeZone)",
         ]),
         callout("tip", "Tự luyện tập (không chấm điểm)",
-            "Mở một ứng dụng Next.js bạn đang làm với bảng Sensors của DevTools đặt locale và múi giờ khác xa của bạn (vi-VN với Asia/Ho_Chi_Minh, hoặc ja-JP với Asia/Tokyo) và bấm qua các trang chính của nó với console đang mở. Với mỗi thông báo hydration, ghi lại nguyên nhân theo mục 3 và cách sửa theo mục 4 mà bạn sẽ áp dụng."),
+            "Mở một ứng dụng Next.js bạn đang làm với panel Sensors của DevTools đặt locale và múi giờ khác xa của bạn (vi-VN với Asia/Ho_Chi_Minh, hoặc ja-JP với Asia/Tokyo) và bấm qua các trang chính của nó với console đang mở. Với mỗi thông báo hydration, ghi lại nguyên nhân theo mục 3 và cách sửa theo mục 4 mà bạn sẽ áp dụng."),
     ],
 });

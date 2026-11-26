@@ -62,7 +62,7 @@ $ grep -n "^import" app/courses/[slug]/CourseView.tsx
         p("Trong App Router, mọi component đều là **server component** trừ khi có gì đó biến nó thành client component. Hai loại làm những việc khác nhau:"),
         bullets([
             "**Server component** chỉ chạy trên server. Chúng có thể là `async`, đọc trực tiếp database và secret, và code của chúng không bao giờ được gửi tới trình duyệt: chỉ kết quả render của chúng được gửi. Chúng không dùng được state, effect, event handler hay API của trình duyệt, vì không thứ nào trong số đó tồn tại trên server.",
-            "**Client component** được render trên server để tạo HTML đầu tiên **và** chạy lại trong trình duyệt, nơi React gắn event handler và state vào HTML đó (hydration, bài tiếp theo). Code của chúng được mọi người truy cập tải về, parse và thực thi. Chúng cần thiết cho `useState`, `useEffect`, `onClick` và các thứ tương tự, cùng các API như `window`, `localStorage` hay `IntersectionObserver`.",
+            "**Client component** được render trên server để tạo HTML đầu tiên **và** chạy lại trong trình duyệt, nơi React gắn event handler và state vào HTML đó (hydration, bài tiếp theo). Code của chúng được mọi khách truy cập tải về, parse và thực thi. Chúng cần thiết cho `useState`, `useEffect`, `onClick` và các thứ tương tự, cùng các API như `window`, `localStorage` hay `IntersectionObserver`.",
         ]),
         h3("\"use client\" là một ranh giới, không phải một nhãn"),
         p("`\"use client\"` ở đầu file nói rằng: module này và **mọi thứ nó import** thuộc về bundle phía client. Một file không có directive cũng trở thành code phía client nếu nó được import từ một file client. Đó là cách Reviews lọt vào trình duyệt mà không ai đụng vào Reviews.tsx. Vì vậy câu hỏi không bao giờ là \"component này có tương tác không?\" mà là \"chỗ nhỏ nhất mà tôi có thể bắt đầu cây con phía client là ở đâu?\""),
@@ -150,7 +150,7 @@ export async function getCourseBySlug(slug: string) {
     const rows = await sql\`select id, slug, title, level, rating from courses where slug = \${slug} and published\`;
     return rows[0] ?? null;
 }`, "lib/courses.ts"),
-        p("Biến môi trường có một cơ chế chặn tương tự: chỉ những biến có tiền tố `NEXT_PUBLIC_` mới được inline vào code phía client. Một biến riêng tư như `DATABASE_URL` được đọc trong client component sẽ bị thay bằng chuỗi rỗng, thứ thường hiện ra dưới dạng một bug \"undefined\" khó hiểu hơn là một vụ rò rỉ. Dù thế nào, đó cũng là dấu hiệu code đang nằm sai phía của ranh giới."),
+        p("Biến môi trường có một chốt chặn tương tự: chỉ những biến có tiền tố `NEXT_PUBLIC_` mới được inline vào code phía client. Một biến riêng tư như `DATABASE_URL` được đọc trong client component sẽ bị thay bằng chuỗi rỗng, thứ thường hiện ra dưới dạng một bug \"undefined\" khó hiểu hơn là một vụ rò rỉ. Dù thế nào, đó cũng là dấu hiệu code đang nằm sai phía của ranh giới."),
 
         h2("5. Bài tập"),
         p("Lên kế hoạch ranh giới cho một cây component. Với mỗi component, hãy quyết định nó chạy ở đâu, file nào nhận directive, prop nào không đi qua được, code chỉ dành cho server nào đã lọt sang client, và trình duyệt phải tải bao nhiêu kilobyte. Các ca kiểm thử có cả cây của sự cố, với nút bật/tắt nằm trong component trang."),
@@ -158,7 +158,7 @@ export async function getCourseBySlug(slug: string) {
 
         h2("6. Cách kiểm chứng"),
         bullets([
-            "**Tab Network.** Lọc theo JS, tắt cache và tải lại: tổng dung lượng truyền của trang khóa học giảm từ 312 kB về 104 kB sau khi tách. Tìm trong các chunk (bảng Sources, Ctrl+Shift+F) một chuỗi từ thư viện biểu đồ để xem trang nào tải nó.",
+            "**Tab Network.** Lọc theo JS, tắt cache và tải lại: tổng dung lượng truyền của trang khóa học giảm từ 312 kB về 104 kB sau khi tách. Tìm trong các chunk (panel Sources, Ctrl+Shift+F) một chuỗi từ thư viện biểu đồ để xem trang nào tải nó.",
             "**Một bundle analyzer.** Nó cho thấy module nào nằm trong chunk client nào. Công cụ khác nhau giữa build webpack và Turbopack; hãy xem tài liệu Next.js cho phiên bản của bạn.",
             "**Danh sách directive.** `grep -rln '\"use client\"' app components` nên liệt kê những file lá nhỏ. Một component ở cấp trang hay cấp layout có trong danh sách đó cần một lý do trong pull request của nó.",
             "**Import `server-only`.** Thêm nó vào mọi module chạm tới database hoặc secret; khi đó một import sai sẽ làm `next build` thất bại trong CI.",
