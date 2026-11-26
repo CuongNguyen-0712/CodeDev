@@ -12,8 +12,9 @@ export const instant = false;
 export const metadata = { title: "Settings" };
 
 export default async function AdminSettingsPage({ params }) {
-    if (!(await adminCan("platform.settings"))) return <NoAccess title="Settings" />;
     const { section } = await params;
-    if (!SETTINGS_SECTIONS.some((item) => item.key === section)) notFound();
+    const item = SETTINGS_SECTIONS.find((entry) => entry.key === section);
+    if (!item) notFound();
+    if (!(await adminCan(item.permission || "platform.settings"))) return <NoAccess title="Settings" />;
     return <SettingsPage section={section} />;
 }

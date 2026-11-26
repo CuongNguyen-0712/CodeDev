@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/shadcn/dialog";
-import { ADMIN_FOOTER_NAV, ADMIN_NAV, SETTINGS_SECTIONS } from "@/lib/adminPermissions";
+import { ADMIN_FOOTER_NAV, ADMIN_NAV, settingsSectionsFor } from "@/lib/adminPermissions";
 import { SEARCH_MIN, SEARCH_TYPES, parseScope } from "@/lib/adminSearch";
 import { adminQueries } from "@/queries/premium.query";
 import { matches } from "@/components/admin/ui/listSearch";
@@ -16,9 +16,8 @@ import { LuArrowRight, LuBookOpen, LuCode, LuPlay, LuReceipt, LuSearch, LuUser }
 /** Every place the admin can open, filtered by the permissions this admin holds. */
 function destinations(granted) {
     const screens = [...ADMIN_NAV, ...ADMIN_FOOTER_NAV].filter((item) => [].concat(item.permission).some((code) => granted.has(code)));
-    const settings = granted.has("platform.settings")
-        ? SETTINGS_SECTIONS.map((section) => ({ key: `settings-${section.key}`, href: `/admin/settings/${section.key}`, label: `Settings: ${section.label}` }))
-        : [];
+    const settings = settingsSectionsFor(granted)
+        .map((section) => ({ key: `settings-${section.key}`, href: `/admin/settings/${section.key}`, label: `Settings: ${section.label}` }));
     return [...screens.map((item) => ({ key: item.key, href: item.href, label: item.label })), ...settings];
 }
 

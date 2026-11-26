@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { adminClient } from "@/clients/premium.client";
 import { adminKeys } from "@/keys/admin.keys";
 import { SETTINGS_SECTIONS } from "@/lib/adminPermissions";
+import { useAdmin } from "@/components/admin/adminContext";
 import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import PageHeader from "@/components/admin/shell/pageHeader";
 import { formatNumber } from "@/components/admin/ui/format";
@@ -190,8 +191,11 @@ function Section({ section, data }) {
 }
 
 export default function SettingsPage({ section }) {
-    const query = useQuery({ queryKey: [...adminKeys.all, "settings"], queryFn: () => adminClient.getSettings(), ...QUERY_TIMES.live, retry: retryTransient });
+    const { can } = useAdmin();
+    const sections = SETTINGS_SECTIONS.filter((item) => can(item.permission || "platform.settings"));
     const current = SETTINGS_SECTIONS.find((item) => item.key === section) || SETTINGS_SECTIONS[0];
+    // The time zone is a browser preference: it needs no deployment settings (and their permission).
+    const query = useQuery({ queryKey: [...adminKeys.all, "settings"], queryFn: () => adminClient.getSettings(), ...QUERY_TIMES.live, retry: retryTransient, enabled: current.key !== "timezone" });
 
     return (
         <>
@@ -199,7 +203,7 @@ export default function SettingsPage({ section }) {
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @2xl:grid-cols-[12rem_minmax(0,1fr)] @2xl:gap-6">
                 <nav aria-label="Settings sections">
                     <ul className="flex list-none gap-1 overflow-x-auto [scrollbar-width:none] @2xl:flex-col [&::-webkit-scrollbar]:hidden">
-                        {SETTINGS_SECTIONS.map((item) => (
+                        {sections.map((item) => (
                             <li key={item.key}>
                                 <Link
                                     href={`/admin/settings/${item.key}`}
