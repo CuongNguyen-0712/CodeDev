@@ -130,8 +130,7 @@ export default function ChatReports() {
                     : "The message stays and the open reports are closed."}
                 confirmLabel={target?.action === "hide" ? "Hide message" : "Dismiss reports"}
                 destructive={target?.action === "hide"}
-                reasonLabel={target?.action === "hide" ? "Reason" : undefined}
-                minReason={10}
+                reasonLabel="Reason"
                 onConfirm={(reason) => run(target, reason)}
             />
         </>

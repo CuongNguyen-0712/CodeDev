@@ -101,7 +101,6 @@ export default function ChallengeManager({ courseId }) {
                 confirmLabel="Save changes"
                 destructive={false}
                 reasonLabel="Reason"
-                minReason={10}
                 validate={() => (draft && (!/^\d{1,5}$/.test(draft.points) || Number(draft.points) > 10000) ? "Points must be a whole number from 0 to 10,000." : null)}
                 onConfirm={(reason) => update.mutate(
                     { challengeId: editing.id, status: draft.status, isPublished: draft.isPublished, points: Number(draft.points), reason },

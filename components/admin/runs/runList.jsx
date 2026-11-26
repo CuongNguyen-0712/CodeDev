@@ -185,7 +185,6 @@ export default function RunList() {
                 description={cancelling ? `${cancelling.username}'s ${cancelling.run_type === "submit" ? "submission" : "run"} of ${cancelling.challenge_title} stops. No attempt is used; they can run it again.` : ""}
                 confirmLabel="Cancel run"
                 reasonLabel="Reason"
-                minReason={10}
                 onConfirm={(reason) => cancelRun.mutate({ runId: cancelling.id, reason }, { onSuccess: () => showAlert(200, "Run cancelled"), onError: fail })}
             />
             <ConfirmDialog
@@ -195,7 +194,6 @@ export default function RunList() {
                 description="Queued runs become cancelled and running ones timed out, as the hourly sweeper would. Learners keep their attempts."
                 confirmLabel="Close expired runs"
                 reasonLabel="Reason"
-                minReason={10}
                 onConfirm={(reason) => expireRuns.mutate({ reason }, { onSuccess: (result) => showAlert(200, `${formatNumber(result.closed)} closed`), onError: fail })}
             />
         </>

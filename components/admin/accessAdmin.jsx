@@ -17,7 +17,6 @@ import { Label } from "@/components/shadcn/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
-import { Textarea } from "@/components/shadcn/textarea";
 import RowAction from "@/components/admin/ui/rowAction";
 import { formatDate, formatNumber } from "@/components/admin/ui/format";
 import { DateField, toLocalValue } from "@/components/admin/ui/dateField";
@@ -142,13 +141,13 @@ function AdjustBalance({ kind, user, onAdjusted }) {
     const adjustExperience = useAdminAdjustExperience();
     const adjust = kind === "exp" ? adjustExperience : adjustPoints;
     const [amount, setAmount] = useState("");
-    const [reason, setReason] = useState("");
+    const [confirming, setConfirming] = useState(false);
     // One key per form submission intent: a double click or a retry is applied once.
     const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
 
     const current = Number(user[config.field]) || 0;
     const value = Number.parseInt(amount, 10);
-    const valid = Number.isInteger(value) && value !== 0 && reason.trim().length >= 5;
+    const valid = Number.isInteger(value) && value !== 0;
     const rawAfter = Number.isInteger(value) ? current + value : null;
     const after = rawAfter !== null && config.floors ? Math.max(0, rawAfter) : rawAfter;
     const blocked = !config.floors && after !== null && after < 0;
@@ -156,16 +155,18 @@ function AdjustBalance({ kind, user, onAdjusted }) {
 
     const submit = (event) => {
         event.preventDefault();
-        if (!valid || blocked) return;
+        if (valid && !blocked) setConfirming(true);
+    };
+
+    const apply = (reason) => {
         adjust.mutate(
-            { userId: user.id, amount: value, reason: reason.trim(), idempotencyKey },
+            { userId: user.id, amount: value, reason, idempotencyKey },
             {
                 onSuccess: (result) => {
                     const next = result[config.resultField];
                     showAlert(200, result.replayed ? "Already applied" : `${config.title} is now ${next} ${config.unit}${kind === "exp" ? ` (level ${result.level})` : ""}`);
                     onAdjusted(next);
                     setAmount("");
-                    setReason("");
                     setIdempotencyKey(newIdempotencyKey());
                 },
                 onError: (error) => showAlert(error?.status || 500, error?.message || "Adjustment failed"),
@@ -189,14 +190,20 @@ function AdjustBalance({ kind, user, onAdjusted }) {
                         </p>
                     )}
                 </div>
-                <div className="space-y-1.5">
-                    <Label htmlFor={`${id}-reason`}>Reason (kept in the audit log)</Label>
-                    <Textarea id={`${id}-reason`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} className="h-24 resize-none field-sizing-fixed" />
-                </div>
                 <Button type="submit" disabled={!valid || adjust.isPending || blocked}>
                     {adjust.isPending ? "Applying..." : "Apply adjustment"}
                 </Button>
             </form>
+            <ConfirmDialog
+                open={confirming}
+                onOpenChange={setConfirming}
+                title={`Adjust ${config.title.toLowerCase()}?`}
+                description={`${user.username}: ${current.toLocaleString()} → ${after?.toLocaleString()} ${config.unit} (${value > 0 ? "+" : ""}${value}).`}
+                confirmLabel="Apply adjustment"
+                destructive={value < 0}
+                reasonLabel="Reason"
+                onConfirm={apply}
+            />
         </section>
     );
 }
@@ -209,22 +216,26 @@ function Entitlements({ user }) {
     const revoke = useAdminRevoke();
     const [courseId, setCourseId] = useState("");
     const [expiresAt, setExpiresAt] = useState("");
-    const [reason, setReason] = useState("");
+    const [granting, setGranting] = useState(false);
     const [revoking, setRevoking] = useState(null);
 
     const fail =(error) => showAlert(error?.status || 500, error?.message || "Request failed");
 
+    const course = (courses.data?.courses || []).find((c) => c.id === courseId);
     const submitGrant = (event) => {
         event.preventDefault();
+        if (courseId) setGranting(true);
+    };
+    const applyGrant = (reason) => {
         grant.mutate(
             {
                 userId: user.id,
                 courseId,
-                reason: reason.trim(),
+                reason,
                 ...(expiresAt ? { expiresAt: new Date(`${expiresAt}T23:59:59`).toISOString() } : {}),
             },
             {
-                onSuccess: () => { showAlert(200, "Access granted"); setReason(""); setExpiresAt(""); },
+                onSuccess: () => { showAlert(200, "Access granted"); setExpiresAt(""); },
                 onError: fail,
             }
         );
@@ -284,17 +295,23 @@ function Entitlements({ user }) {
                     <Label htmlFor="grant-expiry">Expires on (optional)</Label>
                     <DateField id="grant-expiry" value={expiresAt} onChange={setExpiresAt} min={toLocalValue(new Date(), false)} clearable placeholder="No end date" presets={[{ label: "30 days", days: 30 }, { label: "90 days", days: 90 }, { label: "1 year", days: 365 }]} />
                 </div>
-                <div className="space-y-1.5 @xl:col-span-2">
-                    <Label htmlFor="grant-reason">Reason</Label>
-                    <Textarea id="grant-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} className="h-24 resize-none field-sizing-fixed" />
-                </div>
                 <div className="@xl:col-span-2">
-                    <Button type="submit" disabled={!courseId || reason.trim().length < 5 || grant.isPending}>
+                    <Button type="submit" disabled={!courseId || grant.isPending}>
                         {grant.isPending ? "Granting..." : "Grant access"}
                     </Button>
                 </div>
             </form>
 
+            <ConfirmDialog
+                open={granting}
+                onOpenChange={setGranting}
+                title="Grant course access?"
+                description={`${user.username} gets "${course?.title}"${expiresAt ? ` until ${expiresAt}` : " with no end date"}.`}
+                confirmLabel="Grant access"
+                destructive={false}
+                reasonLabel="Reason"
+                onConfirm={applyGrant}
+            />
             <ConfirmDialog
                 open={Boolean(revoking)}
                 onOpenChange={(open) => !open && setRevoking(null)}

@@ -157,7 +157,6 @@ function CommentsPanel() {
                 confirmLabel={target?.hidden ? "Show comment" : "Hide comment"}
                 destructive={!target?.hidden}
                 reasonLabel="Reason"
-                minReason={10}
                 onConfirm={(reason) => setHidden.mutate(
                     { commentId: target.id, hidden: !target.hidden, reason },
                     {
@@ -178,6 +177,8 @@ export default function BlogQueue() {
     const [preview, setPreview] = useState(null);
     const [target, setTarget] = useState(null);
     const [dismissing, setDismissing] = useState(null);
+    // { post, action: "approve" | "show" } while the change waits for a confirmation (no reason needed).
+    const [approving, setApproving] = useState(null);
     const filters = { status };
     const query = useInfiniteQuery({
         queryKey: adminKeys.blog(filters),
@@ -258,7 +259,7 @@ export default function BlogQueue() {
                                                 icon={post.status === "hidden" ? LuEye : LuCheck}
                                                 label={post.status === "hidden" ? "Show" : appeal ? "Restore" : "Approve"}
                                                 target={post.title} tone="primary" disabled={busy}
-                                                onClick={() => run(post, post.status === "hidden" ? "show" : "approve")}
+                                                onClick={() => setApproving({ post, action: post.status === "hidden" ? "show" : "approve" })}
                                             />
                                         )}
                                         {post.status === "pending" && (
@@ -299,7 +300,6 @@ export default function BlogQueue() {
                         : "The author is told why and can edit and send the post again."}
                 confirmLabel={target?.action === "hide" ? "Hide post" : "Reject"}
                 reasonLabel="Reason"
-                minReason={10}
                 onConfirm={(reason) => run(target.post, target.action, reason)}
             />
             <ConfirmDialog
@@ -309,7 +309,17 @@ export default function BlogQueue() {
                 description="The post stays published and the open reports are closed."
                 confirmLabel="Dismiss reports"
                 destructive={false}
-                onConfirm={() => run(dismissing, "dismiss")}
+                reasonLabel="Reason"
+                onConfirm={(reason) => run(dismissing, "dismiss", reason)}
+            />
+            <ConfirmDialog
+                open={Boolean(approving)}
+                onOpenChange={(value) => !value && setApproving(null)}
+                title={approving ? `${approving.action === "show" ? "Show" : isAppeal(approving.post) ? "Restore" : "Approve"} "${approving.post.title}"?` : ""}
+                description={approving?.action === "show" ? "The post appears on the blog again." : "The post is published on the blog."}
+                confirmLabel={approving?.action === "show" ? "Show post" : isAppeal(approving?.post || {}) ? "Restore" : "Approve"}
+                destructive={false}
+                onConfirm={() => run(approving.post, approving.action)}
             />
         </>
     );

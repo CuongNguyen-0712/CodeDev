@@ -205,7 +205,7 @@ function CourseEditor({ course, courses, taxonomy, can }) {
     const [money, setMoney] = useState(moneyOffer ? String(moneyOffer.amount) : "");
     const [currency, setCurrency] = useState(moneyOffer?.currency || "VND");
     const [points, setPoints] = useState(pointsOffer ? String(pointsOffer.amount) : "");
-    // { title, description, confirmLabel, run } while a destructive action waits for confirmation.
+    // { title, description, confirmLabel, destructive?, run(reason) } while a change waits for a confirmation and its reason.
     const [pendingConfirm, setPendingConfirm] = useState(null);
 
     const otherCourses = useMemo(() => courses.filter((c) => c.id !== course.id && c.publishStatus !== "archived"), [courses, course.id]);
@@ -235,9 +235,10 @@ function CourseEditor({ course, courses, taxonomy, can }) {
 
     const applyStatus = () => {
         if (status === course.publishStatus) return;
-        const run = () => publish.mutate({ courseId: course.id, status }, { onSuccess: () => done(`Course is now ${status}`), onError: fail });
-        if (status !== "archived") return run();
-        setPendingConfirm({ title: "Archive this course?", description: "Learners lose access to archived courses.", confirmLabel: "Archive", run });
+        const run = (reason) => publish.mutate({ courseId: course.id, status, reason }, { onSuccess: () => done(`Course is now ${status}`), onError: fail });
+        setPendingConfirm(status === "archived"
+            ? { title: "Archive this course?", description: "Learners lose access to archived courses.", confirmLabel: "Archive", run }
+            : { title: `Change status to ${status}?`, description: `${course.title} goes from ${course.publishStatus} to ${status}.`, confirmLabel: "Change status", destructive: status !== "published", run });
     };
 
     const savePrice = (priceType) => {
@@ -246,10 +247,16 @@ function CourseEditor({ course, courses, taxonomy, can }) {
             showAlert(400, "Enter a positive whole number");
             return;
         }
-        setOffer.mutate(
-            { courseId: course.id, priceType, amount, ...(priceType === "money" ? { currency } : {}) },
-            { onSuccess: () => done("Price saved"), onError: fail }
-        );
+        setPendingConfirm({
+            title: `Set the ${priceType} price?`,
+            description: `${course.title} will cost ${amount.toLocaleString()} ${priceType === "money" ? currency : "points"}.`,
+            confirmLabel: "Save price",
+            destructive: false,
+            run: (reason) => setOffer.mutate(
+                { courseId: course.id, priceType, amount, reason, ...(priceType === "money" ? { currency } : {}) },
+                { onSuccess: () => done("Price saved"), onError: fail }
+            ),
+        });
     };
 
     const dropPrice = (priceType) => {
@@ -257,7 +264,7 @@ function CourseEditor({ course, courses, taxonomy, can }) {
             title: `Remove the ${priceType} price?`,
             description: "Learners will no longer be able to buy the course this way.",
             confirmLabel: "Remove price",
-            run: () => removeOffer.mutate({ courseId: course.id, priceType }, { onSuccess: () => done("Price removed"), onError: fail }),
+            run: (reason) => removeOffer.mutate({ courseId: course.id, priceType, reason }, { onSuccess: () => done("Price removed"), onError: fail }),
         });
     };
 
@@ -378,7 +385,9 @@ function CourseEditor({ course, courses, taxonomy, can }) {
                 title={pendingConfirm?.title}
                 description={pendingConfirm?.description}
                 confirmLabel={pendingConfirm?.confirmLabel}
-                onConfirm={() => pendingConfirm?.run()}
+                destructive={pendingConfirm?.destructive ?? true}
+                reasonLabel="Reason"
+                onConfirm={(reason) => pendingConfirm?.run(reason)}
             />
         </DialogContent>
     );

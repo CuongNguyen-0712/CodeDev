@@ -161,7 +161,8 @@ export default function AnnouncementsPage() {
                 title="Cancel this announcement?"
                 description={`"${dialog?.item?.title}" will not be sent. Nobody has received it yet.`}
                 confirmLabel="Cancel announcement"
-                onConfirm={() => run(dialog.item, { action: "cancel" }, "Announcement cancelled")}
+                reasonLabel="Reason"
+                onConfirm={(reason) => run(dialog.item, { action: "cancel", reason }, "Announcement cancelled")}
             />
             <ConfirmDialog
                 open={dialog?.kind === "retract"}

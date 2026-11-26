@@ -208,7 +208,6 @@ export default function RunDetail({ runId }) {
                 description={`${run.username}'s ${run.run_type === "submit" ? "submission" : "run"} stops. No attempt is used; they can run it again.`}
                 confirmLabel="Cancel run"
                 reasonLabel="Reason"
-                minReason={10}
                 onConfirm={(reason) => cancelRun.mutate({ runId, reason }, {
                     onSuccess: () => { showAlert(200, "Run cancelled"); refetch(); },
                     onError: (error) => showAlert(error?.status || 500, error?.message || "The run was not cancelled"),

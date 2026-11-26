@@ -151,7 +151,6 @@ export default function CourseRatings({ courseId }) {
                 confirmLabel={target?.hidden ? "Show rating" : "Hide rating"}
                 destructive={!target?.hidden}
                 reasonLabel="Reason"
-                minReason={10}
                 onConfirm={(reason) => setHidden.mutate(
                     { courseId, userId: target.user_id, hidden: !target.hidden, reason },
                     {

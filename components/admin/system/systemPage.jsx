@@ -213,7 +213,6 @@ export default function SystemPage() {
                 confirmLabel={acting?.kind === "retry" ? "Retry" : "Resolve"}
                 destructive={false}
                 reasonLabel="Reason"
-                minReason={10}
                 onConfirm={(reason) => act.mutate({ kind: acting.kind, id: acting.letter.id, reason }, {
                     onSuccess: () => showAlert(200, acting.kind === "retry" ? "Sent again" : "Resolved"),
                     onError: (error) => showAlert(error?.status || 500, error?.message || "The change was not saved"),

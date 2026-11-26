@@ -135,7 +135,6 @@ export default function CommentList({ courseId = null }) {
                 confirmLabel={target?.hidden ? "Show comment" : "Hide comment"}
                 destructive={!target?.hidden}
                 reasonLabel="Reason"
-                minReason={10}
                 onConfirm={(reason) => setHidden.mutate(
                     { commentId: target.id, hidden: !target.hidden, reason },
                     {

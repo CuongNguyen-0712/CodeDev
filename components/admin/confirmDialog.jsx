@@ -15,7 +15,7 @@ import {
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/shadcn/field";
 import { Textarea } from "@/components/shadcn/textarea";
 
-const MIN_REASON = 5;
+const MIN_REASON = 10;   // same as adminReason in lib/validation/premium.js
 
 /**
  * Accessible replacement for window.confirm / window.prompt in the admin screens.
