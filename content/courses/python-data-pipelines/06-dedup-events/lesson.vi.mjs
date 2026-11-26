@@ -38,7 +38,7 @@ SELECT load_date, SUM(amount_vnd) FROM events WHERE event_type = 'order_paid' GR
             "**Bên trong một file: giữ một hàng cho mỗi id.** `ROW_NUMBER() OVER (PARTITION BY event_id ORDER BY ingested_at)` đánh số các bản sao; giữ số 1, bản sao đến trước tiên.",
             "**Qua nhiều đêm: để key từ chối bản sao.** Với `event_id` là primary key, `INSERT ... ON CONFLICT (event_id) DO NOTHING` bỏ qua một event đã được nạp ở một đêm trước, và phát lại cả một file không thay đổi gì. Một `INSERT` thường sẽ thất bại khi phát lại; `INSERT OR REPLACE` âm thầm đổi bản sao đầu tiên lấy một bản đến sau.",
             "**Thời điểm event xảy ra, không phải thời điểm nạp, quyết định ngày.** Nhóm theo thời điểm event xảy ra, đã đổi sang múi giờ kinh doanh (TP. Hồ Chí Minh là UTC+7 quanh năm), để 23:50 ngày 5 vẫn thuộc ngày 5 dù nó đến vào đêm nào.",
-            "**Trí nhớ về các id đã thấy tốn dung lượng lưu trữ.** Giữ mọi id mãi mãi là cách đơn giản nhất ở khối lượng này; các stream rất lớn giữ một window (ví dụ 7 ngày) và chấp nhận rằng một bản sao cũ hơn window sẽ lọt qua, hoặc khử trùng lặp theo từng partition.",
+            "**Trí nhớ về các id đã thấy tốn dung lượng lưu trữ.** Giữ mọi id mãi mãi là cách đơn giản nhất ở khối lượng này; các stream rất lớn giữ một cửa sổ (ví dụ 7 ngày) và chấp nhận rằng một bản sao cũ hơn cửa sổ đó sẽ lọt qua, hoặc khử trùng lặp theo từng partition.",
         ]),
 
         h2("Áp dụng vào dự án"),

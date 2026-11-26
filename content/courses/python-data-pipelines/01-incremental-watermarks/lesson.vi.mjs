@@ -13,7 +13,7 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
 
     content: [
         h2("Bối cảnh"),
-        p("Job tăng dần đầu tiên ghi nhớ lần chạy gần nhất của nó và hỏi mọi thứ được cập nhật từ lúc đó:"),
+        p("Job tăng dần đầu tiên ghi nhớ lần chạy gần nhất của nó và lấy mọi thứ được cập nhật kể từ lúc đó:"),
         code("python", `
 last_run = state.get("orders_last_run")           # e.g. 2026-11-05 02:00:00
 started = datetime.now()

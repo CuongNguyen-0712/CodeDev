@@ -32,9 +32,9 @@ def load(wh, rows):
                    "VALUES (:restaurant_id, :business_date, :amount_vnd, :orders, :computed_at)", row)
         wh.commit()`, "pipelines/load_payouts.py"),
         bullets([
-            "Lần chạy đầu đã commit cả 412 hàng, rồi chạm `execution_timeout` 30 giây; Airflow thử lại và insert chúng thêm lần nữa.",
+            "Lần thử đầu đã commit cả 412 hàng, rồi chạm `execution_timeout` 30 giây; Airflow thử lại và insert chúng thêm lần nữa.",
             "Bản sửa nhanh, `INSERT OR REPLACE`, chặn được các bản trùng lặp nhưng xóa sạch `paid_at` ở mỗi lần thử lại sau khi tài chính đã trả tiền, nên chính những nhà hàng đó lại hiện là chưa được trả.",
-            "Khi tài chính phát lại một file cũ để so sánh số liệu, nó ghi đè một lần điều chỉnh được thực hiện sau đó trong buổi sáng.",
+            "Khi tài chính phát lại một file cũ để so sánh số liệu, nó ghi đè một lần điều chỉnh được thực hiện sau đó trong chính buổi sáng hôm ấy.",
         ]),
 
         h2("Phần cốt lõi bạn cần"),

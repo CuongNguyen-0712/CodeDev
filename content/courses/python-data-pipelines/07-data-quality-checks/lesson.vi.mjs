@@ -3,7 +3,7 @@
 export default ({ h2, p, bullets, code, callout, challenge }) => ({
     title: "Kiểm tra chất lượng dữ liệu dưới dạng code",
     description:
-        "Một file export hỏng đã lọt tới dashboard tài chính của Rice Rocket: 30% đơn hàng đã giao có tổng tiền bằng 0, và một phép kiểm tra chỉ báo sau khi các hàng đã được publish. Bạn sẽ học những phép kiểm tra nào bắt được dữ liệu hỏng (key, giá trị, tham chiếu, khối lượng), cách mức độ nghiêm trọng quyết định thứ gì chặn một lần nạp, và cách write-audit-publish giữ một đêm xấu tránh xa các dashboard.",
+        "Một file export hỏng đã lọt tới dashboard tài chính của Rice Rocket: 30% đơn hàng đã giao có tổng tiền bằng 0, và một phép kiểm tra chỉ báo sau khi các hàng đã được publish (đưa ra bảng báo cáo). Bạn sẽ học những phép kiểm tra nào bắt được dữ liệu hỏng (key, giá trị, tham chiếu, khối lượng), cách mức độ nghiêm trọng quyết định thứ gì chặn một lần nạp, và cách write-audit-publish giữ một đêm xấu tránh xa các dashboard.",
 
     scenario: {
         role: "Data engineer tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",

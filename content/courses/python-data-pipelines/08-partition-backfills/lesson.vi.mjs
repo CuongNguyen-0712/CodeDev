@@ -89,7 +89,7 @@ sqlite3 warehouse.db "SELECT SUM(commission_vnd) FROM fact_commission WHERE rest
         bullets([
             "**Chạy lại kiểu chỉ append.** Bất kỳ `INSERT` nào không có `DELETE` tương ứng (hoặc overwrite) sẽ nhân đôi partition ở lần chạy thứ hai. Phát hiện nó bằng một phép kiểm tra tính duy nhất trên `(day, restaurant_id)` sau mỗi lần nạp.",
             "**Ngày UTC cho việc kinh doanh theo giờ địa phương.** Cắt ngày ở nửa đêm UTC chuyển bảy giờ đơn hàng sang sai ngày. Hãy đối soát một ngày với báo cáo hằng ngày của chính ứng dụng nhà hàng, vốn dùng giờ địa phương.",
-            "**Backfill không có điểm cuối.** Một khoảng không có điểm cuối, hoặc có điểm cuối không bao gồm, sẽ xử lý lại những ngày không ai yêu cầu hoặc âm thầm bỏ qua ngày cuối cùng. Hãy để CLI bắt buộc cả hai đầu và in danh sách các ngày trước khi chạy.",
+            "**Backfill không có điểm cuối.** Một khoảng không có điểm cuối, hoặc có điểm cuối bị loại trừ, sẽ xử lý lại những ngày không ai yêu cầu hoặc âm thầm bỏ qua ngày cuối cùng. Hãy để CLI bắt buộc cả hai đầu và in danh sách các ngày trước khi chạy.",
         ]),
 
         p("Giờ hãy viết job có partition. Trình soạn thảo chứa module nhưng thiếu các mảnh chính, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình lặp lại sai lầm của backfill cũ. Chạy code thực thi từng ngày đơn lẻ, một backfill đè lên các hàng cũ và hai lần chạy hằng đêm có một đơn hàng đến muộn, rồi in các ngày mà mỗi bước đã xử lý và bảng fact."),

@@ -81,7 +81,7 @@ python -m pipelines.load_menu uploads/menu_broken.csv
             "**Kiểm tra kiểu quá dễ dãi.** Parse `\"45k\"` bằng một regex bỏ hết chữ cái sẽ nạp 45 VND. Hãy cho hàng đó thất bại và để danh sách bị loại hiện giá trị này.",
         ]),
 
-        p("Giờ hãy viết loader thực đơn. Trình soạn thảo bắt đầu từ `pipelines/load_menu.py` nhưng thiếu các khối chính, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình lặp lại thói quen của loader đọc theo vị trí. Chạy code nạp một chuỗi file, gồm cả file export bị đổi tên, dời chỗ và mở rộng cột, rồi in bảng sau mỗi file."),
+        p("Giờ hãy viết loader thực đơn. Trình soạn thảo bắt đầu từ `pipelines/load_menu.py` nhưng thiếu các khối chính, mỗi chỗ được đánh dấu bằng một dòng `# [ ]`: bấm vào một mảnh để điền vào một dòng, hoặc kéo nó thả vào dòng đó. Một số mảnh cố tình lặp lại thói quen của loader đọc theo vị trí. Chạy code nạp một chuỗi file, gồm cả file export có cột bị đổi tên, dời chỗ và thêm mới, rồi in bảng sau mỗi file."),
         challenge("chal_coding_pdp_132"),
     ],
 });

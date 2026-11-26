@@ -3,7 +3,7 @@
 export default ({ h2, p, bullets, code, callout, challenge }) => ({
     title: "Star schema: fact và dimension",
     description:
-        "Các bảng báo cáo đầu tiên của Rice Rocket chép lại schema của ứng dụng, và dashboard doanh thu hiện con số gấp ba lần thực tế với những nhà hàng có đơn lớn. Bạn sẽ học cách mô hình hóa cho câu hỏi thay vì cho transaction - grain, fact, dimension, surrogate key và measure cộng được - rồi bố trí star schema cho đơn hàng.",
+        "Các bảng báo cáo đầu tiên của Rice Rocket chép lại schema của ứng dụng, và dashboard doanh thu hiện con số gấp ba lần thực tế với những nhà hàng có đơn lớn. Bạn sẽ học cách mô hình hóa cho câu hỏi thay vì cho transaction - grain, fact, dimension, surrogate key và số đo cộng được - rồi bố trí star schema cho đơn hàng.",
 
     scenario: {
         role: "Data engineer tại Rice Rocket, một startup giao đồ ăn ở TP. Hồ Chí Minh",
@@ -18,12 +18,12 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
 dashboard                                  source (app database)
 revenue, Pho Ha Noi, 2026-11-04  14,950,000    5,380,000
 avg delivery time, week 45        33.9 min     29.1 min`, "reconciliation"),
-        p("Cả hai đều đến từ những truy vấn là SQL đúng trên một mô hình không nói rõ một hàng nghĩa là gì."),
+        p("Cả hai đều đến từ những truy vấn đúng về mặt SQL, chạy trên một mô hình không nói rõ một hàng nghĩa là gì."),
 
         h2("Phần cốt lõi bạn cần"),
         bullets([
-            "**Khai báo grain trước.** Một câu: \"một hàng cho mỗi dòng đơn hàng\". Mọi cột fact phải đúng ở grain đó, và mọi truy vấn join các fact khác grain đều có nguy cơ đếm hàng hai lần (fan-out).",
-            "**Fact chứa các số đo.** Những con số bạn cộng lại: `quantity`, `line_total_vnd`, `delivery_minutes`. Hãy ưu tiên measure cộng được (tổng và số đếm); tính trung bình và tỷ lệ lúc truy vấn dưới dạng `SUM(...) / SUM(...)`, không bao giờ bằng cách lấy trung bình của các trung bình.",
+            "**Khai báo grain (mức chi tiết của một hàng) trước.** Một câu: \"một hàng cho mỗi dòng đơn hàng\". Mọi cột fact phải đúng ở grain đó, và mọi truy vấn join các fact khác grain đều có nguy cơ đếm hàng hai lần (fan-out).",
+            "**Fact chứa các số đo.** Những con số bạn cộng lại: `quantity`, `line_total_vnd`, `delivery_minutes`. Hãy ưu tiên số đo cộng được (additive measure: tổng và số đếm); tính trung bình và tỷ lệ lúc truy vấn dưới dạng `SUM(...) / SUM(...)`, không bao giờ bằng cách lấy trung bình của các trung bình.",
             "**Dimension chứa ngữ cảnh.** Ai, cái gì, ở đâu, khi nào: `dim_restaurant` (tên, quận, loại ẩm thực, hoa hồng), `dim_customer`, `dim_menu_item`, `dim_date` (ngày, tuần, tháng, cờ ngày lễ). Chúng rộng, phi chuẩn hóa và nhỏ so với fact.",
             "**Surrogate key nối chúng lại.** Fact trỏ tới dimension qua key của warehouse (`restaurant_sk`), không phải id của ứng dụng, nên một dimension có thể giữ lịch sử (bài tiếp theo) và ứng dụng có thể đánh số lại mà không làm hỏng báo cáo. `dim_date` dùng một key đọc được như `20261104`.",
             "**Degenerate dimension.** Một định danh không có thuộc tính riêng, như `order_id`, nằm lại trên hàng fact để nhóm và drill-down thay vì có một bảng riêng.",
@@ -91,7 +91,7 @@ sqlite3 warehouse.db "SELECT SUM(line_total_vnd - discount_vnd) FROM fact_order_
 
         h2("Lỗi thường gặp"),
         bullets([
-            "**Fact khác grain trong cùng một bảng.** Đặt phí giao hàng của đơn lên mọi dòng sẽ lặp lại nó theo từng món. Hãy giữ các measure ở mức đơn hàng trong một fact có grain đơn hàng, hoặc phân bổ chúng cho các dòng theo một quy tắc được nêu rõ.",
+            "**Fact khác grain trong cùng một bảng.** Đặt phí giao hàng của đơn lên mọi dòng sẽ lặp lại nó theo từng món. Hãy giữ các số đo ở mức đơn hàng trong một fact có grain đơn hàng, hoặc phân bổ chúng cho các dòng theo một quy tắc được nêu rõ.",
             "**Snowflake theo thói quen.** Tách `dim_restaurant` thành các bảng nhà hàng, quận và thành phố tiết kiệm rất ít dung lượng mà thêm join vào mọi truy vấn. Hãy giữ dimension ở dạng phi chuẩn hóa trừ khi có cái nào khổng lồ.",
             "**Thành viên chưa biết.** Một hàng fact có khách hàng chưa nằm trong `dim_customer` sẽ biến mất khỏi các inner join. Hãy thêm một hàng `-1 Unknown` vào mỗi dimension và trỏ các key đến muộn hoặc bị thiếu vào đó, rồi sửa chúng sau.",
         ]),
