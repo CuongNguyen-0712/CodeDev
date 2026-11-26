@@ -51,7 +51,7 @@ describe("RankUpWatcher", () => {
         getMyRanks.mockResolvedValue(ranks(2));
         mount();
         bump();
-        await waitFor(() => expect(notify).toHaveBeenCalledWith(200, "New rank: T2 on the Overall board", { id: "rank-up-overall-T2" }));
+        await waitFor(() => expect(notify).toHaveBeenCalledWith(200, "New rank: T2 on the Overall board", { id: "rank-up-overall-T2", kind: "rank" }));
         expect(readRankBaseline("u1").overall.tier).toBe(2);
     });
 
