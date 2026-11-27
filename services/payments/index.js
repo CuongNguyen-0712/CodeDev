@@ -2,6 +2,7 @@ import { isProductionEnv } from "@/lib/appEnv.mjs";
 import { ApiError } from "@/lib/error/apiError";
 import { ORDER_TTL_MINUTES, orderUrl } from "@/services/payments/config";
 import { payosProvider } from "@/services/payments/payos";
+import { stripeProvider } from "@/services/payments/stripe";
 import { signatureHeader, verifySignatureHeader } from "@/services/payments/signature";
 
 export { ORDER_TTL_MINUTES, orderUrl };
@@ -73,7 +74,7 @@ const mockProvider = {
     },
 };
 
-const PROVIDERS = { [mockProvider.name]: mockProvider, [payosProvider.name]: payosProvider };
+const PROVIDERS = { [mockProvider.name]: mockProvider, [payosProvider.name]: payosProvider, [stripeProvider.name]: stripeProvider };
 
 /** The provider used for new checkouts (PAYMENT_PROVIDER), or null when payments are off. */
 export function getCheckoutProvider() {
