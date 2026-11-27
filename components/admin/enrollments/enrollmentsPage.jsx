@@ -85,7 +85,7 @@ function EnrollmentRow({ item, canGrant, onRevoke }) {
                 </span>
                 <span className="block truncate text-sm text-muted-foreground">
                     {user.email} ·{" "}
-                    {register ? <><StatusDot status={register.status === "completed" ? "completed" : "running"} label={register.status.replace("_", " ")} /> · {register.progress}% · seen {register.last_seen ? formatRelative(register.last_seen) : "never"}</> : "Never opened"}
+                    {register ? <><StatusDot status={register.status === "completed" ? "completed" : "running"} label={(register.status || "enrolled").replace("_", " ")} /> · {register.progress}% · seen {register.last_seen ? formatRelative(register.last_seen) : "never"}</> : "Never opened"}
                 </span>
             </span>
             <span className="flex items-center gap-2 text-right text-sm text-muted-foreground">

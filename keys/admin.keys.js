@@ -6,7 +6,6 @@ export const adminKeys = {
     search: (q, type) => [...adminKeys.all, 'search', q, type],
     audit: () => [...adminKeys.all, 'audit'],
     users: (query) => [...adminKeys.all, 'users', query],
-    entitlements: (userId) => [...adminKeys.all, 'entitlements', userId],
     contentKpis: (courseId) => [...adminKeys.all, 'contentKpis', courseId],
     expAudit: () => [...adminKeys.all, 'expAudit'],
     dashboard: (tz) => [...adminKeys.all, 'dashboard', tz],

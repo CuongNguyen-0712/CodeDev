@@ -11,11 +11,11 @@ const cursorOf = (last) => encodeCursor(last.cursor_at, last.cursor_id);
 
 /** Who has access to or is learning a course (user.read): register rows and entitlements side by side. Email is masked without user.pii. */
 export const adminEnrollmentService = {
-    list: async ({ actor, course, user, cursor }) => {
+    list: async ({ actor, course, user, cursor, pageSize = PAGE }) => {
         if (!course && !user) throw new ApiError("Choose a course or a user", 400);
         const pii = actorCan(actor, "user.pii");
-        const rows = await adminEnrollmentDb.list({ course, user, cursor: decodeCursor(cursor, CURSOR_ID), limit: PAGE + 1 });
-        const page = pageOf(rows, PAGE, cursorOf);
+        const rows = await adminEnrollmentDb.list({ course, user, cursor: decodeCursor(cursor, CURSOR_ID), limit: pageSize + 1 });
+        const page = pageOf(rows, pageSize, cursorOf);
         page.items = page.items.map((row) => ({
             user: { publicId: row.user_public_id, username: row.username, email: pii ? row.email : maskEmail(row.email) },
             course: { id: row.course_public_id, title: row.course_title },

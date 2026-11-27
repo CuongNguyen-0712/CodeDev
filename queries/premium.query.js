@@ -121,13 +121,6 @@ export const adminQueries = {
         ...QUERY_TIMES.live,
         retry: retryTransient,
     }),
-    entitlements: (userId) => ({
-        queryKey: adminKeys.entitlements(userId),
-        queryFn: () => adminClient.getUserEntitlements(userId),
-        enabled: Boolean(userId),
-        ...QUERY_TIMES.live,
-        retry: retryTransient,
-    }),
     contentKpis: (courseId) => ({
         queryKey: adminKeys.contentKpis(courseId),
         queryFn: () => adminClient.getContentKpis(courseId),
