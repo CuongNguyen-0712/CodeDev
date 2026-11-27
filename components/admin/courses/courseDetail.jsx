@@ -16,6 +16,7 @@ import CourseRatings from "@/components/admin/courses/courseRatings";
 import { CourseDanger, CourseSettings } from "@/components/admin/courses/courseSettings";
 import CommentList from "@/components/admin/feedback/commentList";
 import PageHeader from "@/components/admin/shell/pageHeader";
+import { useCrumbName } from "@/components/admin/shell/crumbName";
 import Finding from "@/components/admin/ui/finding";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
 import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
@@ -176,6 +177,7 @@ export default function CourseDetail({ courseId }) {
         onSettled: () => queryClient.invalidateQueries({ queryKey: adminKeys.all }),
     });
     const editable = can("catalog.update");
+    useCrumbName(query.data?.title);
 
     if (query.isPending) return <section className="rounded-lg border border-border bg-card" aria-busy="true" aria-label="Loading course"><ul><ListSkeleton /></ul></section>;
     if (query.isError || !query.data) {

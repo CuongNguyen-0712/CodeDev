@@ -16,6 +16,7 @@ import { AdminProvider } from "@/components/admin/adminContext";
 import StepUpDialog from "@/components/admin/mfa/stepUpDialog";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import CommandPalette from "@/components/admin/shell/commandPalette";
+import { CrumbNameProvider, useRegisteredCrumbName } from "@/components/admin/shell/crumbName";
 import { useTheme } from "@/contexts/themeContext";
 import { ADMIN_FOOTER_NAV, ADMIN_NAV, SETTINGS_SECTIONS, activeNavKey } from "@/lib/adminPermissions";
 import { cn } from "@/lib/utils";
@@ -80,6 +81,7 @@ function NavItems({ items, activeKey, counts = {} }) {
 }
 
 function Crumbs({ pathname }) {
+    const crumbName = useRegisteredCrumbName();
     const segments = pathname.split("/").filter(Boolean).slice(1);
     const section = [...ADMIN_NAV, ...ADMIN_FOOTER_NAV].find((item) => item.href === `/admin/${segments[0]}`);
 
@@ -95,7 +97,7 @@ function Crumbs({ pathname }) {
                     const href = `/admin/${segments.slice(0, index + 1).join("/")}`;
                     const label = index === 0 ? section?.label || segment
                         : segments[0] === "settings" ? SETTINGS_SECTIONS.find((item) => item.key === segment)?.label || segment
-                        : segment === "new" ? "New" : decodeURIComponent(segment);
+                        : segment === "new" ? "New" : index === segments.length - 1 && crumbName || decodeURIComponent(segment);
                     const last = index === segments.length - 1;
                     return [
                         <BreadcrumbSeparator key={`s-${href}`} className="shrink-0" />,
@@ -196,6 +198,7 @@ export default function AdminShell({ permissions, environment, user, children })
 
     return (
         <AdminProvider permissions={permissions} environment={environment}>
+            <CrumbNameProvider>
             <SidebarProvider className="admin-shell h-dvh min-h-0 overflow-hidden">
                 <a
                     href="#admin-main"
@@ -278,6 +281,7 @@ export default function AdminShell({ permissions, environment, user, children })
             </SidebarProvider>
             {!logout && <StepUpDialog />}
             <CommandPalette permissions={permissions} open={!logout && paletteOpen} onOpenChange={setPaletteOpen} />
+            </CrumbNameProvider>
         </AdminProvider>
     );
 }

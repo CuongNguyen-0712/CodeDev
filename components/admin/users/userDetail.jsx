@@ -13,6 +13,7 @@ import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import { useAdmin } from "@/components/admin/adminContext";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import PageHeader from "@/components/admin/shell/pageHeader";
+import { useCrumbName } from "@/components/admin/shell/crumbName";
 import DangerZone from "@/components/admin/ui/dangerZone";
 import Finding from "@/components/admin/ui/finding";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
@@ -317,6 +318,7 @@ export default function UserDetail({ userId }) {
     const { can } = useAdmin();
     const { showAlert } = useApp();
     const { data: user, isPending, isError, refetch } = useQuery(adminQueries.user(userId));
+    useCrumbName(user?.username);
     const [{ tab: urlTab }, updateUrl] = useUrlFilters({ tab: TABS.map((item) => item.key) }, { tab: "activity" });
     const [dialog, setDialog] = useState(null);
     const [until, setUntil] = useState("");

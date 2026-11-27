@@ -12,6 +12,7 @@ import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import { useAdmin } from "@/components/admin/adminContext";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import PageHeader from "@/components/admin/shell/pageHeader";
+import { useCrumbName } from "@/components/admin/shell/crumbName";
 import Finding from "@/components/admin/ui/finding";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
 import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
@@ -187,6 +188,7 @@ export default function RunDetail({ runId }) {
         refetchIntervalInBackground: false,
         retry: retryTransient,
     });
+    useCrumbName(run && `Run · ${run.challenge_title}`);
 
     if (isPending) return <section className="rounded-lg border border-border bg-card" aria-busy="true" aria-label="Loading run"><ul><ListSkeleton /></ul></section>;
     if (isError || !run) {
