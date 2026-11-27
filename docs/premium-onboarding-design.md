@@ -149,13 +149,13 @@ same-origin + rate limit. Lỗi nghiệp vụ có `code`.
 | GET | `/api/commerce/entitlements` | `{ courseIds[], items[] }` |
 | GET | `/api/commerce/orders`, `/api/commerce/orders/[id]` | Lịch sử đơn (chỉ của mình → chống IDOR) |
 | POST | `/api/commerce/redeem` | `{ courseId, idempotencyKey }` → `{ order, pointsSpent, balanceAfter, replayed }`. Lỗi: `INSUFFICIENT_POINTS` 402, `ALREADY_OWNED` 409, `COURSE_UNAVAILABLE` 404, `NO_POINTS_OFFER` 409, `IDEMPOTENCY_CONFLICT` 422 |
-| POST | `/api/commerce/checkout` | `{ courseId, idempotencyKey }` → `{ order, checkoutUrl }` (503 `PAYMENTS_DISABLED` khi chưa cấu hình provider) |
+| POST | `/api/commerce/checkout` | `{ courseId, idempotencyKey, method? }` (`method`: `vietqr` mặc định, hoặc `card`) → `{ order, checkoutUrl }` (503 `PAYMENTS_DISABLED` khi phương thức chưa bật hoặc chưa cấu hình provider; 502 `PROVIDER_UNAVAILABLE` khi provider lỗi) |
 | POST | `/api/webhooks/payments/[provider]` | Raw body + chữ ký; 200 processed/duplicate, 401 chữ ký sai, 500 lỗi tạm (provider retry) |
 | GET/PATCH | `/api/admin/courses`, `/api/admin/courses/[id]` | Danh sách / sửa metadata (`course.update`) |
 | POST | `/api/admin/courses/[id]/publish` | `{ status }` (`course.publish`) |
 | POST/DELETE | `/api/admin/courses/[id]/offers` | Đặt / tắt giá (`course.price`) |
 | POST | `/api/admin/points/adjust` | `{ userId, amount, reason, idempotencyKey }` (`points.adjust`) |
-| POST | `/api/admin/orders/[id]/refund` | Hoàn đơn point (`order.refund`); đơn tiền hoàn qua provider → webhook |
+| POST | `/api/admin/orders/[id]/refund` | Hoàn đơn point (`order.refund`); đơn tiền: payOS hoàn tay rồi ghi `transferReference`, Stripe hoàn qua API (xem [payments.md](payments.md)) |
 | POST/DELETE | `/api/admin/entitlements` | Grant / revoke (`entitlement.grant`) |
 
 _Bốn dòng ghi `/api/onboarding/{preferences,complete,skip}` ở trên đã thay bằng `saveOnboardingStepAction`, `updatePreferencesAction`, `completeOnboardingAction`, `skipOnboardingAction` (`actions/onboarding.actions.js`), xem `docs/superpowers/specs/2026-11-10-api-vs-action-boundary-design.md`._
@@ -314,14 +314,22 @@ Triển khai production (cần người dùng duyệt từng bước):
 3. Deploy app (migrations expand-only: app cũ vẫn chạy được trong lúc deploy, trừ việc hàm SQL mới
    chặn truy cập khóa không có entitlement — migration backfill entitlement `free` cho mọi người đã đăng ký trước).
 4. `npm run db:compare` + `db:export`.
-5. Payment: chỉ bật khi người dùng chọn provider và cấu hình secret; trước đó `/checkout` trả 503.
+5. Payment: production dùng payOS (VietQR), `PAYMENT_METHODS=vietqr`; thẻ (Stripe) tắt cho tới khi có tài khoản live và `STRIPE_WEBHOOK_SECRET`. Chưa cấu hình thì `/checkout` trả 503. Chi tiết và runbook: [payments.md](payments.md).
+
+## Provider thanh toán
+
+Production nhận VietQR qua payOS; thẻ quốc tế qua Stripe Checkout đã có trong code nhưng tạm tắt ở production (xem [thiết kế](superpowers/specs/2026-11-27-payos-payment-design.md) và [payments.md](payments.md)). `mock` chỉ dùng cho test và môi trường không có khoá thật.
 
 ## Biến môi trường mới
 
 | Biến | Ý nghĩa |
 |---|---|
-| `PAYMENT_PROVIDER` | Provider dùng cho checkout (`mock` khi phát triển). Trống → `/api/commerce/checkout` trả 503 `PAYMENTS_DISABLED` |
+| `PAYMENT_METHODS` | Phương thức nhận đơn mới, phân cách bằng dấu phẩy: `vietqr`, `card` (mặc định `vietqr`). Chỉ chặn đơn mới; webhook và đối soát theo khoá của provider. Production: `vietqr` |
+| `PAYMENT_PROVIDER` | Provider cho VietQR: `payos` ở production, `mock` ở staging và local. Trống → `/api/commerce/checkout` trả 503 `PAYMENTS_DISABLED` |
 | `PAYMENT_MOCK_WEBHOOK_SECRET` | Secret HMAC (≥16 ký tự, ví dụ `openssl rand -hex 24`) của provider `mock`. Provider `mock` luôn tắt khi `APP_ENV=production` |
+| `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` | Kênh payOS; production và local dùng kênh riêng |
+| `STRIPE_SECRET_KEY` | `sk_live_` / `rk_live_` ở production, `sk_test_` / `rk_test_` ở nơi khác; sai chế độ thì provider tắt |
+| `STRIPE_WEBHOOK_SECRET` | `whsec_` của endpoint Stripe; thiếu thì thẻ tắt hẳn (cả webhook) |
 | `SANITY_READ_TOKEN` | Token **chỉ đọc** của Sanity cho server, để dataset có thể chuyển sang private |
 
 ## Khác biệt so với mô tả

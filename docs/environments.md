@@ -154,6 +154,10 @@ ID) plus `BEAMS_SECRET_KEY` (the Primary key, server only); without them the Set
 `NEXT_PUBLIC_BEAMS_INSTANCE_ID` is inlined at build time: after adding or changing it, redeploy
 (Vercel: Redeploy without the build cache). A 503 from `/api/pusher/beams-auth` means the two
 server variables are missing in that deployment.
+Payments ([payments.md](payments.md)): `PAYMENT_PROVIDER=payos`, `PAYMENT_METHODS=vietqr`, `PAYOS_CLIENT_ID`,
+`PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`; then register the webhook with `npm run payos:webhook -- --env .env.production --origin https://<domain>`.
+Card stays off until `STRIPE_WEBHOOK_SECRET` is set and `card` is added to `PAYMENT_METHODS`; `STRIPE_SECRET_KEY` must be `sk_live_` / `rk_live_` in production and `_test_` everywhere else.
+`mock` is never enabled in production; staging keeps `PAYMENT_PROVIDER=mock`.
 Outside Vercel, `CLIENT_IP_HEADER` names the one header the proxy sets to the client address.
 `DB_POOL_MAX` and `DB_IDLE_TIMEOUT_MS` are optional: the pool (transactions only) defaults to 2 connections and a 5 s idle timeout
 per instance on Vercel, 10 and 30 s elsewhere; point `DATABASE_URL` at the Neon `-pooler` host.

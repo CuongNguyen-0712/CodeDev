@@ -93,7 +93,7 @@ Admin là một phần của app, chạy ở cả ba môi trường với cùng 
 | URL | `http://localhost:3000/admin` | URL preview của Vercel, có Vercel Authentication | `https://<domain>/admin` |
 | Dữ liệu | PostgreSQL, Redis, MinIO, Mailpit, Inngest dev server trên máy | Neon branch `staging` (dữ liệu production đã ẩn danh, 2.3), Redis và storage tách riêng | Neon `production`, Upstash, Neon S3, Gmail, Inngest Cloud |
 | Đăng nhập | Email + mật khẩu, OAuth nếu `.env.local` có app OAuth riêng cho localhost | Email + mật khẩu (mật khẩu chung của staging sau khi ẩn danh) | Email + mật khẩu, Google, GitHub |
-| Thanh toán | Provider `mock` (tuỳ chọn SePay chế độ thử, mục 07) | Provider `mock` (tuỳ chọn SePay chế độ thử) | Provider `mock` |
+| Thanh toán | Provider `mock` (payOS và Stripe test qua tunnel / `stripe listen`, mục 07) | Provider `mock` | payOS (VietQR); thẻ Stripe tắt |
 | Super admin đầu tiên | `npm run admin:role -- grant <email> super_admin` với `.env.local` | Cùng lệnh với env của staging | Cùng lệnh với `--env .env.production` (như `db:migrate:prod`) |
 | Nhận biết môi trường | Chip "Development" trung tính | Chip "Staging" màu `info`, dải 4px `info` ở mép trên, tiêu đề tab "STAGING ·" | Chip "Production" màu cảnh báo, dải 4px `warning`, tiêu đề tab "PROD ·" |
 | Grafana | Docker profile `monitoring` (mục 6) | Không cần dashboard riêng; dùng chung Grafana Cloud với biến `env` nếu muốn | Grafana Cloud Free (mục 6) |
@@ -474,9 +474,9 @@ Một trang, các khối làm mới 60 giây (TanStack Query `refetchInterval`, 
 - "Platform / Storage / Feature settings" gộp thành một trang chỉ đọc. Đổi cấu hình vẫn qua env và deploy.
 - Bảng feature flag (`ops.settings`) chỉ làm khi có một cờ cụ thể cần bật tắt lúc chạy; hiện chưa có.
 
-### 07. Thanh toán (học tập và thử nghiệm)
+### 07. Thanh toán
 
-Thanh toán hiện chạy được và đủ cho mục đích học tập: provider `mock` có webhook ký HMAC (`services/payments/index.js`), webhook `app/api/webhooks/payments/[provider]/route.js`, hàm DB `public.apply_payment_event`, admin có Orders và hoàn điểm. Không có kế hoạch thu tiền thật.
+Thanh toán chạy được với provider `mock` (test và staging), payOS (VietQR, production) và Stripe (thẻ, tạm tắt ở production): `services/payments/`, webhook `app/api/webhooks/payments/[provider]/route.js`, hàm DB `public.apply_payment_event`. Admin có Orders, hoàn điểm và hoàn đơn tiền (payOS ghi nhận chuyển khoản tay, Stripe qua API). Thiết kế: [payos-payment-design](superpowers/specs/2026-11-27-payos-payment-design.md); runbook: [payments.md](payments.md).
 
 **Admin cho thanh toán** (mở rộng màn Orders, kiểu danh sách Deployments), dùng được ngay với `mock`:
 
@@ -485,13 +485,13 @@ Thanh toán hiện chạy được và đủ cho mục đích học tập: provi
 | Payments | Danh sách `commerce.payment`: provider, số tiền, trạng thái, đơn liên quan, thời điểm; chi tiết có các `commerce.payment_event` (payload chỉ xem với `payment.reconcile`) | `payment.read` |
 | Webhook lỗi | Sự kiện bị từ chối (chữ ký sai, payload sai) và lần xử lý lỗi, để thử và gỡ lỗi luồng webhook | `payment.read` |
 
-**Tuỳ chọn để học: tích hợp SePay ở chế độ thử.** Nếu muốn học luồng chuyển khoản VietQR thật, thêm provider `sepay` vào cùng lớp provider ([tài liệu](https://developer.sepay.vn/en/sepay-webhooks/bat-dau-nhanh)):
+**Hướng đã không chọn: SePay.** Đã chọn payOS cho VietQR. Nếu muốn học luồng chuyển khoản VietQR thật, thêm provider `sepay` vào cùng lớp provider ([tài liệu](https://developer.sepay.vn/en/sepay-webhooks/bat-dau-nhanh)):
 
 - `createCheckout`: mã thanh toán ngắn, duy nhất cho mỗi payment, trang hiển thị VietQR với đúng số tiền và nội dung chuyển khoản.
 - `parseWebhook`: kiểm HMAC-SHA256 hoặc header `Authorization: Apikey …` (so sánh constant-time) trước khi đọc body; bỏ qua `transferType = out`; tìm mã thanh toán trong nội dung chuyển khoản; `eventId` = mã giao dịch SePay; số tiền là VND.
 - Route webhook trả `{"success": true}` theo yêu cầu của SePay (hiện trả `{"received": true}`), nên mỗi provider tự định nghĩa phản hồi thành công.
 - Admin thêm khối "Unmatched transfers" (tiền vào không khớp đơn, ghép tay có lý do, quyền `payment.reconcile`).
-- Chỉ bật ở local và staging với số tiền nhỏ hoặc môi trường thử của SePay; production giữ `mock`. Nếu một ngày thu tiền thật thì phải xem lại hosting: Vercel Hobby không cho dùng thương mại, và Neon Free tạm dừng DB khi hết hạn mức.
+- Thu tiền thật thì phải xem lại hosting: Vercel Hobby không cho dùng thương mại, và Neon Free tạm dừng DB khi hết hạn mức.
 
 **Khác với đề xuất gốc:** không có trong 6 module ban đầu; thêm vì luồng thanh toán đã có trong code và cần màn xem lại khi thử.
 
