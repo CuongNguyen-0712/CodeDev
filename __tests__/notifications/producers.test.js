@@ -10,7 +10,7 @@ vi.mock("@/services/notification.service", () => ({ notificationService: { notif
 
 const commerceDb = { redeem: vi.fn(), applyPaymentEvent: vi.fn(), getOrder: vi.fn() };
 vi.mock("@/db/commerce.db", () => ({ commerceDb }));
-vi.mock("@/lib/cacheKeys", () => ({ invalidateUserCache: vi.fn(async () => {}), cacheKeys: {}, TTL: {} }));
+vi.mock("@/lib/cacheKeys", () => ({ invalidateUserCache: vi.fn(async () => {}), cacheKeys: { adminCount: (kind) => `cache:admin:count:${kind}` }, TTL: {} }));
 vi.mock("@/lib/pusher", () => ({ publishToUser: vi.fn(), publish: vi.fn() }));
 vi.mock("@/services/payments", () => ({ getCheckoutProvider: () => null }));
 vi.mock("@/services/emailVerification.service", () => ({ emailVerificationService: { assertVerified: vi.fn(async () => {}) } }));
@@ -19,7 +19,7 @@ const client = {};
 vi.mock("@/lib/dbTransaction", () => ({ withTransaction: (fn) => fn(client) }));
 const adminDb = { findUserForUpdate: vi.fn(), postPoints: vi.fn(), postExp: vi.fn(), audit: vi.fn(async () => {}) };
 vi.mock("@/db/admin.db", () => ({ adminDb }));
-vi.mock("@/lib/cache", () => ({ redis: { del: vi.fn() } }));
+vi.mock("@/lib/cache", () => ({ redis: { del: vi.fn(async () => 1) } }));
 vi.mock("@/lib/pageCache", () => ({ revalidateCoursePage: vi.fn(), revalidateCatalogStats: vi.fn() }));
 vi.mock("@/services/adminUser.service", () => ({ maskEmail: (v) => v }));
 
