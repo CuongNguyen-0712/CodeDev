@@ -23,6 +23,9 @@ describe("shared admin pieces", () => {
         expect(container.querySelectorAll("li")).toHaveLength(6);
         rerender(<ul><ListSkeleton rows={2} /></ul>);
         expect(container.querySelectorAll("li")).toHaveLength(2);
+        expect(container.querySelector("li > *").className).toContain("h-10");
+        rerender(<ul><ListSkeleton rows={1} height="h-14" /></ul>);
+        expect(container.querySelector("li > *").className).toContain("h-14");
     });
 
     it("EmptyLine renders its children", () => {
