@@ -17,7 +17,7 @@ let sql, dbPool, commerceService, commerceDb, adminService, generateSonyflake, w
 const users = {};
 const SYNC_USERS = Array.from({ length: 28 }, (_, i) => `s${i}`);
 const REC_USERS = Array.from({ length: 10 }, (_, i) => `r${i}`);
-const REF_USERS = Array.from({ length: 16 }, (_, i) => `x${i}`);
+const REF_USERS = Array.from({ length: 18 }, (_, i) => `x${i}`);
 const courses = {};
 const originalFetch = globalThis.fetch;
 let seq = 0;
@@ -793,6 +793,45 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
             expect(await refund(viaStripe.orderId)).toMatchObject({ status: "refunded" });
             expect((await orderRow(viaStripe.orderId)).status).toBe("refunded");
             expect(await activeEntitlementCount(viaPayos.orderId)).toBe(1);
+        });
+
+        it("an order that became legitimate during the refund is 409 ORDER_CHANGED and keeps its access", async () => {
+            setEnv(providerEnv());
+            stubFetch(payosCheckoutRoute());
+            const { orderId } = await checkoutAs(freshUser(), courses.main, "vietqr");
+            const payment = await paymentOf(orderId);
+            stubFetch({ "GET /v2/payment-requests/": payosStatusBody("EXPIRED", 1000) });
+            await commerceService.syncOrder({ userId: users[REF_USERS[refUser - 1]].publicId, orderId });
+            expect((await orderRow(orderId)).failure_reason).toBe("underpaid_refund_required");
+
+            // The full payment arrives while payOS is being asked.
+            stubFetch({
+                "GET /v2/payment-requests/": async () => {
+                    await payosWebhook(payosPaid(payment));
+                    await commerceService.syncOrder({ userId: users[REF_USERS[refUser - 1]].publicId, orderId });
+                    return payosStatusBody("EXPIRED", 1000);
+                },
+            });
+            await sql(`UPDATE commerce.payment SET status = 'pending', failure_code = NULL WHERE public_id = $1`, [payment.public_id]);
+            await expect(refund(orderId)).rejects.toMatchObject({ status: 409, errorCode: "ORDER_CHANGED" });
+            expect((await orderRow(orderId)).status).toBe("completed");
+            expect(await activeEntitlementCount(orderId)).toBe(1);
+            expect(await auditOf(orderId)).toBeFalsy();
+        });
+
+        it("Stripe: refund succeeded after charge.refunded already refunded the order is a success audited via webhook", async () => {
+            const { orderId, payment } = await paidStripe({ id: "re_race", status: "succeeded", amount: 50000 });
+            stubFetch({
+                "GET /checkout/sessions/": { payment_intent: "pi_refund" },
+                "POST /refunds": async () => {
+                    stubFetch({ "GET /payment_intents/": { id: "pi_refund", metadata: { paymentId: payment.public_id } } });
+                    await stripeWebhook({ id: `evt_${next()}`, type: "charge.refunded", data: { object: { payment_intent: "pi_refund", refunded: true } } });
+                    return { id: "re_race", status: "succeeded", amount: 50000 };
+                },
+            });
+            expect(await refund(orderId, { transferReference: undefined })).toMatchObject({ status: "refunded", amountRefunded: 50000 });
+            expect((await auditOf(orderId)).after).toMatchObject({ stripeRefundId: "re_race", revoked: 0, via: "webhook", amountRefunded: 50000 });
+            expect(await activeEntitlementCount(orderId)).toBe(0);
         });
 
         it("a pending order with nothing flagged is 409", async () => {

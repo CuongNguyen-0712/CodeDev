@@ -336,8 +336,26 @@ export const adminService = {
 
         const result = await withTransaction(async (client) => {
             const order = await adminDb.lockOrder(client, orderId);
+            if (order.status === "refunded" && evidence.stripeRefundId) {
+                // Stripe moved the money and its charge.refunded webhook committed first: record who asked.
+                await adminDb.audit(client, {
+                    actorId: actor.id,
+                    action: "order.refund",
+                    targetType: "order",
+                    targetId: order.public_id,
+                    reason,
+                    before: { status: order.status },
+                    after: { status: "refunded", amountRefunded, currency: order.currency, ...evidence, revoked: 0, via: "webhook" },
+                    ip,
+                });
+                return { userId: order.user_public_id, revoked: 0 };
+            }
             if (!isRefundable(order)) {
                 throw new ApiError(`This order cannot be refunded (it is ${order.status}).`, 409, { code: "ORDER_NOT_REFUNDABLE" });
+            }
+            // The amount was read for the order as it was; a late payment or sync may have changed it since.
+            if (order.status !== first.status || order.failure_reason !== first.failure_reason) {
+                throw new ApiError("The order changed while the refund was running. Reload and try again.", 409, { code: "ORDER_CHANGED" });
             }
             await adminDb.markPaymentRefunded(client, payment.id);
             await adminDb.markOrderRefunded(client, order.id);
