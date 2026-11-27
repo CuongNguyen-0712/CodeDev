@@ -13,6 +13,7 @@ import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import { useAdmin } from "@/components/admin/adminContext";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import PageHeader from "@/components/admin/shell/pageHeader";
+import DangerZone from "@/components/admin/ui/dangerZone";
 import Finding from "@/components/admin/ui/finding";
 import StatusDot from "@/components/admin/ui/statusDot";
 import { DateField } from "@/components/admin/ui/dateField";
@@ -405,7 +406,7 @@ export default function UserDetail({ userId }) {
             </div>
 
             {mayChangeStatus && user.state !== "blocked" && (
-                <section className="mt-10 rounded-lg border border-destructive/50" aria-label="Danger zone">
+                <DangerZone>
                     <div className="space-y-1 p-5">
                         <h2 className="text-sm font-semibold">Block account</h2>
                         <p className="text-sm text-muted-foreground">
@@ -415,7 +416,7 @@ export default function UserDetail({ userId }) {
                     <div className="flex justify-end border-t border-destructive/30 bg-destructive-soft/40 px-5 py-3">
                         <Button variant="destructive" size="sm" onClick={() => setDialog({ kind: "block" })}>Block account</Button>
                     </div>
-                </section>
+                </DangerZone>
             )}
 
             <ConfirmDialog

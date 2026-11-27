@@ -15,7 +15,7 @@ export const matches = (query, ...fields) => {
  * field types freely and `onChange` runs once typing pauses, as the Users search does for the URL.
  * `children` (filter selects) sit next to the field; without `total` the count is left out.
  */
-export default function ListSearch({ value, onChange, label, shown, total, noun = "rows", delay = 0, children }) {
+export default function ListSearch({ value, onChange, label, shown, total, noun = "rows", delay = 0, placeholder, className, children }) {
     const [draft, setDraft] = useState(value);
     const sent = useRef(value);
 
@@ -31,8 +31,8 @@ export default function ListSearch({ value, onChange, label, shown, total, noun 
     }, [draft, delay, onChange]);
 
     return (
-        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <SearchInput className="w-full max-w-sm" value={draft} onChange={(event) => setDraft(event.target.value)} onClear={() => setDraft("")} label={label} maxLength={100} />
+        <div className={`mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5${className ? ` ${className}` : ""}`}>
+            <SearchInput className="w-full max-w-sm" value={draft} onChange={(event) => setDraft(event.target.value)} onClear={() => setDraft("")} label={label} placeholder={placeholder} maxLength={100} />
             {children}
             {total != null && (
                 <p className="text-sm text-muted-foreground" aria-live="polite">

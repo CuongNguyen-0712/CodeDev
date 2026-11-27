@@ -95,6 +95,7 @@ export const adminRunService = {
     expireAll: async ({ actor, reason, ip = null }) => {
         const closed = await codeRunDb.expireAll({ limit: 500 });
         await audit(actor, "coderun.expire_all", "expired", reason, { after: { closed }, ip });
+        await adminCountsService.invalidate("runs");
         return { closed };
     },
 };

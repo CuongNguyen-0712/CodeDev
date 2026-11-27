@@ -133,6 +133,18 @@ describe.skipIf(!hasDb)("admin counts (PostgreSQL)", () => {
             expect((await cached()).runs).toBe(before - 1);
         });
 
+        it("runs (expire all)", async () => {
+            if (!challengeId) return;
+            await sql(
+                `INSERT INTO challenge.code_runs (public_id, user_id, challenge_id, run_type, language, source_snapshot, status, deadline_at, queued_at)
+                 VALUES ($1, $2, $3, 'manual', 'python', '{"code":"1"}', 'queued', now() - interval '1 hour', now() - interval '2 hours')`, [`${TAG}x`, userId, challengeId]
+            );
+            const before = (await get()).runs;
+            const { closed } = await adminRunService.expireAll({ actor: actor(), reason, ip });
+            expect(closed).toBeGreaterThan(0);
+            expect((await cached()).runs).toBeLessThan(before);
+        });
+
         it("feedback", async () => {
             const row = (await sql(`INSERT INTO community.feedback (user_id, title, feedback) VALUES ($1, $2, 'x') RETURNING id`, [userId, `${TAG} fb2`])).rows[0];
             const before = (await get()).feedback;
