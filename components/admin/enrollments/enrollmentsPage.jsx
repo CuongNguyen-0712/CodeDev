@@ -17,7 +17,7 @@ import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { Label } from "@/components/shadcn/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
-import ListSearch from "@/components/admin/ui/listSearch";
+import ListSearch, { trim } from "@/components/admin/ui/listSearch";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
 import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
 import { adminKeys } from "@/keys/admin.keys";
@@ -43,7 +43,7 @@ function UserFilter({ userId, username, onPick }) {
     }
     return (
         <div className="relative">
-            <ListSearch value={term} onChange={(value) => setTerm(value.trim())} label="Find a user" placeholder="Find a user" delay={250} className="mb-0!" />
+            <ListSearch value={term} normalize={trim} onChange={setTerm} label="Find a user" placeholder="Find a user" delay={250} className="mb-0" />
             {term.length >= 2 && (
                 <ul className="absolute left-0 top-full z-20 mt-1 max-h-72 w-full min-w-64 list-none divide-y divide-border overflow-y-auto rounded-md border border-border bg-popover shadow-md" aria-label="Matching users">
                     {found.isError ? <li className="px-3 py-2 text-sm">Search failed.</li> : items.length === 0 ? (

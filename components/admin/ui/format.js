@@ -27,11 +27,11 @@ export function formatDate(value) {
     return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-CA", { timeZone: getDisplayTimeZone() });
 }
 
-export function formatDateTime(value) {
+export function formatDateTime(value, { seconds = false } = {}) {
     if (!value) return "—";
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "—";
-    return date.toLocaleString("en-GB", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: getDisplayTimeZone() });
+    return date.toLocaleString("en-GB", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", ...(seconds && { second: "2-digit" }), timeZone: getDisplayTimeZone() });
 }
 
 /** "14:05" in the admin time zone. */

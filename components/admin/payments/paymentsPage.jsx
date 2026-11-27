@@ -21,6 +21,7 @@ const TABS = [{ key: "payments", label: "Payments" }, { key: "webhooks", label: 
 const PAYMENT_STATUSES = ["pending", "succeeded", "failed", "cancelled", "refunded", "disputed"];
 // Payment status -> the shared StatusDot vocabulary.
 const DOT = { pending: "queued", succeeded: "completed", failed: "failed", cancelled: "cancelled", refunded: "degraded", disputed: "failed" };
+const providerKey = (text) => text.trim().toLowerCase();
 const orderHref = (id) => `/admin/orders?q=${encodeURIComponent(id)}`;
 const ROW = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none";
 
@@ -93,7 +94,7 @@ export default function PaymentsPage() {
         <>
             <TabBar tabs={TABS} value={tab} onChange={(key) => update({ tab: key, status: "" })} label="Payments view" />
 
-            <ListSearch value={provider} onChange={(value) => update({ provider: value.trim().toLowerCase() })} label="Filter by provider" placeholder="Provider" delay={300}>
+            <ListSearch value={provider} normalize={providerKey} onChange={(value) => update({ provider: value })} label="Filter by provider" placeholder="Provider" maxLength={30} inputClassName="w-40" className="mb-4" delay={300}>
                 <Select value={effectiveStatus || "any"} onValueChange={(value) => update({ status: value === "any" ? "" : value })}>
                     <SelectTrigger className="w-44 capitalize" aria-label="Filter by status"><SelectValue /></SelectTrigger>
                     <SelectContent>

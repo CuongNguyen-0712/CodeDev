@@ -13,7 +13,7 @@ import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import PageHeader from "@/components/admin/shell/pageHeader";
 import RowAction from "@/components/admin/ui/rowAction";
 import TabBar from "@/components/admin/ui/tabBar";
-import ListSearch from "@/components/admin/ui/listSearch";
+import ListSearch, { trim } from "@/components/admin/ui/listSearch";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import { formatDate, formatRelative } from "@/components/admin/ui/format";
 import BatchBar, { RowCheckbox, SelectAll, useSelection } from "@/components/admin/ui/batchBar";
@@ -222,7 +222,7 @@ export default function BlogQueue() {
         <>
             <PageHeader title="Blog" description="Review first posts, decide appeals, and see when hidden posts are deleted." />
             <TabBar tabs={TABS} value={status} onChange={(key) => update({ status: key, q: "" })} counts={counts} label="Blog queues" />
-            {status !== "comments" && <ListSearch value={q} onChange={(value) => update({ q: value.trim() })} label="Search posts by title or author" delay={300} />}
+            {status !== "comments" && <ListSearch value={q} normalize={trim} onChange={(value) => update({ q: value })} label="Search posts by title or author" delay={300} />}
 
             {status === "comments" ? <CommentsPanel /> : <>
             <div className="overflow-hidden rounded-lg border border-border bg-card" aria-busy={query.isPending}>

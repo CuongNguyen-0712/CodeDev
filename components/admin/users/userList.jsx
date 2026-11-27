@@ -16,7 +16,7 @@ import DateRange, { urlDay } from "@/components/admin/ui/dateRange";
 import { formatDate, formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
-import ListSearch from "@/components/admin/ui/listSearch";
+import ListSearch, { trim } from "@/components/admin/ui/listSearch";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
 import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
@@ -103,7 +103,7 @@ export default function UserList() {
 
             <TabBar tabs={TABS} value={tab} onChange={(key) => update({ tab: key })} counts={counts} label="Account state" />
 
-            <ListSearch value={q} onChange={(value) => update({ q: value.trim() })} label="Search users" placeholder="Username, email or id" delay={300}>
+            <ListSearch value={q} normalize={trim} onChange={(value) => update({ q: value })} label="Search users" placeholder="Username, email or id" delay={300}>
                 <Select value={role || "any"} onValueChange={(value) => update({ role: value === "any" ? "" : value })}>
                     <SelectTrigger className="w-44" aria-label="Filter by role"><SelectValue /></SelectTrigger>
                     <SelectContent>

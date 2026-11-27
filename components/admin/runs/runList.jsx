@@ -18,7 +18,7 @@ import StatusDot from "@/components/admin/ui/statusDot";
 import TabBar from "@/components/admin/ui/tabBar";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import DateRange, { urlDay } from "@/components/admin/ui/dateRange";
-import ListSearch from "@/components/admin/ui/listSearch";
+import ListSearch, { trim } from "@/components/admin/ui/listSearch";
 import { formatDuration, formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Button } from "@/components/shadcn/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
@@ -163,7 +163,7 @@ export default function RunList() {
 
             <TabBar tabs={TABS} value={tab} onChange={(key) => update({ tab: key })} counts={first?.counts} label="Run state" />
 
-            <ListSearch value={q} onChange={(value) => update({ q: value.trim() })} label="Search by run id" delay={300}>
+            <ListSearch value={q} normalize={trim} onChange={(value) => update({ q: value })} label="Search by run id" delay={300}>
                 {user && <FilterChip label={`Learner: ${runs[0]?.username ?? user}`} onRemove={() => update({ user: "" })} />}
                 {challenge && <FilterChip label={`Challenge: ${runs[0]?.challenge_title ?? challenge}`} onRemove={() => update({ challenge: "" })} />}
                 <Select value={language || "any"} onValueChange={(value) => update({ language: value === "any" ? "" : value })}>
