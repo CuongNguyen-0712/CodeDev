@@ -10,6 +10,16 @@ const user = {
     sessions: [], roles: [], assignableRoles: [], permissions: {},
     enrollments: [{ course_id: "c1", title: "Rust 101", status: "in_progress", progress: 10, last_seen: null }],
 };
+// A tiny URL store so tab changes written by useUrlFilters come back through useSearchParams.
+const url = { search: "", listeners: new Set() };
+vi.mock("next/navigation", async () => {
+    const { useSyncExternalStore } = await import("react");
+    return {
+        usePathname: () => "/admin/users/pub-1",
+        useRouter: () => ({ replace: (href) => { url.search = href.split("?")[1] || ""; url.listeners.forEach((fn) => fn()); } }),
+        useSearchParams: () => new URLSearchParams(useSyncExternalStore((fn) => { url.listeners.add(fn); return () => url.listeners.delete(fn); }, () => url.search)),
+    };
+});
 vi.mock("@/clients/premium.client", () => ({ adminClient }));
 vi.mock("@/queries/premium.query", () => ({ adminQueries: { user: () => ({ queryKey: ["u"], queryFn: async () => user }) } }));
 vi.mock("@/contexts/appContext", () => ({ useApp: () => ({ showAlert: vi.fn() }) }));
@@ -25,6 +35,7 @@ const { default: UserDetail } = await import("@/components/admin/users/userDetai
 const page = { items: [], nextCursor: null };
 beforeEach(() => {
     perms.clear();
+    url.search = "";
     adminClient.getUserActivity.mockResolvedValue({ items: [], nextBefore: null });
     adminClient.listRuns.mockResolvedValue(page);
     adminClient.listEnrollments.mockResolvedValue(page);
@@ -41,14 +52,14 @@ const mount = () => render(
 describe("UserDetail tabs", () => {
     it("hides Runs, Access and Orders without their permission", async () => {
         mount();
-        await screen.findByRole("tab", { name: "activity" });
-        for (const name of ["runs", "access", "orders"]) expect(screen.queryByRole("tab", { name })).toBeNull();
+        await screen.findByRole("tab", { name: "Activity" });
+        for (const name of ["Runs", "Access", "Orders"]) expect(screen.queryByRole("tab", { name })).toBeNull();
     });
 
     it.each([
-        ["runs", "submission.read", "listRuns", { tab: "all", user: "pub-1" }],
-        ["access", "user.read", "listEnrollments", { user: "pub-1" }],
-        ["orders", "order.list", "getOrders", { user: "pub-1" }],
+        ["Runs", "submission.read", "listRuns", { tab: "all", user: "pub-1" }],
+        ["Access", "user.read", "listEnrollments", { user: "pub-1" }],
+        ["Orders", "order.list", "getOrders", { user: "pub-1" }],
     ])("%s tab asks for this user only", async (name, perm, method, expected) => {
         perms.add(perm);
         mount();
@@ -57,9 +68,18 @@ describe("UserDetail tabs", () => {
         expect(screen.getByRole("link", { name: /Open all/ }).getAttribute("href")).toMatch(/user=pub-1/);
     });
 
+    it("keeps the tab in the URL, and ignores a tab the admin may not open", async () => {
+        url.search = "tab=orders";
+        mount();
+        expect((await screen.findByRole("tab", { name: "Activity" })).getAttribute("aria-selected")).toBe("true");
+        fireEvent.click(screen.getByRole("tab", { name: "Roles" }));
+        expect(url.search).toBe("tab=roles");
+        expect(screen.getByRole("tab", { name: "Roles" }).getAttribute("aria-selected")).toBe("true");
+    });
+
     it("links learning course titles to the course", async () => {
         mount();
-        fireEvent.click(await screen.findByRole("tab", { name: "learning" }));
+        fireEvent.click(await screen.findByRole("tab", { name: "Learning" }));
         expect(screen.getByRole("link", { name: "Rust 101" }).getAttribute("href")).toBe("/admin/courses/c1");
     });
 });

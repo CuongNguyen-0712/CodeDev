@@ -15,17 +15,27 @@ import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import PageHeader from "@/components/admin/shell/pageHeader";
 import DangerZone from "@/components/admin/ui/dangerZone";
 import Finding from "@/components/admin/ui/finding";
+import ListErrorLine from "@/components/admin/ui/listErrorLine";
+import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import TabBar from "@/components/admin/ui/tabBar";
+import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import StatusDot from "@/components/admin/ui/statusDot";
 import { DateField } from "@/components/admin/ui/dateField";
 import { formatDate, formatDateTime, formatMoney, formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Button } from "@/components/shadcn/button";
 import { Field, FieldLabel } from "@/components/shadcn/field";
-import { Skeleton } from "@/components/shadcn/skeleton";
 import { cn } from "@/lib/utils";
 
-const TABS = ["activity", "learning", "sessions", "roles"];
-// Each extra tab needs the permission of the screen it summarises.
-const EXTRA_TABS = { runs: "submission.read", access: "user.read", orders: "order.list" };
+// A tab with a `permission` needs the permission of the screen it summarises.
+const TABS = [
+    { key: "activity", label: "Activity" },
+    { key: "learning", label: "Learning" },
+    { key: "sessions", label: "Sessions" },
+    { key: "roles", label: "Roles" },
+    { key: "runs", label: "Runs", permission: "submission.read" },
+    { key: "access", label: "Access", permission: "user.read" },
+    { key: "orders", label: "Orders", permission: "order.list" },
+];
 const KINDS = [
     { key: "admin", label: "Admin changes" },
     { key: "session", label: "Sign-ins" },
@@ -78,11 +88,11 @@ function Activity({ userId }) {
             </div>
             <div className="overflow-hidden rounded-lg border border-border bg-card">
                 {query.isPending ? (
-                    <div className="space-y-2 p-4">{Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-8 w-full" />)}</div>
+                    <ul><ListSkeleton rows={5} height="h-8" /></ul>
                 ) : query.isError ? (
-                    <p className="p-4 text-sm">Couldn&apos;t load the activity. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p>
+                    <ListErrorLine noun="activity" onRetry={() => query.refetch()} />
                 ) : items.length === 0 ? (
-                    <p className="p-4 text-sm text-muted-foreground">No activity of this kind.</p>
+                    <EmptyLine>No activity of this kind.</EmptyLine>
                 ) : (
                     <ul className="divide-y divide-border">
                         {items.map((item, index) => (
@@ -100,7 +110,7 @@ function Activity({ userId }) {
             </div>
             {query.hasNextPage && (
                 <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-                    {query.isFetchingNextPage ? "Loading…" : "Load older"}
+                    {query.isFetchingNextPage ? "Loading…" : "Load more"}
                 </Button>
             )}
         </div>
@@ -112,7 +122,7 @@ function Learning({ user, can }) {
         <div className="space-y-3">
             <div className="overflow-hidden rounded-lg border border-border bg-card">
                 {user.enrollments.length === 0 ? (
-                    <p className="p-4 text-sm text-muted-foreground">Not enrolled in any course.</p>
+                    <EmptyLine>Not enrolled in any course.</EmptyLine>
                 ) : (
                     <table className="w-full text-sm">
                         <thead>
@@ -159,11 +169,11 @@ function UserList({ label, queryKey, fetchPage, row, fullHref, empty }) {
         <div className="space-y-3">
             <div className="overflow-hidden rounded-lg border border-border bg-card">
                 {query.isPending ? (
-                    <div className="space-y-2 p-4">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-8 w-full" />)}</div>
+                    <ul><ListSkeleton rows={4} height="h-8" /></ul>
                 ) : query.isError ? (
-                    <p className="p-4 text-sm">Couldn&apos;t load {label}. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p>
+                    <ListErrorLine noun={label} onRetry={() => query.refetch()} />
                 ) : items.length === 0 ? (
-                    <p className="p-4 text-sm text-muted-foreground">{empty}</p>
+                    <EmptyLine>{empty}</EmptyLine>
                 ) : (
                     <ul className="divide-y divide-border">{items.map((item) => <li key={item.id ?? item.course?.id} className="px-4 py-2.5 text-sm">{row(item)}</li>)}</ul>
                 )}
@@ -249,7 +259,7 @@ function Sessions({ user, can, onRevoke }) {
         <div className="space-y-3">
             <div className="overflow-hidden rounded-lg border border-border bg-card">
                 {user.sessions.length === 0 ? (
-                    <p className="p-4 text-sm text-muted-foreground">No active session.</p>
+                    <EmptyLine>No active session.</EmptyLine>
                 ) : (
                     <ul className="divide-y divide-border">
                         {user.sessions.map((session) => (
@@ -307,7 +317,7 @@ export default function UserDetail({ userId }) {
     const { can } = useAdmin();
     const { showAlert } = useApp();
     const { data: user, isPending, isError, refetch } = useQuery(adminQueries.user(userId));
-    const [tab, setTab] = useState("activity");
+    const [{ tab: urlTab }, updateUrl] = useUrlFilters({ tab: TABS.map((item) => item.key) }, { tab: "activity" });
     const [dialog, setDialog] = useState(null);
     const [until, setUntil] = useState("");
     // datetime-local wants local time; the earliest end is an hour from when the screen opened.
@@ -322,21 +332,14 @@ export default function UserDetail({ userId }) {
     const fail = (error) => showAlert(error?.status || 500, error?.message || "The change was not saved");
     const done = (message) => () => { showAlert(200, message); refetch(); };
 
-    if (isPending) {
-        return <div className="space-y-4" aria-busy="true"><Skeleton className="h-10 w-64" /><Skeleton className="h-24 w-full rounded-lg" /><Skeleton className="h-64 w-full rounded-lg" /></div>;
-    }
+    if (isPending) return <section className="rounded-lg border border-border bg-card" aria-busy="true" aria-label="Loading user"><ul><ListSkeleton /></ul></section>;
     if (isError || !user) {
-        return (
-            <>
-                <PageHeader title="User" />
-                <p className="rounded-lg border border-border p-4 text-sm">
-                    Couldn&apos;t load this user. <button type="button" onClick={() => refetch()} className="font-medium text-primary-ink hover:underline">Retry</button>
-                </p>
-            </>
-        );
+        // The route id keeps an h1 for screen readers until the name is known.
+        return <><PageHeader title={userId} /><section className="rounded-lg border border-border bg-card"><ListErrorLine noun="user" onRetry={() => refetch()} /></section></>;
     }
 
-    const tabs = [...TABS, ...Object.keys(EXTRA_TABS).filter((key) => can(EXTRA_TABS[key]))];
+    const tabs = TABS.filter((item) => !item.permission || can(item.permission));
+    const tab = tabs.some((item) => item.key === urlTab) ? urlTab : "activity";
     const locked = user.state === "suspended" || user.state === "blocked";
     const mayChangeStatus = can("user.status") && user.permissions.canChangeStatus;
     const staff = user.roles.filter((role) => role.code !== "user" && role.code !== "student");
@@ -374,27 +377,9 @@ export default function UserDetail({ userId }) {
                 <Fact label="Status note">{user.status_reason || "—"}</Fact>
             </dl>
 
-            <div role="tablist" aria-label="User sections" className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {tabs.map((key) => (
-                    <button
-                        key={key}
-                        type="button"
-                        role="tab"
-                        id={`user-tab-${key}`}
-                        aria-selected={tab === key}
-                        aria-controls={`user-panel-${key}`}
-                        onClick={() => setTab(key)}
-                        className={cn(
-                            "shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm capitalize focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                            tab === key ? "border-foreground font-medium" : "border-transparent text-muted-foreground hover:text-foreground"
-                        )}
-                    >
-                        {key}
-                    </button>
-                ))}
-            </div>
+            <TabBar tabs={tabs} value={tab} onChange={(key) => updateUrl({ tab: key })} label="User sections" />
 
-            <div role="tabpanel" id={`user-panel-${tab}`} aria-labelledby={`user-tab-${tab}`}>
+            <div role="tabpanel">
                 {tab === "activity" && <Activity userId={userId} />}
                 {tab === "learning" && <Learning user={user} can={can} />}
                 {tab === "runs" && <Runs userId={userId} />}
