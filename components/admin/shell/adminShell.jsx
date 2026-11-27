@@ -17,6 +17,7 @@ import StepUpDialog from "@/components/admin/mfa/stepUpDialog";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import BottomBar from "@/components/admin/shell/bottomBar";
 import { ICONS } from "@/components/admin/shell/navIcons";
+import HelpMenu from "@/components/admin/shell/helpMenu";
 import CommandPalette from "@/components/admin/shell/commandPalette";
 import { CrumbNameProvider, useRegisteredCrumbName } from "@/components/admin/shell/crumbName";
 import { useTheme } from "@/contexts/themeContext";
@@ -262,6 +263,7 @@ export default function AdminShell({ permissions, environment, user, children })
                                 <span className="max-sm:hidden">Search</span>
                                 <kbd className="rounded border border-border bg-muted px-1 font-sans text-[11px] text-muted-foreground max-sm:hidden">Ctrl K</kbd>
                             </button>
+                            <HelpMenu />
                             <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold", env.chip)}>
                                 <span aria-hidden="true" className={cn("size-1.5 rounded-full", env.dot)} />
                                 {env.label}

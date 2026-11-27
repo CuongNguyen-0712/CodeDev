@@ -18,7 +18,8 @@ function destinations(granted) {
     const screens = [...ADMIN_NAV, ...ADMIN_FOOTER_NAV].filter((item) => [].concat(item.permission).some((code) => granted.has(code)));
     const settings = settingsSectionsFor(granted)
         .map((section) => ({ key: `settings-${section.key}`, href: `/admin/settings/${section.key}`, label: `Settings: ${section.label}` }));
-    return [...screens.map((item) => ({ key: item.key, href: item.href, label: item.label })), ...settings];
+    const guide = granted.has("admin.read") ? [{ key: "help", href: "/admin/help", label: "Admin guide" }] : [];
+    return [...screens.map((item) => ({ key: item.key, href: item.href, label: item.label })), ...guide, ...settings];
 }
 
 // Where a search result opens: its detail page, or its list page when it has none.
