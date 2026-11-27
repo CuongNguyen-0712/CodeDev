@@ -15,6 +15,7 @@ const MOCK_SECRET = crypto.randomBytes(24).toString("hex");
 let sql, dbPool, commerceService, generateSonyflake, webhookPOST, payosDataSignature, signatureHeader;
 
 const users = {};
+const SYNC_USERS = Array.from({ length: 26 }, (_, i) => `s${i}`);
 const courses = {};
 const originalFetch = globalThis.fetch;
 let seq = 0;
@@ -155,7 +156,7 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
         const ready = await one(`SELECT to_regclass('commerce.entitlement') AS t`);
         if (!ready.t) throw new Error("Run `npm run db:migrate` first");
 
-        for (const name of ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n"]) await makeUser(name);
+        for (const name of ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", ...SYNC_USERS]) await makeUser(name);
         await makeCourse("main");
         await makeCourse("cheap", { money: 10000 });
         await makeCourse("both");
@@ -356,5 +357,138 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
         const row = await one(
             `SELECT p.status FROM commerce.payment p JOIN commerce.orders o ON o.id = p.order_id WHERE o.user_id = $1`, [users.l.id]);
         expect(row.status).toBe("failed");
+    });
+
+    describe("sync (owner-triggered reconciliation)", () => {
+        let syncUser = 0;
+        const freshUser = () => users[SYNC_USERS[syncUser++]];
+
+        /** Checks out as a fresh user; set `state.status` to the body the provider's status call returns (an Error is thrown). */
+        async function setup(provider) {
+            setEnv(providerEnv());
+            const user = freshUser();
+            const state = { status: null };
+            stubFetch({
+                ...payosCheckoutRoute(),
+                ...stripeCheckoutRoute(),
+                "GET /v2/payment-requests/": () => {
+                    if (state.status instanceof Error) throw state.status;
+                    return { code: "00", desc: "success", data: state.status };
+                },
+                "GET /checkout/sessions/": () => state.status,
+            });
+            const order = await checkoutAs(user, courses.main, provider === "payos" ? "vietqr" : "card");
+            return { user, orderId: order.orderId, payment: await paymentOf(order.orderId), state };
+        }
+        const payosStatus = (status, amountPaid) => ({ status, amountPaid });
+        const stripeStatus = (payment, over) => ({ id: payment.provider_ref, status: "complete", payment_status: "paid", amount_total: Number(payment.amount_minor), ...over });
+        const paidStatus = (provider, payment) => (provider === "payos" ? payosStatus("PAID", Number(payment.amount_minor)) : stripeStatus(payment));
+        const webhookPaid = (provider, payment) => (provider === "payos" ? payosWebhook(payosPaid(payment)) : stripeWebhook(stripeCompleted(payment)));
+        const sync = (user, orderId) => commerceService.syncOrder({ userId: user.publicId, orderId });
+
+        describe.each(["payos", "stripe"])("%s", (provider) => {
+            it("paid without a webhook grants through sync", async () => {
+                const { user, orderId, payment, state } = await setup(provider);
+                state.status = paidStatus(provider, payment);
+                expect((await sync(user, orderId)).status).toBe("completed");
+                expect(await activeEntitlementCount(orderId)).toBe(1);
+            });
+
+            it("webhook then sync: already_applied, one entitlement", async () => {
+                const { user, orderId, payment, state } = await setup(provider);
+                expect((await webhookPaid(provider, payment)).body.result).toBe("granted");
+                state.status = paidStatus(provider, payment);
+                expect(await commerceService.syncPayment({ payment_id: payment.public_id, provider, provider_ref: payment.provider_ref, currency: payment.currency }))
+                    .toMatchObject({ result: "already_applied" });
+                expect((await sync(user, orderId)).status).toBe("completed");
+                expect(await activeEntitlementCount(orderId)).toBe(1);
+            });
+
+            it("concurrent webhook and sync grant exactly one entitlement", async () => {
+                const { user, orderId, payment, state } = await setup(provider);
+                state.status = paidStatus(provider, payment);
+                await Promise.all([webhookPaid(provider, payment), sync(user, orderId)]);
+                expect(await activeEntitlementCount(orderId)).toBe(1);
+                expect((await orderRow(orderId)).status).toBe("completed");
+            });
+
+            it("closed with amountPaid 0 cancels the order", async () => {
+                const { user, orderId, payment, state } = await setup(provider);
+                state.status = provider === "payos" ? payosStatus("EXPIRED", 0) : stripeStatus(payment, { status: "expired", payment_status: "unpaid" });
+                expect((await sync(user, orderId)).status).toBe("cancelled");
+                expect(await activeEntitlementCount(orderId)).toBe(0);
+            });
+
+            it("pending (and unknown statuses) changes nothing", async () => {
+                const { user, orderId, payment, state } = await setup(provider);
+                const statuses = provider === "payos"
+                    ? [payosStatus("PENDING", 0), payosStatus("SOMETHING_NEW", 0)]
+                    : [stripeStatus(payment, { status: "open", payment_status: "unpaid" }), stripeStatus(payment, { status: "weird", payment_status: "weird" })];
+                for (const status of statuses) {
+                    state.status = status;
+                    expect((await sync(user, orderId)).status).toBe("pending");
+                }
+                expect(await eventCount(`${payment.provider_ref}:sync:paid`)).toBe(0);
+            });
+        });
+
+        it("closed with amountPaid > 0 flags underpaid_refund_required and grants nothing", async () => {
+            const { user, orderId, payment, state } = await setup("payos");
+            state.status = payosStatus("EXPIRED", 1000);
+            expect(await sync(user, orderId)).toMatchObject({ status: "failed", failureReason: "underpaid_refund_required" });
+            expect(await activeEntitlementCount(orderId)).toBe(0);
+            expect(await one(`SELECT status, failure_code FROM commerce.payment WHERE public_id = $1`, [payment.public_id])).toMatchObject({ status: "failed", failure_code: "underpaid" });
+        });
+
+        it("failed closes the order as failed", async () => {
+            const { user, orderId, state } = await setup("payos");
+            state.status = payosStatus("FAILED", 0);
+            expect((await sync(user, orderId)).status).toBe("failed");
+        });
+
+        it("two partial transfers: each webhook amount_mismatch, sync on paid grants", async () => {
+            const { user, orderId, payment, state } = await setup("payos");
+            const half = Number(payment.amount_minor) / 2;
+            expect((await payosWebhook(payosPaid(payment, { amount: half }))).body.result).toBe("amount_mismatch");
+            expect((await payosWebhook(payosPaid(payment, { amount: half }))).body.result).toBe("amount_mismatch");
+            expect(await activeEntitlementCount(orderId)).toBe(0);
+            state.status = paidStatus("payos", payment);
+            expect((await sync(user, orderId)).status).toBe("completed");
+            expect(await activeEntitlementCount(orderId)).toBe(1);
+        });
+
+        it("paid after the order row expired still grants", async () => {
+            const { user, orderId, payment, state } = await setup("payos");
+            await sql(`UPDATE commerce.orders SET status = 'expired' WHERE public_id = $1`, [orderId]);
+            state.status = paidStatus("payos", payment);
+            expect((await sync(user, orderId)).status).toBe("completed");
+            expect(await activeEntitlementCount(orderId)).toBe(1);
+        });
+
+        it("a provider error leaves the order unchanged and still returns it", async () => {
+            const { user, orderId, state } = await setup("payos");
+            state.status = new Error("boom");
+            expect(await sync(user, orderId)).toMatchObject({ id: orderId, status: "pending" });
+        });
+
+        it("another user's order is a 404", async () => {
+            const { orderId } = await setup("payos");
+            await expect(sync(freshUser(), orderId)).rejects.toMatchObject({ status: 404 });
+        });
+
+        it("retry after a failed createCheckout attaches a new link that sync completes", async () => {
+            setEnv(providerEnv());
+            const user = freshUser();
+            stubFetch({ "POST /v2/payment-requests": { code: "20", desc: "error", data: null } });
+            await expect(checkoutAs(user, courses.main, "vietqr")).rejects.toMatchObject({ status: 502 });
+
+            const state = { status: null };
+            stubFetch({ ...payosCheckoutRoute(), "GET /v2/payment-requests/": () => ({ code: "00", desc: "success", data: state.status }) });
+            const retry = await checkoutAs(user, courses.main, "vietqr");
+            const payment = await paymentOf(retry.orderId);
+            expect(payment.provider_ref).toBeTruthy();
+            state.status = paidStatus("payos", payment);
+            expect((await sync(user, retry.orderId)).status).toBe("completed");
+        });
     });
 });

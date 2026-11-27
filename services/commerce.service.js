@@ -3,7 +3,7 @@ import { ApiError } from "@/lib/error/apiError";
 import { invalidateUserCache } from "@/lib/cacheKeys";
 import { publishToUser } from "@/lib/pusher";
 import { events, progressReasons } from "@/lib/realtime";
-import { getAvailableMethods, getCheckoutProvider, ORDER_TTL_MINUTES } from "@/services/payments";
+import { getAvailableMethods, getCheckoutProvider, getWebhookProvider, ORDER_TTL_MINUTES } from "@/services/payments";
 import { sha256Hex } from "@/services/payments/signature";
 import { emailVerificationService } from "@/services/emailVerification.service";
 import { notificationService } from "@/services/notification.service";
@@ -149,6 +149,58 @@ export const commerceService = {
         }
 
         return { result: result.result, orderId: result.order_id || null };
+    },
+
+    /**
+     * Asks the provider for the payment's state and feeds a synthetic event through
+     * applyPaymentEvent (same path as the webhook). Provider errors propagate.
+     */
+    syncPayment: async (row) => {
+        const provider = getWebhookProvider(row.provider);
+        if (!provider?.fetchStatus || !row.provider_ref) return { result: "unchanged" };
+
+        const { state, amountPaid } = await provider.fetchStatus(row.provider_ref);
+        if (state === "pending") return { result: "unchanged" };
+
+        if (state === "closed" && amountPaid > 0) {
+            const { rows } = await commerceDb.flagUnderpaid({ paymentId: row.payment_id });
+            if (rows[0]) await afterOwnershipChange(rows[0].user_id, null);
+            return { result: "underpaid", orderId: rows[0]?.order_id || null };
+        }
+
+        const ref = row.provider_ref;
+        const kind = { paid: "succeeded", closed: "cancelled", failed: "failed" }[state];
+        if (!kind) return { result: "unchanged" };
+        let currency = row.currency;
+        if (kind === "succeeded" && !currency) {
+            currency = (await commerceDb.getPaymentCurrency({ paymentId: row.payment_id })).rows[0]?.currency;
+        }
+
+        return commerceService.applyPaymentEvent({
+            provider: row.provider,
+            event: {
+                eventId: `${ref}:sync:${state === "closed" ? "cancelled" : state}`,
+                type: `payment.${kind}`,
+                providerRef: ref,
+                paymentId: row.payment_id,
+                amountMinor: state === "paid" ? amountPaid : null,
+                currency: state === "paid" ? currency : null,
+            },
+            rawBody: JSON.stringify({ source: "sync", state, providerRef: ref }),
+        });
+    },
+
+    /** Reconciles one of the user's open orders with the provider, then returns it. A provider outage just returns the order as it is. */
+    syncOrder: async ({ userId, orderId }) => {
+        const row = (await commerceDb.getPaymentForSync({ userId, orderId })).rows[0];
+        if (row && ["pending", "expired", "failed"].includes(row.order_status)) {
+            try {
+                await commerceService.syncPayment(row);
+            } catch {
+                console.warn(`[payments] sync failed ${row.payment_id}`);
+            }
+        }
+        return commerceService.getOrder({ userId, orderId });
     },
 
     getWallet: async ({ userId, before = null, limit = 20 }) => {
