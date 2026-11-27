@@ -17,12 +17,15 @@ import Finding from "@/components/admin/ui/finding";
 import StatusDot from "@/components/admin/ui/statusDot";
 import { DateField } from "@/components/admin/ui/dateField";
 import { formatDate, formatDateTime, formatNumber, formatRelative } from "@/components/admin/ui/format";
+import { formatMoney } from "@/components/admin/courseAdmin";
 import { Button } from "@/components/shadcn/button";
 import { Field, FieldLabel } from "@/components/shadcn/field";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { cn } from "@/lib/utils";
 
 const TABS = ["activity", "learning", "sessions", "roles"];
+// Each extra tab needs the permission of the screen it summarises.
+const EXTRA_TABS = { runs: "submission.read", access: "user.read", orders: "order.list" };
 const KINDS = [
     { key: "admin", label: "Admin changes" },
     { key: "session", label: "Sign-ins" },
@@ -123,7 +126,7 @@ function Learning({ user, can }) {
                         <tbody className="divide-y divide-border">
                             {user.enrollments.map((row) => (
                                 <tr key={row.course_id}>
-                                    <td className="max-w-0 truncate px-4 py-2.5">{row.title}</td>
+                                    <td className="max-w-0 truncate px-4 py-2.5"><Link href={`/admin/courses/${encodeURIComponent(row.course_id)}`} className="text-primary-ink hover:underline">{row.title}</Link></td>
                                     <td className="px-4 py-2.5 capitalize text-muted-foreground">{String(row.status || "").replace("_", " ")}</td>
                                     <td className="px-4 py-2.5 text-right tabular-nums">{formatNumber(row.progress)}%</td>
                                     <td className="px-4 py-2.5 text-right text-muted-foreground">{row.last_seen ? formatRelative(row.last_seen) : "—"}</td>
@@ -139,6 +142,105 @@ function Learning({ user, can }) {
                 </p>
             )}
         </div>
+    );
+}
+
+function UserList({ label, queryKey, fetchPage, row, fullHref, empty }) {
+    const query = useInfiniteQuery({
+        queryKey,
+        queryFn: ({ pageParam }) => fetchPage(pageParam),
+        initialPageParam: null,
+        getNextPageParam: (page) => page.nextCursor,
+        ...QUERY_TIMES.live,
+        retry: retryTransient,
+    });
+    const items = (query.data?.pages || []).flatMap((page) => page.items);
+    return (
+        <div className="space-y-3">
+            <div className="overflow-hidden rounded-lg border border-border bg-card">
+                {query.isPending ? (
+                    <div className="space-y-2 p-4">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-8 w-full" />)}</div>
+                ) : query.isError ? (
+                    <p className="p-4 text-sm">Couldn&apos;t load {label}. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p>
+                ) : items.length === 0 ? (
+                    <p className="p-4 text-sm text-muted-foreground">{empty}</p>
+                ) : (
+                    <ul className="divide-y divide-border">{items.map((item) => <li key={item.id ?? item.course?.id} className="px-4 py-2.5 text-sm">{row(item)}</li>)}</ul>
+                )}
+            </div>
+            <div className="flex items-center gap-3">
+                {query.hasNextPage && (
+                    <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
+                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
+                    </Button>
+                )}
+                <Link href={fullHref} className="text-sm text-primary-ink hover:underline">Open all {label}</Link>
+            </div>
+        </div>
+    );
+}
+
+const Two = ({ top, bottom, end }) => (
+    <span className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
+        <span className="min-w-0"><span className="block truncate">{top}</span><span className="block truncate text-xs text-muted-foreground">{bottom}</span></span>
+        <span className="text-xs text-muted-foreground">{end}</span>
+    </span>
+);
+
+function Runs({ userId }) {
+    return (
+        <UserList
+            label="runs"
+            queryKey={adminKeys.runList({ tab: "all", user: userId })}
+            fetchPage={(cursor) => adminClient.listRuns({ tab: "all", user: userId, cursor })}
+            fullHref={`/admin/runs?tab=all&user=${encodeURIComponent(userId)}`}
+            empty="No code runs."
+            row={(run) => (
+                <Link href={`/admin/runs/${encodeURIComponent(run.id)}`} className="block hover:underline">
+                    <Two top={run.challenge_title} bottom={`${run.language} · ${run.run_type === "submit" ? "submit" : "run"}`} end={<><StatusDot status={run.status} /> · {formatRelative(run.created_at)}</>} />
+                </Link>
+            )}
+        />
+    );
+}
+
+function Access({ userId }) {
+    return (
+        <UserList
+            label="course access"
+            queryKey={adminKeys.enrollments({ user: userId })}
+            fetchPage={(cursor) => adminClient.listEnrollments({ user: userId, cursor })}
+            fullHref={`/admin/enrollments?user=${encodeURIComponent(userId)}`}
+            empty="No course access."
+            row={({ course, register, entitlement }) => (
+                <Two
+                    top={<Link href={`/admin/courses/${encodeURIComponent(course.id)}`} className="text-primary-ink hover:underline">{course.title}</Link>}
+                    bottom={register ? `${String(register.status || "enrolled").replace("_", " ")} · ${register.progress}%` : "Never opened"}
+                    end={entitlement ? `${entitlement.source.replace("_", " ")} · ${entitlement.status}` : "No entitlement"}
+                />
+            )}
+        />
+    );
+}
+
+function Orders({ userId }) {
+    return (
+        <UserList
+            label="orders"
+            queryKey={adminKeys.orders({ user: userId, list: "infinite" })}
+            fetchPage={(cursor) => adminClient.getOrders({ user: userId, cursor })}
+            fullHref={`/admin/orders?user=${encodeURIComponent(userId)}`}
+            empty="No orders."
+            row={(order) => (
+                <Link href={`/admin/orders?q=${encodeURIComponent(order.id)}`} className="block hover:underline">
+                    <Two
+                        top={order.course_title}
+                        bottom={`${order.status} · ${formatDate(order.created_at)}`}
+                        end={order.payment_method === "points" ? `${order.points_total ?? 0} pts` : formatMoney(order.amount_minor, order.currency)}
+                    />
+                </Link>
+            )}
+        />
     );
 }
 
@@ -234,6 +336,7 @@ export default function UserDetail({ userId }) {
         );
     }
 
+    const tabs = [...TABS, ...Object.keys(EXTRA_TABS).filter((key) => can(EXTRA_TABS[key]))];
     const locked = user.state === "suspended" || user.state === "blocked";
     const mayChangeStatus = can("user.status") && user.permissions.canChangeStatus;
     const staff = user.roles.filter((role) => role.code !== "user" && role.code !== "student");
@@ -272,7 +375,7 @@ export default function UserDetail({ userId }) {
             </dl>
 
             <div role="tablist" aria-label="User sections" className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {TABS.map((key) => (
+                {tabs.map((key) => (
                     <button
                         key={key}
                         type="button"
@@ -294,6 +397,9 @@ export default function UserDetail({ userId }) {
             <div role="tabpanel" id={`user-panel-${tab}`} aria-labelledby={`user-tab-${tab}`}>
                 {tab === "activity" && <Activity userId={userId} />}
                 {tab === "learning" && <Learning user={user} can={can} />}
+                {tab === "runs" && <Runs userId={userId} />}
+                {tab === "access" && <Access userId={userId} />}
+                {tab === "orders" && <Orders userId={userId} />}
                 {tab === "sessions" && <Sessions user={user} can={can} onRevoke={() => setDialog({ kind: "revoke" })} />}
                 {tab === "roles" && <Roles user={user} can={can} onChange={(role, add) => setDialog({ kind: "role", role, add })} />}
             </div>
