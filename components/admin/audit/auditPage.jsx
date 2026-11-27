@@ -16,12 +16,17 @@ import { Skeleton } from "@/components/shadcn/skeleton";
 import { cn } from "@/lib/utils";
 import { plural } from "@/components/admin/ui/finding";
 import ListSearch from "@/components/admin/ui/listSearch";
+import DateRange, { urlDay } from "@/components/admin/ui/dateRange";
 
 const RANGES = [{ key: "1h", label: "1 hour" }, { key: "24h", label: "24 hours" }, { key: "7d", label: "7 days" }, { key: "30d", label: "30 days" }, { key: "all", label: "All" }];
 const TARGET_LINKS = {
     user: (id) => `/admin/users/${encodeURIComponent(id)}`,
     code_run: (id) => `/admin/runs/${encodeURIComponent(id)}`,
     course: (id) => `/admin/courses/${encodeURIComponent(id)}`,
+    order: (id) => `/admin/orders?q=${encodeURIComponent(id)}`,
+    announcement: () => "/admin/announcements",
+    post: () => "/admin/blog",
+    challenge: (id) => `/admin/challenges?q=${encodeURIComponent(id)}`,
 };
 
 const stamp = (value) => {
@@ -32,12 +37,12 @@ const stamp = (value) => {
 const show = (value) => (value === undefined ? "—" : typeof value === "object" ? JSON.stringify(value) : String(value));
 
 /** The audit screen's finding: volume over the facet window and where most of it went. */
-function auditFinding(facets, range) {
+function auditFinding(facets, range, custom) {
     const total = facets.actions.reduce((sum, item) => sum + item.count, 0);
     const target = facets.targets?.[0];
     const actor = facets.actors?.[0];
     // The facets are counted over the range the list shows (db/adminAudit.db.js).
-    const window = range === "all" ? "in all" : `in the last ${RANGES.find((item) => item.key === range)?.label || "7 days"}`;
+    const window = custom ? "in the chosen dates" : range === "all" ? "in all" : `in the last ${RANGES.find((item) => item.key === range)?.label || "7 days"}`;
     return `${plural(total, "change")} ${window}${target ? `, most often to ${target.value} (${formatNumber(target.count)})` : ""}${actor ? `, most by ${actor.value}` : ""}.`;
 }
 
@@ -92,7 +97,9 @@ function Diff({ before, after }) {
 }
 
 export default function AuditPage() {
-    const [filters, update] = useUrlFilters({ range: RANGES.map((item) => item.key), actor: 255, action: 60, target: 40, targetId: 100, q: 100 }, { range: "7d" });
+    const [urlFilters, update] = useUrlFilters({ range: RANGES.map((item) => item.key), actor: 255, action: 60, target: 40, targetId: 100, q: 100, from: 10, to: 10 }, { range: "7d" });
+    const filters = { ...urlFilters, from: urlDay(urlFilters.from), to: urlDay(urlFilters.to) };
+    const custom = Boolean(filters.from || filters.to);
     const [open, setOpen] = useState(null);
     const query = useInfiniteQuery({
         queryKey: [...adminKeys.audit(), filters],
@@ -119,7 +126,7 @@ export default function AuditPage() {
         <>
             <PageHeader
                 title="Audit"
-                description={facets?.actions?.length ? auditFinding(facets, filters.range) : "Every privileged change, newest first. The log is append-only."}
+                description={facets?.actions?.length ? auditFinding(facets, filters.range, custom) : "Every privileged change, newest first. The log is append-only."}
                 actions={filtered && <Button variant="outline" size="sm" onClick={clear}>Clear filters</Button>}
             />
             <div className="grid gap-4 @3xl:grid-cols-[14rem_minmax(0,1fr)] @3xl:gap-6">
@@ -132,13 +139,17 @@ export default function AuditPage() {
                                 <button
                                     key={range.key}
                                     type="button"
-                                    aria-pressed={filters.range === range.key}
-                                    onClick={() => update({ range: range.key })}
-                                    className={cn("rounded-md px-2 py-1.5 text-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", filters.range === range.key ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
+                                    aria-pressed={!custom && filters.range === range.key}
+                                    onClick={() => update({ range: range.key, from: "", to: "" })}
+                                    className={cn("rounded-md px-2 py-1.5 text-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", !custom && filters.range === range.key ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
                                 >
                                     {range.label}
                                 </button>
                             ))}
+                        </div>
+                        {/* Choosing a date drops the preset from the URL; the server ignores range when from / to are set. */}
+                        <div className="px-1 pt-1">
+                            <DateRange id="audit-date" label="Custom dates" from={filters.from} to={filters.to} onChange={(patch) => update({ ...patch, range: "" })} />
                         </div>
                     </div>
                     {/* Below lg the facet lists fold away so the log itself is on the first screen. */}
