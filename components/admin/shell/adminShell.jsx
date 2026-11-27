@@ -89,7 +89,7 @@ function Crumbs({ pathname }) {
                 </BreadcrumbItem>
                 {segments.map((segment, index) => {
                     const href = `/admin/${segments.slice(0, index + 1).join("/")}`;
-                    const label = index === 0 ? section?.label || segment
+                    const label = index === 0 ? section?.label || (segment === "help" ? "Admin guide" : segment)
                         : segments[0] === "settings" ? SETTINGS_SECTIONS.find((item) => item.key === segment)?.label || segment
                         : segment === "new" ? "New" : index === segments.length - 1 && crumbName || decodeURIComponent(segment);
                     const last = index === segments.length - 1;

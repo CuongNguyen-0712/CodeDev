@@ -41,7 +41,9 @@ Code trên nhánh `develop`, chưa push. A1 đã đóng trên production (migrat
 
 **P10 (2026-11-27):** số đếm việc đang chờ trên sidebar (`GET /api/admin/counts`, cache 30 s, poll 60 s khi tab hiển thị; Blog = bài chờ duyệt + kháng nghị + bị report, dùng chung SQL với tab Blog); thao tác hàng loạt (`blog/bulk`, `chat-reports/bulk`, `runs/bulk-cancel` cần 2FA gần đây; tối đa 50, mỗi mục audit riêng, trả `ok / skipped / failed`) với thanh chọn trên Blog, Chat reports, Runs; xuất CSV Users / Orders / Audit (tối đa 10 000 dòng, chặn formula injection, che email khi thiếu `user.pii`, audit `export`, giới hạn 3 lần / phút, header `X-Export-Truncated`); Overview link kèm bộ lọc và tự làm mới; Blog có số đếm trên tab và tìm theo tiêu đề / tác giả; Chat reports có tab Handled; bộ lọc Feedback / Comments lưu trên URL. Plan: `docs/superpowers/plans/2026-11-27-admin-p10-productivity.md`.
 
-**Tiếp theo:** P11 (backlog UI/UX), theo `docs/superpowers/specs/2026-11-26-admin-functional-gaps-design.md`. **Chưa làm, ngoài P9–P11:** OpenTelemetry G3 (P6).
+**P11 (2026-11-27):** danh sách Orders / Courses / Access / Challenges / System dead letter theo một khuôn (hàng 2 dòng, "Load more", `ListErrorLine`, `ListSkeleton`, `EmptyLine`, ngày qua `ui/format`); sửa khoá học chỉ ở trang chi tiết (bỏ hộp Manage; tab Settings, Pricing, `DangerZone`), tab của User / Course / Run lưu trên URL; breadcrumb hiện tên bản ghi (`useCrumbName`); chip phạm vi khi lọc theo user / khoá học / challenge; `ListSearch` có `placeholder`, `normalize`; thanh điều hướng ở đáy trên điện thoại (nút More mở sidebar); sidebar kéo giãn 200–360 px (prop `resizable` tuỳ chọn trong `components/shadcn/sidebar.jsx`, lưu `localStorage`); nút Help và trang `/admin/help`. Kèm sửa lỗi `ORDER BY id` sắp theo text khi chọn `id::text` (dead letter, outbox auth, đổi thứ tự module / bài) và test quét `db/*.js`. Không migration. Plan: `docs/superpowers/plans/2026-11-27-admin-p11-ui.md`.
+
+**Chưa làm:** OpenTelemetry G3 (P6).
 
 **Việc cần làm trên production, theo thứ tự:**
 
