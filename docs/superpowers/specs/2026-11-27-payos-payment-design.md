@@ -102,7 +102,7 @@ Gói `stripe` không được cài: lõi chỉ cần 4 lệnh gọi (tạo sessi
 - `purchaseSchema` nhận thêm `method: "vietqr" | "card"`, không bắt buộc, mặc định `"vietqr"` (tương thích client cũ).
 - `getCheckoutProvider(method)`:
   - `method` không có trong `PAYMENT_METHODS` → `null`.
-  - `vietqr` → provider tên trong `PAYMENT_PROVIDER` (`payos` hoặc `mock`).
+  - `vietqr` → provider tên trong `PAYMENT_PROVIDER` (`payos` hoặc `mock`); chỉ cho giá VND.
   - `card` → `stripe` khi đã bật.
   - Không có provider → 503 `PAYMENTS_DISABLED` như hiện nay.
 - `getOffers` trả thêm `money.methods`: các phương thức có trong `PAYMENT_METHODS` và có provider bật. `card` bị bỏ khi giá dưới `STRIPE_MIN_AMOUNT_VND = 15000` (đệm trên mức 0,50 USD).
@@ -229,7 +229,7 @@ Mở rộng `POST /api/admin/orders/[id]/refund` (quyền `order.refund`, xác t
 
 **payOS (tay):**
 
-1. Admin chuyển khoản trả người dùng ngoài hệ thống.
+1. Admin mở hộp hoàn tiền; app đọc số tiền payOS đã nhận (`GET /api/admin/orders/[id]/refund`, `amountPaid`) và hiển thị. Admin chuyển khoản đúng số đó cho người dùng ngoài hệ thống.
 2. Admin bấm hoàn, nhập lý do và `transferReference` (bắt buộc).
 3. Trước transaction: `fetchStatus`; `amountPaid = 0` → 409 `NOTHING_RECEIVED`; không gọi được → 502.
 4. Trong một `withTransaction`: payment và đơn thành `refunded`, entitlement của đơn bị thu hồi (`revoke_reason = 'refund'`), ghi audit (lý do, `transferReference`, `amountRefunded = amountPaid`).
