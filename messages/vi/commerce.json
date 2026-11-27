@@ -51,6 +51,7 @@
     "enrolling": "Đang đăng ký...",
     "buy": "Mua với giá {price}",
     "openingCheckout": "Đang mở trang thanh toán...",
+    "payBy": { "vietqr": "Chuyển khoản VietQR", "card": "Thanh toán bằng thẻ" },
     "redeem": "Đổi bằng {points}",
     "noLongerListed": "Khóa học này không còn được niêm yết. Bạn vẫn giữ quyền truy cập.",
     "notForPurchase": "Khóa học này hiện không bán.",
@@ -191,7 +192,8 @@
     "reason": "Lý do: {reason}",
     "failure": {
       "checkout_failed": "Không mở được thanh toán",
-      "already_owned_refund_required": "Bạn đã sở hữu khóa học, cần hoàn tiền"
+      "already_owned_refund_required": "Bạn đã sở hữu khóa học, cần hoàn tiền",
+      "underpaid_refund_required": "Số tiền chuyển ít hơn giá khoá học. Chúng tôi sẽ hoàn lại số tiền đã nhận."
     },
     "course": "Khóa học",
     "courseFallback": "Khóa học",

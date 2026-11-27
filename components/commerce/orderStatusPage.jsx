@@ -1,11 +1,14 @@
 'use client'
 
+import { useEffect, useRef } from "react";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { commerceQueries } from "@/queries/premium.query";
+import { commerceKeys } from "@/keys/commerce.keys";
+import { useSyncOrder } from "@/mutations/premium.mutation";
 import { cn } from "@/lib/utils";
 import { imageSource } from "@/lib/media/imageSource";
 
@@ -44,7 +47,10 @@ const STATE = {
 };
 
 // Failure reasons the server writes (commerce.orders.failure_reason); others show the humanized code.
-const FAILURE_REASONS = ['checkout_failed', 'already_owned_refund_required'];
+const FAILURE_REASONS = ['checkout_failed', 'already_owned_refund_required', 'underpaid_refund_required'];
+
+const SYNCABLE = ['pending', 'expired', 'failed'];
+const SYNC_LIMIT = 6;
 
 const TONE = {
     warning: 'bg-warning-soft text-warning',
@@ -99,7 +105,18 @@ export default function OrderStatusPage({ orderId }) {
     const format = useCommerceFormat();
     const { status } = useSession();
     // Status always comes from the server (polled while pending); URL query params are ignored.
-    const { data: order, isLoading, error, refetch, isFetching } = useQuery(commerceQueries.order(status, orderId));
+    const { data: order, isLoading, error, refetch, isFetching, dataUpdatedAt } = useQuery(commerceQueries.order(status, orderId));
+
+    // Money may have arrived without a webhook: ask the provider after each load, at most SYNC_LIMIT times per mount.
+    const queryClient = useQueryClient();
+    const sync = useSyncOrder();
+    const syncCalls = useRef(0);
+    const syncable = order?.method === 'gateway' && SYNCABLE.includes(order.status);
+    useEffect(() => {
+        if (!syncable || sync.isPending || syncCalls.current >= SYNC_LIMIT) return;
+        syncCalls.current += 1;
+        sync.mutate(orderId, { onSuccess: (fresh) => fresh && queryClient.setQueryData(commerceKeys.order(orderId), fresh) });
+    }, [syncable, dataUpdatedAt]); // eslint-disable-line react-hooks/exhaustive-deps -- runs per poll, not per mutation state
 
     const loading = isLoading || status === 'loading';
     const state = order ? STATE[order.status] : null;

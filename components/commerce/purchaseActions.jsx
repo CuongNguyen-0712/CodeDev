@@ -27,6 +27,7 @@ import {
     LuLogIn,
     LuPlay,
     LuPlus,
+    LuQrCode,
     LuRotateCcw,
     LuRotateCw,
     LuX,
@@ -119,7 +120,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
     const [checkoutNote, setCheckoutNote] = useState(null);
     const [problem, setProblem] = useState(null);
     const [isNavigating, startTransition] = useTransition();
-    const checkoutKey = useRef(null);
+    const checkoutKeys = useRef({}); // one idempotency key per payment method
 
     const register = useCourseRegister();
     const checkout = useCheckout();
@@ -206,14 +207,14 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
         }
     };
 
-    const startCheckout = async () => {
+    const startCheckout = async (method) => {
         if (checkout.isPending) return;
         setCheckoutNote(null);
         setProblem(null);
         // One key per purchase intent; a retry after a network error replays the same order.
-        if (!checkoutKey.current) checkoutKey.current = newIdempotencyKey();
+        if (!checkoutKeys.current[method]) checkoutKeys.current[method] = newIdempotencyKey();
         try {
-            const result = await checkout.mutateAsync({ courseId, idempotencyKey: checkoutKey.current });
+            const result = await checkout.mutateAsync({ courseId, idempotencyKey: checkoutKeys.current[method], method });
             if (!isSafeCheckoutUrl(result?.checkoutUrl)) {
                 if (result?.orderId) {
                     router.push(`/orders/${result.orderId}`);
@@ -224,7 +225,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
             window.location.assign(result.checkoutUrl);
         } catch (err) {
             const code = errorCode(err);
-            if (code === 'IDEMPOTENCY_CONFLICT') checkoutKey.current = null;
+            if (code === 'IDEMPOTENCY_CONFLICT') checkoutKeys.current[method] = null;
             if (code === 'ALREADY_OWNED' || code === 'OFFER_UNAVAILABLE' || code === 'COURSE_UNAVAILABLE') {
                 invalidateOwnership(queryClient, courseId);
             }
@@ -232,7 +233,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
                 setCheckoutNote(errorMessage(err));
                 return;
             }
-            setProblem({ ...describeProblem(err, 'checkout', t, errorMessage), retry: 'checkout' });
+            setProblem({ ...describeProblem(err, 'checkout', t, errorMessage), retry: 'checkout', method });
         }
     };
 
@@ -254,7 +255,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
                     <Link href="/orders">{t("viewOrders")}</Link>
                 </Button>
             ) : problem.code === 'RATE_LIMITED' ? null : (
-                <Button type="button" variant="outline" size="sm" onClick={problem.retry === 'enrol' ? enrolFree : startCheckout}>
+                <Button type="button" variant="outline" size="sm" onClick={problem.retry === 'enrol' ? enrolFree : () => startCheckout(problem.method)}>
                     <LuRotateCw aria-hidden="true" />
                     {t("tryAgain")}
                 </Button>
@@ -262,7 +263,11 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
         </PurchaseProblem>
     );
 
-    const { money, points } = offersOf(course);
+    const { money: offeredMoney, points } = offersOf(course);
+    // Offers without `methods` (older responses) mean the one default method; an empty list means no money payment.
+    const methods = offeredMoney ? (Array.isArray(offeredMoney.methods) ? offeredMoney.methods : ['vietqr']) : [];
+    const money = methods.length ? offeredMoney : null;
+    const pendingMethod = checkout.isPending ? checkout.variables?.method : null;
 
     // Kept mounted across the owned / not-owned switch so the redemption result stays visible
     // after the details query refetches with `owned: true`.
@@ -324,16 +329,30 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
     return wrap(
         <>
             {money && (
-                <Button
-                    type="button"
-                    onClick={startCheckout}
-                    disabled={checkout.isPending || Boolean(checkoutNote)}
-                    aria-busy={checkout.isPending}
-                    className="min-w-40"
-                >
-                    {checkout.isPending ? <LuLoaderCircle className="animate-spin" aria-hidden="true" /> : <LuCreditCard aria-hidden="true" />}
-                    {checkout.isPending ? t('openingCheckout') : t('buy', { price: formatMoney(money.amountMinor, money.currency) })}
-                </Button>
+                <>
+                    {methods.length > 1 && (
+                        <span className="self-center text-sm font-medium tabular">{formatMoney(money.amountMinor, money.currency)}</span>
+                    )}
+                    {methods.map((method) => (
+                        <Button
+                            key={method}
+                            type="button"
+                            onClick={() => startCheckout(method)}
+                            disabled={checkout.isPending || Boolean(checkoutNote)}
+                            aria-busy={pendingMethod === method}
+                            className="min-w-40"
+                        >
+                            {pendingMethod === method
+                                ? <LuLoaderCircle className="animate-spin" aria-hidden="true" />
+                                : method === 'card' ? <LuCreditCard aria-hidden="true" /> : <LuQrCode aria-hidden="true" />}
+                            {pendingMethod === method
+                                ? t('openingCheckout')
+                                : methods.length > 1
+                                    ? t(`payBy.${method}`)
+                                    : t('buy', { price: formatMoney(money.amountMinor, money.currency) })}
+                        </Button>
+                    ))}
+                </>
             )}
             {points && (
                 <Button

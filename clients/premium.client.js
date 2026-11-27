@@ -17,7 +17,8 @@ export const commerceClient = {
     getOrders: async (before) => (await apiClient.get('/commerce/orders', { params: before ? { before } : {} })).data,
     getOrder: async (orderId) => (await apiClient.get(`/commerce/orders/${encodeURIComponent(orderId)}`)).data,
     redeem: async ({ courseId, idempotencyKey }) => (await apiClient.post('/commerce/redeem', { courseId, idempotencyKey })).data,
-    checkout: async ({ courseId, idempotencyKey }) => (await apiClient.post('/commerce/checkout', { courseId, idempotencyKey })).data,
+    checkout: async ({ courseId, idempotencyKey, method }) => (await apiClient.post('/commerce/checkout', { courseId, idempotencyKey, ...(method && { method }) })).data,
+    syncOrder: async (orderId) => (await apiClient.post(`/commerce/orders/${encodeURIComponent(orderId)}/sync`)).data,
     completeMockPayment: async ({ orderId, outcome }) =>
         (await apiClient.post(`/payments/mock/${encodeURIComponent(orderId)}`, { outcome })).data,
 };

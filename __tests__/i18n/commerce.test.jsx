@@ -35,6 +35,7 @@ vi.mock("@/mutations/premium.mutation", () => {
         useCheckout: mutation,
         useRedeemCourse: mutation,
         useMockPayment: mutation,
+        useSyncOrder: mutation,
     };
 });
 vi.mock("@/mutations/course.mutation", () => ({ useCourseRegister: () => ({ isPending: false, mutateAsync: vi.fn() }) }));

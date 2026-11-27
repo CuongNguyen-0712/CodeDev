@@ -49,10 +49,13 @@ export const useRedeemCourse = () => {
 export const useCheckout = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: ({ courseId, idempotencyKey }) => commerceClient.checkout({ courseId, idempotencyKey }),
+        mutationFn: ({ courseId, idempotencyKey, method }) => commerceClient.checkout({ courseId, idempotencyKey, method }),
         onSettled: () => queryClient.invalidateQueries({ queryKey: commerceKeys.orders() }),
     });
 };
+
+/** Asks the provider where a gateway order stands; the page writes the answer into the order cache. */
+export const useSyncOrder = () => useMutation({ mutationFn: (orderId) => commerceClient.syncOrder(orderId) });
 
 export const useMockPayment = () => {
     const queryClient = useQueryClient();
