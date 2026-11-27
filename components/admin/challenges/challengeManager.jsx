@@ -78,15 +78,18 @@ function TestCases({ challenge, onClose }) {
  * `courseId` is set (course detail), every course otherwise. `kpis` (challenge id -> KPI row) fills
  * the pass-rate columns; `type` / `status` filter on the server.
  */
-export default function ChallengeManager({ courseId, type = "", status = "", kpis = null }) {
+export default function ChallengeManager({ courseId, type = "", status = "", difficulty = "", q, onSearch, kpis = null }) {
     const { can } = useAdmin();
     const { showAlert } = useApp();
     const [editing, setEditing] = useState(null);
     const [draft, setDraft] = useState(null);
-    const [search, setSearch] = useState("");
+    // The Challenges screen keeps the search in the URL (q, onSearch); course detail keeps it local.
+    const [localSearch, setLocalSearch] = useState("");
+    const search = onSearch ? q || "" : localSearch;
+    const setSearch = onSearch || setLocalSearch;
     const [viewing, setViewing] = useState(null);
     const update = useAdminUpdateChallenge();
-    const filters = { course: courseId || undefined, type: type || undefined, status: status || undefined, q: search.trim() || undefined };
+    const filters = { course: courseId || undefined, type: type || undefined, status: status || undefined, difficulty: difficulty || undefined, q: search.trim() || undefined };
     const query = useInfiniteQuery({
         queryKey: adminKeys.challenges(filters),
         queryFn: ({ pageParam }) => adminClient.getChallenges({ ...filters, cursor: pageParam || undefined }),
@@ -112,7 +115,7 @@ export default function ChallengeManager({ courseId, type = "", status = "", kpi
             <ListSearch value={search} onChange={setSearch} label="Search challenges by title or id" delay={300} />
             <div tabIndex={rows.length ? 0 : undefined} className="overflow-x-auto rounded-lg border border-border bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                 {rows.length === 0 ? (
-                    <p className="p-4 text-sm text-muted-foreground">{search.trim() || type || status ? "No challenge matches these filters." : "No challenges."}</p>
+                    <p className="p-4 text-sm text-muted-foreground">{search.trim() || type || status || difficulty ? "No challenge matches these filters." : "No challenges."}</p>
                 ) : (
                     <table className="w-full text-sm">
                         <thead>

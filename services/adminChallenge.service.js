@@ -21,7 +21,8 @@ const view = (row) => ({ status: row.status, isPublished: row.is_published, poin
 export const adminChallengeService = {
     list: async ({ course, type, status, difficulty, q, cursor, limit = 50 }) => {
         const { rows } = await adminChallengeDb.list({ coursePublicId: course, type, status, difficulty, q, cursor: decodeCursor(cursor), limit: limit + 1 });
-        return pageOf(rows, limit, (last) => Buffer.from(JSON.stringify([last.cursor_course, last.cursor_id])).toString("base64url"));
+        const page = pageOf(rows, course ? rows.length : limit, (last) => Buffer.from(JSON.stringify([last.cursor_course, last.cursor_id])).toString("base64url"));
+        return { ...page, items: page.items.map(({ cursor_course, ...item }) => item) };
     },
 
     /** Test cases, hidden ones included: every read is written to the audit log. */

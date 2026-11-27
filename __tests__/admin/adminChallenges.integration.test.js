@@ -48,6 +48,46 @@ describe.skipIf(!hasDb)("admin challenges (PostgreSQL)", () => {
         expect(new Set(first.items.map((row) => row.course_id)).size).toBe(1);
     });
 
+    it("pages the cross-course list by keyset with no duplicates and no gaps", async () => {
+        const seen = [];
+        let cursor = null;
+        let pages = 0;
+        do {
+            const page = await adminChallengeService.list({ cursor, limit: 2 });
+            expect(page.items.length).toBeLessThanOrEqual(2);
+            expect(page.items[0]).not.toHaveProperty("cursor_course");
+            seen.push(...page.items.map((row) => row.id));
+            cursor = page.nextCursor;
+            pages += 1;
+        } while (cursor && pages < 400);
+        const total = Number((await sql(`SELECT COUNT(*) FROM challenge.challenges WHERE is_deleted IS NOT TRUE`)).rows[0].count);
+        expect(seen).toHaveLength(total);
+        expect(new Set(seen).size).toBe(total);
+    });
+
+    it("returns one course in curriculum order without a cursor", async () => {
+        const page = await adminChallengeService.list({ course: courses[0], limit: 2 });
+        expect(page.nextCursor).toBeNull();
+        const expected = (await sql(
+            `SELECT ch.public_id FROM challenge.challenges ch JOIN catalog.course c ON c.id = ch.course_id
+             LEFT JOIN course.lesson l ON l.id = ch.lesson_id LEFT JOIN course.module m ON m.id = l.module_id
+             WHERE c.public_id = $1 AND ch.is_deleted IS NOT TRUE
+             ORDER BY m.order_index NULLS LAST, l.order_index NULLS LAST, ch.id`, [courses[0]]
+        )).rows.map((row) => row.public_id);
+        expect(page.items.map((row) => row.id)).toEqual(expected);
+    });
+
+    it("rejects an invalid cursor", async () => {
+        await expect(adminChallengeService.list({ cursor: "not-a-cursor" })).rejects.toMatchObject({ status: 400 });
+    });
+
+    it("answers 404 for an unknown challenge and writes no audit row", async () => {
+        const count = async () => Number((await sql(`SELECT COUNT(*) FROM identity.audit_log WHERE actor_id = $1 AND action = 'testcase.view'`, [userId])).rows[0].count);
+        const before = await count();
+        await expect(adminChallengeService.testCases({ actor, challengeId: `${TAG}_missing` })).rejects.toMatchObject({ status: 404 });
+        expect(await count()).toBe(before);
+    });
+
     it("filters by type and q", async () => {
         const page = await adminChallengeService.list({ type: "quiz", limit: 100 });
         expect(page.items.length).toBeGreaterThan(0);

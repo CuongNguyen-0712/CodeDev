@@ -19,6 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 const ALL = "all";
 const TYPES = [["quiz", "Quiz"], ["mini_coding", "Solve"], ["fix_bug", "Fix bug"]];
+const DIFFICULTIES = [["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]];
 const STATUSES = [["open", "Open"], ["coming_soon", "Coming soon"], ["closed", "Closed"]];
 const percent = (value) => (value === null || value === undefined ? "-" : `${Math.round(value * 100)}%`);
 const number = (value) => (value === null || value === undefined ? "-" : String(value));
@@ -199,7 +200,7 @@ function HardestChallenge({ challenges }) {
 /** Content KPIs of one course (V1.3 §11.3, §11.6) and the EXP audit report. Read-only. */
 export default function ContentKpiAdmin() {
     const courses = useQuery(adminQueries.courses());
-    const [filters, setFilters] = useUrlFilters({ course: 80, type: TYPES.map(([value]) => value), status: STATUSES.map(([value]) => value) });
+    const [filters, setFilters] = useUrlFilters({ course: 80, type: TYPES.map(([value]) => value), status: STATUSES.map(([value]) => value), difficulty: DIFFICULTIES.map(([value]) => value), q: 100 });
     const list = courses.data?.courses || [];
     const courseId = list.some((course) => course.id === filters.course) ? filters.course : null;
     const kpis = useQuery(adminQueries.contentKpis(courseId));
@@ -237,6 +238,16 @@ export default function ContentKpiAdmin() {
                     </Select>
                 </div>
                 <div className="w-40 space-y-1.5">
+                    <Label htmlFor="kpi-difficulty">Difficulty</Label>
+                    <Select value={filters.difficulty || ALL} onValueChange={(value) => setFilters({ difficulty: value === ALL ? "" : value })}>
+                        <SelectTrigger id="kpi-difficulty" className="w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value={ALL}>All difficulties</SelectItem>
+                            {DIFFICULTIES.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="w-40 space-y-1.5">
                     <Label htmlFor="kpi-status">Status</Label>
                     <Select value={filters.status || ALL} onValueChange={(value) => setFilters({ status: value === ALL ? "" : value })}>
                         <SelectTrigger id="kpi-status" className="w-full"><SelectValue /></SelectTrigger>
@@ -256,7 +267,7 @@ export default function ContentKpiAdmin() {
                     ? "Every challenge of the course, published or not. Attempts to pass counts the passing attempt (1 = passed first try); KPIs cover published quiz and coding challenges."
                     : "Every challenge of every course. Pick a course to see pass rate and attempts to pass."}
             >
-                <ChallengeManager courseId={courseId} type={filters.type} status={filters.status} kpis={kpiById} />
+                <ChallengeManager courseId={courseId} type={filters.type} status={filters.status} difficulty={filters.difficulty} q={filters.q} onSearch={(q) => setFilters({ q })} kpis={kpiById} />
             </Section>
 
             {kpis.isPending && courseId && <Loading />}

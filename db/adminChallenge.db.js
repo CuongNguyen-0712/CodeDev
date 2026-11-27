@@ -4,6 +4,7 @@ import { escapeLike } from "@/db/adminAudit.db";
 /** Challenges for the admin (docs/admin-panel-plan.md 04), published or not, one course or all. */
 export const adminChallengeDb = {
     // shortcut: ILIKE title scan over all challenges (~700 rows); add an index when the table passes ~100k.
+    // One course: curriculum order, no paging (a course has tens of challenges). All courses: keyset on (course_id, id).
     list: async ({ coursePublicId, type, status, difficulty, q, cursor, limit }) => sql(
         `SELECT ch.public_id AS id, ch.title, ch.type, ch.difficulty::text AS difficulty, ch.status::text AS status,
                 ch.is_published, ch.points, l.title AS lesson_title, m.title AS module_title,
@@ -19,9 +20,9 @@ export const adminChallengeDb = {
            AND ($4::text IS NULL OR ch.difficulty::text = $4)
            AND ($5::text IS NULL OR ch.title ILIKE '%' || $5 || '%' ESCAPE '\' OR ch.public_id = $5)
            AND ($6::bigint IS NULL OR (ch.course_id, ch.id) > ($6::bigint, $7::bigint))
-         ORDER BY ch.course_id, ch.id
+         ORDER BY ${coursePublicId ? "m.order_index NULLS LAST, l.order_index NULLS LAST, ch.id" : "ch.course_id, ch.id"}
          LIMIT $8`,
-        [coursePublicId ?? null, type ?? null, status ?? null, difficulty ?? null, q ? escapeLike(q) : null, cursor?.course ?? null, cursor?.id ?? null, limit]
+        [coursePublicId ?? null, type ?? null, status ?? null, difficulty ?? null, q ? escapeLike(q) : null, cursor?.course ?? null, cursor?.id ?? null, coursePublicId ? null : limit]
     ),
 
     testCases: async ({ challengePublicId }) => (await sql(
