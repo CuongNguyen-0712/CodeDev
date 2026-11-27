@@ -18,7 +18,9 @@ import { Field, FieldLabel } from "@/components/shadcn/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import RowAction from "@/components/admin/ui/rowAction";
 import ListSearch from "@/components/admin/ui/listSearch";
-import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
+import ListErrorLine from "@/components/admin/ui/listErrorLine";
+import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { Input } from "@/components/shadcn/input";
 
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
 
@@ -105,54 +107,48 @@ export default function ChallengeManager({ courseId, type = "", status = "", dif
         setDraft({ status: challenge.status, isPublished: challenge.is_published, points: String(challenge.points ?? 0) });
     };
 
-    if (query.isPending) return <TableSkeleton rows={6} columns={5} label="Loading challenges" />;
-    if (query.isError) return <p className="text-sm">Couldn&apos;t load the challenges. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p>;
-
-    const rows = query.data.pages.flatMap((page) => page.items);
+    const rows = query.data?.pages.flatMap((page) => page.items) ?? [];
     const showCourse = !courseId;
+    const canAct = can("challenge.update") || can("submission.read");
     return (
         <>
             <ListSearch value={search} onChange={setSearch} label="Search challenges by title or id" delay={300} />
-            <div tabIndex={rows.length ? 0 : undefined} className="overflow-x-auto rounded-lg border border-border bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-                {rows.length === 0 ? (
-                    <p className="p-4 text-sm text-muted-foreground">{search.trim() || type || status || difficulty ? "No challenge matches these filters." : "No challenges."}</p>
+            <section className="overflow-hidden rounded-lg border border-border bg-card" aria-label="Challenges" aria-busy={query.isPending}>
+                {query.isPending ? (
+                    <ul className="divide-y divide-border"><ListSkeleton /></ul>
+                ) : query.isError ? (
+                    <ListErrorLine noun="challenges" onRetry={() => query.refetch()} />
+                ) : rows.length === 0 ? (
+                    <EmptyLine>{search.trim() || type || status || difficulty ? "No challenge matches these filters." : "No challenges."}</EmptyLine>
                 ) : (
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="text-left text-xs text-muted-foreground">
-                                <th scope="col" className="px-4 py-2 font-normal">Challenge</th>
-                                <th scope="col" className="px-4 py-2 font-normal @max-2xl:hidden">Status</th>
-                                <th scope="col" className="px-4 py-2 font-normal @max-2xl:hidden">Published</th>
-                                <th scope="col" className="px-4 py-2 text-right font-normal">Points</th>
-                                {kpis && <th scope="col" className="px-4 py-2 text-right font-normal">Pass rate</th>}
-                                {kpis && <th scope="col" className="px-4 py-2 text-right font-normal @max-2xl:hidden">Attempts to pass</th>}
-                                {(can("challenge.update") || can("submission.read")) && <th scope="col" className="w-0 px-4 py-2"><span className="sr-only">Actions</span></th>}
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
-                            {rows.map((challenge) => (
-                                <tr key={challenge.id}>
-                                    <td className="max-w-0 px-4 py-2.5">
-                                        <span className="block truncate">{challenge.title}</span>
-                                        <span className="block truncate text-xs text-muted-foreground"><span className="@2xl:hidden">{STATUSES.find((s) => s.value === challenge.status)?.label} · {challenge.is_published ? "published" : "hidden"} · </span>{showCourse ? `${challenge.course_title} · ` : ""}{challenge.type} · {challenge.difficulty}{challenge.lesson_title ? ` · ${challenge.lesson_title}` : ""}</span>
-                                    </td>
-                                    <td className="px-4 py-2.5 @max-2xl:hidden"><StatusDot status={STATUS_DOT[challenge.status]} label={STATUSES.find((s) => s.value === challenge.status)?.label} /></td>
-                                    <td className="px-4 py-2.5 @max-2xl:hidden">{challenge.is_published ? <Badge variant="success">Published</Badge> : <Badge variant="muted">Hidden</Badge>}</td>
-                                    <td className="px-4 py-2.5 text-right tabular-nums">{formatNumber(challenge.points)}</td>
-                                    {kpis && <td className="px-4 py-2.5 text-right tabular-nums">{percent(kpis.get(challenge.id)?.passRate)}</td>}
-                                    {kpis && <td className="px-4 py-2.5 text-right tabular-nums @max-2xl:hidden">{kpis.get(challenge.id)?.avgAttemptsToPass ?? "-"}</td>}
-                                    {(can("challenge.update") || can("submission.read")) && (
-                                        <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                    <ul className="divide-y divide-border">
+                        {rows.map((challenge) => {
+                            const kpi = kpis?.get(challenge.id);
+                            return (
+                                <li key={challenge.id} className="flex items-center gap-3 px-4 py-2.5">
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-3">
+                                            <span className="truncate">{challenge.title}</span>
+                                            <StatusDot status={STATUS_DOT[challenge.status]} label={STATUSES.find((s) => s.value === challenge.status)?.label} className="@max-2xl:hidden" />
+                                        </div>
+                                        <span className="block truncate text-xs text-muted-foreground">{showCourse ? `${challenge.course_title} · ` : ""}{challenge.lesson_title ? `${challenge.lesson_title} · ` : ""}{challenge.type} · {challenge.difficulty}</span>
+                                    </div>
+                                    {challenge.is_published ? <Badge variant="success">Published</Badge> : <Badge variant="muted">Hidden</Badge>}
+                                    <span className="w-16 text-right text-sm tabular-nums">{formatNumber(challenge.points)} pts</span>
+                                    {kpis && <span className="w-14 text-right text-sm tabular-nums">{percent(kpi?.passRate)}</span>}
+                                    {kpis && <span className="w-12 text-right text-sm tabular-nums @max-2xl:hidden">{kpi?.avgAttemptsToPass ?? "-"}</span>}
+                                    {canAct && (
+                                        <div className="flex shrink-0 justify-end">
                                             {can("submission.read") && <RowAction icon={LuListChecks} label="Test cases (audited)" target={challenge.title} onClick={() => setViewing(challenge)} />}
                                             {can("challenge.update") && <RowAction icon={LuPencil} label="Edit" target={challenge.title} tone="primary" onClick={() => open(challenge)} />}
-                                        </td>
+                                        </div>
                                     )}
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                                </li>
+                            );
+                        })}
+                    </ul>
                 )}
-            </div>
+            </section>
             {query.hasNextPage && !query.isPlaceholderData && (
                 <Button variant="outline" size="sm" className="mt-3" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>
                     {query.isFetchingNextPage ? "Loading..." : "Load more"}
@@ -195,12 +191,12 @@ export default function ChallengeManager({ courseId, type = "", status = "", dif
                         </Field>
                         <Field>
                             <FieldLabel htmlFor="challenge-points">Points</FieldLabel>
-                            <input
+                            <Input
                                 id="challenge-points"
                                 inputMode="numeric"
                                 value={draft.points}
                                 onChange={(event) => setDraft({ ...draft, points: event.target.value })}
-                                className="h-9 w-full rounded-md border border-input bg-background px-3 text-right text-sm tabular-nums focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                className="text-right tabular-nums"
                             />
                         </Field>
                     </div>

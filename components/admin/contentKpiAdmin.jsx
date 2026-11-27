@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
+import { formatDateTime } from "@/components/admin/ui/format";
 import Finding from "@/components/admin/ui/finding";
 import ChallengeManager from "@/components/admin/challenges/challengeManager";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
@@ -111,7 +112,7 @@ function ExpAudit() {
             {isError && <ErrorReload refetch={refetch} />}
             {data && (
                 <div className="space-y-4 text-sm">
-                    <p className="text-xs text-muted-foreground">Generated {new Date(data.generatedAt).toLocaleString()}</p>
+                    <p className="text-xs text-muted-foreground">Generated {formatDateTime(data.generatedAt)}</p>
 
                     <div className="space-y-1">
                         <h3 className="font-medium">Cached EXP / level vs ledger: {data.reconciliation.total} user(s)</h3>
