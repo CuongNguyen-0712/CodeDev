@@ -66,6 +66,9 @@ export const adminClient = {
     listRuns: async ({ tab, language, type, user, cursor }) => (await apiClient.get('/admin/runs/list', {
         params: { tab, language: language || undefined, type: type || undefined, user: user || undefined, cursor: cursor || undefined },
     })).data,
+    listPayments: async ({ tab, status, provider, from, to, cursor }) => (await apiClient.get('/admin/payments', {
+        params: { tab, status: status || undefined, provider: provider || undefined, from: from || undefined, to: to || undefined, cursor: cursor || undefined },
+    })).data,
     getRun: async (runId) => (await apiClient.get(`/admin/runs/${encodeURIComponent(runId)}`)).data,
     getRunSource: async (runId) => (await apiClient.get(`/admin/runs/${encodeURIComponent(runId)}/source`)).data,
     cancelRun: async ({ runId, reason }) => (await apiClient.post(`/admin/runs/${encodeURIComponent(runId)}/cancel`, { reason })).data,
