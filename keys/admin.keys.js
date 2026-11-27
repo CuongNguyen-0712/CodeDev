@@ -1,5 +1,6 @@
 export const adminKeys = {
     all: ['admin'],
+    counts: () => [...adminKeys.all, 'counts'],
     courses: () => [...adminKeys.all, 'courses'],
     order: (id) => [...adminKeys.all, 'order', id],
     orders: (filters) => [...adminKeys.all, 'orders', ...(filters ? [filters] : [])],

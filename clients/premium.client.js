@@ -24,6 +24,7 @@ export const commerceClient = {
 
 // Admin: `userId` here is the TARGET user picked by an admin, checked server-side by permission.
 export const adminClient = {
+    getCounts: async () => (await apiClient.get('/admin/counts')).data,
     getCourses: async () => (await apiClient.get('/admin/courses')).data,
     updateCourse: async ({ courseId, ...input }) => (await apiClient.patch(`/admin/courses/${encodeURIComponent(courseId)}`, input)).data,
     setPublishStatus: async ({ courseId, status, reason }) =>

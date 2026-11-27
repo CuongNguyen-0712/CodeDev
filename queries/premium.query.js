@@ -136,6 +136,15 @@ export const adminQueries = {
         ...QUERY_TIMES.live,
         retry: false,
     }),
+    // Sidebar badges: same polling rule as the dashboard.
+    counts: () => ({
+        queryKey: adminKeys.counts(),
+        queryFn: () => adminClient.getCounts(),
+        ...QUERY_TIMES.live,
+        refetchInterval: 60_000,
+        refetchIntervalInBackground: false,
+        retry: retryTransient,
+    }),
     // Refetched every 60 s only while the tab is visible: a hidden admin tab never wakes the database.
     dashboard: (tz) => ({
         queryKey: adminKeys.dashboard(tz),

@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 
+import { adminQueries } from "@/queries/premium.query";
 import {
     Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset,
-    SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger,
+    SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger,
 } from "@/components/shadcn/sidebar";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/shadcn/breadcrumb";
 import { LogoMark } from "@/components/ui/logo";
@@ -50,7 +52,7 @@ const ENVIRONMENTS = {
     development: { label: "Development", chip: "border-success/30 bg-success-soft text-success", dot: "bg-success" },
 };
 
-function NavItems({ items, activeKey }) {
+function NavItems({ items, activeKey, counts = {} }) {
     return (
         <SidebarMenu>
             {items.map((item) => {
@@ -64,6 +66,12 @@ function NavItems({ items, activeKey }) {
                                 <span>{item.label}</span>
                             </Link>
                         </SidebarMenuButton>
+                        {counts[item.key] > 0 && (
+                            <SidebarMenuBadge>
+                                <span aria-hidden="true">{counts[item.key] > 99 ? "99+" : counts[item.key]}</span>
+                                <span className="sr-only">{counts[item.key]} waiting</span>
+                            </SidebarMenuBadge>
+                        )}
                     </SidebarMenuItem>
                 );
             })}
@@ -104,7 +112,7 @@ function Crumbs({ pathname }) {
 }
 
 /** The sidebar sections: Overview on its own, then one labelled group per `group` of ADMIN_NAV. */
-function NavGroups({ items, activeKey }) {
+function NavGroups({ items, activeKey, counts }) {
     const groups = [];
     for (const item of items) {
         const last = groups[groups.length - 1];
@@ -115,7 +123,7 @@ function NavGroups({ items, activeKey }) {
         <SidebarGroup key={group.label || "main"} className="py-1">
             {group.label && <SidebarGroupLabel className="h-7 px-2.5 text-[0.6875rem] font-semibold tracking-wider text-muted-foreground uppercase">{group.label}</SidebarGroupLabel>}
             <SidebarGroupContent>
-                <NavItems items={group.items} activeKey={activeKey} />
+                <NavItems items={group.items} activeKey={activeKey} counts={counts} />
             </SidebarGroupContent>
         </SidebarGroup>
     ));
@@ -180,6 +188,8 @@ export default function AdminShell({ permissions, environment, user, children })
     const visible = (items) => items.filter((item) => [].concat(item.permission).some((code) => granted.has(code)));
     const activeKey = activeNavKey(pathname);
     const [paletteOpen, setPaletteOpen] = useState(false);
+    // The server returns only the kinds this admin may open; polled every 60 s while the tab is visible.
+    const { data: counts } = useQuery(adminQueries.counts());
     // The viewer's time zone is read after mount (the server renders UTC); dates re-render when it changes.
     const zone = useAdminTimeZoneStore((s) => s.zone);
     useEffect(() => useAdminTimeZoneStore.getState().hydrate(), []);
@@ -210,11 +220,11 @@ export default function AdminShell({ permissions, environment, user, children })
                         </Link>
                     </SidebarHeader>
                     <SidebarContent className="gap-0 px-1 py-2">
-                        <NavGroups items={visible(ADMIN_NAV)} activeKey={activeKey} />
+                        <NavGroups items={visible(ADMIN_NAV)} activeKey={activeKey} counts={counts} />
                     </SidebarContent>
                     <SidebarFooter className="gap-2 border-t border-sidebar-border px-3 pt-2 pb-3">
                         <div className="-mx-1">
-                            <NavItems items={visible(ADMIN_FOOTER_NAV)} activeKey={activeKey} />
+                            <NavItems items={visible(ADMIN_FOOTER_NAV)} activeKey={activeKey} counts={counts} />
                             <SidebarMenu>
                                 <SidebarMenuItem>
                                     <SidebarMenuButton asChild className={NAV_BUTTON}>
