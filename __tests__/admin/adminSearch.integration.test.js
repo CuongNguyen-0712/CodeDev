@@ -117,7 +117,7 @@ describe.skipIf(!hasDb)("admin search and list filters (PostgreSQL)", () => {
     });
 
     it("filters orders by id, buyer, status and date range", async () => {
-        const ids = async (filters) => (await adminService.listOrders(filters)).map((order) => order.id);
+        const ids = async (filters) => (await adminService.listOrders(filters)).items.map((order) => order.id);
         expect(await ids({ q: `${TAG}-o1` })).toEqual([`${TAG}-o1`]);
         expect(await ids({ q: buyer.publicId })).toEqual([`${TAG}-o2`, `${TAG}-o1`]);
         expect(await ids({ q: buyer.publicId, status: "refunded" })).toEqual([`${TAG}-o2`]);

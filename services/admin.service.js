@@ -1,6 +1,8 @@
 import { adminDb } from "@/db/admin.db";
 import { withTransaction } from "@/lib/dbTransaction";
 import { ApiError } from "@/lib/error/apiError";
+import { actorCan } from "@/lib/authz";
+import { pageOf } from "@/lib/keysetCursor";
 import { redis } from "@/lib/cache";
 import { cacheKeys, invalidateUserCache } from "@/lib/cacheKeys";
 import { revalidateCatalogStats, revalidateCoursePage } from "@/lib/pageCache";
@@ -367,9 +369,32 @@ export const adminService = {
         return rows;
     },
 
-    listOrders: async (filters = {}) => {
-        const { rows } = await adminDb.listOrders({ ...filters, limit: 50 });
-        return rows.map((row) => ({ ...row, amount_minor: toNumber(row.amount_minor), points_total: toNumber(row.points_total) }));
+    listOrders: async ({ cursor, limit = 50, ...filters } = {}) => {
+        if (cursor && !/^\d{1,18}$/.test(cursor)) throw new ApiError("Invalid cursor", 400);
+        const { rows, total } = await adminDb.listOrders({ ...filters, cursor: cursor || null, limit: limit + 1, withTotal: !cursor });
+        const { items, nextCursor } = pageOf(rows, limit, (row) => row.cursor_id);
+        return {
+            items: items.map(({ cursor_id: _cursor, ...row }) => ({ ...row, amount_minor: toNumber(row.amount_minor), points_total: toNumber(row.points_total) })),
+            nextCursor,
+            total,
+        };
+    },
+
+    getOrder: async ({ actor, orderId }) => {
+        const detail = await adminDb.getOrder({ orderId });
+        if (!detail) throw new ApiError("Order not found", 404);
+        const { order, items, payments, events } = detail;
+        return {
+            order: {
+                ...order,
+                email: actorCan(actor, "user.pii") ? order.email : maskEmail(order.email),
+                amount_minor: toNumber(order.amount_minor),
+                points_total: toNumber(order.points_total),
+            },
+            items: items.map((item) => ({ ...item, amount_minor: toNumber(item.amount_minor), points: toNumber(item.points) })),
+            payments: payments.map((payment) => ({ ...payment, amount_minor: toNumber(payment.amount_minor) })),
+            events,
+        };
     },
 
 };

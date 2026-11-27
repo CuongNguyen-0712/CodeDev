@@ -95,8 +95,16 @@ export const adminQueries = {
     // Unfiltered shares its cache with the overview finding (components/admin/ui/pageFindings.jsx).
     orders: (filters) => {
         const active = filters && Object.values(filters).some(Boolean) ? filters : undefined;
-        return { queryKey: adminKeys.orders(active), queryFn: () => adminClient.getOrders(active), ...QUERY_TIMES.live, retry: retryTransient };
+        return {
+            queryKey: adminKeys.orders(active),
+            queryFn: ({ pageParam }) => adminClient.getOrders({ ...active, cursor: pageParam }),
+            initialPageParam: null,
+            getNextPageParam: (page) => page.nextCursor,
+            ...QUERY_TIMES.live,
+            retry: retryTransient,
+        };
     },
+    order: (id) => ({ queryKey: adminKeys.order(id), queryFn: () => adminClient.getOrder(id), enabled: Boolean(id), ...QUERY_TIMES.live, retry: retryTransient }),
     // Ctrl / Cmd + K; the palette debounces `q`, and keeps the last results while the next ones load.
     search: (q, type) => ({
         queryKey: adminKeys.search(q, type),

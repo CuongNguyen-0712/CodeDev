@@ -40,6 +40,7 @@ export const adminClient = {
     getOrders: async (filters = {}) => (await apiClient.get('/admin/orders', {
         params: Object.fromEntries(Object.entries(filters).filter(([, value]) => value)),
     })).data,
+    getOrder: async (orderId) => (await apiClient.get(`/admin/orders/${encodeURIComponent(orderId)}`)).data,
     search: async ({ q, type }) => (await apiClient.get('/admin/search', { params: { q, type: type || undefined } })).data,
     refundOrder: async ({ orderId, reason }) => (await apiClient.post(`/admin/orders/${encodeURIComponent(orderId)}/refund`, { reason })).data,
     getAudit: async ({ before, ...filters }) => (await apiClient.get('/admin/audit', {

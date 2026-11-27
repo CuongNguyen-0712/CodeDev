@@ -269,30 +269,78 @@ export const adminDb = {
         );
     },
 
-    /** Latest orders; `q` is an order id or part of a buyer username, `from` / `to` are UTC days (inclusive). */
-    listOrders: async ({ q = "", status = null, from = null, to = null, limit = 50 }) => {
+    /**
+     * Latest orders, newest first; `q` is an order id or part of a buyer username, `user` a user public id,
+     * `from` / `to` are UTC days (inclusive), `cursor` the last order id of the previous page. One row per
+     * order (course titles joined); `total` (matching orders, ignoring the cursor) only when `withTotal`.
+     */
+    listOrders: async ({ q = "", status = null, from = null, to = null, user = null, cursor = null, limit = 50, withTotal = false }) => {
         const params = [];
         const where = [];
         if (q) {
             params.push(q, `%${escapeLike(q)}%`);
             where.push(`(o.public_id = $${params.length - 1} OR u.username ILIKE $${params.length} ESCAPE '\\')`);
         }
+        if (user) { params.push(user); where.push(`u.public_id = $${params.length}`); }
         if (status) { params.push(status); where.push(`o.status = $${params.length}::public.order_status`); }
         if (from) { params.push(from); where.push(`o.created_at >= $${params.length}::date`); }
         if (to) { params.push(to); where.push(`o.created_at < $${params.length}::date + 1`); }
+        const totalParams = [...params];
+        const totalWhere = where.length ? `WHERE ${where.join(" AND ")}` : "";
+        if (cursor) { params.push(cursor); where.push(`o.id < $${params.length}`); }
         params.push(limit);
-        return sql(
-            `SELECT o.public_id AS id, o.status, o.payment_method, o.currency, o.amount_minor, o.points_total,
-                    o.created_at, o.failure_reason, u.username, c.title AS course_title
-             FROM commerce.orders o
-             JOIN identity.users u ON u.id = o.user_id
-             JOIN commerce.order_items oi ON oi.order_id = o.id
-             JOIN catalog.course c ON c.id = oi.course_id
-             ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
-             ORDER BY o.id DESC
-             LIMIT $${params.length}`,
-            params
-        );
+        const [page, total] = await Promise.all([
+            sql(
+                `SELECT o.public_id AS id, o.id::text AS cursor_id, o.status, o.payment_method, o.currency, o.amount_minor, o.points_total,
+                        o.created_at, o.failure_reason, u.username, u.public_id AS user_public_id,
+                        (SELECT string_agg(c.title, ', ' ORDER BY oi.id) FROM commerce.order_items oi
+                          JOIN catalog.course c ON c.id = oi.course_id WHERE oi.order_id = o.id) AS course_title
+                 FROM commerce.orders o
+                 JOIN identity.users u ON u.id = o.user_id
+                 ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+                 ORDER BY o.id DESC
+                 LIMIT $${params.length}`,
+                params
+            ),
+            withTotal
+                ? sql(`SELECT COUNT(*)::int AS total FROM commerce.orders o JOIN identity.users u ON u.id = o.user_id ${totalWhere}`, totalParams)
+                : null,
+        ]);
+        return { rows: page.rows, total: total ? total.rows[0].total : null };
+    },
+
+    /** One order for support: the buyer, items, every payment (never `checkout_url`) and its webhook events. */
+    getOrder: async ({ orderId }) => {
+        const order = (await sql(
+            `SELECT o.id AS internal_id, o.public_id AS id, o.status, o.payment_method, o.currency, o.amount_minor, o.points_total,
+                    o.created_at, o.paid_at, o.failed_at, o.cancelled_at, o.refunded_at, o.expires_at, o.failure_reason,
+                    u.username, u.public_id AS user_public_id, u.email
+             FROM commerce.orders o JOIN identity.users u ON u.id = o.user_id
+             WHERE o.public_id = $1`,
+            [orderId]
+        )).rows[0];
+        if (!order) return null;
+        const [items, payments, events] = await Promise.all([
+            sql(
+                `SELECT c.public_id AS course_id, c.title, oi.amount_minor, oi.points
+                 FROM commerce.order_items oi JOIN catalog.course c ON c.id = oi.course_id
+                 WHERE oi.order_id = $1 ORDER BY oi.id`,
+                [order.internal_id]
+            ),
+            sql(
+                `SELECT public_id AS id, provider, provider_ref, status, amount_minor, currency, failure_code, created_at, succeeded_at, refunded_at
+                 FROM commerce.payment WHERE order_id = $1 ORDER BY id`,
+                [order.internal_id]
+            ),
+            sql(
+                `SELECT e.event_type, e.provider, e.result, e.received_at, e.processed_at, p.public_id AS payment_id
+                 FROM commerce.payment_event e JOIN commerce.payment p ON p.id = e.payment_id
+                 WHERE p.order_id = $1 ORDER BY e.id`,
+                [order.internal_id]
+            ),
+        ]);
+        const { internal_id: _internal, ...rest } = order;
+        return { order: rest, items: items.rows, payments: payments.rows, events: events.rows };
     },
 
 };
