@@ -115,3 +115,6 @@ export const useAdminChatReportAction = () => useAdminWrite((input) => adminClie
 export const useAdminSetFeedbackHandled = () => useAdminWrite((input) => adminClient.setFeedbackHandled(input));
 export const useAdminCreateAnnouncement = () => useAdminWrite((input) => adminClient.createAnnouncement(input));
 export const useAdminUpdateAnnouncement = () => useAdminWrite((input) => adminClient.updateAnnouncement(input));
+export const useAdminBulkBlog = () => useAdminWrite((input) => adminClient.bulkBlog(input));
+export const useAdminBulkChatReports = () => useAdminWrite((input) => adminClient.bulkChatReports(input));
+export const useAdminBulkCancelRuns = () => useAdminWrite((input) => adminClient.bulkCancelRuns(input));

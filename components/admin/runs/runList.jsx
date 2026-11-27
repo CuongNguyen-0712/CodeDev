@@ -6,7 +6,8 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 
 import { adminClient } from "@/clients/premium.client";
 import { adminKeys } from "@/keys/admin.keys";
-import { useAdminCancelRun, useAdminExpireRuns } from "@/mutations/premium.mutation";
+import BatchBar, { RowCheckbox, SelectAll, useSelection } from "@/components/admin/ui/batchBar";
+import { useAdminBulkCancelRuns, useAdminCancelRun, useAdminExpireRuns } from "@/mutations/premium.mutation";
 import { useApp } from "@/contexts/appContext";
 import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import { useAdmin } from "@/components/admin/adminContext";
@@ -65,10 +66,12 @@ export function QueueStrip({ queue }) {
     );
 }
 
-function RunRow({ run, canCancel, onCancel }) {
+function RunRow({ run, canCancel, onCancel, selection }) {
     const active = run.status === "queued" || run.status === "running";
     return (
-        <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-3 hover:bg-muted/60 @xl:grid-cols-[7rem_minmax(0,2fr)_minmax(0,1fr)_auto]">
+        <li className="flex items-center gap-3 pl-4 hover:bg-muted/60">
+            {canCancel && (active ? <RowCheckbox selection={selection} id={run.id} title={`run ${run.id}`} /> : <span className="size-4 shrink-0" aria-hidden="true" />)}
+            <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-3 pr-4 @xl:grid-cols-[7rem_minmax(0,2fr)_minmax(0,1fr)_auto]">
             <span className="hidden @xl:block"><StatusDot status={run.status} /></span>
             <Link href={`/admin/runs/${encodeURIComponent(run.id)}`} className="min-w-0 focus-visible:underline focus-visible:outline-none">
                 <span className="flex min-w-0 items-center gap-2">
@@ -89,6 +92,7 @@ function RunRow({ run, canCancel, onCancel }) {
                 <span className="text-sm text-muted-foreground">{formatRelative(run.queued_at)}</span>
                 {active && canCancel && <RowAction icon={LuX} label="Cancel" target={`run ${run.id}`} tone="danger" onClick={() => onCancel(run)} />}
             </span>
+            </div>
         </li>
     );
 }
@@ -121,6 +125,8 @@ export default function RunList() {
     const [cancelling, setCancelling] = useState(null);
     const [expiring, setExpiring] = useState(false);
     const cancelRun = useAdminCancelRun();
+    const bulkCancel = useAdminBulkCancelRuns();
+    const selection = useSelection(`${tab}|${language}|${type}|${user}|${challenge}|${from}|${to}|${q}`);
     const expireRuns = useAdminExpireRuns();
 
     // The Active tab lists current work: a date window does not apply to it (list and counts agree).
@@ -142,6 +148,7 @@ export default function RunList() {
     const runs = pages.flatMap((page) => page.items);
     const first = pages[0];
     const expired = (first?.queue || []).reduce((sum, lane) => sum + lane.expired, 0);
+    const cancellable = runs.filter((run) => run.status === "queued" || run.status === "running").map((run) => run.id);
     const fail = (error) => showAlert(error?.status || 500, error?.message || "The change was not saved");
 
     return (
@@ -185,11 +192,20 @@ export default function RunList() {
                 ) : runs.length === 0 ? (
                     <p className="p-4 text-sm text-muted-foreground">{q || (tab !== "active" && (from || to || user || challenge)) ? "No run matches this search or these filters." : tab === "active" ? "No run is waiting or running." : "No run in this state in the last 7 days."}</p>
                 ) : (
+                    <>
+                    {can("coderun.cancel") && cancellable.length > 0 && <SelectAll selection={selection} ids={cancellable} />}
                     <ul className="divide-y divide-border">
-                        {runs.map((run) => <RunRow key={run.id} run={run} canCancel={can("coderun.cancel")} onCancel={setCancelling} />)}
+                        {runs.map((run) => <RunRow key={run.id} run={run} canCancel={can("coderun.cancel")} onCancel={setCancelling} selection={selection} />)}
                     </ul>
+                    </>
                 )}
             </section>
+
+            <BatchBar
+                selection={selection}
+                actions={can("coderun.cancel") ? [{ key: "cancel", label: "Cancel", title: "Cancel", reason: true, destructive: true, description: "The runs stop. No attempt is used; the learners can run them again." }] : []}
+                run={(_action, ids, reason) => bulkCancel.mutateAsync({ ids, reason })}
+            />
 
             {query.hasNextPage && (
                 <div className="mt-4 flex justify-center">

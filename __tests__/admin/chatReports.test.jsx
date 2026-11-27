@@ -9,7 +9,7 @@ let items = [];
 
 vi.mock("@/clients/premium.client", () => ({ adminClient: { listChatReports: async () => ({ items, nextCursor: null }) } }));
 vi.mock("@/contexts/appContext", () => ({ useApp: () => ({ showAlert: vi.fn() }) }));
-vi.mock("@/mutations/premium.mutation", () => ({ useAdminChatReportAction: () => ({ isPending: false, mutate: vi.fn() }) }));
+vi.mock("@/mutations/premium.mutation", () => ({ useAdminChatReportAction: () => ({ isPending: false, mutate: vi.fn() }), useAdminBulkChatReports: () => ({ mutateAsync: vi.fn() }) }));
 
 const { default: ChatReports } = await import("@/components/admin/chat/chatReports");
 

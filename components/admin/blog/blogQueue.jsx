@@ -15,7 +15,8 @@ import RowAction from "@/components/admin/ui/rowAction";
 import TabBar from "@/components/admin/ui/tabBar";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import { formatDate, formatRelative } from "@/components/admin/ui/format";
-import { useAdminBlogAction, useAdminSetBlogCommentHidden } from "@/mutations/premium.mutation";
+import BatchBar, { RowCheckbox, SelectAll, useSelection } from "@/components/admin/ui/batchBar";
+import { useAdminBlogAction, useAdminBulkBlog, useAdminSetBlogCommentHidden } from "@/mutations/premium.mutation";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/shadcn/dialog";
@@ -36,6 +37,15 @@ const TABS = [
     { key: "published", label: "Published" },
     { key: "comments", label: "Comments" },
 ];
+// Batch actions per post state; the reported tab only dismisses (like the single action).
+const BATCH = {
+    approve: { key: "approve", label: "Approve", description: "The posts are published on the blog.", destructive: false },
+    reject: { key: "reject", label: "Reject", reason: true, description: "The authors are told why and can edit and send the posts again.", destructive: true },
+    show: { key: "show", label: "Show", description: "The posts appear on the blog again.", destructive: false },
+    hide: { key: "hide", label: "Hide", reason: true, description: "The posts leave the blog and are deleted after the grace period unless shown again.", destructive: true },
+    dismiss: { key: "dismiss", label: "Dismiss reports", reason: true, description: "The posts stay published and their open reports are closed.", destructive: false },
+};
+const BY_STATUS = { pending: ["approve", "reject"], hidden: ["show"], published: ["hide"] };
 const EMPTY = {
     pending: "No first posts are waiting for review.", appeal: "No appeals are waiting.", reported: "No posts have open reports.",
     hidden: "No hidden posts.", rejected: "No rejected posts.", published: "No published posts yet.", comments: "No comments yet.",
@@ -179,6 +189,8 @@ export default function BlogQueue() {
     const [dismissing, setDismissing] = useState(null);
     // { post, action: "approve" | "show" } while the change waits for a confirmation (no reason needed).
     const [approving, setApproving] = useState(null);
+    const bulk = useAdminBulkBlog();
+    const selection = useSelection(status);
     const filters = { status };
     const query = useInfiniteQuery({
         queryKey: adminKeys.blog(filters),
@@ -199,6 +211,9 @@ export default function BlogQueue() {
         }
     );
     const busy = act.isPending;
+    const selectable = (post) => status === "reported" || Boolean(BY_STATUS[post.status]);
+    const chosen = posts.filter((post) => selection.selected.has(post.id));
+    const batchActions = chosen.length === 0 ? [] : (status === "reported" ? ["dismiss"] : Object.keys(BATCH).filter((key) => chosen.every((post) => BY_STATUS[post.status]?.includes(key)))).map((key) => BATCH[key]);
 
     return (
         <>
@@ -216,12 +231,15 @@ export default function BlogQueue() {
                 ) : posts.length === 0 ? (
                     <p className="p-4 text-sm text-muted-foreground">{EMPTY[status]}</p>
                 ) : (
+                    <>
+                    <SelectAll selection={selection} ids={posts.filter(selectable).map((post) => post.id)} />
                     <ul className="divide-y divide-border">
                         {posts.map((post) => {
                             const purge = post.status === "hidden" ? purgeText(post.purgeAt) : null;
                             const appeal = isAppeal(post);
                             return (
                                 <li key={post.id} className="flex flex-wrap items-start gap-3 px-4 py-3">
+                                    {selectable(post) ? <RowCheckbox selection={selection} id={post.id} title={post.title} /> : <span className="size-4" aria-hidden="true" />}
                                     <div className="min-w-0 flex-1 space-y-1">
                                         <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                                             <span className="font-medium text-foreground">{post.author.username}</span>
@@ -276,8 +294,11 @@ export default function BlogQueue() {
                             );
                         })}
                     </ul>
+                    </>
                 )}
             </div>
+
+            <BatchBar selection={selection} actions={batchActions} run={(action, ids, reason) => bulk.mutateAsync({ ids, action, reason })} />
 
             {query.hasNextPage && (
                 <div className="mt-3 flex justify-center">

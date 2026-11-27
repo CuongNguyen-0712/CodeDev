@@ -12,7 +12,8 @@ import PageHeader from "@/components/admin/shell/pageHeader";
 import RowAction from "@/components/admin/ui/rowAction";
 import FileIcon from "@/components/chat/fileIcon";
 import { formatDate, formatRelative } from "@/components/admin/ui/format";
-import { useAdminChatReportAction } from "@/mutations/premium.mutation";
+import BatchBar, { RowCheckbox, SelectAll, useSelection } from "@/components/admin/ui/batchBar";
+import { useAdminBulkChatReports, useAdminChatReportAction } from "@/mutations/premium.mutation";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { Skeleton } from "@/components/shadcn/skeleton";
@@ -26,6 +27,8 @@ export default function ChatReports() {
     const { showAlert } = useApp();
     const act = useAdminChatReportAction();
     const [target, setTarget] = useState(null);
+    const bulk = useAdminBulkChatReports();
+    const selection = useSelection("reports");
     const query = useInfiniteQuery({
         queryKey: adminKeys.chatReports(),
         queryFn: ({ pageParam }) => adminClient.listChatReports({ cursor: pageParam || undefined }),
@@ -43,6 +46,10 @@ export default function ChatReports() {
             onError: (error) => showAlert(error?.status || 500, error?.message || "The message was not changed"),
         }
     );
+    const BATCH = [
+        { key: "hide", label: "Hide", title: "Hide", reason: true, destructive: true, description: "The messages are unsent for everyone in their conversations and their open reports are closed." },
+        { key: "dismiss", label: "Dismiss", title: "Dismiss the reports on", reason: true, description: "The messages stay and their open reports are closed." },
+    ];
     const label = target ? `the message from ${target.message.sender.username}` : "";
 
     return (
@@ -58,9 +65,12 @@ export default function ChatReports() {
                 ) : messages.length === 0 ? (
                     <p className="p-4 text-sm text-muted-foreground">No reported messages.</p>
                 ) : (
+                    <>
+                    <SelectAll selection={selection} ids={messages.map((message) => message.messageId)} />
                     <ul className="divide-y divide-border">
                         {messages.map((message) => (
                             <li key={message.messageId} className="flex flex-wrap items-start gap-3 px-4 py-3">
+                                <RowCheckbox selection={selection} id={message.messageId} title={`the message from ${message.sender.username}`} />
                                 <div className="min-w-0 flex-1 space-y-1">
                                     <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                                         <span className="font-medium text-foreground">{message.sender.nickname || message.sender.username}</span>
@@ -110,8 +120,10 @@ export default function ChatReports() {
                             </li>
                         ))}
                     </ul>
+                    </>
                 )}
             </div>
+            <BatchBar selection={selection} actions={BATCH} run={(action, ids, reason) => bulk.mutateAsync({ ids, action, reason })} />
 
             {query.hasNextPage && (
                 <div className="mt-3 flex justify-center">
