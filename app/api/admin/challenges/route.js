@@ -4,12 +4,12 @@ import { adminChallengeListSchema } from "@/lib/validation/admin";
 import { parseOrThrow } from "@/lib/validation/premium";
 import { adminChallengeService } from "@/services/adminChallenge.service";
 
-// GET ?course=<publicId>: every challenge of the course, published or not, in lesson order.
+// GET ?course&type&status&difficulty&q&cursor: challenges of one course or all, published or not (keyset on course, id).
 export const GET = apiRoute(
     async ({ req, userId }) => {
-        await requirePermission(userId, "admin.read");
+        await requirePermission(userId, ["admin.read"]);
         const input = parseOrThrow(adminChallengeListSchema, Object.fromEntries(new URL(req.url).searchParams));
-        return adminChallengeService.listByCourse({ courseId: input.course });
+        return adminChallengeService.list(input);
     },
     { context: "api/admin/challenges" }
 );

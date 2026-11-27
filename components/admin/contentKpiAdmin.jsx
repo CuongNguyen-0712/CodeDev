@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import Finding from "@/components/admin/ui/finding";
 import ChallengeManager from "@/components/admin/challenges/challengeManager";
+import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
 
 import { adminQueries } from "@/queries/premium.query";
@@ -16,7 +17,9 @@ import { Label } from "@/components/shadcn/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 
-const TYPE_LABELS = { quiz: "Quiz", mini_coding: "Solve", fix_bug: "Fix bug" };
+const ALL = "all";
+const TYPES = [["quiz", "Quiz"], ["mini_coding", "Solve"], ["fix_bug", "Fix bug"]];
+const STATUSES = [["open", "Open"], ["coming_soon", "Coming soon"], ["closed", "Closed"]];
 const percent = (value) => (value === null || value === undefined ? "-" : `${Math.round(value * 100)}%`);
 const number = (value) => (value === null || value === undefined ? "-" : String(value));
 
@@ -60,44 +63,6 @@ function TierSummary({ tiers }) {
                         <TableCell className="text-right tabular-nums">{t.enrolled}</TableCell>
                         <TableCell className="text-right tabular-nums @max-2xl:hidden">{t.completed}</TableCell>
                         <TableCell className="text-right tabular-nums">{percent(t.completionRate)}</TableCell>
-                    </TableRow>
-                ))}
-            </TableBody>
-        </Table>
-    );
-}
-
-function ChallengeTable({ challenges }) {
-    return (
-        <Table>
-            <TableHeader>
-                <TableRow>
-                    <TableHead>Challenge</TableHead>
-                    <TableHead className="@max-2xl:hidden">Type</TableHead>
-                    <TableHead className="text-right">Tried</TableHead>
-                    <TableHead className="text-right">Pass rate</TableHead>
-                    <TableHead className="text-right @max-2xl:hidden">Avg attempts to pass</TableHead>
-                    <TableHead className="text-right @max-2xl:hidden">Opened a hint</TableHead>
-                    <TableHead className="text-right @max-2xl:hidden">Opened hint 3</TableHead>
-                </TableRow>
-            </TableHeader>
-            <TableBody>
-                {challenges.length === 0 && <EmptyRow colSpan={7}>This course has no published challenges.</EmptyRow>}
-                {challenges.map((c) => (
-                    <TableRow key={c.id}>
-                        <TableCell className="max-w-44 @2xl:max-w-80">
-                            <div className="truncate font-medium" title={c.title}>{c.title}</div>
-                            <div className="truncate text-xs text-muted-foreground" title={c.lessonTitle || ""}>{c.lessonTitle || "No lesson"}</div>
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap @max-2xl:hidden">
-                            <Badge variant="muted">{TYPE_LABELS[c.type] || c.type}</Badge>
-                            {c.difficulty && <span className="ml-2 text-xs text-muted-foreground">{c.difficulty}</span>}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">{c.tried}</TableCell>
-                        <TableCell className="text-right tabular-nums">{percent(c.passRate)}</TableCell>
-                        <TableCell className="text-right tabular-nums @max-2xl:hidden">{number(c.avgAttemptsToPass)}</TableCell>
-                        <TableCell className="text-right tabular-nums @max-2xl:hidden">{c.hintUsers}</TableCell>
-                        <TableCell className="text-right tabular-nums @max-2xl:hidden">{c.hintLevel3Users}</TableCell>
                     </TableRow>
                 ))}
             </TableBody>
@@ -234,10 +199,12 @@ function HardestChallenge({ challenges }) {
 /** Content KPIs of one course (V1.3 §11.3, §11.6) and the EXP audit report. Read-only. */
 export default function ContentKpiAdmin() {
     const courses = useQuery(adminQueries.courses());
-    const [picked, setPicked] = useState(null);
+    const [filters, setFilters] = useUrlFilters({ course: 80, type: TYPES.map(([value]) => value), status: STATUSES.map(([value]) => value) });
     const list = courses.data?.courses || [];
-    const courseId = picked || list[0]?.id || null;
+    const courseId = list.some((course) => course.id === filters.course) ? filters.course : null;
     const kpis = useQuery(adminQueries.contentKpis(courseId));
+    // Pass rate and attempts come from the per-course KPI query, so they fill in only when one course is picked.
+    const kpiById = useMemo(() => (kpis.data ? new Map(kpis.data.challenges.map((c) => [c.id, c])) : null), [kpis.data]);
 
     if (courses.isPending) return <Loading />;
     if (courses.isError) return <ErrorReload refetch={courses.refetch} />;
@@ -246,22 +213,50 @@ export default function ContentKpiAdmin() {
 
     return (
         <div className="space-y-8">
-            <div className="max-w-md space-y-1.5">
-                <Label htmlFor="kpi-course">Course</Label>
-                <Select value={courseId || undefined} onValueChange={setPicked}>
-                    <SelectTrigger id="kpi-course" className="w-full"><SelectValue placeholder="Choose a course" /></SelectTrigger>
-                    <SelectContent>
-                        {list.map((course) => (
-                            <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+            <div className="flex flex-wrap gap-4">
+                <div className="w-full max-w-md space-y-1.5">
+                    <Label htmlFor="kpi-course">Course</Label>
+                    <Select value={courseId || ALL} onValueChange={(value) => setFilters({ course: value === ALL ? "" : value })}>
+                        <SelectTrigger id="kpi-course" className="w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value={ALL}>All courses</SelectItem>
+                            {list.map((course) => (
+                                <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="w-40 space-y-1.5">
+                    <Label htmlFor="kpi-type">Type</Label>
+                    <Select value={filters.type || ALL} onValueChange={(value) => setFilters({ type: value === ALL ? "" : value })}>
+                        <SelectTrigger id="kpi-type" className="w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value={ALL}>All types</SelectItem>
+                            {TYPES.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="w-40 space-y-1.5">
+                    <Label htmlFor="kpi-status">Status</Label>
+                    <Select value={filters.status || ALL} onValueChange={(value) => setFilters({ status: value === ALL ? "" : value })}>
+                        <SelectTrigger id="kpi-status" className="w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value={ALL}>All statuses</SelectItem>
+                            {STATUSES.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                </div>
             </div>
 
             {data && <HardestChallenge challenges={data.challenges} />}
 
-            <Section title="Status and publishing" description="Every challenge of the course, published or not. Test cases stay in the content seeds.">
-                <ChallengeManager courseId={courseId} />
+            <Section
+                title="Challenges"
+                description={courseId
+                    ? "Every challenge of the course, published or not. Attempts to pass counts the passing attempt (1 = passed first try); KPIs cover published quiz and coding challenges."
+                    : "Every challenge of every course. Pick a course to see pass rate and attempts to pass."}
+            >
+                <ChallengeManager courseId={courseId} type={filters.type} status={filters.status} kpis={kpiById} />
             </Section>
 
             {kpis.isPending && courseId && <Loading />}
@@ -274,13 +269,6 @@ export default function ContentKpiAdmin() {
                             This course ({data.course.level || "no level"}): {data.completion.completed} of {data.completion.enrolled} enrolled
                             learners completed ({percent(data.completion.completionRate)}).
                         </p>
-                    </Section>
-
-                    <Section
-                        title="Challenges"
-                        description="In lesson order. Attempts to pass counts the passing attempt (1 = passed first try); quiz attempts are whole quiz submissions."
-                    >
-                        <ChallengeTable challenges={data.challenges} />
                     </Section>
 
                     <Section title="True/False statements most learners get wrong" description="First answer of each learner only.">

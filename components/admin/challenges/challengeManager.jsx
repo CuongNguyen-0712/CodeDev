@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { adminClient } from "@/clients/premium.client";
 import { adminKeys } from "@/keys/admin.keys";
@@ -17,10 +17,12 @@ import { Button } from "@/components/shadcn/button";
 import { Field, FieldLabel } from "@/components/shadcn/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import RowAction from "@/components/admin/ui/rowAction";
-import ListSearch, { matches } from "@/components/admin/ui/listSearch";
+import ListSearch from "@/components/admin/ui/listSearch";
 import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
 
-import { LuPencil } from "react-icons/lu";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
+
+import { LuListChecks, LuPencil } from "react-icons/lu";
 
 const STATUSES = [
     { value: "open", label: "Open" },
@@ -29,18 +31,68 @@ const STATUSES = [
 ];
 const STATUS_DOT = { open: "completed", coming_soon: "queued", closed: "archived" };
 
-/** Status, publishing and points of every challenge in one course (docs/admin-panel-plan.md 04). */
-export default function ChallengeManager({ courseId }) {
+const percent = (value) => (value == null ? "-" : `${Math.round(value * 100)}%`);
+
+/** Test cases of one challenge, hidden ones included; fetched (and audited) only when the sheet opens. */
+function TestCases({ challenge, onClose }) {
+    const tests = useQuery({
+        queryKey: adminKeys.challengeTests(challenge?.id),
+        queryFn: () => adminClient.getChallengeTests(challenge.id),
+        enabled: Boolean(challenge),
+        gcTime: 0,
+        retry: false,
+    });
+    return (
+        <Sheet open={Boolean(challenge)} onOpenChange={(value) => !value && onClose()}>
+            <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+                <SheetHeader>
+                    <SheetTitle className="text-base">{challenge?.title}</SheetTitle>
+                    <SheetDescription>Read-only. Opening this list is written to the audit log.</SheetDescription>
+                </SheetHeader>
+                <div className="space-y-3 px-4 pb-4 text-sm">
+                    {tests.isPending && <p className="text-muted-foreground">Loading test cases...</p>}
+                    {tests.isError && <p>Couldn&apos;t load the test cases. {tests.error?.message}</p>}
+                    {tests.data?.length === 0 && <p className="text-muted-foreground">This challenge has no test cases.</p>}
+                    {tests.data?.map((test, index) => (
+                        <div key={test.id} className="space-y-1 rounded-md border border-border p-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-medium">{test.name || `Test ${index + 1}`}</span>
+                                {test.hidden ? <Badge variant="muted">Hidden</Badge> : <Badge variant="success">Visible</Badge>}
+                                {test.sample && <Badge variant="muted">Sample</Badge>}
+                                <span className="text-xs text-muted-foreground">score {test.score}</span>
+                            </div>
+                            <p className="text-xs text-muted-foreground">Input</p>
+                            <pre className="overflow-x-auto whitespace-pre-wrap rounded bg-muted p-2 text-xs">{test.input ?? ""}</pre>
+                            <p className="text-xs text-muted-foreground">Expected output</p>
+                            <pre className="overflow-x-auto whitespace-pre-wrap rounded bg-muted p-2 text-xs">{test.expected}</pre>
+                        </div>
+                    ))}
+                </div>
+            </SheetContent>
+        </Sheet>
+    );
+}
+
+/**
+ * Status, publishing and points of challenges (docs/admin-panel-plan.md 04): one course when
+ * `courseId` is set (course detail), every course otherwise. `kpis` (challenge id -> KPI row) fills
+ * the pass-rate columns; `type` / `status` filter on the server.
+ */
+export default function ChallengeManager({ courseId, type = "", status = "", kpis = null }) {
     const { can } = useAdmin();
     const { showAlert } = useApp();
     const [editing, setEditing] = useState(null);
     const [draft, setDraft] = useState(null);
     const [search, setSearch] = useState("");
+    const [viewing, setViewing] = useState(null);
     const update = useAdminUpdateChallenge();
-    const query = useQuery({
-        queryKey: adminKeys.challenges(courseId),
-        queryFn: () => adminClient.getChallenges(courseId),
-        enabled: Boolean(courseId),
+    const filters = { course: courseId || undefined, type: type || undefined, status: status || undefined, q: search.trim() || undefined };
+    const query = useInfiniteQuery({
+        queryKey: adminKeys.challenges(filters),
+        queryFn: ({ pageParam }) => adminClient.getChallenges({ ...filters, cursor: pageParam || undefined }),
+        initialPageParam: null,
+        getNextPageParam: (page) => page.nextCursor,
+        placeholderData: (previous) => previous,
         ...QUERY_TIMES.live,
         retry: retryTransient,
     });
@@ -50,18 +102,17 @@ export default function ChallengeManager({ courseId }) {
         setDraft({ status: challenge.status, isPublished: challenge.is_published, points: String(challenge.points ?? 0) });
     };
 
-    if (!courseId) return null;
     if (query.isPending) return <TableSkeleton rows={6} columns={5} label="Loading challenges" />;
     if (query.isError) return <p className="text-sm">Couldn&apos;t load the challenges. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p>;
 
-    const all = query.data;
-    const rows = all.filter((challenge) => matches(search, challenge.title, challenge.type, challenge.difficulty, challenge.lesson_title, challenge.status));
+    const rows = query.data.pages.flatMap((page) => page.items);
+    const showCourse = !courseId;
     return (
         <>
-            {all.length > 0 && <ListSearch value={search} onChange={setSearch} label="Search challenges by title, lesson or type" shown={rows.length} total={all.length} noun="challenges" />}
+            <ListSearch value={search} onChange={setSearch} label="Search challenges by title or id" delay={300} />
             <div tabIndex={rows.length ? 0 : undefined} className="overflow-x-auto rounded-lg border border-border bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                 {rows.length === 0 ? (
-                    <p className="p-4 text-sm text-muted-foreground">{all.length ? `No challenge matches “${search.trim()}”.` : "This course has no challenges."}</p>
+                    <p className="p-4 text-sm text-muted-foreground">{search.trim() || type || status ? "No challenge matches these filters." : "No challenges."}</p>
                 ) : (
                     <table className="w-full text-sm">
                         <thead>
@@ -70,7 +121,9 @@ export default function ChallengeManager({ courseId }) {
                                 <th scope="col" className="px-4 py-2 font-normal @max-2xl:hidden">Status</th>
                                 <th scope="col" className="px-4 py-2 font-normal @max-2xl:hidden">Published</th>
                                 <th scope="col" className="px-4 py-2 text-right font-normal">Points</th>
-                                {can("challenge.update") && <th scope="col" className="w-0 px-4 py-2"><span className="sr-only">Actions</span></th>}
+                                {kpis && <th scope="col" className="px-4 py-2 text-right font-normal">Pass rate</th>}
+                                {kpis && <th scope="col" className="px-4 py-2 text-right font-normal @max-2xl:hidden">Attempts to pass</th>}
+                                {(can("challenge.update") || can("submission.read")) && <th scope="col" className="w-0 px-4 py-2"><span className="sr-only">Actions</span></th>}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-border">
@@ -78,13 +131,18 @@ export default function ChallengeManager({ courseId }) {
                                 <tr key={challenge.id}>
                                     <td className="max-w-0 px-4 py-2.5">
                                         <span className="block truncate">{challenge.title}</span>
-                                        <span className="block truncate text-xs text-muted-foreground"><span className="@2xl:hidden">{STATUSES.find((s) => s.value === challenge.status)?.label} · {challenge.is_published ? "published" : "hidden"} · </span>{challenge.type} · {challenge.difficulty}{challenge.lesson_title ? ` · ${challenge.lesson_title}` : ""}</span>
+                                        <span className="block truncate text-xs text-muted-foreground"><span className="@2xl:hidden">{STATUSES.find((s) => s.value === challenge.status)?.label} · {challenge.is_published ? "published" : "hidden"} · </span>{showCourse ? `${challenge.course_title} · ` : ""}{challenge.type} · {challenge.difficulty}{challenge.lesson_title ? ` · ${challenge.lesson_title}` : ""}</span>
                                     </td>
                                     <td className="px-4 py-2.5 @max-2xl:hidden"><StatusDot status={STATUS_DOT[challenge.status]} label={STATUSES.find((s) => s.value === challenge.status)?.label} /></td>
                                     <td className="px-4 py-2.5 @max-2xl:hidden">{challenge.is_published ? <Badge variant="success">Published</Badge> : <Badge variant="muted">Hidden</Badge>}</td>
                                     <td className="px-4 py-2.5 text-right tabular-nums">{formatNumber(challenge.points)}</td>
-                                    {can("challenge.update") && (
-                                        <td className="px-4 py-2.5 text-right"><RowAction icon={LuPencil} label="Edit" target={challenge.title} tone="primary" onClick={() => open(challenge)} /></td>
+                                    {kpis && <td className="px-4 py-2.5 text-right tabular-nums">{percent(kpis.get(challenge.id)?.passRate)}</td>}
+                                    {kpis && <td className="px-4 py-2.5 text-right tabular-nums @max-2xl:hidden">{kpis.get(challenge.id)?.avgAttemptsToPass ?? "-"}</td>}
+                                    {(can("challenge.update") || can("submission.read")) && (
+                                        <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                                            {can("submission.read") && <RowAction icon={LuListChecks} label="Test cases (audited)" target={challenge.title} onClick={() => setViewing(challenge)} />}
+                                            {can("challenge.update") && <RowAction icon={LuPencil} label="Edit" target={challenge.title} tone="primary" onClick={() => open(challenge)} />}
+                                        </td>
                                     )}
                                 </tr>
                             ))}
@@ -92,6 +150,12 @@ export default function ChallengeManager({ courseId }) {
                     </table>
                 )}
             </div>
+            {query.hasNextPage && (
+                <Button variant="outline" size="sm" className="mt-3" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>
+                    {query.isFetchingNextPage ? "Loading..." : "Load more"}
+                </Button>
+            )}
+            <TestCases challenge={viewing} onClose={() => setViewing(null)} />
 
             <ConfirmDialog
                 open={Boolean(editing)}
