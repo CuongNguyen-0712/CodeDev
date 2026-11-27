@@ -13,10 +13,11 @@ import { newIdempotencyKey, useAdminAdjustExperience, useAdminAdjustPoints } fro
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import { Button } from "@/components/shadcn/button";
 import { Input } from "@/components/shadcn/input";
-import SearchInput from "@/components/ui/searchInput";
 import { Label } from "@/components/shadcn/label";
-import { Skeleton } from "@/components/shadcn/skeleton";
 import { formatNumber } from "@/components/admin/ui/format";
+import ListSearch from "@/components/admin/ui/listSearch";
+import ListErrorLine from "@/components/admin/ui/listErrorLine";
+import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
 
 import { LuCheck } from "react-icons/lu";
 import { cn } from "@/lib/utils";
@@ -37,27 +38,19 @@ function UserPicker({ query, onQuery, users, selected, onSelect }) {
     const results = users.data || [];
     return (
         <section className="overflow-hidden rounded-lg border border-border bg-card" aria-labelledby="user-search-heading">
-            <div className="space-y-2 border-b border-border p-3">
-                <h2 id="user-search-heading" className="text-sm font-semibold">Find a user</h2>
-                <Label htmlFor="admin-user-search" className="sr-only">Username, email or user id</Label>
-                <SearchInput
-                    id="admin-user-search"
-                    placeholder="Username, email or user id"
-                    value={query}
-                    onChange={(event) => onQuery(event.target.value)}
-                    onClear={() => onQuery("")}
-                    spellCheck={false}
-                />
+            <div className="border-b border-border p-3 pb-0">
+                <h2 id="user-search-heading" className="mb-2 text-sm font-semibold">Find a user</h2>
+                <ListSearch value={query} onChange={onQuery} label="Username, email or user id" placeholder="Username, email or user id" delay={300} />
             </div>
             <div aria-live="polite" aria-busy={users.isFetching}>
                 {term.length < 2 ? (
-                    <p className="px-3 py-4 text-sm text-muted-foreground">Type at least 2 characters of a username or email, or paste a user id.</p>
+                    <EmptyLine>Type at least 2 characters of a username or email, or paste a user id.</EmptyLine>
                 ) : users.isPending || (users.isFetching && results.length === 0) ? (
-                    <div className="space-y-2 p-3">{[0, 1, 2].map((key) => <Skeleton key={key} className="h-10 w-full" />)}</div>
+                    <ul className="list-none divide-y divide-border" aria-label="Loading users"><ListSkeleton rows={3} height="h-12" /></ul>
                 ) : users.isError ? (
-                    <p className="px-3 py-4 text-sm">Search failed. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => users.refetch()}>Retry</button></p>
+                    <ListErrorLine noun="matching users" onRetry={() => users.refetch()} />
                 ) : results.length === 0 ? (
-                    <p className="px-3 py-4 text-sm text-muted-foreground">No user matches “{term}”.</p>
+                    <EmptyLine>No user matches “{term}”.</EmptyLine>
                 ) : (
                     <ul className="max-h-[26rem] list-none divide-y divide-border overflow-y-auto" aria-label="Matching users">
                         {results.map((user) => {
@@ -76,7 +69,7 @@ function UserPicker({ query, onQuery, users, selected, onSelect }) {
                                         <Initial name={user.username} />
                                         <span className="min-w-0 flex-1">
                                             <span className="block truncate text-sm font-medium">{user.username}</span>
-                                            <span className="block truncate text-xs text-muted-foreground">{user.email || user.id}</span>
+                                            <span className="block truncate text-xs text-muted-foreground">{user.email || "No email shown"}</span>
                                             <span className="block text-xs text-muted-foreground tabular-nums">{levelAndPoints(user)}</span>
                                         </span>
                                         {picked && <LuCheck aria-hidden="true" className="size-4 shrink-0 text-primary-ink" />}
@@ -112,7 +105,7 @@ export default function AccessAdmin() {
                         <Initial name={selected.username} className="size-10 text-base" />
                         <div className="min-w-0 flex-1">
                             <h2 className="truncate text-lg font-semibold">{selected.username}</h2>
-                            <p className="truncate text-sm text-muted-foreground">{selected.email || "No email shown"} · <span className="font-mono text-xs">{selected.id}</span></p>
+                            <p className="truncate text-sm text-muted-foreground">{selected.email || "No email shown"}</p>
                         </div>
                         <p className="shrink-0 text-sm text-muted-foreground tabular-nums max-sm:hidden">{levelAndPoints(selected)}</p>
                     </header>
