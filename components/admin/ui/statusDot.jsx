@@ -15,6 +15,8 @@ export const STATUS_TONE = {
     completed: "success", running: "warning", failed: "danger", timeout: "danger", queued: "neutral", cancelled: "neutral",
     // courses
     published: "success", draft: "warning", archived: "danger", unpublished: "neutral",
+    // orders
+    pending: "neutral", refunded: "warning", expired: "neutral",
     // services
     healthy: "success", ok: "success", degraded: "warning", down: "danger", unknown: "neutral",
     // dead letters

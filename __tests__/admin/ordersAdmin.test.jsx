@@ -5,13 +5,16 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 let ordersFn;
+let canPerm = () => true;
+const refundMutate = vi.fn();
 const order = {
     id: "ord-1", created_at: "2026-11-10T08:00:00Z", username: "ann", user_public_id: "pub-1", course_title: "Rust 101",
     payment_method: "points", points_total: 50, status: "completed", currency: "VND",
 };
+vi.mock("@/components/admin/ui/pageFindings", () => ({ OrdersFinding: () => null }));
 vi.mock("@/queries/premium.query", () => ({
     adminQueries: {
-        orders: () => ({ queryKey: ["orders"], queryFn: () => ordersFn(), initialPageParam: null, getNextPageParam: () => undefined }),
+        orders: () => ({ queryKey: ["orders"], queryFn: ({ pageParam }) => ordersFn(pageParam), initialPageParam: null, getNextPageParam: (page) => page.nextCursor }),
         order: (id) => ({ queryKey: ["order", id], queryFn: async () => ({ order: { ...order, email: "a@x.io" }, items: [], payments: [], events: [] }) }),
     },
 }));
@@ -21,12 +24,12 @@ vi.mock("next/navigation", () => ({
     useSearchParams: () => new URLSearchParams(""),
 }));
 vi.mock("@/contexts/appContext", () => ({ useApp: () => ({ showAlert: vi.fn() }) }));
-vi.mock("@/components/admin/adminContext", () => ({ useAdmin: () => ({ can: () => true }) }));
-vi.mock("@/mutations/premium.mutation", () => ({ useAdminRefund: () => ({ isPending: false, mutate: vi.fn() }) }));
+vi.mock("@/components/admin/adminContext", () => ({ useAdmin: () => ({ can: (p) => canPerm(p) }) }));
+vi.mock("@/mutations/premium.mutation", () => ({ useAdminRefund: () => ({ isPending: false, mutate: refundMutate }) }));
 
 const { default: OrdersAdmin } = await import("@/components/admin/ordersAdmin");
 
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { canPerm = () => true; cleanup(); vi.clearAllMocks(); });
 const mount = () => render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <OrdersAdmin />
@@ -37,7 +40,7 @@ describe("OrdersAdmin", () => {
     it("renders rows as a list and opens the sheet on click", async () => {
         ordersFn = async () => ({ items: [order], nextCursor: null, total: 1 });
         mount();
-        const button = await screen.findByRole("button", { name: /^Rust 101/ });
+        const button = await screen.findByRole("button", { name: /^Open order Rust 101/ });
         const list = button.closest("ul");
         expect(within(list).getAllByRole("listitem")).toHaveLength(1);
         fireEvent.click(button);
@@ -51,5 +54,32 @@ describe("OrdersAdmin", () => {
         const calls = ordersFn.mock.calls.length;
         fireEvent.click(screen.getByRole("button", { name: "Retry" }));
         await waitFor(() => expect(ordersFn.mock.calls.length).toBeGreaterThan(calls));
+    });
+
+    it("offers Refund only on a completed points order, and sends the reason", async () => {
+        ordersFn = async () => ({ items: [order, { ...order, id: "ord-2", status: "failed" }], nextCursor: null, total: 2 });
+        mount();
+        await screen.findAllByRole("button", { name: /^Open order Rust 101/ });
+        expect(screen.getAllByRole("button", { name: /^Refund/ })).toHaveLength(1);
+        fireEvent.click(screen.getByRole("button", { name: /^Refund/ }));
+        fireEvent.change(await screen.findByRole("textbox"), { target: { value: "Duplicate purchase by mistake" } });
+        fireEvent.click(screen.getByRole("button", { name: "Refund and revoke" }));
+        await waitFor(() => expect(refundMutate).toHaveBeenCalled());
+        expect(refundMutate.mock.calls[0][0]).toEqual({ orderId: "ord-1", reason: "Duplicate purchase by mistake" });
+    });
+
+    it("hides Refund without order.refund", async () => {
+        canPerm = () => false;
+        ordersFn = async () => ({ items: [order], nextCursor: null, total: 1 });
+        mount();
+        await screen.findByRole("button", { name: /^Open order Rust 101/ });
+        expect(screen.queryByRole("button", { name: /^Refund/ })).toBeNull();
+    });
+
+    it("Load more requests the next page", async () => {
+        ordersFn = vi.fn(async (cursor) => (cursor ? { items: [{ ...order, id: "ord-9" }], nextCursor: null, total: 2 } : { items: [order], nextCursor: "c1", total: 2 }));
+        mount();
+        fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+        await waitFor(() => expect(ordersFn).toHaveBeenCalledWith("c1"));
     });
 });

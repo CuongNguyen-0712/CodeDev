@@ -7,6 +7,8 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useApp } from "@/contexts/appContext";
 import { useAdmin } from "@/components/admin/adminContext";
 import { adminQueries } from "@/queries/premium.query";
+import PageHeader from "@/components/admin/shell/pageHeader";
+import { OrdersFinding } from "@/components/admin/ui/pageFindings";
 import { formatDateTime, formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
 import { Skeleton } from "@/components/shadcn/skeleton";
@@ -33,6 +35,15 @@ const STATUS_VARIANT = { completed: "success", pending: "info", failed: "destruc
 const STATUSES = Object.keys(STATUS_VARIANT);
 
 const itemPrice = (item, order) => (order.payment_method === "points" ? `${item.points ?? 0} pts` : item.amount_minor == null ? "-" : formatMoney(item.amount_minor, order.currency));
+
+function Status({ order }) {
+    return (
+        <span className="inline-flex flex-wrap items-center gap-x-2">
+            <StatusDot status={order.status} />
+            {order.failure_reason === "already_owned_refund_required" && order.status !== "refunded" && <span className="text-xs text-warning">refund needed</span>}
+        </span>
+    );
+}
 
 function OrderSheet({ id, onClose }) {
     const { data, isPending, isError, refetch } = useQuery(adminQueries.order(id));
@@ -134,7 +145,6 @@ export default function OrdersAdmin() {
             </Select>
             <DateRange id="orders-date" label="Order date" from={filters.from} to={filters.to} onChange={update} />
             {filtered && <Button variant="ghost" size="sm" onClick={() => update({ q: "", status: "", from: "", to: "", user: "" })}>Clear filters</Button>}
-            <ExportLink kind="orders" filters={filters} />
         </ListSearch>
     );
 
@@ -150,6 +160,7 @@ export default function OrdersAdmin() {
 
     return (
         <>
+        <PageHeader title="Orders" description={<OrdersFinding fallback="Course purchases with points and online payment." />} actions={<ExportLink kind="orders" filters={filters} />} />
         {filterBar}
         <section className="overflow-hidden rounded-lg border border-border bg-card" aria-label="Orders" aria-busy={isPending}>
             {isPending ? (
@@ -168,26 +179,23 @@ export default function OrdersAdmin() {
                         <li key={order.id} className="flex items-center gap-2 pr-2 hover:bg-muted/60 focus-within:bg-muted/60">
                             <button
                                 type="button"
+                                aria-label={`Open order ${order.course_title}, ${order.username}`}
                                 onClick={() => setOpened(order.id)}
-                                className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring @xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]"
                             >
                                 <span className="min-w-0">
-                                    <span className="flex min-w-0 items-center gap-2">
-                                        <span className="truncate font-medium">{order.course_title}</span>
-                                        <StatusDot status={order.status} />
-                                        {order.failure_reason === "already_owned_refund_required" && order.status !== "refunded" && (
-                                            <span className="text-xs text-warning">refund needed</span>
-                                        )}
-                                    </span>
+                                    <span className="block truncate font-medium">{order.course_title}</span>
                                     <span className="block truncate text-sm text-muted-foreground">
-                                        {order.username} · {order.payment_method === "points" ? "Points" : "Online payment"} · {formatDateTime(order.created_at)}
+                                        {order.username} · {order.payment_method === "points" ? "Points" : "Online payment"}
                                     </span>
                                 </span>
+                                <span className="hidden @xl:block"><Status order={order} /></span>
                                 <span className="text-right text-sm text-muted-foreground">
+                                    <span className="block @xl:hidden"><Status order={order} /></span>
                                     <span className="block tabular-nums text-foreground">
                                         {order.payment_method === "points" ? `${order.points_total} pts` : formatMoney(order.amount_minor, order.currency)}
                                     </span>
-                                    <span className="block text-xs">{formatRelative(order.created_at)}</span>
+                                    <span className="block text-xs" title={formatDateTime(order.created_at)}>{formatRelative(order.created_at)}</span>
                                 </span>
                             </button>
                             {can("order.refund") && order.payment_method === "points" && order.status === "completed" && (
