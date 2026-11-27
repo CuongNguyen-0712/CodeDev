@@ -21,6 +21,7 @@ import { Input } from "@/components/shadcn/input";
 import { Label } from "@/components/shadcn/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
+import { CheckboxList, SimpleSelect } from "@/components/admin/courses/courseSettings";
 import RowAction from "@/components/admin/ui/rowAction";
 import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
 import ListSearch, { matches } from "@/components/admin/ui/listSearch";
@@ -138,47 +139,6 @@ export default function CourseAdmin() {
                 )}
             </Dialog>
         </>
-    );
-}
-
-function CheckboxList({ legend, items, selected, onChange, disabled }) {
-    return (
-        <fieldset className="space-y-2" disabled={disabled}>
-            <legend className="text-sm font-medium">{legend}</legend>
-            <div className="grid grid-cols-1 gap-2 @xl:grid-cols-2">
-                {items.map((item) => {
-                    const id = `${legend}-${item.code}`;
-                    return (
-                        <label key={item.code} htmlFor={id} className="flex items-center gap-2 text-sm">
-                            <Checkbox
-                                id={id}
-                                checked={selected.includes(item.code)}
-                                onCheckedChange={(checked) => onChange(checked
-                                    ? [...selected, item.code]
-                                    : selected.filter((code) => code !== item.code))}
-                            />
-                            {item.name}
-                        </label>
-                    );
-                })}
-            </div>
-        </fieldset>
-    );
-}
-
-function SimpleSelect({ id, label, value, options, onChange, disabled }) {
-    return (
-        <div className="space-y-1.5">
-            <Label htmlFor={id}>{label}</Label>
-            <Select value={value || undefined} onValueChange={onChange} disabled={disabled}>
-                <SelectTrigger id={id} className="w-full"><SelectValue placeholder="Choose" /></SelectTrigger>
-                <SelectContent>
-                    {options.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-        </div>
     );
 }
 

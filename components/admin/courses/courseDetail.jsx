@@ -5,15 +5,21 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { adminClient } from "@/clients/premium.client";
 import { adminKeys } from "@/keys/admin.keys";
+import { adminQueries } from "@/queries/premium.query";
 import { useApp } from "@/contexts/appContext";
 import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import { useAdmin } from "@/components/admin/adminContext";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import ChallengeManager from "@/components/admin/challenges/challengeManager";
+import CoursePricing from "@/components/admin/courses/coursePricing";
 import CourseRatings from "@/components/admin/courses/courseRatings";
+import { CourseDanger, CourseSettings } from "@/components/admin/courses/courseSettings";
 import CommentList from "@/components/admin/feedback/commentList";
 import PageHeader from "@/components/admin/shell/pageHeader";
 import Finding from "@/components/admin/ui/finding";
+import ListErrorLine from "@/components/admin/ui/listErrorLine";
+import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import StatusDot from "@/components/admin/ui/statusDot";
 import TabBar from "@/components/admin/ui/tabBar";
 import { formatNumber, formatRelative } from "@/components/admin/ui/format";
@@ -29,8 +35,25 @@ import { LuArrowDown, LuArrowUp, LuCheck, LuExternalLink, LuEye, LuEyeOff, LuTri
 const TABS = [
     { key: "structure", label: "Structure" },
     { key: "challenges", label: "Challenges" },
+    { key: "settings", label: "Settings" },
+    { key: "pricing", label: "Pricing", permission: "course.price" },
     { key: "feedback", label: "Feedback", permission: "comment.moderate" },
 ];
+
+/** Settings and Pricing read the course from the admin courses list (offers, metadata, taxonomy); each owns its loading and error. */
+function CatalogPanel({ courseId, label, children }) {
+    const query = useQuery(adminQueries.courses());
+    const course = query.data?.courses.find((item) => item.id === courseId);
+    return (
+        <section aria-label={label} aria-busy={query.isPending}>
+            {query.isPending ? <ul className="rounded-lg border border-border bg-card"><ListSkeleton /></ul>
+                : query.isError ? <div className="rounded-lg border border-border bg-card"><ListErrorLine noun={label.toLowerCase()} onRetry={() => query.refetch()} /></div>
+                    : !course ? <div className="rounded-lg border border-border bg-card"><EmptyLine>This course is not in the catalog list.</EmptyLine></div>
+                        // Keyed so a saved change (new updatedAt) resets the forms to the stored values.
+                        : children({ course, courses: query.data.courses, taxonomy: query.data.taxonomy, key: `${course.id}:${course.updatedAt}` })}
+        </section>
+    );
+}
 
 function MoveButtons({ disabledUp, disabledDown, onMove, label }) {
     return (
@@ -141,7 +164,7 @@ export default function CourseDetail({ courseId }) {
     const { can } = useAdmin();
     const { showAlert } = useApp();
     const queryClient = useQueryClient();
-    const [tab, setTab] = useState("structure");
+    const [{ tab: urlTab }, updateUrl] = useUrlFilters({ tab: TABS.map((item) => item.key) }, { tab: "structure" });
     const [pending, setPending] = useState(null);
     const query = useQuery({
         queryKey: [...adminKeys.courses(), courseId, "structure"],
@@ -164,6 +187,8 @@ export default function CourseDetail({ courseId }) {
     const lessons = course.modules.reduce((sum, module) => sum + module.lessons.length, 0);
     const openChecks = (course.checklist || []).filter((item) => !item.ok).length;
     const request = (input, label) => setPending({ input, label });
+    const tabs = TABS.filter((item) => !item.permission || can(item.permission));
+    const tab = tabs.some((item) => item.key === urlTab) ? urlTab : "structure";
 
     return (
         <>
@@ -173,8 +198,11 @@ export default function CourseDetail({ courseId }) {
 
             <div className="grid gap-6 @3xl:grid-cols-[minmax(0,1fr)_20rem]">
                 <div className="min-w-0">
-                    <TabBar tabs={TABS.filter((item) => !item.permission || can(item.permission))} value={tab} onChange={setTab} label="Course sections" />
-                    {tab === "challenges" ? <ChallengeManager courseId={courseId} /> : tab === "feedback" ? <div className="space-y-6"><CourseRatings courseId={courseId} /><CommentList courseId={courseId} /></div> : (
+                    <TabBar tabs={tabs} value={tab} onChange={(key) => updateUrl({ tab: key })} label="Course sections" />
+                    {tab === "challenges" ? <ChallengeManager courseId={courseId} />
+                        : tab === "settings" ? <CatalogPanel courseId={courseId} label="Settings">{({ key, ...props }) => <CourseSettings key={key} {...props} can={can} />}</CatalogPanel>
+                            : tab === "pricing" ? <CatalogPanel courseId={courseId} label="Pricing">{({ key, course: item }) => <CoursePricing key={key} course={item} />}</CatalogPanel>
+                                : tab === "feedback" ? <div className="space-y-6"><CourseRatings courseId={courseId} /><CommentList courseId={courseId} /></div> : (
                         <div className="space-y-4">
                             {course.modules.length === 0 && <p className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">This course has no module yet. Modules and lessons come from the content seeds.</p>}
                             {course.modules.map((module, moduleIndex) => (
@@ -228,9 +256,11 @@ export default function CourseDetail({ courseId }) {
                 <aside className="space-y-4">
                     <Checklist items={course.checklist} />
                     {editable && <Translations courseId={courseId} />}
-                    <p className="text-xs text-muted-foreground">Status, price and metadata are edited on Courses (Manage). Lesson text is edited in the studio.</p>
+                    <p className="text-xs text-muted-foreground">Lesson text is edited in the studio.</p>
                 </aside>
             </div>
+
+            {can("course.publish") && <CourseDanger key={course.publish_status} course={{ id: courseId, title: course.title, publishStatus: course.publish_status }} />}
 
             <ConfirmDialog
                 open={Boolean(pending)}
