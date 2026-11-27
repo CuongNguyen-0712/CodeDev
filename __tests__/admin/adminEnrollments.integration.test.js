@@ -66,8 +66,8 @@ describe.skipIf(!hasDb)("admin enrollments (PostgreSQL)", () => {
         expect(full.items[0].user.email).toBe(`${TAG}0@test.invalid`);
     });
 
-    it("follows nextCursor page by page with no duplicate and no gap", async () => {
-        if (courses.length < 3) return;
+    it("follows nextCursor page by page with no duplicate and no gap", async (ctx) => {
+        if (courses.length < 3) return ctx.skip();
         const seen = [];
         let cursor;
         let pages = 0;

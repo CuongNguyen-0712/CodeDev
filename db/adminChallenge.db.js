@@ -18,11 +18,11 @@ export const adminChallengeDb = {
            AND ($2::text IS NULL OR ch.type = $2)
            AND ($3::text IS NULL OR ch.status::text = $3)
            AND ($4::text IS NULL OR ch.difficulty::text = $4)
-           AND ($5::text IS NULL OR ch.title ILIKE '%' || $5 || '%' ESCAPE '\' OR ch.public_id = $5)
+           AND ($5::text IS NULL OR ch.title ILIKE '%' || $5 || '%' ESCAPE '\' OR ch.public_id = $9)
            AND ($6::bigint IS NULL OR (ch.course_id, ch.id) > ($6::bigint, $7::bigint))
          ORDER BY ${coursePublicId ? "m.order_index NULLS LAST, l.order_index NULLS LAST, ch.id" : "ch.course_id, ch.id"}
          LIMIT $8`,
-        [coursePublicId ?? null, type ?? null, status ?? null, difficulty ?? null, q ? escapeLike(q) : null, cursor?.course ?? null, cursor?.id ?? null, coursePublicId ? null : limit]
+        [coursePublicId ?? null, type ?? null, status ?? null, difficulty ?? null, q ? escapeLike(q) : null, cursor?.course ?? null, cursor?.id ?? null, coursePublicId ? null : limit, q || null]
     ),
 
     testCases: async ({ challengePublicId }) => (await sql(

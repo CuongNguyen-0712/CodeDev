@@ -64,6 +64,23 @@ describe.skipIf(!hasDb)("admin code runs (PostgreSQL)", () => {
         await sql(`DELETE FROM challenge.code_runs WHERE public_id = ANY($1)`, [[oldId, newId]]);
     });
 
+    it("finds a finished run by id on the active tab", async () => {
+        if (!challengeId) return;
+        const runId = await insertRun("d", "completed");
+        const page = await adminRunService.list({ tab: "active", q: runId });
+        expect(page.items.map((row) => row.id)).toEqual([runId]);
+        await sql(`DELETE FROM challenge.code_runs WHERE public_id = $1`, [runId]);
+    });
+
+    it("scopes the tab counts to the user filter", async () => {
+        if (!challengeId) return;
+        await insertRun("c1", "queued");
+        await insertRun("c2", "failed");
+        const { counts } = await adminRunService.list({ tab: "all", userId: `${TAG}_u` });
+        expect(counts).toMatchObject({ active: 1, failed: 1, all: 2 });
+        await sql(`DELETE FROM challenge.code_runs WHERE public_id LIKE $1`, [`${TAG}c%`]);
+    });
+
     it("cancels a running run once; a second cancel or a late result changes nothing", async () => {
         if (!challengeId) return;
         const runId = await insertRun("r", "running", "started");

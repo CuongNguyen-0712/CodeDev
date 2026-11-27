@@ -183,7 +183,7 @@ export default function RunList() {
                 ) : query.isError ? (
                     <p className="p-4 text-sm">Couldn&apos;t load runs. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p>
                 ) : runs.length === 0 ? (
-                    <p className="p-4 text-sm text-muted-foreground">{tab === "active" ? "No run is waiting or running." : (from || to || q || user || challenge ? "No run matches these filters." : "No run in this state in the last 7 days.")}</p>
+                    <p className="p-4 text-sm text-muted-foreground">{q || (tab !== "active" && (from || to || user || challenge)) ? "No run matches this search or these filters." : tab === "active" ? "No run is waiting or running." : "No run in this state in the last 7 days."}</p>
                 ) : (
                     <ul className="divide-y divide-border">
                         {runs.map((run) => <RunRow key={run.id} run={run} canCancel={can("coderun.cancel")} onCancel={setCancelling} />)}

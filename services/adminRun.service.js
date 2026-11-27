@@ -44,7 +44,7 @@ export const adminRunService = {
     list: async ({ tab, language, runType, userId, challengeId, from, to, q, cursor, limit = 50 }) => {
         const [{ rows }, counts, queue] = await Promise.all([
             adminRunDb.list({ tab, language, runType, userId, challengeId, from, to, q, cursor: decodeCursor(cursor), limit: limit + 1 }),
-            adminRunDb.tabCounts({ from, to }),
+            adminRunDb.tabCounts({ from, to, userId, challengeId }),
             adminRunDb.queue(),
         ]);
         const page = rows.slice(0, limit);

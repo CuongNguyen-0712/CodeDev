@@ -65,6 +65,12 @@ describe.skipIf(!hasDb)("admin challenges (PostgreSQL)", () => {
         expect(new Set(seen).size).toBe(total);
     });
 
+    it("finds a challenge by its public id even when the id contains an underscore", async () => {
+        expect(target.public_id).toContain("_");
+        const page = await adminChallengeService.list({ q: target.public_id });
+        expect(page.items.map((row) => row.id)).toContain(target.public_id);
+    });
+
     it("returns one course in curriculum order without a cursor", async () => {
         const page = await adminChallengeService.list({ course: courses[0], limit: 2 });
         expect(page.nextCursor).toBeNull();

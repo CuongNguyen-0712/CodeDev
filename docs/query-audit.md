@@ -53,7 +53,7 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `adminCatalogDb.create` | db/adminCatalog.db.js:36 | L7 | | |
 | `adminCatalogDb.update` | db/adminCatalog.db.js:44 | L7 | | |
 | `adminCatalogDb.remove` | db/adminCatalog.db.js:54 | L7 | | |
-| `adminChallengeDb.listByCourse` | db/adminChallenge.db.js:5 | L7 | | |
+| `adminChallengeDb.list` | db/adminChallenge.db.js:7 | L7 | | |
 | `adminChallengeDb.lock` | db/adminChallenge.db.js:17 | L7 | | |
 | `adminChallengeDb.update` | db/adminChallenge.db.js:23 | L7 | | |
 | `adminCourseDb.structure` | db/adminCourse.db.js:5 | L7 | | |

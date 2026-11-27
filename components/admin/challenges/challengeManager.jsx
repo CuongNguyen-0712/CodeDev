@@ -153,7 +153,7 @@ export default function ChallengeManager({ courseId, type = "", status = "", dif
                     </table>
                 )}
             </div>
-            {query.hasNextPage && (
+            {query.hasNextPage && !query.isPlaceholderData && (
                 <Button variant="outline" size="sm" className="mt-3" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>
                     {query.isFetchingNextPage ? "Loading..." : "Load more"}
                 </Button>

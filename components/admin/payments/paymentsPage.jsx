@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
@@ -77,6 +78,14 @@ export default function PaymentsPage() {
     // "unprocessed" only exists on the webhooks tab, the payment statuses only on the payments tab.
     const effectiveStatus = webhooks === (status === "unprocessed") ? status : "";
     const filters = { tab, status: effectiveStatus, provider: provider.trim(), from: urlDay(from), to: urlDay(to) };
+    // The URL (and so the query) follows the provider box once typing pauses.
+    const [providerDraft, setProviderDraft] = useState(provider);
+    useEffect(() => {
+        const next = providerDraft.trim().toLowerCase();
+        if (next === provider) return undefined;
+        const timer = setTimeout(() => update({ provider: next }), 300);
+        return () => clearTimeout(timer);
+    }, [providerDraft, provider, update]);
     const query = useInfiniteQuery({
         queryKey: adminKeys.payments(filters),
         queryFn: ({ pageParam }) => adminClient.listPayments({ ...filters, cursor: pageParam }),
@@ -101,8 +110,8 @@ export default function PaymentsPage() {
                     </SelectContent>
                 </Select>
                 <input
-                    value={filters.provider}
-                    onChange={(event) => update({ provider: event.target.value.trim().toLowerCase() })}
+                    value={providerDraft}
+                    onChange={(event) => setProviderDraft(event.target.value)}
                     maxLength={30}
                     placeholder="Provider"
                     aria-label="Filter by provider"

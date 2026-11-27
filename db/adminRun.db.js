@@ -24,7 +24,8 @@ const windowSql = (from, to, params) => {
 export const adminRunDb = {
     list: async ({ tab = "active", language = null, runType = null, userId = null, challengeId = null, from = null, to = null, q = "", cursor = null, limit = 50 }) => {
         const params = [];
-        const where = [TAB_FILTERS[tab] || TAB_FILTERS.all];
+        // An id search ignores the tab: a finished run must be found from any tab.
+        const where = q ? [] : [TAB_FILTERS[tab] || TAB_FILTERS.all];
         if (language) { params.push(language); where.push(`cr.language = $${params.length}`); }
         if (runType) { params.push(runType); where.push(`cr.run_type = $${params.length}`); }
         if (userId) { params.push(userId); where.push(`u.public_id = $${params.length}`); }
@@ -66,9 +67,14 @@ export const adminRunDb = {
     },
 
     // Counts for the active tab never use the window; the other tabs use from / to when set.
-    tabCounts: async ({ from = null, to = null } = {}) => {
+    tabCounts: async ({ from = null, to = null, userId = null, challengeId = null } = {}) => {
         const params = [];
         const win = windowSql(from, to, params).replaceAll("cr.", "");
+        // The same user / challenge filters as the list, so a tab's count matches what the tab shows.
+        const scope = [];
+        if (userId) { params.push(userId); scope.push(`user_id = (SELECT id FROM identity.users WHERE public_id = $${params.length})`); }
+        if (challengeId) { params.push(challengeId); scope.push(`challenge_id = (SELECT id FROM challenge.challenges WHERE public_id = $${params.length})`); }
+        const and = scope.map((c) => ` AND ${c}`).join("");
         return (await sql(
             `SELECT COUNT(*) FILTER (WHERE status IN ('queued', 'running'))::int AS active,
                     COUNT(*) FILTER (WHERE status = 'failed' AND ${win})::int AS failed,
@@ -77,7 +83,7 @@ export const adminRunDb = {
                     COUNT(*) FILTER (WHERE status = 'timeout' AND ${win})::int AS timed_out,
                     COUNT(*) FILTER (WHERE ${win})::int AS "all"
              FROM challenge.code_runs
-             WHERE status IN ('queued', 'running') OR ${win}`,
+             WHERE (status IN ('queued', 'running') OR ${win})${and}`,
             params
         )).rows[0];
     },

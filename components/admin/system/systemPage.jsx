@@ -231,8 +231,8 @@ export default function SystemPage() {
         return <><PageHeader title="System" actions={actions} /><p className="rounded-lg border border-border p-4 text-sm">Couldn&apos;t load the system status. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p></>;
     }
 
-    const { health, queue, outbox, deadLetters, database, grafanaUrl } = data;
-    const openDeadLetters = data.deadLettersOpen ?? deadLetters.length;
+    const { health, queue, outbox, database, grafanaUrl } = data;
+    const openDeadLetters = data.deadLettersOpen ?? 0;
     const degraded = [["Database", health.database?.status], ["Cache", health.cache?.reachable ? "healthy" : "degraded"], ["Storage", health.storage?.status], ["Jobs", health.jobs?.status]]
         .filter(([, status]) => status && status !== "healthy").map(([name]) => name);
     const finding = degraded.length ? <Finding tone="critical">{`${degraded.join(", ")} ${degraded.length === 1 ? "is" : "are"} not healthy.`}</Finding>

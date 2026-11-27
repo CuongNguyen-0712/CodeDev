@@ -112,8 +112,8 @@ export default function AuditPage() {
     const pages = query.data?.pages || [];
     const entries = pages.flatMap((page) => page.items);
     const facets = pages[0]?.facets;
-    const filtered = Boolean(filters.actor || filters.action || filters.target || filters.targetId || filters.q);
-    const clear = () => update({ actor: "", action: "", target: "", targetId: "", q: "" });
+    const filtered = Boolean(filters.actor || filters.action || filters.target || filters.targetId || filters.q || filters.from || filters.to);
+    const clear = () => update({ actor: "", action: "", target: "", targetId: "", q: "", from: "", to: "" });
     const facetGroups = (
         <>
             <FilterGroup title="Action" items={facets?.actions} value={filters.action} onChange={(value) => update({ action: value })} />

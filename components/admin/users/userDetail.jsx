@@ -194,7 +194,7 @@ function Runs({ userId }) {
             queryKey={adminKeys.runList({ tab: "all", user: userId })}
             fetchPage={(cursor) => adminClient.listRuns({ tab: "all", user: userId, cursor })}
             fullHref={`/admin/runs?tab=all&user=${encodeURIComponent(userId)}`}
-            empty="No code runs."
+            empty="No code runs in the last 7 days."
             row={(run) => (
                 <Link href={`/admin/runs/${encodeURIComponent(run.id)}`} className="block hover:underline">
                     <Two top={run.challenge_title} bottom={`${run.language} · ${run.run_type === "submit" ? "submit" : "run"}`} end={<><StatusDot status={run.status} /> · {formatRelative(run.created_at)}</>} />
