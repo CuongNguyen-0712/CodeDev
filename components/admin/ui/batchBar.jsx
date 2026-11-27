@@ -80,7 +80,8 @@ export default function BatchBar({ selection, actions, run }) {
 
     return (
         <>
-            <div role="region" aria-label="Selection" className="sticky bottom-4 z-10 mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 shadow-md">
+            {/* Phones: the admin bottom bar is fixed under the content, so sit above it. */}
+            <div role="region" aria-label="Selection" className="sticky bottom-4 max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 shadow-md">
                 <span className="text-sm font-medium" aria-live="polite">{ids.length} selected</span>
                 {selection.full && <span className="text-xs text-muted-foreground">Up to {MAX_BATCH} at a time.</span>}
                 <span className="ml-auto flex flex-wrap items-center gap-2">

@@ -171,10 +171,11 @@ function SidebarResizeHandle({ side, width, setWidth, persist, setDragging }) {
     if (!event.currentTarget.hasPointerCapture?.(event.pointerId)) return
     setWidth(side === "left" ? event.clientX : window.innerWidth - event.clientX)
   }
-  const onPointerUp = (event) => {
-    event.currentTarget.releasePointerCapture?.(event.pointerId)
+  // Up, cancel and lost capture all end the drag; the shown width is what gets saved.
+  const endDrag = (event) => {
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
     setDragging(false)
-    persist(side === "left" ? event.clientX : window.innerWidth - event.clientX)
+    persist(width)
   }
 
   return (
@@ -188,9 +189,11 @@ function SidebarResizeHandle({ side, width, setWidth, persist, setDragging }) {
       tabIndex={0}
       data-slot="sidebar-resize-handle"
       onKeyDown={onKeyDown}
-      onPointerDown={(event) => { event.currentTarget.setPointerCapture?.(event.pointerId); setDragging(true) }}
+      onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture?.(event.pointerId); setDragging(true) }}
       onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onLostPointerCapture={endDrag}
       className={cn(
         "absolute inset-y-0 z-30 w-1.5 cursor-col-resize touch-none transition-colors hover:bg-sidebar-border focus-visible:bg-ring focus-visible:outline-none",
         side === "left" ? "-right-0.5" : "-left-0.5"
