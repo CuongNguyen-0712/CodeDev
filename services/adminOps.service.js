@@ -3,13 +3,21 @@ import { adminOpsDb } from "@/db/adminOps.db";
 import { adminRunDb } from "@/db/adminRun.db";
 import { withTransaction } from "@/lib/dbTransaction";
 import { ApiError } from "@/lib/error/apiError";
+import { actorCan } from "@/lib/authz";
+import { jobList } from "@/lib/adminJobs";
 import { inngest, inngestEnabled } from "@/lib/inngest";
 import { healthReport } from "@/services/health.service";
+
+/** Keeps the shape, replaces every value by its type. */
+const maskValues = (value) => Array.isArray(value) ? value.map(maskValues)
+    : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([key, v]) => [key, maskValues(v)]))
+    : value === null ? "null" : typeof value;
 
 /**
  * System page (docs/admin-panel-plan.md 05): health, the code-run queue, the outbox, dead letters
  * and the database, plus resolve / retry for dead letters (what `npm run dlq` does).
- * Dead letter payloads never leave the server (they can hold personal data).
+ * Dead letter payloads are shown behind ops.read: values only with user.pii (they can hold personal data),
+ * otherwise the keys and the type of each value.
  */
 export const adminOpsService = {
     overview: async () => {
@@ -17,7 +25,7 @@ export const adminOpsService = {
             healthReport(),
             adminRunDb.queue(),
             adminOpsDb.outbox(),
-            adminOpsDb.deadLetters({ open: true, limit: 50 }),
+            adminOpsDb.deadLetters({ state: "open", limit: 50 }),
             adminOpsDb.countOpenDeadLetters(),
             adminOpsDb.database(),
         ]);
@@ -30,7 +38,22 @@ export const adminOpsService = {
             deadLettersOpen,
             database: { ...database, tables: database.tables.map((row) => ({ ...row, bytes: Number(row.bytes), rows: Number(row.rows) })) },
             grafanaUrl: process.env.GRAFANA_URL || null,
+            jobs: jobList(),
+            inngestUrl: process.env.INNGEST_DASHBOARD_URL || null,
         };
+    },
+
+    deadLetters: async ({ state = "open", source, cursor, limit = 50 }) => {
+        if (cursor && !/^\d{1,19}$/.test(String(cursor))) throw new ApiError("Invalid cursor", 400);
+        const rows = await adminOpsDb.deadLetters({ state, source: source || null, cursor: cursor || null, limit: limit + 1 });
+        const items = rows.slice(0, limit);
+        return { items, nextCursor: rows.length > limit ? items[items.length - 1].id : null };
+    },
+
+    deadLetter: async ({ actor, id }) => {
+        const letter = await adminOpsDb.deadLetter(id);
+        if (!letter) throw new ApiError("Dead letter not found", 404);
+        return { ...letter, payload: actorCan(actor, "user.pii") ? letter.payload : maskValues(letter.payload) };
     },
 
     resolve: async ({ actor, id, reason, ip = null }) => withTransaction(async (client) => {

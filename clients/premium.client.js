@@ -99,6 +99,10 @@ export const adminClient = {
     setFeedbackHandled: async ({ feedbackId, ...input }) => (await apiClient.patch(`/admin/feedback/${encodeURIComponent(feedbackId)}`, input)).data,
     updateChallenge: async ({ challengeId, ...input }) => (await apiClient.patch(`/admin/challenges/${encodeURIComponent(challengeId)}`, input)).data,
     getSystem: async () => (await apiClient.get('/admin/system')).data,
+    listDeadLetters: async ({ state, source, cursor }) => (await apiClient.get('/admin/system/dead-letters', {
+        params: { state: state || undefined, source: source || undefined, cursor: cursor || undefined },
+    })).data,
+    getDeadLetter: async (id) => (await apiClient.get(`/admin/system/dead-letters/${encodeURIComponent(id)}`)).data,
     getMfaStatus: async () => (await apiClient.get('/admin/mfa')).data,
     setupMfa: async () => (await apiClient.post('/admin/mfa/setup', {})).data,
     confirmMfa: async (code) => (await apiClient.post('/admin/mfa/confirm', { code })).data,

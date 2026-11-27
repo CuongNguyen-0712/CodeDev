@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { adminClient } from "@/clients/premium.client";
 import { adminKeys } from "@/keys/admin.keys";
@@ -16,7 +16,10 @@ import StatusDot from "@/components/admin/ui/statusDot";
 import { formatNumber, formatRelative, formatTime } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
 import { Skeleton } from "@/components/shadcn/skeleton";
+import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import RowAction from "@/components/admin/ui/rowAction";
 import { cn } from "@/lib/utils";
 
@@ -67,6 +70,129 @@ function Services({ health }) {
                 </div>
             ))}
         </dl>
+    );
+}
+
+function DeadLetterSheet({ id, onClose }) {
+    const query = useQuery({
+        queryKey: adminKeys.deadLetter(id),
+        queryFn: () => adminClient.getDeadLetter(id),
+        enabled: Boolean(id),
+        ...QUERY_TIMES.live,
+        retry: retryTransient,
+    });
+    const letter = query.data;
+    return (
+        <Sheet open={Boolean(id)} onOpenChange={(open) => !open && onClose()}>
+            <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+                <SheetHeader>
+                    <SheetTitle className="font-mono text-base break-all">{letter?.kind || "Dead letter"}</SheetTitle>
+                    <SheetDescription>{letter ? `${letter.source} · ${letter.attempts ?? 0} attempts · ${formatRelative(letter.created_at)}` : "Loading"}</SheetDescription>
+                </SheetHeader>
+                <div className="space-y-5 px-4 pb-6">
+                    {query.isPending ? <Skeleton className="h-32 w-full" /> : query.isError || !letter ? (
+                        <p className="text-sm">Couldn&apos;t load this dead letter.</p>
+                    ) : (
+                        <>
+                            <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-y-2 text-sm">
+                                <dt className="text-muted-foreground">Reference</dt><dd className="font-mono text-xs break-all">{letter.ref}</dd>
+                                <dt className="text-muted-foreground">State</dt><dd>{letter.resolved_at ? `Resolved ${formatRelative(letter.resolved_at)}: ${letter.resolution || "—"}` : "Open"}</dd>
+                            </dl>
+                            <div><h3 className="mb-1 text-xs text-muted-foreground">Error</h3><pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap break-words">{letter.error || "—"}</pre></div>
+                            <div><h3 className="mb-1 text-xs text-muted-foreground">Payload</h3><pre className="max-h-96 overflow-auto rounded-md bg-muted p-3 text-xs">{JSON.stringify(letter.payload, null, 2)}</pre></div>
+                        </>
+                    )}
+                </div>
+            </SheetContent>
+        </Sheet>
+    );
+}
+
+function DeadLetters({ openCount, grafanaUrl, canResolve, onAct }) {
+    const [{ state, source }, update] = useUrlFilters({ state: ["open", "resolved"], source: ["inngest", "outbox"] }, { state: "open" });
+    const [openId, setOpenId] = useState(null);
+    const filters = { state, source };
+    const query = useInfiniteQuery({
+        queryKey: adminKeys.deadLetters(filters),
+        queryFn: ({ pageParam }) => adminClient.listDeadLetters({ ...filters, cursor: pageParam }),
+        initialPageParam: null,
+        getNextPageParam: (page) => page.nextCursor,
+        ...QUERY_TIMES.live,
+        retry: retryTransient,
+    });
+    const letters = (query.data?.pages || []).flatMap((page) => page.items);
+    const actionable = canResolve && state === "open";
+
+    return (
+        <Panel title="Dead letters" badge={openCount > 0 && <Badge variant="destructive">{formatNumber(openCount)} open</Badge>} action={<GrafanaLink url={grafanaUrl} path="/d/codedev-jobs" />}>
+            <div className="mb-4 flex flex-wrap gap-2">
+                <Select value={state} onValueChange={(value) => update({ state: value })}>
+                    <SelectTrigger className="w-32" aria-label="Filter by state"><SelectValue /></SelectTrigger>
+                    <SelectContent><SelectItem value="open">Open</SelectItem><SelectItem value="resolved">Resolved</SelectItem></SelectContent>
+                </Select>
+                <Select value={source || "any"} onValueChange={(value) => update({ source: value === "any" ? "" : value })}>
+                    <SelectTrigger className="w-36" aria-label="Filter by source"><SelectValue /></SelectTrigger>
+                    <SelectContent><SelectItem value="any">Any source</SelectItem><SelectItem value="inngest">Inngest</SelectItem><SelectItem value="outbox">Outbox</SelectItem></SelectContent>
+                </Select>
+            </div>
+            {query.isPending ? <Skeleton className="h-24 w-full" /> : query.isError ? (
+                <p className="text-sm">Couldn&apos;t load dead letters. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p>
+            ) : letters.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{state === "open" && !source ? "No open dead letter. Background work that fails for good lands here." : "No dead letter matches these filters."}</p>
+            ) : (
+                <div className="-mx-5 overflow-x-auto">
+                    <table className="w-full text-sm">
+                        <thead>
+                            <tr className="text-left text-xs text-muted-foreground">
+                                <th scope="col" className="px-5 py-2 font-normal">Kind</th>
+                                <th scope="col" className="px-5 py-2 font-normal @max-2xl:hidden">Error</th>
+                                <th scope="col" className="px-5 py-2 text-right font-normal @max-2xl:hidden">Attempts</th>
+                                <th scope="col" className="px-5 py-2 text-right font-normal">Age</th>
+                                <th scope="col" className="px-5 py-2"><span className="sr-only">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border">
+                            {letters.map((letter) => (
+                                <tr key={letter.id}>
+                                    <td className="px-5 py-2.5 break-all @xl:break-normal @xl:whitespace-nowrap">
+                                        <button type="button" className="text-left font-mono text-xs text-primary-ink hover:underline" onClick={() => setOpenId(letter.id)}>{letter.kind}</button>
+                                        <span className="block text-xs text-muted-foreground">{letter.source}</span>
+                                    </td>
+                                    <td className="max-w-0 truncate px-5 py-2.5 text-muted-foreground @max-2xl:hidden" title={letter.error || ""}>{letter.error || "—"}</td>
+                                    <td className="px-5 py-2.5 text-right tabular-nums @max-2xl:hidden">{letter.attempts ?? "—"}</td>
+                                    <td className="px-5 py-2.5 text-right whitespace-nowrap text-muted-foreground">{formatRelative(letter.created_at)}</td>
+                                    <td className="px-5 py-2.5 text-right whitespace-nowrap">
+                                        {actionable && !String(letter.kind).includes("code-run") && <RowAction icon={LuRotateCw} label="Retry" target={letter.kind} tone="primary" onClick={() => onAct({ kind: "retry", letter })} />}
+                                        {actionable && <RowAction icon={LuCheck} label="Resolve" target={letter.kind} onClick={() => onAct({ kind: "resolve", letter })} />}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+            {query.hasNextPage && (
+                <div className="mt-4 flex justify-center">
+                    <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>{query.isFetchingNextPage ? "Loading…" : "Load more"}</Button>
+                </div>
+            )}
+            <DeadLetterSheet id={openId} onClose={() => setOpenId(null)} />
+        </Panel>
+    );
+}
+
+function Jobs({ jobs, inngestUrl }) {
+    return (
+        <Panel title="Jobs" action={inngestUrl && <GrafanaLink url={inngestUrl} path="" label="Open in Inngest" />}>
+            <ul className="divide-y divide-border text-sm">
+                {jobs.map((job) => (
+                    <li key={job.id} className="flex items-baseline justify-between gap-3 py-1.5 first:pt-0 last:pb-0">
+                        <span className="min-w-0 truncate font-mono text-xs">{job.id}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground"><Badge variant="outline" className="mr-2">{job.kind}</Badge><span className="font-mono">{job.trigger}</span></span>
+                    </li>
+                ))}
+            </ul>
+        </Panel>
     );
 }
 
@@ -121,41 +247,8 @@ export default function SystemPage() {
             <QueueStrip queue={queue} />
 
             <div className="space-y-4">
-                <Panel title="Dead letters" badge={openDeadLetters > 0 && <Badge variant="destructive">{formatNumber(openDeadLetters)} open</Badge>} action={<GrafanaLink url={grafanaUrl} path="/d/codedev-jobs" />}>
-                    {deadLetters.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">No open dead letter. Background work that fails for good lands here.</p>
-                    ) : (
-                        <div className="-mx-5 -my-5 overflow-x-auto">
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="text-left text-xs text-muted-foreground">
-                                        <th scope="col" className="px-5 py-2 font-normal">Kind</th>
-                                        <th scope="col" className="px-5 py-2 font-normal @max-2xl:hidden">Error</th>
-                                        <th scope="col" className="px-5 py-2 text-right font-normal @max-2xl:hidden">Attempts</th>
-                                        <th scope="col" className="px-5 py-2 text-right font-normal">Age</th>
-                                        {can("ops.resolve") && <th scope="col" className="px-5 py-2"><span className="sr-only">Actions</span></th>}
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border">
-                                    {deadLetters.map((letter) => (
-                                        <tr key={letter.id}>
-                                            <td className="px-5 py-2.5 break-all @xl:break-normal @xl:whitespace-nowrap"><span className="font-mono text-xs">{letter.kind}</span><span className="block text-xs text-muted-foreground">{letter.source}</span></td>
-                                            <td className="max-w-0 truncate px-5 py-2.5 text-muted-foreground @max-2xl:hidden" title={letter.error || ""}>{letter.error || "—"}</td>
-                                            <td className="px-5 py-2.5 text-right tabular-nums @max-2xl:hidden">{letter.attempts ?? "—"}</td>
-                                            <td className="px-5 py-2.5 text-right whitespace-nowrap text-muted-foreground">{formatRelative(letter.created_at)}</td>
-                                            {can("ops.resolve") && (
-                                                <td className="px-5 py-2.5 text-right whitespace-nowrap">
-                                                    {!String(letter.kind).includes("code-run") && <RowAction icon={LuRotateCw} label="Retry" target={letter.kind} tone="primary" onClick={() => setActing({ kind: "retry", letter })} />}
-                                                    <RowAction icon={LuCheck} label="Resolve" target={letter.kind} onClick={() => setActing({ kind: "resolve", letter })} />
-                                                </td>
-                                            )}
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                </Panel>
+                <DeadLetters openCount={openDeadLetters} grafanaUrl={grafanaUrl} canResolve={can("ops.resolve")} onAct={setActing} />
+                <Jobs jobs={data.jobs || []} inngestUrl={data.inngestUrl} />
 
                 <div className="grid gap-4 @3xl:grid-cols-2">
                     <Panel title="Auth outbox">

@@ -12,13 +12,22 @@ export const adminOpsDb = {
 
     countOpenDeadLetters: async () => (await sql(`SELECT COUNT(*)::int AS n FROM ops.dead_letters WHERE resolved_at IS NULL`)).rows[0].n,
 
-    deadLetters: async ({ open = true, limit = 50 }) => (await sql(
+    /** Newest first by id (keyset). `state`: "open" | "resolved". */
+    deadLetters: async ({ state = "open", source = null, cursor = null, limit = 50 }) => (await sql(
         `SELECT id::text, source, kind, ref, left(error, 300) AS error, attempts, created_at, resolved_at, resolution
          FROM ops.dead_letters
-         WHERE ($1::boolean IS FALSE OR resolved_at IS NULL)
-         ORDER BY id DESC LIMIT $2`,
-        [open, limit]
+         WHERE (resolved_at IS NULL) = ($1 = 'open')
+           AND ($2::text IS NULL OR source = $2)
+           AND ($3::bigint IS NULL OR id < $3)
+         ORDER BY id DESC LIMIT $4`,
+        [state, source, cursor, limit]
     )).rows,
+
+    deadLetter: async (id) => (await sql(
+        `SELECT id::text, source, kind, ref, payload, error, attempts, created_at, resolved_at, resolution
+         FROM ops.dead_letters WHERE id = $1`,
+        [id]
+    )).rows[0] || null,
 
     lockDeadLetter: async (client, id) => (await client.query(
         `SELECT id::text, source, kind, ref, payload FROM ops.dead_letters WHERE id = $1 AND resolved_at IS NULL FOR UPDATE`,
