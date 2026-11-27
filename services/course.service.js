@@ -13,6 +13,7 @@ import { channels, events, progressReasons } from "@/lib/realtime";
 import { challengeService } from "@/services/challenge.service";
 import { ratePromptFor } from "@/services/courseRating.service";
 import { notificationService } from "@/services/notification.service";
+import { getAvailableMethods } from "@/services/payments";
 
 /** Cache + realtime side effects after a write that changes a user's learning state. */
 async function afterProgressChange({ userId, courseId, reason }) {
@@ -47,8 +48,18 @@ function listHash(kind, state, extra) {
     return crypto.createHash("sha1").update(listCacheIdentity(kind, state, extra)).digest("hex").slice(0, 16);
 }
 
+/** Enabled payment methods follow env, not the course: added after the cache read so a config change applies at once. */
+function withPaymentMethods(row) {
+    const money = row?.offers?.money;
+    if (!money) return row;
+    const methods = getAvailableMethods({ amountMinor: Number(money.amountMinor), currency: money.currency });
+    return { ...row, offers: { ...row.offers, money: { ...money, methods } } };
+}
+
 export const courseService = {
-    getDetails: async (data) => {
+    getDetails: async (data) => withPaymentMethods(await courseService.loadDetails(data)),
+
+    loadDetails: async (data) => {
         const load = async () => {
             const response = await courseDb.getCourseDetails(data);
 
