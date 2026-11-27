@@ -21,16 +21,16 @@ export const adminAuditService = {
     },
 
     /** Rows for the CSV export: same filters and IP masking as list, no facets. Audited (the export entry is written after the read). */
-    exportRows: async ({ actor, filters, ip = null, cap = EXPORT_MAX_ROWS }) => {
+    exportRows: async ({ actor, filters, ip = null, cap = EXPORT_MAX_ROWS, pageSize = 500 }) => {
         const pii = actorCan(actor, "user.pii");
-        const rows = await collectRows(async (beforeId, limit) => {
+        const { rows, truncated } = await collectRows(async (beforeId, limit) => {
             const { rows: found } = await adminAuditDb.list({ ...filters, beforeId, limit: limit + 1 });
             const page = found.slice(0, limit);
             return { rows: page, next: found.length > limit ? page[page.length - 1].id : null };
-        }, cap);
+        }, cap, pageSize);
         await withTransaction((client) => adminDb.audit(client, {
-            actorId: actor.id, action: "export", targetType: "audit", targetId: "csv", ip, after: { filters, rows: rows.length },
+            actorId: actor.id, action: "export", targetType: "audit", targetId: "csv", ip, after: { filters: { ...filters, q: Boolean(filters.q) }, rows: rows.length },
         }));
-        return rows.map((row) => ({ ...row, ip_address: pii ? row.ip_address : row.ip_address ? "hidden" : null }));
+        return { rows: rows.map((row) => ({ ...row, ip_address: pii ? row.ip_address : row.ip_address ? "hidden" : null })), truncated };
     },
 };

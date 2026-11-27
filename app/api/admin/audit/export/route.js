@@ -1,6 +1,6 @@
 import { requirePermission } from "@/lib/authz";
 import { csvResponse, toCsv } from "@/lib/csv";
-import { RateLimiter } from "@/lib/rateLimit";
+import { RateLimiter, rateLimiters } from "@/lib/rateLimit";
 import { apiRoute } from "@/lib/routeHandler";
 import { adminAuditListSchema } from "@/lib/validation/admin";
 import { parseOrThrow } from "@/lib/validation/premium";
@@ -17,8 +17,8 @@ export const GET = apiRoute(
     async ({ req, userId }) => {
         const actor = await requirePermission(userId, ["admin.read", "audit.read"]);
         const { before: _before, target, ...rest } = parseOrThrow(adminAuditListSchema, Object.fromEntries(new URL(req.url).searchParams));
-        const rows = await adminAuditService.exportRows({ actor, filters: { ...rest, targetType: target }, ip: RateLimiter.getClientIp(req) });
-        return csvResponse("audit", toCsv(COLUMNS, rows));
+        const { rows, truncated } = await adminAuditService.exportRows({ actor, filters: { ...rest, targetType: target }, ip: RateLimiter.getClientIp(req) });
+        return csvResponse("audit", toCsv(COLUMNS, rows), { truncated });
     },
-    { context: "api/admin/audit/export" }
+    { context: "api/admin/audit/export", limiter: rateLimiters.adminExport }
 );

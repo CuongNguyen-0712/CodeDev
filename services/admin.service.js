@@ -382,16 +382,16 @@ export const adminService = {
     },
 
     /** Rows for the CSV export: what the orders list shows (no email), same filters. Audited. */
-    exportOrders: async ({ actor, ip = null, cap = EXPORT_MAX_ROWS, ...filters }) => {
-        const rows = await collectRows(async (cursor, limit) => {
+    exportOrders: async ({ actor, ip = null, cap = EXPORT_MAX_ROWS, pageSize = 500, ...filters }) => {
+        const { rows, truncated } = await collectRows(async (cursor, limit) => {
             const { rows: found } = await adminDb.listOrders({ ...filters, cursor, limit: limit + 1 });
             const page = found.slice(0, limit);
             return { rows: page, next: found.length > limit ? page[page.length - 1].cursor_id : null };
-        }, cap);
+        }, cap, pageSize);
         await withTransaction((client) => adminDb.audit(client, {
-            actorId: actor.id, action: "export", targetType: "orders", targetId: "csv", ip, after: { filters, rows: rows.length },
+            actorId: actor.id, action: "export", targetType: "orders", targetId: "csv", ip, after: { filters: { ...filters, q: Boolean(filters.q) }, rows: rows.length },
         }));
-        return rows.map(({ cursor_id: _cursor, ...row }) => ({ ...row, amount_minor: toNumber(row.amount_minor), points_total: toNumber(row.points_total) }));
+        return { rows: rows.map(({ cursor_id: _cursor, ...row }) => ({ ...row, amount_minor: toNumber(row.amount_minor), points_total: toNumber(row.points_total) })), truncated };
     },
 
     getOrder: async ({ actor, orderId }) => {

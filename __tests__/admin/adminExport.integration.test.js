@@ -6,12 +6,13 @@ const hasDb = Boolean(process.env.DATABASE_URL);
 const TAG = `ex${Date.now().toString(36)}${crypto.randomBytes(2).toString("hex")}`;
 
 describe.skipIf(!hasDb)("admin CSV export (PostgreSQL)", () => {
-    let sql, adminUserService, adminAuditService, actorId;
+    let sql, adminUserService, adminAuditService, adminService, actorId;
     const actor = (...permissions) => ({ id: actorId, permissions: new Set(permissions) });
 
     beforeAll(async () => {
         ({ sql } = await import("@/lib/db"));
         ({ adminUserService } = await import("@/services/adminUser.service"));
+        ({ adminService } = await import("@/services/admin.service"));
         ({ adminAuditService } = await import("@/services/adminAudit.service"));
         actorId = String(970000000000000 + Math.floor(Math.random() * 1e9));
         await sql(`INSERT INTO identity.users (id, public_id, username, email) VALUES ($1, $2, $2, $3)`, [actorId, `${TAG}_a`, `${TAG}-a@test.invalid`]);
@@ -22,15 +23,16 @@ describe.skipIf(!hasDb)("admin CSV export (PostgreSQL)", () => {
 
     afterAll(async () => {
         if (!sql) return;
+        await sql(`DELETE FROM commerce.orders WHERE public_id LIKE $1`, [`${TAG}-o%`]);
         await sql(`DELETE FROM identity.audit_log WHERE actor_id = $1`, [actorId]).catch(() => {});
         await sql(`DELETE FROM identity.users WHERE username LIKE $1`, [`${TAG}%`]);
     });
 
     it("masks emails without user.pii and shows them with it", async () => {
-        const masked = await adminUserService.exportRows({ actor: actor("user.read"), search: TAG });
+        const { rows: masked } = await adminUserService.exportRows({ actor: actor("user.read"), search: TAG });
         expect(masked).toHaveLength(4);
         expect(masked.every((row) => row.email.includes("***@"))).toBe(true);
-        const plain = await adminUserService.exportRows({ actor: actor("user.read", "user.pii"), search: TAG });
+        const { rows: plain } = await adminUserService.exportRows({ actor: actor("user.read", "user.pii"), search: TAG });
         expect(plain.map((row) => row.email)).toContain(`${TAG}-u1@test.invalid`);
     });
 
@@ -42,20 +44,52 @@ describe.skipIf(!hasDb)("admin CSV export (PostgreSQL)", () => {
         const { rows } = await sql(`SELECT target_type, target_id, after FROM identity.audit_log WHERE actor_id = $1 AND action = 'export' ORDER BY id DESC LIMIT 1`, [actorId]);
         expect(rows[0]).toMatchObject({ target_type: "users", target_id: "csv" });
         expect(rows[0].after.rows).toBe(4);
-        expect(rows[0].after.filters.search).toBe(TAG);
+        expect(rows[0].after.filters.search).toBe(true);
     });
 
     it("stops at the row cap", async () => {
-        expect(await adminUserService.exportRows({ actor: actor("user.read"), search: TAG, cap: 3 })).toHaveLength(3);
-        expect(await adminUserService.exportRows({ actor: actor("user.read"), search: TAG, cap: 1 })).toHaveLength(1);
+        const capped = await adminUserService.exportRows({ actor: actor("user.read"), search: TAG, cap: 3 });
+        expect(capped.rows).toHaveLength(3);
+        expect(capped.truncated).toBe(true);
+        expect((await adminUserService.exportRows({ actor: actor("user.read"), search: TAG, cap: 4 })).truncated).toBe(false);
     });
 
     it("exports audit rows with the IP hidden without user.pii", async () => {
         await sql(`INSERT INTO identity.audit_log (actor_id, action, target_type, target_id, ip_address) VALUES ($1, 'test.export', $2, $2, '10.0.0.1')`, [actorId, TAG]);
         const filters = { targetType: TAG, range: "1h" };
-        const rows = await adminAuditService.exportRows({ actor: actor("audit.read"), filters });
+        const { rows } = await adminAuditService.exportRows({ actor: actor("audit.read"), filters });
         expect(rows).toHaveLength(1);
         expect(rows[0].ip_address).toBe("hidden");
-        expect((await adminAuditService.exportRows({ actor: actor("audit.read", "user.pii"), filters }))[0].ip_address).toBe("10.0.0.1");
+        expect((await adminAuditService.exportRows({ actor: actor("audit.read", "user.pii"), filters })).rows[0].ip_address).toBe("10.0.0.1");
+    });
+
+    // Every row exactly once, in list order, across several keyset pages.
+    const sameAsList = (rows, expected) => expect(rows.map((row) => row.id)).toEqual(expected);
+
+    it("walks users across pages without gaps or duplicates", async () => {
+        const all = await adminUserService.exportRows({ actor: actor("user.read"), search: TAG });
+        const paged = await adminUserService.exportRows({ actor: actor("user.read"), search: TAG, pageSize: 2 });
+        expect(paged.rows).toHaveLength(4);
+        sameAsList(paged.rows, all.rows.map((row) => row.id));
+        expect(new Set(paged.rows.map((row) => row.id)).size).toBe(4);
+    });
+
+    it("walks orders across pages without gaps or duplicates", async () => {
+        const { rows: users } = await sql(`SELECT id FROM identity.users WHERE username = $1`, [`${TAG}_u1`]);
+        for (const n of [1, 2, 3, 4, 5]) await sql(`INSERT INTO commerce.orders (public_id, user_id, status) VALUES ($1, $2, 'completed')`, [`${TAG}-o${n}`, users[0].id]);
+        const paged = await adminService.exportOrders({ actor: actor("order.list"), user: `${TAG}_u1`, pageSize: 2 });
+        const expected = [5, 4, 3, 2, 1].map((n) => `${TAG}-o${n}`);
+        expect(paged.rows.map((row) => row.id).filter((id) => id.startsWith(`${TAG}-o`))).toEqual(expected);
+        expect(new Set(paged.rows.map((row) => row.id)).size).toBe(paged.rows.length);
+    });
+
+    it("walks audit rows across pages without gaps or duplicates", async () => {
+        for (let n = 0; n < 4; n++) await sql(`INSERT INTO identity.audit_log (actor_id, action, target_type, target_id) VALUES ($1, 'test.page', $2, $2)`, [actorId, `${TAG}p`]);
+        const filters = { targetType: `${TAG}p`, range: "1h" };
+        const all = await adminAuditService.exportRows({ actor: actor("audit.read"), filters });
+        const paged = await adminAuditService.exportRows({ actor: actor("audit.read"), filters, pageSize: 2 });
+        expect(paged.rows).toHaveLength(4);
+        sameAsList(paged.rows, all.rows.map((row) => row.id));
+        expect(new Set(paged.rows.map((row) => row.id)).size).toBe(4);
     });
 });

@@ -31,4 +31,9 @@ describe("csvResponse", () => {
         expect(res.headers.get("Cache-Control")).toBe("private, no-store");
         expect(new Uint8Array(await res.arrayBuffer()).slice(0, 3)).toEqual(new Uint8Array([0xef, 0xbb, 0xbf]));
     });
+
+    it("flags a truncated export", () => {
+        expect(csvResponse("users", "A", { truncated: true }).headers.get("X-Export-Truncated")).toBe("1");
+        expect(csvResponse("users", "A").headers.get("X-Export-Truncated")).toBeNull();
+    });
 });

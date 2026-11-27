@@ -80,19 +80,19 @@ export const adminUserService = {
     },
 
     /** Rows for the CSV export: the same filters and masking as list, without the tab counts. Audited. */
-    exportRows: async ({ actor, tab, search, role, sort, joinedFrom, joinedTo, ip = null, cap = EXPORT_MAX_ROWS }) => {
+    exportRows: async ({ actor, tab, search, role, sort, joinedFrom, joinedTo, ip = null, cap = EXPORT_MAX_ROWS, pageSize = 500 }) => {
         const mask = masker(actor);
-        const rows = await collectRows(async (cursor, limit) => {
+        const { rows, truncated } = await collectRows(async (cursor, limit) => {
             const { rows: found } = await adminUserDb.list({ tab, search, matchEmail: actorCan(actor, "user.pii"), role, sort, joinedFrom, joinedTo, cursor, limit: limit + 1 });
             const page = found.slice(0, limit);
             const last = page[page.length - 1];
             return { rows: page, next: found.length > limit ? { at: last.cursor_at, id: last.cursor_id } : null };
-        }, cap);
+        }, cap, pageSize);
         await withTransaction((client) => adminDb.audit(client, {
             actorId: actor.id, action: "export", targetType: "users", targetId: "csv", ip,
-            after: { filters: { tab, search, role, sort, joinedFrom, joinedTo }, rows: rows.length },
+            after: { filters: { tab, search: Boolean(search), role, sort, joinedFrom, joinedTo }, rows: rows.length },
         }));
-        return rows.map(({ cursor_at, cursor_id, ...row }) => ({ ...row, email: mask.email(row.email) }));
+        return { rows: rows.map(({ cursor_at, cursor_id, ...row }) => ({ ...row, email: mask.email(row.email) })), truncated };
     },
 
     detail: async ({ actor, userId }) => {

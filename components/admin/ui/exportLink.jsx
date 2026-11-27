@@ -5,7 +5,7 @@ export default function ExportLink({ kind, filters }) {
     const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString();
     return (
         <Button asChild variant="outline" size="sm">
-            <a href={`${process.env.NEXT_PUBLIC_API_URL || ""}/admin/${kind}/export${query ? `?${query}` : ""}`} download>Export CSV</a>
+            <a href={`${process.env.NEXT_PUBLIC_API_URL || "/api"}/admin/${kind}/export${query ? `?${query}` : ""}`} download>Export CSV</a>
         </Button>
     );
 }
