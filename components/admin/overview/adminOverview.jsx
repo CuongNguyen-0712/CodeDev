@@ -130,7 +130,7 @@ function NeedsAttention({ counts, can }) {
         { key: "dead", count: counts.dead_letters_open, label: "Dead letters open", href: "/admin/system", permission: "ops.read" },
         { key: "expired", count: counts.runs_expired, label: "Code runs stuck past the deadline", href: "/admin/runs?tab=active", permission: "submission.read" },
         { key: "purge", count: counts.purge_soon, label: "Unverified accounts removed within a day", href: "/admin/users?tab=unverified", permission: "user.read" },
-        { key: "draft", count: counts.courses?.draft || 0, label: "Draft courses", href: "/admin/courses", permission: "admin.read" },
+        { key: "draft", count: counts.courses?.draft || 0, label: "Draft courses", href: "/admin/courses?status=draft", permission: "admin.read" },
         { key: "rating", count: counts.courses_low_rated || 0, label: `Courses rated below ${LOW_RATING.below} (${LOW_RATING.minRatings}+ ratings)`, href: "/admin/courses", permission: "comment.moderate" },
         { key: "feedback", count: counts.feedback_open || 0, label: "Feedback waiting for a reply", href: "/admin/feedback", permission: "feedback.read" },
     ].filter((row) => row.count > 0);
@@ -269,7 +269,9 @@ export default function AdminOverview() {
     // "Today" in the KPIs starts at midnight in the viewer's time zone (Settings > Time zone).
     const zone = useAdminTimeZoneStore((s) => s.zone);
     const ready = useAdminTimeZoneStore((s) => s.ready);
-    const { data, isPending, isError, refetch, isFetching } = useQuery({ ...adminQueries.dashboard(zone), enabled: ready });
+    const { data, isPending, isError, refetch, isFetching } = useQuery({
+        ...adminQueries.dashboard(zone), enabled: ready, refetchInterval: 60_000, refetchIntervalInBackground: false,
+    });
     // Refresh recounts on the server; the automatic refetch may serve figures cached up to 60 s.
     const recount = () => {
         queryClient.fetchQuery({ ...adminQueries.dashboard(zone), queryFn: () => adminClient.getDashboard({ fresh: true, tz: zone }), staleTime: 0 });
