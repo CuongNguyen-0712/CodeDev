@@ -7,7 +7,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useApp } from "@/contexts/appContext";
 import { useAdmin } from "@/components/admin/adminContext";
 import { adminQueries } from "@/queries/premium.query";
-import { formatNumber } from "@/components/admin/ui/format";
+import { formatDateTime, formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { useAdminRefund } from "@/mutations/premium.mutation";
@@ -17,24 +17,20 @@ import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import { ErrorReload } from "@/components/ui/error";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import RowAction from "@/components/admin/ui/rowAction";
-import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
+import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import ListErrorLine from "@/components/admin/ui/listErrorLine";
+import StatusDot from "@/components/admin/ui/statusDot";
 import ListSearch from "@/components/admin/ui/listSearch";
 import DateRange, { urlDay } from "@/components/admin/ui/dateRange";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import ExportLink from "@/components/admin/ui/exportLink";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 
-import { LuInfo, LuUndo2 } from "react-icons/lu";
+import { LuUndo2 } from "react-icons/lu";
 
 const STATUS_VARIANT = { completed: "success", pending: "info", failed: "destructive", cancelled: "muted", expired: "muted", refunded: "warning" };
 const STATUSES = Object.keys(STATUS_VARIANT);
-const formatDateTime = (value) => (value ? new Date(value).toLocaleString() : "-");
-
-function Loading() {
-    return <TableSkeleton rows={6} columns={6} label="Loading orders" />;
-}
 
 const itemPrice = (item, order) => (order.payment_method === "points" ? `${item.points ?? 0} pts` : item.amount_minor == null ? "-" : formatMoney(item.amount_minor, order.currency));
 
@@ -142,9 +138,6 @@ export default function OrdersAdmin() {
         </ListSearch>
     );
 
-    if (isPending) return <>{filterBar}<Loading /></>;
-    if (isError) return <>{filterBar}<ErrorReload refetch={refetch} /></>;
-
     const doRefund = (order, reason) => {
         refund.mutate(
             { orderId: order.id, reason },
@@ -158,63 +151,55 @@ export default function OrdersAdmin() {
     return (
         <>
         {filterBar}
-        <Table>
-            <TableHeader>
-                <TableRow>
-                    <TableHead className="@max-2xl:hidden">Date</TableHead>
-                    <TableHead>User</TableHead>
-                    <TableHead className="@max-2xl:hidden">Course</TableHead>
-                    <TableHead className="@max-2xl:hidden">Method</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead><span className="sr-only">Actions</span></TableHead>
-                </TableRow>
-            </TableHeader>
-            <TableBody>
-                {data.length === 0 && filtered && (
-                    <TableRow>
-                        <TableCell colSpan={7} className="py-6 text-center text-muted-foreground">No order matches these filters.</TableCell>
-                    </TableRow>
-                )}
-                {data.length === 0 && !filtered && (
-                    <TableRow>
-                        <TableCell colSpan={7} className="py-6 text-center text-muted-foreground">
-                            No orders yet. Prices are set per course under{" "}
-                            <Link href="/admin/courses" className="font-medium text-primary-ink hover:underline">Courses</Link>.
-                        </TableCell>
-                    </TableRow>
-                )}
-                {data.map((order) => (
-                    <TableRow key={order.id} className="cursor-pointer" onClick={() => setOpened(order.id)}>
-                        <TableCell className="whitespace-nowrap @max-2xl:hidden">{formatDateTime(order.created_at)}</TableCell>
-                        <TableCell>
-                            <Link href={`/admin/users/${encodeURIComponent(order.user_public_id)}`} className="font-medium text-primary-ink hover:underline" onClick={(event) => event.stopPropagation()}>
-                                {order.username}
-                            </Link>
-                        </TableCell>
-                        <TableCell className="max-w-56 truncate @max-2xl:hidden">{order.course_title}</TableCell>
-                        <TableCell className="@max-2xl:hidden">{order.payment_method === "points" ? "Points" : "Online payment"}</TableCell>
-                        <TableCell className="text-right tabular-nums">
-                            {order.payment_method === "points" ? `${order.points_total} pts` : formatMoney(order.amount_minor, order.currency)}
-                        </TableCell>
-                        <TableCell>
-                            <Badge variant={STATUS_VARIANT[order.status] || "muted"}>{order.status}</Badge>
-                            {order.failure_reason === "already_owned_refund_required" && order.status !== "refunded" && (
-                                <span className="ml-2 text-xs text-warning">refund needed</span>
-                            )}
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap text-right" onClick={(event) => event.stopPropagation()}>
-                            <RowAction icon={LuInfo} label="Details" target={`${order.username}, ${order.course_title}`} onClick={() => setOpened(order.id)} />
+        <section className="overflow-hidden rounded-lg border border-border bg-card" aria-label="Orders" aria-busy={isPending}>
+            {isPending ? (
+                <ul className="divide-y divide-border"><ListSkeleton /></ul>
+            ) : isError ? (
+                <ListErrorLine noun="orders" onRetry={() => refetch()} />
+            ) : data.length === 0 ? (
+                <EmptyLine>
+                    {filtered ? "No order matches these filters." : (
+                        <>No orders yet. Prices are set per course under <Link href="/admin/courses" className="font-medium text-primary-ink hover:underline">Courses</Link>.</>
+                    )}
+                </EmptyLine>
+            ) : (
+                <ul className="divide-y divide-border">
+                    {data.map((order) => (
+                        <li key={order.id} className="flex items-center gap-2 pr-2 hover:bg-muted/60 focus-within:bg-muted/60">
+                            <button
+                                type="button"
+                                onClick={() => setOpened(order.id)}
+                                className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                                <span className="min-w-0">
+                                    <span className="flex min-w-0 items-center gap-2">
+                                        <span className="truncate font-medium">{order.course_title}</span>
+                                        <StatusDot status={order.status} />
+                                        {order.failure_reason === "already_owned_refund_required" && order.status !== "refunded" && (
+                                            <span className="text-xs text-warning">refund needed</span>
+                                        )}
+                                    </span>
+                                    <span className="block truncate text-sm text-muted-foreground">
+                                        {order.username} · {order.payment_method === "points" ? "Points" : "Online payment"} · {formatDateTime(order.created_at)}
+                                    </span>
+                                </span>
+                                <span className="text-right text-sm text-muted-foreground">
+                                    <span className="block tabular-nums text-foreground">
+                                        {order.payment_method === "points" ? `${order.points_total} pts` : formatMoney(order.amount_minor, order.currency)}
+                                    </span>
+                                    <span className="block text-xs">{formatRelative(order.created_at)}</span>
+                                </span>
+                            </button>
                             {can("order.refund") && order.payment_method === "points" && order.status === "completed" && (
                                 <RowAction icon={LuUndo2} label="Refund" target={`${order.username}, ${order.course_title}`} tone="danger" disabled={refund.isPending} onClick={() => setRefunding(order)} />
                             )}
-                        </TableCell>
-                    </TableRow>
-                ))}
-            </TableBody>
-        </Table>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </section>
 
-        {data.length > 0 && (
+        {!isPending && !isError && data.length > 0 && (
             <div className="mt-4 flex items-center justify-center gap-3">
                 <span className="text-sm text-muted-foreground">{formatNumber(data.length)} of {formatNumber(total)}</span>
                 {query.hasNextPage && (
