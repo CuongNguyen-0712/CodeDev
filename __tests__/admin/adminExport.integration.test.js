@@ -23,7 +23,7 @@ describe.skipIf(!hasDb)("admin CSV export (PostgreSQL)", () => {
 
     afterAll(async () => {
         if (!sql) return;
-        await sql(`DELETE FROM commerce.orders WHERE public_id LIKE $1`, [`${TAG}-o%`]);
+        await sql(`DELETE FROM commerce.orders WHERE public_id LIKE $1 OR public_id LIKE $2`, [`${TAG}-o%`, `${TAG}-c%`]);
         await sql(`DELETE FROM identity.audit_log WHERE actor_id = $1`, [actorId]).catch(() => {});
         await sql(`DELETE FROM identity.users WHERE username LIKE $1`, [`${TAG}%`]);
     });
@@ -52,6 +52,24 @@ describe.skipIf(!hasDb)("admin CSV export (PostgreSQL)", () => {
         expect(capped.rows).toHaveLength(3);
         expect(capped.truncated).toBe(true);
         expect((await adminUserService.exportRows({ actor: actor("user.read"), search: TAG, cap: 4 })).truncated).toBe(false);
+    });
+
+    it("marks a capped export in its audit row, and only a capped one", async () => {
+        const last = async () => (await sql(`SELECT after FROM identity.audit_log WHERE actor_id = $1 AND action = 'export' ORDER BY id DESC LIMIT 1`, [actorId])).rows[0].after;
+        await adminUserService.exportRows({ actor: actor("user.read"), search: TAG, cap: 4 });
+        expect((await last()).truncated).toBeUndefined();
+        await adminUserService.exportRows({ actor: actor("user.read"), search: TAG, cap: 2 });
+        expect((await last()).truncated).toBe(true);
+        await sql(`INSERT INTO commerce.orders (public_id, user_id, status) SELECT $1, id, 'completed' FROM identity.users WHERE username = $2`, [`${TAG}-c6`, `${TAG}_u1`]);
+        await sql(`INSERT INTO commerce.orders (public_id, user_id, status) SELECT $1, id, 'completed' FROM identity.users WHERE username = $2`, [`${TAG}-c7`, `${TAG}_u1`]);
+        await adminService.exportOrders({ actor: actor("order.list"), user: `${TAG}_u1`, cap: 1 });
+        expect((await last()).truncated).toBe(true);
+        for (let n = 0; n < 3; n++) await sql(`INSERT INTO identity.audit_log (actor_id, action, target_type, target_id) VALUES ($1, 'test.cap', $2, $2)`, [actorId, `${TAG}c`]);
+        const filters = { targetType: `${TAG}c`, range: "1h" };
+        await adminAuditService.exportRows({ actor: actor("audit.read"), filters, cap: 2 });
+        expect((await last()).truncated).toBe(true);
+        await adminAuditService.exportRows({ actor: actor("audit.read"), filters, cap: 5 });
+        expect((await last()).truncated).toBeUndefined();
     });
 
     it("exports audit rows with the IP hidden without user.pii", async () => {

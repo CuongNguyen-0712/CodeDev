@@ -29,7 +29,7 @@ export const adminAuditService = {
             return { rows: page, next: found.length > limit ? page[page.length - 1].id : null };
         }, cap, pageSize);
         await withTransaction((client) => adminDb.audit(client, {
-            actorId: actor.id, action: "export", targetType: "audit", targetId: "csv", ip, after: { filters: { ...filters, q: Boolean(filters.q) }, rows: rows.length },
+            actorId: actor.id, action: "export", targetType: "audit", targetId: "csv", ip, after: { filters: { ...filters, q: Boolean(filters.q) }, rows: rows.length, ...(truncated && { truncated }) },
         }));
         return { rows: rows.map((row) => ({ ...row, ip_address: pii ? row.ip_address : row.ip_address ? "hidden" : null })), truncated };
     },

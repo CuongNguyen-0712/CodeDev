@@ -19,4 +19,7 @@ export const adminCountsService = {
         const values = await Promise.all(kinds.map((kind) => redis.remember(cacheKeys.adminCount(kind), TTL.ADMIN_COUNTS, () => adminCountsDb[kind]())));
         return Object.fromEntries(kinds.map((kind, i) => [kind, values[i]]));
     },
+
+    /** Called after an admin action changes a queue: the next read recomputes instead of showing the 30 s old number. */
+    invalidate: (kind) => redis.del(cacheKeys.adminCount(kind)).catch(() => {}),
 };

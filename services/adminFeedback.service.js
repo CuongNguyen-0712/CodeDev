@@ -3,6 +3,7 @@ import { adminFeedbackDb, COMMENT_STATES, FEEDBACK_STATES } from "@/db/adminFeed
 import { withTransaction } from "@/lib/dbTransaction";
 import { ApiError } from "@/lib/error/apiError";
 import { decodeCursor, encodeCursor, pageOf } from "@/lib/keysetCursor";
+import { adminCountsService } from "@/services/adminCounts.service";
 import { notificationService } from "@/services/notification.service";
 
 const PAGE = 30;
@@ -75,6 +76,7 @@ export const adminFeedbackService = {
             });
             return { changed: true, userId: feedback.user_id, title: feedback.title };
         });
+        if (result.changed) await adminCountsService.invalidate("feedback");
         // Once per feedback: reopening and handling it again does not notify twice.
         if (result.changed && handled && result.userId) {
             await notificationService.notify(result.userId, {

@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/error/apiError";
 import { actorCan } from "@/lib/authz";
 import { jobList } from "@/lib/adminJobs";
 import { inngest, inngestEnabled } from "@/lib/inngest";
+import { adminCountsService } from "@/services/adminCounts.service";
 import { healthReport } from "@/services/health.service";
 
 /** Keeps the shape, replaces every value by its type. */
@@ -53,13 +54,17 @@ export const adminOpsService = {
         return { ...letter, payload: actorCan(actor, "user.pii") ? letter.payload : maskValues(letter.payload) };
     },
 
-    resolve: async ({ actor, id, reason, ip = null }) => withTransaction(async (client) => {
-        const letter = await adminOpsDb.lockDeadLetter(client, id);
-        if (!letter) throw new ApiError("This dead letter is already resolved", 409);
-        await adminOpsDb.resolveDeadLetter(client, { id, resolution: reason });
-        await adminDb.audit(client, { actorId: actor.id, action: "dead_letter.resolve", targetType: "dead_letter", targetId: id, reason, ip });
-        return { id, resolved: true };
-    }),
+    resolve: async ({ actor, id, reason, ip = null }) => {
+        const result = await withTransaction(async (client) => {
+            const letter = await adminOpsDb.lockDeadLetter(client, id);
+            if (!letter) throw new ApiError("This dead letter is already resolved", 409);
+            await adminOpsDb.resolveDeadLetter(client, { id, resolution: reason });
+            await adminDb.audit(client, { actorId: actor.id, action: "dead_letter.resolve", targetType: "dead_letter", targetId: id, reason, ip });
+            return { id, resolved: true };
+        });
+        await adminCountsService.invalidate("system");
+        return result;
+    },
 
     retry: async ({ actor, id, reason, ip = null }) => {
         let event = null;
@@ -84,6 +89,7 @@ export const adminOpsService = {
             await adminDb.audit(client, { actorId: actor.id, action: "dead_letter.retry", targetType: "dead_letter", targetId: id, reason, ip });
             return { id, retried: true };
         });
+        await adminCountsService.invalidate("system");
         // After commit: if sending fails again, Inngest reports it as a new dead letter.
         if (event) await inngest.send(event);
         return result;

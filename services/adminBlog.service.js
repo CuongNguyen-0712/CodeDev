@@ -6,6 +6,7 @@ import { withTransaction } from "@/lib/dbTransaction";
 import { ApiError } from "@/lib/error/apiError";
 import { decodeCursor, encodeCursor, pageOf } from "@/lib/keysetCursor";
 import { revalidateBlog } from "@/lib/pageCache";
+import { adminCountsService } from "@/services/adminCounts.service";
 import { BLOG_HIDDEN_PURGE_DAYS, purgeAtOf } from "@/services/blog.service";
 import { notificationService } from "@/services/notification.service";
 
@@ -122,6 +123,7 @@ export const adminBlogService = {
             return { changed: true, status: to, post, appeal, updatedAt, reward };
         });
         if (!result.changed) return { changed: false, status: result.status };
+        await adminCountsService.invalidate("blog");
         if (result.dismissed) return { changed: true, status: result.status };
 
         const { post, appeal, updatedAt, reward } = result;

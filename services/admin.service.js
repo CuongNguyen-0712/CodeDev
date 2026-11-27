@@ -389,7 +389,7 @@ export const adminService = {
             return { rows: page, next: found.length > limit ? page[page.length - 1].cursor_id : null };
         }, cap, pageSize);
         await withTransaction((client) => adminDb.audit(client, {
-            actorId: actor.id, action: "export", targetType: "orders", targetId: "csv", ip, after: { filters: { ...filters, q: Boolean(filters.q) }, rows: rows.length },
+            actorId: actor.id, action: "export", targetType: "orders", targetId: "csv", ip, after: { filters: { ...filters, q: Boolean(filters.q) }, rows: rows.length, ...(truncated && { truncated }) },
         }));
         return { rows: rows.map(({ cursor_id: _cursor, ...row }) => ({ ...row, amount_minor: toNumber(row.amount_minor), points_total: toNumber(row.points_total) })), truncated };
     },

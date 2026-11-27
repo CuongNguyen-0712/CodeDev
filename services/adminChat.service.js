@@ -4,6 +4,7 @@ import { readUrl } from "@/lib/chatMedia";
 import { withTransaction } from "@/lib/dbTransaction";
 import { ApiError } from "@/lib/error/apiError";
 import { decodeCursor, encodeCursor, pageOf } from "@/lib/keysetCursor";
+import { adminCountsService } from "@/services/adminCounts.service";
 import { chatService } from "@/services/chat.service";
 
 const PAGE = 20;
@@ -39,6 +40,7 @@ export const adminChatService = {
                 before: { openReports: closed }, after: { openReports: 0, ...(action === "hide" ? { deleted: true } : {}) }, ip,
             });
         });
+        await adminCountsService.invalidate("chat-reports");
         return { changed: true };
     },
 

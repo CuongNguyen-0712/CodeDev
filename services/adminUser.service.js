@@ -90,7 +90,7 @@ export const adminUserService = {
         }, cap, pageSize);
         await withTransaction((client) => adminDb.audit(client, {
             actorId: actor.id, action: "export", targetType: "users", targetId: "csv", ip,
-            after: { filters: { tab, search: Boolean(search), role, sort, joinedFrom, joinedTo }, rows: rows.length },
+            after: { filters: { tab, search: Boolean(search), role, sort, joinedFrom, joinedTo }, rows: rows.length, ...(truncated && { truncated }) },
         }));
         return { rows: rows.map(({ cursor_at, cursor_id, ...row }) => ({ ...row, email: mask.email(row.email) })), truncated };
     },

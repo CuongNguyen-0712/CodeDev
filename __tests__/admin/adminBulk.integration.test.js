@@ -3,13 +3,14 @@ import crypto from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/chatMedia", () => ({ remove: vi.fn(async () => { }) }));
+vi.mock("@/lib/pageCache", () => ({ revalidateBlog: vi.fn() }));
 
 const hasDb = Boolean(process.env.DATABASE_URL);
 const TAG = `ab${Date.now().toString(36)}${crypto.randomBytes(2).toString("hex")}`;
 const ulid26 = () => crypto.randomBytes(16).toString("hex").slice(0, 26);
 
 describe.skipIf(!hasDb)("admin bulk actions (PostgreSQL)", () => {
-    let sql, runBatch, adminChatService, adminRunService, loadActor, schemas;
+    let sql, runBatch, adminChatService, adminRunService, adminBlogService, loadActor, schemas;
     let actor, adminId, senderId, challengeId, cnv;
     const newUser = async (suffix, roles = []) => {
         const id = String(978000000000000 + Math.floor(Math.random() * 1e9));
@@ -29,6 +30,11 @@ describe.skipIf(!hasDb)("admin bulk actions (PostgreSQL)", () => {
         await sql(`INSERT INTO challenge.code_runs (public_id, user_id, challenge_id, run_type, language, source_snapshot, status, deadline_at, queued_at) VALUES ($1, $2, $3, 'manual', 'python', '{"code":"print(1)"}', $4, now() + interval '2 minutes', now())`, [publicId, senderId, challengeId, status]);
         return publicId;
     };
+    const post = async (status) => {
+        const publicId = `pst_${ulid26()}`;
+        await sql(`INSERT INTO community.post (public_id, author_id, slug, title, excerpt, body_md, tags, status) VALUES ($1, $2, $3, 'A fine post title', 'x', 'Hello', ARRAY['js'], $4)`, [publicId, senderId, `${TAG}-${publicId}`, status]);
+        return publicId;
+    };
     const auditCount = async () => Number((await sql(`SELECT count(*) FROM identity.audit_log WHERE actor_id = $1`, [adminId])).rows[0].count);
 
     beforeAll(async () => {
@@ -36,6 +42,7 @@ describe.skipIf(!hasDb)("admin bulk actions (PostgreSQL)", () => {
         ({ runBatch } = await import("@/lib/adminBatch"));
         ({ adminChatService } = await import("@/services/adminChat.service"));
         ({ adminRunService } = await import("@/services/adminRun.service"));
+        ({ adminBlogService } = await import("@/services/adminBlog.service"));
         ({ loadActor } = await import("@/lib/authz"));
         schemas = await import("@/lib/validation/admin");
         adminId = await newUser("admin", ["admin"]);
@@ -49,6 +56,7 @@ describe.skipIf(!hasDb)("admin bulk actions (PostgreSQL)", () => {
     afterAll(async () => {
         if (!sql) return;
         const log = (error) => console.error("[bulk test cleanup]", error);
+        await sql(`DELETE FROM community.post WHERE author_id = $1`, [senderId]).catch(log);
         await sql(`DELETE FROM challenge.code_runs WHERE public_id LIKE $1`, [`${TAG}%`]).catch(log);
         await sql(`DELETE FROM community.conversation WHERE id = $1`, [cnv]).catch(log);
         await sql(`DELETE FROM identity.audit_log WHERE actor_id = $1`, [adminId]).catch(log);
@@ -65,6 +73,19 @@ describe.skipIf(!hasDb)("admin bulk actions (PostgreSQL)", () => {
         expect(results.map((r) => r.result)).toEqual(["ok", "skipped", "failed"]);
         expect(results.map((r) => r.id)).toEqual([open, done, unknown]);
         expect(await auditCount()).toBe(before + 1);
+    });
+
+    it("blog approve over [pending, already published, unknown] -> ok / skipped / failed, one blog.approve audit row", async () => {
+        const pending = await post("pending");
+        const published = await post("published");
+        const unknown = `pst_${ulid26()}`;
+        const approvals = async () => Number((await sql(`SELECT count(*) FROM identity.audit_log WHERE actor_id = $1 AND action = 'blog.approve'`, [adminId])).rows[0].count);
+        const before = await approvals();
+        const results = await runBatch([pending, published, unknown], (postId) => adminBlogService.act({ actor, postId, action: "approve", reason: "bulk approved", ip: "127.0.0.1" }));
+        expect(results.map((r) => r.result)).toEqual(["ok", "skipped", "failed"]);
+        expect(results.map((r) => r.id)).toEqual([pending, published, unknown]);
+        expect(await approvals()).toBe(before + 1);
+        expect((await sql(`SELECT status FROM community.post WHERE public_id = $1`, [pending])).rows[0].status).toBe("published");
     });
 
     it("run cancel over [queued, finished] -> ok / skipped", async () => {

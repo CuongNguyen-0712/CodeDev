@@ -3,6 +3,7 @@ import { adminRunDb, RUN_TABS } from "@/db/adminRun.db";
 import { codeRunDb } from "@/db/codeRun.db";
 import { withTransaction } from "@/lib/dbTransaction";
 import { ApiError } from "@/lib/error/apiError";
+import { adminCountsService } from "@/services/adminCounts.service";
 
 /**
  * Admin code runs (docs/admin-panel-plan.md 04). Cancelling uses codeRunDb.finish, which only
@@ -86,6 +87,7 @@ export const adminRunService = {
         const cancelled = await codeRunDb.finish({ publicId: runId, status: "cancelled", error: CANCEL_MESSAGE });
         if (!cancelled) throw new ApiError("This run has already finished", 409, { code: "RUN_FINISHED" });
         await audit(actor, "coderun.cancel", runId, reason, { before: { status: run.status }, after: { status: "cancelled" }, ip });
+        await adminCountsService.invalidate("runs");
         return { id: runId, status: "cancelled" };
     },
 

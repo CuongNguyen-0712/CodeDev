@@ -18,6 +18,12 @@ describe("toCsv", () => {
         expect(csv).toContain("'\tx");
     });
 
+    it("guards strings only: a negative number stays numeric, the string \"-5\" is guarded", () => {
+        const lines = toCsv(columns, [{ a: -5, b: "-5" }, { a: -0.5, b: 3 }]).split("\r\n");
+        expect(lines[1]).toBe("-5,'-5");
+        expect(lines[2]).toBe("-0.5,3");
+    });
+
     it("formats dates and arrays", () => {
         expect(toCsv(columns, [{ a: new Date("2026-01-02T03:04:05Z"), b: ["x", "y"] }])).toBe("A,B\r\n2026-01-02T03:04:05.000Z,x; y");
     });
@@ -30,6 +36,10 @@ describe("csvResponse", () => {
         expect(res.headers.get("Content-Disposition")).toMatch(/^attachment; filename="users-\d{4}-\d{2}-\d{2}\.csv"$/);
         expect(res.headers.get("Cache-Control")).toBe("private, no-store");
         expect(new Uint8Array(await res.arrayBuffer()).slice(0, 3)).toEqual(new Uint8Array([0xef, 0xbb, 0xbf]));
+    });
+
+    it("names a truncated export \"-partial\"", () => {
+        expect(csvResponse("users", "A", { truncated: true }).headers.get("Content-Disposition")).toMatch(/^attachment; filename="users-\d{4}-\d{2}-\d{2}-partial\.csv"$/);
     });
 
     it("flags a truncated export", () => {
