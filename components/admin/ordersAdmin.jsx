@@ -9,12 +9,11 @@ import { useAdmin } from "@/components/admin/adminContext";
 import { adminQueries } from "@/queries/premium.query";
 import PageHeader from "@/components/admin/shell/pageHeader";
 import { OrdersFinding } from "@/components/admin/ui/pageFindings";
-import { formatDateTime, formatNumber, formatRelative } from "@/components/admin/ui/format";
+import { formatDateTime, formatMoney, formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { useAdminRefund } from "@/mutations/premium.mutation";
 
-import { formatMoney } from "@/components/admin/courseAdmin";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import { ErrorReload } from "@/components/ui/error";
 import { Badge } from "@/components/shadcn/badge";

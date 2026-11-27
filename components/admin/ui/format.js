@@ -8,6 +8,18 @@ const number = new Intl.NumberFormat("en-US");
 
 export const formatNumber = (value) => (value == null || Number.isNaN(Number(value)) ? "—" : number.format(Number(value)));
 
+const MINOR_DIGITS = { VND: 0, JPY: 0, KRW: 0 };
+
+export function formatMoney(amountMinor, currency) {
+    const digits = MINOR_DIGITS[currency] ?? 2;
+    try {
+        return new Intl.NumberFormat(undefined, { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits })
+            .format(amountMinor / 10 ** digits);
+    } catch {
+        return `${amountMinor} ${currency}`;
+    }
+}
+
 export function formatDate(value) {
     if (!value) return "—";
     const date = new Date(value);

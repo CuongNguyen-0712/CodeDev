@@ -5,9 +5,8 @@ import Link from "next/link";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 import { adminClient } from "@/clients/premium.client";
-import { formatMoney } from "@/components/admin/courseAdmin";
 import DateRange, { urlDay } from "@/components/admin/ui/dateRange";
-import { formatDateTime, formatNumber } from "@/components/admin/ui/format";
+import { formatDateTime, formatMoney, formatNumber } from "@/components/admin/ui/format";
 import StatusDot from "@/components/admin/ui/statusDot";
 import TabBar from "@/components/admin/ui/tabBar";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
