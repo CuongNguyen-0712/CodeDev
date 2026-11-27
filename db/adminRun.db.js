@@ -36,7 +36,7 @@ export const adminRunDb = {
             let match = `cr.public_id = $${params.length}`;
             if (q.length >= 8) { params.push(`%${escapeLike(q)}`); match += ` OR cr.public_id LIKE $${params.length} ESCAPE '\\'`; }
             where.push(`(${match})`);
-        } else if (tab !== "active" || from || to) {
+        } else if (tab !== "active") {
             // Default window: one week, so "All" stays an index range scan.
             where.push(windowSql(from, to, params));
         }
@@ -65,6 +65,7 @@ export const adminRunDb = {
         );
     },
 
+    // Counts for the active tab never use the window; the other tabs use from / to when set.
     tabCounts: async ({ from = null, to = null } = {}) => {
         const params = [];
         const win = windowSql(from, to, params).replaceAll("cr.", "");
