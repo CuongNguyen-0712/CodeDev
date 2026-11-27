@@ -1,3 +1,4 @@
+import { adminCountsDb } from "@/db/adminCounts.db";
 import { adminDb } from "@/db/admin.db";
 import { blogDb } from "@/db/blog.db";
 import { approvedStatus } from "@/lib/blog/status.mjs";
@@ -63,12 +64,16 @@ function notice({ action, appeal, post, reason, purgeDate, to }) {
 
 /** Blog moderation: review queues, approve / reject / hide / show and appeal decisions, all audited. */
 export const adminBlogService = {
-    list: async ({ status, cursor = null, pageSize = PAGE }) => {
+    // The first page also carries the tab counts (pending / appeal / reported, as the sidebar badge counts them).
+    list: async ({ status, q = "", cursor = null, pageSize = PAGE }) => {
         const reported = status === "reported";
-        const args = { cursor: reported ? decodeReportedCursor(cursor) : decodeCursor(cursor, POST_ID), limit: pageSize + 1 };
-        const rows = reported ? await blogDb.listReported(args) : await blogDb.listAdmin({ ...args, status });
+        const args = { cursor: reported ? decodeReportedCursor(cursor) : decodeCursor(cursor, POST_ID), limit: pageSize + 1, q: (q || "").trim() || null };
+        const [rows, counts] = await Promise.all([
+            reported ? blogDb.listReported(args) : blogDb.listAdmin({ ...args, status }),
+            cursor ? null : adminCountsDb.blogTabs(),
+        ]);
         const { items, nextCursor } = pageOf(rows, pageSize, reported ? encodeReportedCursor : (last) => encodeCursor(last.cursor_at, last.cursor_id));
-        return { items: items.map(item), nextCursor };
+        return { items: items.map(item), nextCursor, counts };
     },
 
     // Moderators read the whole post before approving; the list only carries the excerpt.

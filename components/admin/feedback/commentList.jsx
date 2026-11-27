@@ -11,6 +11,7 @@ import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import { useAdmin } from "@/components/admin/adminContext";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import { useAdminSetCommentHidden } from "@/mutations/premium.mutation";
+import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import RowAction from "@/components/admin/ui/rowAction";
 import { formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
@@ -34,7 +35,7 @@ const STATES = [
 export default function CommentList({ courseId = null }) {
     const { can } = useAdmin();
     const { showAlert } = useApp();
-    const [state, setState] = useState("all");
+    const [{ cstate: state }, update] = useUrlFilters({ cstate: STATES.map((item) => item.value) }, { cstate: "all" });
     const [target, setTarget] = useState(null);
     const setHidden = useAdminSetCommentHidden();
     const filters = { course: courseId || undefined, state };
@@ -59,7 +60,7 @@ export default function CommentList({ courseId = null }) {
                     Comments
                     {counts && <span className="ml-2 font-normal text-muted-foreground">{formatNumber(counts.last_7_days)} in the last 7 days</span>}
                 </h2>
-                <Select value={state} onValueChange={setState}>
+                <Select value={state} onValueChange={(value) => update({ cstate: value })}>
                     <SelectTrigger className="w-44" aria-label="Filter comments"><SelectValue /></SelectTrigger>
                     <SelectContent>
                         {STATES.map((item) => (

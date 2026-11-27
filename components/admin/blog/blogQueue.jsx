@@ -13,6 +13,7 @@ import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import PageHeader from "@/components/admin/shell/pageHeader";
 import RowAction from "@/components/admin/ui/rowAction";
 import TabBar from "@/components/admin/ui/tabBar";
+import ListSearch from "@/components/admin/ui/listSearch";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import { formatDate, formatRelative } from "@/components/admin/ui/format";
 import BatchBar, { RowCheckbox, SelectAll, useSelection } from "@/components/admin/ui/batchBar";
@@ -183,17 +184,17 @@ function CommentsPanel() {
 export default function BlogQueue() {
     const { showAlert } = useApp();
     const act = useAdminBlogAction();
-    const [{ status }, update] = useUrlFilters({ status: TABS.map((tab) => tab.key) }, { status: "pending" });
+    const [{ status, q }, update] = useUrlFilters({ status: TABS.map((tab) => tab.key), q: 100 }, { status: "pending" });
     const [preview, setPreview] = useState(null);
     const [target, setTarget] = useState(null);
     const [dismissing, setDismissing] = useState(null);
     // { post, action: "approve" | "show" } while the change waits for a confirmation (no reason needed).
     const [approving, setApproving] = useState(null);
     const bulk = useAdminBulkBlog();
-    const filters = { status };
+    const filters = { status, q };
     const query = useInfiniteQuery({
         queryKey: adminKeys.blog(filters),
-        queryFn: ({ pageParam }) => adminClient.listBlog({ ...filters, cursor: pageParam || undefined }),
+        queryFn: ({ pageParam }) => adminClient.listBlog({ status, q: q || undefined, cursor: pageParam || undefined }),
         initialPageParam: null,
         getNextPageParam: (page) => page.nextCursor || undefined,
         ...QUERY_TIMES.live,
@@ -201,6 +202,7 @@ export default function BlogQueue() {
         enabled: status !== "comments",
     });
     const posts = (query.data?.pages || []).flatMap((page) => page.items);
+    const counts = query.data?.pages[0]?.counts;
 
     const run = (post, action, reason) => act.mutate(
         { postId: post.id, action, reason },
@@ -212,14 +214,15 @@ export default function BlogQueue() {
     const busy = act.isPending;
     const selectable = (post) => status === "reported" || Boolean(BY_STATUS[post.status]);
     const selectableIds = posts.filter(selectable).map((post) => post.id);
-    const selection = useSelection(status, selectableIds);
+    const selection = useSelection(`${status}|${q}`, selectableIds);
     const chosen = posts.filter((post) => selection.selected.has(post.id));
     const batchActions = chosen.length === 0 ? [] : (status === "reported" ? ["dismiss"] : Object.keys(BATCH).filter((key) => chosen.every((post) => BY_STATUS[post.status]?.includes(key)))).map((key) => BATCH[key]);
 
     return (
         <>
             <PageHeader title="Blog" description="Review first posts, decide appeals, and see when hidden posts are deleted." />
-            <TabBar tabs={TABS} value={status} onChange={(key) => update({ status: key })} label="Blog queues" />
+            <TabBar tabs={TABS} value={status} onChange={(key) => update({ status: key, q: "" })} counts={counts} label="Blog queues" />
+            {status !== "comments" && <ListSearch value={q} onChange={(value) => update({ q: value.trim() })} label="Search posts by title or author" delay={300} />}
 
             {status === "comments" ? <CommentsPanel /> : <>
             <div className="overflow-hidden rounded-lg border border-border bg-card" aria-busy={query.isPending}>

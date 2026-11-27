@@ -13,6 +13,11 @@ const adminClient = {
     bulkChatReports: vi.fn(),
 };
 vi.mock("@/clients/premium.client", () => ({ adminClient }));
+vi.mock("next/navigation", () => ({
+    useRouter: () => ({ replace: vi.fn() }),
+    usePathname: () => "/admin/chat-reports",
+    useSearchParams: () => new URLSearchParams(globalThis.__qs || ""),
+}));
 vi.mock("@/contexts/appContext", () => ({ useApp: () => ({ showAlert }) }));
 
 const { default: ChatReports } = await import("@/components/admin/chat/chatReports");

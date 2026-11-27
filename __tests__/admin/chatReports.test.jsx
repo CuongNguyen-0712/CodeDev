@@ -8,6 +8,11 @@ const ULID = "0123456789abcdefghjkmnpqrs";
 let items = [];
 
 vi.mock("@/clients/premium.client", () => ({ adminClient: { listChatReports: async () => ({ items, nextCursor: null }) } }));
+vi.mock("next/navigation", () => ({
+    useRouter: () => ({ replace: vi.fn() }),
+    usePathname: () => "/admin/chat-reports",
+    useSearchParams: () => new URLSearchParams(globalThis.__qs || ""),
+}));
 vi.mock("@/contexts/appContext", () => ({ useApp: () => ({ showAlert: vi.fn() }) }));
 vi.mock("@/mutations/premium.mutation", () => ({ useAdminChatReportAction: () => ({ isPending: false, mutate: vi.fn() }), useAdminBulkChatReports: () => ({ mutateAsync: vi.fn() }) }));
 
@@ -23,7 +28,7 @@ const renderIt = () => render(
     </QueryClientProvider>
 );
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); globalThis.__qs = ""; });
 
 describe("ChatReports thumbnails", () => {
     it("renders one linked thumbnail per image, served by the admin route", async () => {
@@ -59,5 +64,15 @@ describe("ChatReports thumbnails", () => {
         renderIt();
         expect(await screen.findByText("Just words")).toBeTruthy();
         expect(screen.queryAllByRole("img")).toHaveLength(0);
+    });
+
+    it("handled tab: who and when, a placeholder for a removed body, no checkbox, no actions, no attachment links", async () => {
+        globalThis.__qs = "state=handled";
+        items = [{ ...row([], ""), resolvedAt: "2026-11-11T00:00:00.000Z", resolvedBy: "root" }];
+        renderIt();
+        expect(await screen.findByText(/by root/)).toBeTruthy();
+        expect(screen.getByText("Message removed.")).toBeTruthy();
+        expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+        expect(screen.queryByRole("button", { name: /Hide/ })).toBeNull();
     });
 });

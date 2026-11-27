@@ -11,12 +11,13 @@ const MESSAGE_ID = /^msg_[0-9a-z]{26}$/;
 
 /** Moderation of reported chat messages: only the reported message leaves the service, never the rest of its conversation. */
 export const adminChatService = {
-    list: async ({ cursor = null, pageSize = PAGE }) => {
-        const rows = await chatDb.listReported({ cursor: decodeCursor(cursor, MESSAGE_ID), limit: pageSize + 1 });
+    list: async ({ state = "open", cursor = null, pageSize = PAGE }) => {
+        const rows = await chatDb.listReported({ state, cursor: decodeCursor(cursor, MESSAGE_ID), limit: pageSize + 1 });
         const { items, nextCursor } = pageOf(rows, pageSize, (last) => encodeCursor(last.cursor_at, last.cursor_id));
         return {
-            items: items.map(({ sender_id, sender_username, sender_nickname, firstReportedAt, ...row }) => ({
+            items: items.map(({ sender_id, sender_username, sender_nickname, firstReportedAt, resolvedAt, resolver_username, ...row }) => ({
                 ...row, firstReportedAt: firstReportedAt.toISOString(), sender: { id: sender_id, username: sender_username, nickname: sender_nickname },
+                ...(resolvedAt ? { resolvedAt: resolvedAt.toISOString(), resolvedBy: resolver_username ?? null } : {}),
             })),
             nextCursor,
         };

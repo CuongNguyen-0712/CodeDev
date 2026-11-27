@@ -389,7 +389,7 @@ export const blogDb = {
     )).rows,
 
     /** Review queues: oldest first on updated_at, published newest first on published_at. */
-    listAdmin: async ({ status, cursor, limit }) => {
+    listAdmin: async ({ status, cursor, limit, q }) => {
         const published = status === "published";
         const at = published ? "p.published_at" : "p.updated_at";
         const dir = published ? "DESC" : "ASC";
@@ -402,14 +402,15 @@ export const blogDb = {
                       WHEN 'appeal' THEN p.status = 'pending' AND p.appealed_at IS NOT NULL
                       ELSE p.status = $4::text END) AND p.deleted_at IS NULL
                AND ($1::timestamptz IS NULL OR (${at}, p.public_id) ${published ? "<" : ">"} ($1::timestamptz, $2::text))
+               AND ($5::text IS NULL OR p.title ILIKE $5 OR u.username ILIKE $5)
              ORDER BY ${at} ${dir}, p.public_id ${dir} LIMIT $3`,
-            [cursor?.createdAt ?? null, cursor?.id ?? null, limit, status]
+            [cursor?.createdAt ?? null, cursor?.id ?? null, limit, status, q ? likePattern(q) : null]
         )).rows;
     },
 
     /** Published posts with open reports: most reports first, then newest report. */
     // shortcut: the cursor is (report_count, last_report_at, id), so a static queue pages completely, but a report landing mid-paging can still move a row.
-    listReported: async ({ cursor, limit }) => (await sql(
+    listReported: async ({ cursor, limit, q }) => (await sql(
         `SELECT p.public_id AS id, p.slug, p.title, p.excerpt, p.status, p.reject_reason, p.hidden_reason, p.hidden_at, p.appealed_at, p.appeal_reason, p.updated_at,
                 u.public_id AS author_id, u.username AS author_username, i.image AS author_image, g.report_count,
                 (SELECT COALESCE(json_agg(json_build_object('reason', r.reason, 'createdAt', r.created_at) ORDER BY r.created_at DESC), '[]'::json)
@@ -420,8 +421,9 @@ export const blogDb = {
                     FROM community.post_report WHERE resolved_at IS NULL GROUP BY post_id) g ON g.post_id = p.id
          WHERE p.status = 'published' AND p.deleted_at IS NULL
            AND ($1::int IS NULL OR (g.report_count, g.last_report_at, p.public_id) < ($1::int, $2::timestamptz, $3::text))
+           AND ($5::text IS NULL OR p.title ILIKE $5 OR u.username ILIKE $5)
          ORDER BY g.report_count DESC, g.last_report_at DESC, p.public_id DESC LIMIT $4`,
-        [cursor?.count ?? null, cursor?.createdAt ?? null, cursor?.id ?? null, limit]
+        [cursor?.count ?? null, cursor?.createdAt ?? null, cursor?.id ?? null, limit, q ? likePattern(q) : null]
     )).rows,
 
     getAdmin: async (publicId) => (await sql(

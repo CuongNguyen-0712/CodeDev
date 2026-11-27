@@ -192,23 +192,39 @@ export const chatDb = {
         `INSERT INTO community.chat_report (message_id, reporter_id, reason) VALUES ($1, $2, $3) ON CONFLICT (message_id, reporter_id) DO NOTHING`,
         [messageDbId, reporterDbId, reason])).rowCount === 1,
 
-    /** Messages with open reports, oldest first report first, keyset on (first open report, message id). Only the reported message, never its conversation. */
-    listReported: async ({ cursor, limit }) => (await sql(
-        `WITH r AS (SELECT message_id, count(*)::int AS reports, (array_agg(reason ORDER BY created_at DESC))[1:5] AS reasons, min(created_at) AS first_at
-                    FROM community.chat_report WHERE resolved_at IS NULL GROUP BY message_id)
-         SELECT m.public_id AS "messageId", m.body, c.kind AS "conversationKind", r.reports, r.reasons, r.first_at AS "firstReportedAt",
-                u.public_id AS sender_id, u.username AS sender_username, ${NICKNAME("i")} AS sender_nickname,
-                COALESCE((SELECT json_agg(json_build_object('id', a.public_id, 'kind', a.kind, 'name', a.file_name) ORDER BY a.id)
-                          FROM community.chat_attachment a WHERE a.message_id = m.id), '[]'::json) AS attachments,
-                r.first_at::text AS cursor_at, m.public_id AS cursor_id
-         FROM r
-         JOIN community.chat_message m ON m.id = r.message_id
-         JOIN community.conversation c ON c.id = m.conversation_id
-         JOIN identity.users u ON u.id = m.sender_id
-         LEFT JOIN profile.info i ON i.user_id = u.id
-         WHERE ($1::timestamptz IS NULL OR (r.first_at, m.public_id) > ($1::timestamptz, $2::text))
-         ORDER BY r.first_at, m.public_id LIMIT $3`,
-        [cursor?.createdAt ?? null, cursor?.id ?? null, limit])).rows,
+    /**
+     * open: messages with open reports, oldest first report first, keyset on (first open report, message id).
+     * handled: messages whose reports are all closed, most recently closed first, with who closed them (no attachments: the attachment route needs an open report).
+     * Only the reported message, never its conversation.
+     */
+    listReported: async ({ cursor, limit, state = "open" }) => {
+        const handled = state === "handled";
+        const at = handled ? "r.resolved_at" : "r.first_at";
+        const where = handled
+            ? "resolved_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM community.chat_report o WHERE o.message_id = cr.message_id AND o.resolved_at IS NULL)"
+            : "resolved_at IS NULL";
+        const extra = handled
+            ? `r.resolved_at AS "resolvedAt", rb.username AS resolver_username, '[]'::json AS attachments,`
+            : `COALESCE((SELECT json_agg(json_build_object('id', a.public_id, 'kind', a.kind, 'name', a.file_name) ORDER BY a.id)
+                          FROM community.chat_attachment a WHERE a.message_id = m.id), '[]'::json) AS attachments,`;
+        return (await sql(
+            `WITH r AS (SELECT message_id, count(*)::int AS reports, (array_agg(reason ORDER BY created_at DESC))[1:5] AS reasons, min(created_at) AS first_at,
+                               max(resolved_at) AS resolved_at, (array_agg(resolved_by ORDER BY resolved_at DESC))[1] AS resolved_by
+                        FROM community.chat_report cr WHERE ${where} GROUP BY message_id)
+             SELECT m.public_id AS "messageId", m.body, c.kind AS "conversationKind", r.reports, r.reasons, r.first_at AS "firstReportedAt",
+                    u.public_id AS sender_id, u.username AS sender_username, ${NICKNAME("i")} AS sender_nickname,
+                    ${extra}
+                    ${at}::text AS cursor_at, m.public_id AS cursor_id
+             FROM r
+             JOIN community.chat_message m ON m.id = r.message_id
+             JOIN community.conversation c ON c.id = m.conversation_id
+             JOIN identity.users u ON u.id = m.sender_id
+             LEFT JOIN profile.info i ON i.user_id = u.id
+             ${handled ? "LEFT JOIN identity.users rb ON rb.id = r.resolved_by" : ""}
+             WHERE ($1::timestamptz IS NULL OR (${at}, m.public_id) ${handled ? "<" : ">"} ($1::timestamptz, $2::text))
+             ORDER BY ${at}${handled ? " DESC" : ""}, m.public_id${handled ? " DESC" : ""} LIMIT $3`,
+            [cursor?.createdAt ?? null, cursor?.id ?? null, limit])).rows;
+    },
 
     /** Closes the message's open reports; returns how many were open. */
     resolveReports: async (client, { messageDbId, adminDbId }) => (await client.query(

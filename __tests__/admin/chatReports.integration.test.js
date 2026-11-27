@@ -10,7 +10,7 @@ const uuid = () => crypto.randomUUID();
 const ulid26 = () => crypto.randomBytes(16).toString("hex").slice(0, 26);
 
 describe.skipIf(!hasDb)("admin chat reports (PostgreSQL)", () => {
-    let sql, adminChatService, requirePermission, adminChatReportActionSchema;
+    let sql, adminChatService, requirePermission, adminChatReportActionSchema, adminChatListSchema;
     const ids = {};
     let n = 0, sender, reporterA, reporterB, admin, plain;
     const newUser = async (roles = []) => {
@@ -44,7 +44,7 @@ describe.skipIf(!hasDb)("admin chat reports (PostgreSQL)", () => {
         ({ sql } = await import("@/lib/db"));
         ({ adminChatService } = await import("@/services/adminChat.service"));
         ({ requirePermission } = await import("@/lib/authz"));
-        ({ adminChatReportActionSchema } = await import("@/lib/validation/admin"));
+        ({ adminChatReportActionSchema, adminChatListSchema } = await import("@/lib/validation/admin"));
         sender = await newUser();
         reporterA = await newUser();
         reporterB = await newUser();
@@ -104,6 +104,22 @@ describe.skipIf(!hasDb)("admin chat reports (PostgreSQL)", () => {
         expect((await sql(`SELECT action FROM identity.audit_log WHERE actor_id = $1 AND target_id = $2`, [ids[admin], message.public_id])).rows).toEqual([{ action: "chat.report.dismiss" }]);
         await expect(act(message.public_id, "dismiss")).rejects.toMatchObject({ status: 409 });
         await expect(act(`msg_${ulid26()}`, "dismiss")).rejects.toMatchObject({ status: 404 });
+    });
+
+    it("handled lists resolved reports with who closed them and when, never open ones", async () => {
+        const { message: closed } = await conversation(1);
+        await report(closed, reporterA);
+        await act(closed.public_id, "hide", "Violates the rules");
+        const { message: open } = await conversation(1);
+        await report(open, reporterA);
+        const list = async (state) => (await adminChatService.list({ state, pageSize: 100 })).items;
+        const handled = (await list("handled")).filter((i) => [closed.public_id, open.public_id].includes(i.messageId));
+        expect(handled).toHaveLength(1);
+        expect(handled[0]).toMatchObject({ messageId: closed.public_id, body: "", reports: 1, resolvedBy: admin });
+        expect(new Date(handled[0].resolvedAt).getTime()).not.toBeNaN();
+        expect((await list("open")).map((i) => i.messageId)).toEqual(expect.arrayContaining([open.public_id]));
+        expect((await list("open")).map((i) => i.messageId)).not.toContain(closed.public_id);
+        await expect(adminChatListSchema.safeParse({ state: "bogus" }).success).toBe(false);
     });
 
     it("pages by first report time and id without gaps or repeats; a bad cursor is 400", async () => {

@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from "react";
 import Link from "next/link";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
@@ -10,6 +9,7 @@ import { useApp } from "@/contexts/appContext";
 import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import { useAdmin } from "@/components/admin/adminContext";
 import { useAdminSetFeedbackHandled } from "@/mutations/premium.mutation";
+import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import RowAction from "@/components/admin/ui/rowAction";
 import { formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
@@ -29,7 +29,7 @@ const STATES = [
 export default function FeedbackInbox() {
     const { can } = useAdmin();
     const { showAlert } = useApp();
-    const [state, setState] = useState("open");
+    const [{ fstate: state }, update] = useUrlFilters({ fstate: STATES.map((item) => item.value) }, { fstate: "open" });
     const handle = useAdminSetFeedbackHandled();
     const query = useInfiniteQuery({
         queryKey: adminKeys.feedback({ state }),
@@ -57,7 +57,7 @@ export default function FeedbackInbox() {
         <section className="space-y-3" aria-labelledby="feedback-heading">
             <div className="flex flex-wrap items-center gap-2">
                 <h2 id="feedback-heading" className="mr-auto text-sm font-semibold">Feedback about CodeDev</h2>
-                <Select value={state} onValueChange={setState}>
+                <Select value={state} onValueChange={(value) => update({ fstate: value })}>
                     <SelectTrigger className="w-44" aria-label="Filter feedback"><SelectValue /></SelectTrigger>
                     <SelectContent>
                         {STATES.map((item) => (
