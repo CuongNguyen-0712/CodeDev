@@ -26,7 +26,18 @@ describe.skipIf(!hasDb)("admin dead letters (PostgreSQL)", () => {
         if (sql) await sql(`DELETE FROM ops.dead_letters WHERE kind = $1`, [`${TAG}-kind`]);
     });
 
-    const ids = async (input) => (await adminOpsService.deadLetters(input)).items.map((row) => row.id);
+    // Follows nextCursor so membership checks see every row, however many the local DB holds (bounded).
+    const ids = async (input) => {
+        const found = [];
+        let cursor;
+        for (let page = 0; page < 50; page++) {
+            const result = await adminOpsService.deadLetters({ ...input, cursor });
+            found.push(...result.items.map((row) => row.id));
+            if (!result.nextCursor) break;
+            cursor = result.nextCursor;
+        }
+        return found;
+    };
 
     it("filters by state and source", async () => {
         expect(await ids({ state: "resolved" })).toContain(resolvedId);
