@@ -63,8 +63,8 @@ export const adminClient = {
         (await apiClient.delete(`/admin/users/${encodeURIComponent(userId)}/roles`, { data: { role, reason } })).data,
     revokeUserSessions: async ({ userId, reason }) =>
         (await apiClient.delete(`/admin/users/${encodeURIComponent(userId)}/sessions`, { data: { reason } })).data,
-    listRuns: async ({ tab, language, type, user, cursor }) => (await apiClient.get('/admin/runs/list', {
-        params: { tab, language: language || undefined, type: type || undefined, user: user || undefined, cursor: cursor || undefined },
+    listRuns: async ({ tab, language, type, user, challenge, from, to, q, cursor }) => (await apiClient.get('/admin/runs/list', {
+        params: { tab, language: language || undefined, type: type || undefined, user: user || undefined, challenge: challenge || undefined, from: from || undefined, to: to || undefined, q: q || undefined, cursor: cursor || undefined },
     })).data,
     listPayments: async ({ tab, status, provider, from, to, cursor }) => (await apiClient.get('/admin/payments', {
         params: { tab, status: status || undefined, provider: provider || undefined, from: from || undefined, to: to || undefined, cursor: cursor || undefined },

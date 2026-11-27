@@ -45,6 +45,25 @@ describe.skipIf(!hasDb)("admin code runs (PostgreSQL)", () => {
         await sql(`DELETE FROM challenge.code_runs WHERE public_id = $1`, [runId]);
     });
 
+    it("filters by challenge, date range and run id", async () => {
+        if (!challengeId) return;
+        const challengePublicId = (await sql(`SELECT public_id FROM challenge.challenges WHERE id = $1`, [challengeId])).rows[0].public_id;
+        const oldId = await insertRun("o", "failed");
+        await sql(`UPDATE challenge.code_runs SET queued_at = now() - interval '10 days' WHERE public_id = $1`, [oldId]);
+        const newId = await insertRun("n", "failed");
+        const ids = async (input) => (await adminRunService.list({ tab: "all", userId: `${TAG}_u`, ...input })).items.map((row) => row.id);
+
+        expect(await ids({ challengeId: challengePublicId })).toContain(newId);
+        expect(await ids({ challengeId: "no-such-challenge" })).toEqual([]);
+        expect(await ids({})).not.toContain(oldId);
+        const day = (offset) => new Date(Date.now() + offset * 864e5).toISOString().slice(0, 10);
+        expect(await ids({ from: day(-11), to: day(-9) })).toEqual([oldId]);
+        expect(await ids({ q: oldId })).toEqual([oldId]);
+        expect(await ids({ q: oldId.slice(-8) })).toContain(oldId);
+        expect(await ids({ q: oldId.slice(-3) })).toEqual([]);
+        await sql(`DELETE FROM challenge.code_runs WHERE public_id = ANY($1)`, [[oldId, newId]]);
+    });
+
     it("cancels a running run once; a second cancel or a late result changes nothing", async () => {
         if (!challengeId) return;
         const runId = await insertRun("r", "running", "started");

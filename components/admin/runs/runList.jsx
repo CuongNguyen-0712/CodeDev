@@ -1,7 +1,7 @@
 'use client';
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 import { adminClient } from "@/clients/premium.client";
@@ -16,6 +16,8 @@ import Finding, { plural } from "@/components/admin/ui/finding";
 import StatusDot from "@/components/admin/ui/statusDot";
 import TabBar from "@/components/admin/ui/tabBar";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
+import DateRange, { urlDay } from "@/components/admin/ui/dateRange";
+import SearchInput from "@/components/ui/searchInput";
 import { formatDuration, formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Button } from "@/components/shadcn/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
@@ -100,16 +102,34 @@ function runFinding(expired, counts) {
     return <Finding tone={bad / counts.all > 0.1 ? "attention" : undefined}>{`${formatNumber(bad)} of ${plural(counts.all, "run")} in the last 7 days failed or timed out.`}</Finding>;
 }
 
+function FilterChip({ label, onRemove }) {
+    return (
+        <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-card py-1 pl-3 pr-1 text-sm">
+            <span className="truncate">{label}</span>
+            <button type="button" onClick={onRemove} aria-label={`Remove filter ${label}`} className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><LuX className="size-3.5" aria-hidden="true" /></button>
+        </span>
+    );
+}
+
 export default function RunList() {
     const { can } = useAdmin();
     const { showAlert } = useApp();
-    const [{ tab, language, type }, update] = useUrlFilters({ tab: TABS.map((item) => item.key), language: LANGUAGES, type: ["manual", "submit"] }, { tab: "active" });
+    const [{ tab, language, type, user, challenge, from, to, q }, update] = useUrlFilters(
+        { tab: TABS.map((item) => item.key), language: LANGUAGES, type: ["manual", "submit"], user: 40, challenge: 40, from: 10, to: 10, q: 100 },
+        { tab: "active" },
+    );
+    const [search, setSearch] = useState(q);
+    useEffect(() => {
+        const timer = setTimeout(() => { if (search.trim() !== q) update({ q: search.trim() }); }, 300);
+        return () => clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- debounce on typing only
+    }, [search]);
     const [cancelling, setCancelling] = useState(null);
     const [expiring, setExpiring] = useState(false);
     const cancelRun = useAdminCancelRun();
     const expireRuns = useAdminExpireRuns();
 
-    const filters = { tab, language, type };
+    const filters = { tab, language, type, user, challenge, from: urlDay(from), to: urlDay(to), q };
     const query = useInfiniteQuery({
         queryKey: adminKeys.runList(filters),
         queryFn: ({ pageParam }) => adminClient.listRuns({ ...filters, cursor: pageParam }),
@@ -141,6 +161,17 @@ export default function RunList() {
             <TabBar tabs={TABS} value={tab} onChange={(key) => update({ tab: key })} counts={first?.counts} label="Run state" />
 
             <div className="mb-4 flex flex-wrap items-center gap-2">
+                <SearchInput
+                    className="w-full @xl:w-60"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    onClear={() => setSearch("")}
+                    label="Search by run id"
+                    placeholder="Run id"
+                    maxLength={100}
+                />
+                {user && <FilterChip label={`Learner: ${runs[0]?.username ?? user}`} onRemove={() => update({ user: "" })} />}
+                {challenge && <FilterChip label={`Challenge: ${runs[0]?.challenge_title ?? challenge}`} onRemove={() => update({ challenge: "" })} />}
                 <Select value={language || "any"} onValueChange={(value) => update({ language: value === "any" ? "" : value })}>
                     <SelectTrigger className="w-40" aria-label="Filter by language"><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -156,6 +187,7 @@ export default function RunList() {
                         <SelectItem value="submit">Submits</SelectItem>
                     </SelectContent>
                 </Select>
+                <DateRange id="runs-queued" label="Queued" from={filters.from} to={filters.to} onChange={update} />
             </div>
 
             <section className="overflow-hidden rounded-lg border border-border bg-card" aria-label="Runs" aria-busy={query.isPending}>
@@ -164,7 +196,7 @@ export default function RunList() {
                 ) : query.isError ? (
                     <p className="p-4 text-sm">Couldn&apos;t load runs. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p>
                 ) : runs.length === 0 ? (
-                    <p className="p-4 text-sm text-muted-foreground">{tab === "active" ? "No run is waiting or running." : "No run in this state in the last 7 days."}</p>
+                    <p className="p-4 text-sm text-muted-foreground">{tab === "active" ? "No run is waiting or running." : (from || to || q ? "No run matches these filters." : "No run in this state in the last 7 days.")}</p>
                 ) : (
                     <ul className="divide-y divide-border">
                         {runs.map((run) => <RunRow key={run.id} run={run} canCancel={can("coderun.cancel")} onCancel={setCancelling} />)}

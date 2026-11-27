@@ -41,10 +41,10 @@ function testsOf(result, withOutputs) {
 export const adminRunService = {
     tabs: RUN_TABS,
 
-    list: async ({ tab, language, runType, userId, cursor, limit = 50 }) => {
+    list: async ({ tab, language, runType, userId, challengeId, from, to, q, cursor, limit = 50 }) => {
         const [{ rows }, counts, queue] = await Promise.all([
-            adminRunDb.list({ tab, language, runType, userId, cursor: decodeCursor(cursor), limit: limit + 1 }),
-            adminRunDb.tabCounts(),
+            adminRunDb.list({ tab, language, runType, userId, challengeId, from, to, q, cursor: decodeCursor(cursor), limit: limit + 1 }),
+            adminRunDb.tabCounts({ from, to }),
             adminRunDb.queue(),
         ]);
         const page = rows.slice(0, limit);

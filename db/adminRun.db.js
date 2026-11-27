@@ -1,3 +1,4 @@
+import { escapeLike } from "@/db/adminAudit.db";
 import { sql } from "@/lib/db";
 
 /** Admin view of challenge.code_runs (docs/admin-panel-plan.md 04). Reads only; cancelling goes through codeRunDb.finish. */
@@ -11,15 +12,34 @@ const TAB_FILTERS = {
 
 export const RUN_TABS = Object.keys(TAB_FILTERS);
 
+// Window on queued_at: from / to days replace the default week.
+const windowSql = (from, to, params) => {
+    if (!from && !to) return `cr.queued_at > now() - interval '7 days'`;
+    const parts = [];
+    if (from) { params.push(from); parts.push(`cr.queued_at >= $${params.length}::date`); }
+    if (to) { params.push(to); parts.push(`cr.queued_at < $${params.length}::date + 1`); }
+    return parts.join(" AND ");
+};
+
 export const adminRunDb = {
-    list: async ({ tab = "active", language = null, runType = null, userId = null, cursor = null, limit = 50 }) => {
+    list: async ({ tab = "active", language = null, runType = null, userId = null, challengeId = null, from = null, to = null, q = "", cursor = null, limit = 50 }) => {
         const params = [];
         const where = [TAB_FILTERS[tab] || TAB_FILTERS.all];
         if (language) { params.push(language); where.push(`cr.language = $${params.length}`); }
         if (runType) { params.push(runType); where.push(`cr.run_type = $${params.length}`); }
         if (userId) { params.push(userId); where.push(`u.public_id = $${params.length}`); }
-        // Default window: one week, so "All" stays an index range scan.
-        if (tab !== "active") where.push(`cr.queued_at > now() - interval '7 days'`);
+        if (challengeId) { params.push(challengeId); where.push(`ch.public_id = $${params.length}`); }
+        if (q) {
+            // An id search is exact (or a suffix from 8 characters, as adminSearchDb.runs), so it skips the window.
+            // shortcut: a suffix match scans code_runs newest first; add an index on reverse(public_id) once that table is large.
+            params.push(q);
+            let match = `cr.public_id = $${params.length}`;
+            if (q.length >= 8) { params.push(`%${escapeLike(q)}`); match += ` OR cr.public_id LIKE $${params.length} ESCAPE '\\'`; }
+            where.push(`(${match})`);
+        } else if (tab !== "active" || from || to) {
+            // Default window: one week, so "All" stays an index range scan.
+            where.push(windowSql(from, to, params));
+        }
         if (cursor) {
             params.push(cursor.at, cursor.id);
             where.push(`(cr.queued_at, cr.id) < ($${params.length - 1}::timestamptz, $${params.length}::bigint)`);
@@ -45,16 +65,21 @@ export const adminRunDb = {
         );
     },
 
-    tabCounts: async () => (await sql(
-        `SELECT COUNT(*) FILTER (WHERE status IN ('queued', 'running'))::int AS active,
-                COUNT(*) FILTER (WHERE status = 'failed' AND queued_at > now() - interval '7 days')::int AS failed,
-                COUNT(*) FILTER (WHERE status IN ('timeout', 'cancelled') AND queued_at > now() - interval '7 days')::int AS timeout,
-                -- Timeouts alone: a run an admin cancelled is not a failure of the runner.
-                COUNT(*) FILTER (WHERE status = 'timeout' AND queued_at > now() - interval '7 days')::int AS timed_out,
-                COUNT(*) FILTER (WHERE queued_at > now() - interval '7 days')::int AS "all"
-         FROM challenge.code_runs
-         WHERE status IN ('queued', 'running') OR queued_at > now() - interval '7 days'`
-    )).rows[0],
+    tabCounts: async ({ from = null, to = null } = {}) => {
+        const params = [];
+        const win = windowSql(from, to, params).replaceAll("cr.", "");
+        return (await sql(
+            `SELECT COUNT(*) FILTER (WHERE status IN ('queued', 'running'))::int AS active,
+                    COUNT(*) FILTER (WHERE status = 'failed' AND ${win})::int AS failed,
+                    COUNT(*) FILTER (WHERE status IN ('timeout', 'cancelled') AND ${win})::int AS timeout,
+                    -- Timeouts alone: a run an admin cancelled is not a failure of the runner.
+                    COUNT(*) FILTER (WHERE status = 'timeout' AND ${win})::int AS timed_out,
+                    COUNT(*) FILTER (WHERE ${win})::int AS "all"
+             FROM challenge.code_runs
+             WHERE status IN ('queued', 'running') OR ${win}`,
+            params
+        )).rows[0];
+    },
 
     /** The queue per sandbox: waiting, running, the oldest wait and the average run of the last 10 minutes. */
     queue: async () => (await sql(
