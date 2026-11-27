@@ -401,7 +401,7 @@ export const sessionDb = {
              WHERE processed_at IS NULL AND dead_at IS NULL
                AND created_at < now() - interval '1 minute'
                AND (published_at IS NULL OR published_at < now() - make_interval(mins => $1))
-             ORDER BY id LIMIT $2;`,
+             ORDER BY identity.auth_outbox.id LIMIT $2;`,
             [olderThanMin, limit]
         );
         return res.rows.map((r) => r.id);

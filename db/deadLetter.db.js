@@ -17,7 +17,7 @@ export const deadLetterDb = {
             `SELECT id::text, source, kind, ref, payload, error, attempts, created_at, resolved_at, resolution
              FROM ops.dead_letters
              WHERE ($1::boolean IS FALSE OR resolved_at IS NULL)
-             ORDER BY id DESC LIMIT $2;`,
+             ORDER BY ops.dead_letters.id DESC LIMIT $2;`,
             [open, limit]
         );
         return res.rows;

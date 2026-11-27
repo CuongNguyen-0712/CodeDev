@@ -46,7 +46,7 @@ export const adminCourseDb = {
             `SELECT id::text AS id, order_index FROM ${table}
              WHERE ${parent} = $1 AND is_deleted IS NOT TRUE
                AND (order_index, id) ${cmp} ($2::int, $3::bigint)
-             ORDER BY order_index ${order}, id ${order} LIMIT 1 FOR UPDATE`,
+             ORDER BY order_index ${order}, ${table}.id ${order} LIMIT 1 FOR UPDATE`,
             [item.parent_id, item.order_index, item.id]
         )).rows[0] || null;
     },
