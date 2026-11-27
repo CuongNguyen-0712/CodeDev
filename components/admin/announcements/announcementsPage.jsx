@@ -3,12 +3,13 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import Link from "next/link";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { adminClient } from "@/clients/premium.client";
 import { adminKeys } from "@/keys/admin.keys";
 import { useApp } from "@/contexts/appContext";
 import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
+import { adminQueries } from "@/queries/premium.query";
 import { useAdminUpdateAnnouncement } from "@/mutations/premium.mutation";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import PageHeader from "@/components/admin/shell/pageHeader";
@@ -30,11 +31,11 @@ const STATUS = {
 };
 
 /** "Everyone", "Roles: student", "Learners of rust-basics", "3 users". */
-export function describeAudience(audience) {
+export function describeAudience(audience, courses) {
     switch (audience?.type) {
         case "all": return "Everyone";
         case "role": return `Roles: ${audience.roles.join(", ")}`;
-        case "course": return `Learners of ${audience.courseId}`;
+        case "course": return `Learners of ${courses?.find((course) => course.id === audience.courseId)?.title || audience.courseId}`;
         case "users": return audience.userIds.length === 1 ? "1 user" : `${formatNumber(audience.userIds.length)} users`;
         default: return "—";
     }
@@ -53,6 +54,7 @@ export default function AnnouncementsPage() {
     const { showAlert } = useApp();
     const update = useAdminUpdateAnnouncement();
     const [dialog, setDialog] = useState(null);
+    const courses = useQuery(adminQueries.courses()).data?.courses;
     const query = useInfiniteQuery({
         queryKey: adminKeys.announcements(),
         queryFn: ({ pageParam }) => adminClient.listAnnouncements({ cursor: pageParam || undefined }),
@@ -110,7 +112,7 @@ export default function AnnouncementsPage() {
                                     <div className="min-w-0 flex-1 space-y-1">
                                         <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                                             <Badge variant={status.variant}>{status.label}</Badge>
-                                            <span className="font-medium text-foreground">{describeAudience(item.audience)}</span>
+                                            <span className="font-medium text-foreground">{describeAudience(item.audience, courses)}</span>
                                             <span>{formatRelative(item.createdAt)}{item.createdBy ? ` by ${item.createdBy}` : ""}</span>
                                         </p>
                                         <p className="text-sm font-medium break-words">{item.title}</p>

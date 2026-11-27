@@ -21,9 +21,12 @@ import { Checkbox } from "@/components/shadcn/checkbox";
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/shadcn/field";
 import { Input } from "@/components/shadcn/input";
 import { RadioGroup, RadioGroupItem } from "@/components/shadcn/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import { Textarea } from "@/components/shadcn/textarea";
+import { adminQueries } from "@/queries/premium.query";
+import { SEARCH_MIN } from "@/lib/adminSearch";
 
-import { LuSend } from "react-icons/lu";
+import { LuSend, LuX } from "react-icons/lu";
 
 const AUDIENCES = [
     { value: "all", label: "Everyone" },
@@ -39,7 +42,9 @@ const ROLES = [
     { code: "admin", label: "Admin" },
     { code: "super_admin", label: "Super admin" },
 ];
-const LINK = /^\/(?![/\\])[^\s\\]*$/;
+const USERNAME = /^[A-Za-z0-9_.-]{1,64}$/;
+const MAX_USERS = 100;
+const LINK =/^\/(?![/\\])[^\s\\]*$/;
 
 // datetime-local wants local time.
 const localInput = (date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -49,8 +54,82 @@ function buildAudience({ type, roles, courseId, users }) {
     if (type === "all") return { type };
     if (type === "role") return roles.length ? { type, roles } : null;
     if (type === "course") return courseId.trim() ? { type, courseId: courseId.trim() } : null;
-    const userIds = [...new Set(users.split(/[\s,]+/).map((value) => value.trim()).filter(Boolean))];
-    return userIds.length ? { type, userIds } : null;
+    return users.length ? { type, userIds: users } : null;
+}
+
+/**
+ * Chips of usernames. Typing searches users (needs user.read); without that permission, or with no
+ * match, Enter or a comma adds what was typed when it is a valid username.
+ */
+function UserPicker({ id, users, setUsers }) {
+    const [text, setText] = useState("");
+    const [q, setQ] = useState("");
+    const [active, setActive] = useState(-1);
+    useEffect(() => {
+        const timer = setTimeout(() => setQ(text.trim()), 250);
+        return () => clearTimeout(timer);
+    }, [text]);
+    const found = useQuery(adminQueries.search(q, "user"));
+    const items = ((text.trim().length >= SEARCH_MIN && found.data?.groups?.find((group) => group.type === "user")?.items) || [])
+        .filter((item) => !users.includes(item.label));
+
+    const add = (value) => {
+        const name = value.trim();
+        if (!USERNAME.test(name) || users.length >= MAX_USERS) return;
+        if (!users.includes(name)) setUsers([...users, name]);
+        setText("");
+        setActive(-1);
+    };
+    const onKeyDown = (event) => {
+        if (event.key === "Enter" || event.key === ",") {
+            event.preventDefault();
+            add(items[active]?.label ?? text);
+        } else if (event.key === "ArrowDown" && items.length) {
+            event.preventDefault();
+            setActive((active + 1) % items.length);
+        } else if (event.key === "ArrowUp" && items.length) {
+            event.preventDefault();
+            setActive((active - 1 + items.length) % items.length);
+        } else if (event.key === "Escape") setActive(-1);
+        else if (event.key === "Backspace" && !text && users.length) setUsers(users.slice(0, -1));
+    };
+
+    return (
+        <div className="relative">
+            <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-input px-2 py-1.5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+                {users.map((name) => (
+                    <span key={name} className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 font-mono text-xs">
+                        {name}
+                        <button type="button" aria-label={`Remove ${name}`} onClick={() => setUsers(users.filter((value) => value !== name))}><LuX aria-hidden="true" className="size-3" /></button>
+                    </span>
+                ))}
+                <input
+                    id={`${id}-users`}
+                    role="combobox"
+                    aria-expanded={items.length > 0}
+                    aria-controls={`${id}-users-list`}
+                    aria-activedescendant={active >= 0 ? `${id}-user-${active}` : undefined}
+                    aria-autocomplete="list"
+                    aria-describedby={`${id}-users-hint`}
+                    value={text}
+                    onChange={(event) => { setText(event.target.value); setActive(-1); }}
+                    onKeyDown={onKeyDown}
+                    disabled={users.length >= MAX_USERS}
+                    className="min-w-32 flex-1 bg-transparent font-mono text-sm outline-none"
+                />
+            </div>
+            {items.length > 0 && (
+                <ul id={`${id}-users-list`} role="listbox" aria-label="Matching users" className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-md border border-border bg-popover p-1 shadow-md">
+                    {items.map((item, index) => (
+                        <li key={item.id} id={`${id}-user-${index}`} role="option" aria-selected={index === active} onMouseDown={(event) => { event.preventDefault(); add(item.label); }} className="flex cursor-pointer justify-between gap-2 rounded px-2 py-1.5 text-sm aria-selected:bg-accent hover:bg-accent">
+                            <span>{item.label}</span>
+                            {item.detail && <span className="truncate text-xs text-muted-foreground">{item.detail}</span>}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
 }
 
 /**
@@ -73,7 +152,7 @@ export default function AnnouncementComposer() {
     const [type, setType] = useState(presetUser ? "users" : "all");
     const [roles, setRoles] = useState(["student"]);
     const [courseId, setCourseId] = useState("");
-    const [users, setUsers] = useState(presetUser);
+    const [users, setUsers] = useState(presetUser ? [presetUser] : []);
     const [when, setWhen] = useState("now");
     const [sendAt, setSendAt] = useState("");
     const [minSendAt] = useState(() => localInput(new Date(Date.now() + 5 * 60 * 1000)));
@@ -89,6 +168,7 @@ export default function AnnouncementComposer() {
         return () => clearTimeout(timer);
     }, [audienceKey]);
     const checkedAudience = JSON.parse(checked);
+    const courses = useQuery({ ...adminQueries.courses(), enabled: type === "course" || Boolean(courseId) }).data?.courses;
     const count = useQuery({
         queryKey: adminKeys.announcementAudience(checkedAudience),
         queryFn: () => adminClient.previewAnnouncement(checkedAudience),
@@ -103,7 +183,7 @@ export default function AnnouncementComposer() {
         if (title.trim().length < 3) next.title = "Give a title of at least 3 characters.";
         if (body.trim().length < 3) next.body = "Write the message.";
         if (link.trim() && !LINK.test(link.trim())) next.link = "Use a path on this site, like /course/abc.";
-        if (!audience) next.audience = type === "role" ? "Pick at least one role." : type === "course" ? "Enter the course id." : "Enter at least one username.";
+        if (!audience) next.audience = type === "role" ? "Pick at least one role." : type === "course" ? "Pick a course." : "Enter at least one username.";
         if (when === "later" && (!sendAt || new Date(sendAt) <= new Date())) next.sendAt = "Pick a time in the future.";
         setErrors(next);
         return Object.keys(next).length === 0;
@@ -188,15 +268,24 @@ export default function AnnouncementComposer() {
                         )}
                         {type === "course" && (
                             <Field>
-                                <FieldLabel htmlFor={`${id}-course`}>Course id</FieldLabel>
-                                <Input id={`${id}-course`} value={courseId} onChange={(event) => setCourseId(event.target.value)} placeholder="rust-basics" maxLength={64} />
+                                <FieldLabel htmlFor={`${id}-course`}>Course</FieldLabel>
+                                <Select value={courseId} onValueChange={setCourseId}>
+                                    <SelectTrigger id={`${id}-course`} className="w-full" aria-label="Course">
+                                        <SelectValue placeholder="Pick a course" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {(courses || []).filter((course) => course.publishStatus !== "archived").map((course) => (
+                                            <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </Field>
                         )}
                         {type === "users" && (
                             <Field>
-                                <FieldLabel htmlFor={`${id}-users`}>Usernames</FieldLabel>
-                                <Textarea id={`${id}-users`} value={users} onChange={(event) => setUsers(event.target.value)} className="h-20 resize-none field-sizing-fixed font-mono text-sm" aria-describedby={`${id}-users-hint`} />
-                                <FieldDescription id={`${id}-users-hint`}>Up to 100, separated by spaces, commas or lines. Public ids work too.</FieldDescription>
+                                <FieldLabel htmlFor={`${id}-users`}>Users</FieldLabel>
+                                <UserPicker id={id} users={users} setUsers={setUsers} />
+                                <FieldDescription id={`${id}-users-hint`}>Search by name or type a username and press Enter. Up to {MAX_USERS}.</FieldDescription>
                             </Field>
                         )}
                         {fieldError("audience")}
@@ -245,7 +334,7 @@ export default function AnnouncementComposer() {
                 onOpenChange={setConfirming}
                 destructive={false}
                 title={when === "later" ? "Schedule this announcement?" : "Send this announcement?"}
-                description={`${describeAudience(audience)}: ${recipients != null ? `${formatNumber(recipients)} learner${recipients === 1 ? "" : "s"}` : "the count is not known yet"}. It cannot be edited once sent, only retracted.`}
+                description={`${describeAudience(audience, courses)}: ${recipients != null ? `${formatNumber(recipients)} learner${recipients === 1 ? "" : "s"}` : "the count is not known yet"}. It cannot be edited once sent, only retracted.`}
                 confirmLabel={when === "later" ? "Schedule" : "Send"}
                 confirmPhrase={type === "all" ? "everyone" : undefined}
                 onConfirm={send}

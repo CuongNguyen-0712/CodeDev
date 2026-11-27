@@ -41,7 +41,7 @@ describe("AnnouncementComposer", () => {
     it("opens as a direct message and counts the recipient", async () => {
         renderComposer();
         expect(screen.getByRole("heading", { name: "Message a user" })).toBeTruthy();
-        expect(screen.getByLabelText("Usernames").value).toBe("alice");
+        expect(screen.getByText("alice")).toBeTruthy();
         expect(await screen.findByText("1 active learner will receive it.", {}, { timeout: 2000 })).toBeTruthy();
         expect(previewAnnouncement).toHaveBeenCalledWith({ type: "users", userIds: ["alice"] });
     });
