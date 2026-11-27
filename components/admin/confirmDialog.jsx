@@ -63,7 +63,12 @@ export function ConfirmDialog({
 
     return (
         <AlertDialog open={open} onOpenChange={handleOpenChange}>
-            <AlertDialogContent>
+            {/* Radix focuses Cancel on open (and autoFocus loses to it inside another dialog), so a typed
+                space would cancel: start in the reason box instead. */}
+            <AlertDialogContent onOpenAutoFocus={(event) => {
+                const box = reasonLabel && document.getElementById(`${id}-reason`);
+                if (box) { event.preventDefault(); box.focus(); }
+            }}>
                 <AlertDialogHeader>
                     <AlertDialogTitle>{title}</AlertDialogTitle>
                     <AlertDialogDescription>{description}</AlertDialogDescription>
@@ -80,7 +85,6 @@ export function ConfirmDialog({
                             aria-describedby={`${id}-reason-hint`}
                             maxLength={500}
                             className="h-24 resize-none field-sizing-fixed"
-                            autoFocus
                         />
                         {error ? <FieldError id={`${id}-reason-hint`}>{error}</FieldError> : (
                             <FieldDescription id={`${id}-reason-hint`}>Kept in the audit log. At least {minReason} characters.</FieldDescription>

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/shadcn/dialog";
 
 afterEach(cleanup);
 
@@ -23,6 +24,29 @@ describe("ConfirmDialog", () => {
         fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "  long enough now  " } });
         fireEvent.click(screen.getByRole("button", { name: "Archive" }));
         expect(onConfirm).toHaveBeenCalledWith("long enough now");
+    });
+
+    it("puts the cursor in the reason box, so typing a reason never presses Cancel", async () => {
+        open(() => {});
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Reason")));
+    });
+
+    it("puts the cursor in the reason box when opened from inside another dialog", async () => {
+        function Editor() {
+            const [confirming, setConfirming] = useState(false);
+            return (
+                <Dialog open>
+                    <DialogContent>
+                        <DialogTitle>Editor</DialogTitle>
+                        <button type="button" onClick={() => setConfirming(true)}>Apply</button>
+                        <ConfirmDialog open={confirming} onOpenChange={setConfirming} title="t" description="d" confirmLabel="Go" reasonLabel="Reason" onConfirm={() => {}} />
+                    </DialogContent>
+                </Dialog>
+            );
+        }
+        render(<Editor />);
+        fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Reason")));
     });
 
     it("does not call onCancel when the admin confirms", () => {
