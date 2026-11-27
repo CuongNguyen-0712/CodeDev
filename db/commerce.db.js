@@ -59,20 +59,16 @@ export const commerceDb = {
     /** Latest payment of the user's own gateway order, or no row (another user's order id finds nothing). */
     getPaymentForSync: async ({ userId, orderId }) => {
         return sql(
-            `SELECT p.public_id AS payment_id, p.provider, p.provider_ref, p.status AS payment_status, p.currency,
+            `SELECT p.public_id AS payment_id, p.provider, p.provider_ref, p.status AS payment_status, p.currency, p.amount_minor,
                     o.public_id AS order_id, o.status AS order_status
              FROM commerce.orders o
              JOIN identity.users u ON u.id = o.user_id
              JOIN LATERAL (
-                 SELECT public_id, provider, provider_ref, status, currency FROM commerce.payment WHERE order_id = o.id ORDER BY id DESC LIMIT 1
+                 SELECT public_id, provider, provider_ref, status, currency, amount_minor FROM commerce.payment WHERE order_id = o.id ORDER BY id DESC LIMIT 1
              ) p ON true
              WHERE u.public_id = $1 AND o.public_id = $2 AND o.payment_method = 'gateway'`,
             [userId, orderId]
         );
-    },
-
-    getPaymentCurrency: async ({ paymentId }) => {
-        return sql(`SELECT currency FROM commerce.payment WHERE public_id = $1`, [paymentId]);
     },
 
     /** The provider holds money for a closed link, less than the price: close both rows and mark the order for a refund. */
@@ -80,14 +76,24 @@ export const commerceDb = {
         return sql(
             `WITH p AS (
                  UPDATE commerce.payment SET status = 'failed', failure_code = 'underpaid', updated_at = now()
-                 WHERE public_id = $1 AND status = 'pending'
+                 WHERE public_id = $1 AND (status = 'pending' OR (status = 'failed' AND failure_code = 'checkout_failed'))
                  RETURNING order_id
              )
              UPDATE commerce.orders o
              SET status = 'failed', failed_at = now(), failure_reason = 'underpaid_refund_required', updated_at = now()
-             FROM p WHERE o.id = p.order_id AND o.status IN ('pending', 'expired')
+             FROM p WHERE o.id = p.order_id
+               AND (o.status IN ('pending', 'expired') OR (o.status = 'failed' AND o.failure_reason = 'checkout_failed'))
              RETURNING o.public_id AS order_id, (SELECT public_id FROM identity.users WHERE id = o.user_id) AS user_id`,
             [paymentId]
+        );
+    },
+
+    /** A refund flag from an earlier underpaid sync no longer applies once the order completes (never touches already_owned). */
+    clearUnderpaidFlag: async ({ orderId }) => {
+        return sql(
+            `UPDATE commerce.orders SET failure_reason = NULL, failed_at = NULL, updated_at = now()
+             WHERE public_id = $1 AND status = 'completed' AND failure_reason = 'underpaid_refund_required'`,
+            [orderId]
         );
     },
 

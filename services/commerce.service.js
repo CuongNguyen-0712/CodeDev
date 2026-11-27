@@ -135,6 +135,9 @@ export const commerceService = {
         if (result.user_id && ["granted", "revoked", "closed"].includes(result.result)) {
             await afterOwnershipChange(result.user_id, null);
         }
+        if (result.order_id && result.result === "granted") {
+            await commerceDb.clearUnderpaidFlag({ orderId: result.order_id });
+        }
         if (result.user_id && result.result === "granted") {
             const order = (await commerceDb.getOrder({ userId: result.user_id, orderId: result.order_id })).rows[0];
             if (order) await notificationService.notifyCourse(result.user_id, "access_granted", order.course_id, result.order_id);
@@ -162,19 +165,20 @@ export const commerceService = {
         const { state, amountPaid } = await provider.fetchStatus(row.provider_ref);
         if (state === "pending") return { result: "unchanged" };
 
-        if (state === "closed" && amountPaid > 0) {
+        const price = Number(row.amount_minor);
+        if (state === "paid" && amountPaid <= 0) return { result: "unchanged" };
+        if ((state === "closed" && amountPaid > 0) || (state === "paid" && amountPaid < price)) {
             const { rows } = await commerceDb.flagUnderpaid({ paymentId: row.payment_id });
             if (rows[0]) await afterOwnershipChange(rows[0].user_id, null);
             return { result: "underpaid", orderId: rows[0]?.order_id || null };
+        }
+        if (state === "paid" && amountPaid > price) {
+            console.warn(`[payments] overpaid ${row.payment_id}: paid ${amountPaid}, price ${price}`);
         }
 
         const ref = row.provider_ref;
         const kind = { paid: "succeeded", closed: "cancelled", failed: "failed" }[state];
         if (!kind) return { result: "unchanged" };
-        let currency = row.currency;
-        if (kind === "succeeded" && !currency) {
-            currency = (await commerceDb.getPaymentCurrency({ paymentId: row.payment_id })).rows[0]?.currency;
-        }
 
         return commerceService.applyPaymentEvent({
             provider: row.provider,
@@ -183,8 +187,8 @@ export const commerceService = {
                 type: `payment.${kind}`,
                 providerRef: ref,
                 paymentId: row.payment_id,
-                amountMinor: state === "paid" ? amountPaid : null,
-                currency: state === "paid" ? currency : null,
+                amountMinor: state === "paid" ? price : null,
+                currency: state === "paid" ? row.currency : null,
             },
             rawBody: JSON.stringify({ source: "sync", state, providerRef: ref }),
         });
@@ -196,8 +200,8 @@ export const commerceService = {
         if (row && ["pending", "expired", "failed"].includes(row.order_status)) {
             try {
                 await commerceService.syncPayment(row);
-            } catch {
-                console.warn(`[payments] sync failed ${row.payment_id}`);
+            } catch (error) {
+                console.warn(`[payments] sync failed ${row.payment_id} ${error?.name} ${error?.code ?? error?.status ?? ""}`.trim());
             }
         }
         return commerceService.getOrder({ userId, orderId });

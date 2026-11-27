@@ -398,7 +398,7 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
                 const { user, orderId, payment, state } = await setup(provider);
                 expect((await webhookPaid(provider, payment)).body.result).toBe("granted");
                 state.status = paidStatus(provider, payment);
-                expect(await commerceService.syncPayment({ payment_id: payment.public_id, provider, provider_ref: payment.provider_ref, currency: payment.currency }))
+                expect(await commerceService.syncPayment({ payment_id: payment.public_id, provider, provider_ref: payment.provider_ref, currency: payment.currency, amount_minor: payment.amount_minor }))
                     .toMatchObject({ result: "already_applied" });
                 expect((await sync(user, orderId)).status).toBe("completed");
                 expect(await activeEntitlementCount(orderId)).toBe(1);
@@ -428,7 +428,8 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
                     state.status = status;
                     expect((await sync(user, orderId)).status).toBe("pending");
                 }
-                expect(await eventCount(`${payment.provider_ref}:sync:paid`)).toBe(0);
+                expect(Number((await one(`SELECT COUNT(*)::int AS n FROM commerce.payment_event WHERE event_id LIKE $1`, [`${payment.provider_ref}:sync:%`])).n)).toBe(0);
+                expect((await one(`SELECT status FROM commerce.payment WHERE public_id = $1`, [payment.public_id])).status).toBe("pending");
             });
         });
 
@@ -441,9 +442,11 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
         });
 
         it("failed closes the order as failed", async () => {
-            const { user, orderId, state } = await setup("payos");
+            const { user, orderId, payment, state } = await setup("payos");
             state.status = payosStatus("FAILED", 0);
             expect((await sync(user, orderId)).status).toBe("failed");
+            expect((await one(`SELECT status FROM commerce.payment WHERE public_id = $1`, [payment.public_id])).status).toBe("failed");
+            expect(await activeEntitlementCount(orderId)).toBe(0);
         });
 
         it("two partial transfers: each webhook amount_mismatch, sync on paid grants", async () => {
@@ -476,19 +479,63 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
             await expect(sync(freshUser(), orderId)).rejects.toMatchObject({ status: 404 });
         });
 
-        it("retry after a failed createCheckout attaches a new link that sync completes", async () => {
-            setEnv(providerEnv());
-            const user = freshUser();
-            stubFetch({ "POST /v2/payment-requests": { code: "20", desc: "error", data: null } });
-            await expect(checkoutAs(user, courses.main, "vietqr")).rejects.toMatchObject({ status: 502 });
+        describe("retry after a failed createCheckout reuses the order and attaches a new link", () => {
+            async function retried() {
+                setEnv(providerEnv());
+                const user = freshUser();
+                const idempotencyKey = key();
+                const input = { userId: user.publicId, courseId: courses.main.publicId, idempotencyKey, method: "vietqr" };
+                stubFetch({ "POST /v2/payment-requests": { code: "20", desc: "error", data: null } });
+                const first = await commerceService.checkout(input).catch((error) => error);
+                expect(first).toMatchObject({ status: 502 });
+                const failedOrder = (await one(`SELECT public_id FROM commerce.orders WHERE user_id = $1`, [user.id])).public_id;
 
-            const state = { status: null };
-            stubFetch({ ...payosCheckoutRoute(), "GET /v2/payment-requests/": () => ({ code: "00", desc: "success", data: state.status }) });
-            const retry = await checkoutAs(user, courses.main, "vietqr");
-            const payment = await paymentOf(retry.orderId);
-            expect(payment.provider_ref).toBeTruthy();
-            state.status = paidStatus("payos", payment);
-            expect((await sync(user, retry.orderId)).status).toBe("completed");
+                const state = { status: null };
+                stubFetch({ ...payosCheckoutRoute(), "GET /v2/payment-requests/": () => ({ code: "00", desc: "success", data: state.status }) });
+                const retry = await commerceService.checkout(input);
+                expect(retry.orderId).toBe(failedOrder);
+                const payment = await paymentOf(retry.orderId);
+                expect(payment.provider_ref).toBeTruthy();
+                return { user, orderId: retry.orderId, payment, state };
+            }
+
+            it("paid on the retry link grants", async () => {
+                const { user, orderId, payment, state } = await retried();
+                state.status = paidStatus("payos", payment);
+                expect((await sync(user, orderId)).status).toBe("completed");
+                expect(await activeEntitlementCount(orderId)).toBe(1);
+            });
+
+            it("closed with money received on the retry link is flagged underpaid_refund_required", async () => {
+                const { user, orderId, state } = await retried();
+                state.status = payosStatus("EXPIRED", 1000);
+                expect(await sync(user, orderId)).toMatchObject({ status: "failed", failureReason: "underpaid_refund_required" });
+                expect(await activeEntitlementCount(orderId)).toBe(0);
+            });
+        });
+
+        it("paid with more than the price grants once and a second sync leaves it granted", async () => {
+            const { user, orderId, payment, state } = await setup("payos");
+            state.status = payosStatus("PAID", Number(payment.amount_minor) + 1000);
+            expect((await sync(user, orderId)).status).toBe("completed");
+            expect((await sync(user, orderId)).status).toBe("completed");
+            expect(await activeEntitlementCount(orderId)).toBe(1);
+        });
+
+        it("paid with less than the price is flagged underpaid_refund_required and grants nothing", async () => {
+            const { user, orderId, payment, state } = await setup("payos");
+            state.status = payosStatus("PAID", Number(payment.amount_minor) - 1000);
+            expect(await sync(user, orderId)).toMatchObject({ status: "failed", failureReason: "underpaid_refund_required" });
+            expect(await activeEntitlementCount(orderId)).toBe(0);
+        });
+
+        it("completing a flagged order clears underpaid_refund_required but never already_owned_refund_required", async () => {
+            const { user, orderId, payment, state } = await setup("payos");
+            state.status = payosStatus("EXPIRED", 1000);
+            expect((await sync(user, orderId)).failureReason).toBe("underpaid_refund_required");
+            expect((await payosWebhook(payosPaid(payment))).body.result).toBe("granted");
+            expect(await one(`SELECT status, failure_reason, failed_at FROM commerce.orders WHERE public_id = $1`, [orderId])).toMatchObject({ status: "completed", failure_reason: null, failed_at: null });
+            // already_owned keeps its flag: covered by the both-methods test above (asserts failure_reason after the webhook).
         });
     });
 });
