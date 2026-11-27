@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 vi.mock("next/navigation", () => ({
@@ -88,16 +88,41 @@ describe("PurchaseActions payment methods", () => {
 });
 
 describe("OrderStatusPage sync", () => {
-    it("calls sync at most 6 times for a gateway order that stays pending", async () => {
+    const base = { id: "o1", method: "gateway", amountMinor: 1, currency: "VND", course: { id: "c1", title: "Node" } };
+
+    async function renderOrder(order) {
         const { commerceClient } = await import("@/clients/premium.client");
-        const order = { id: "o1", status: "pending", method: "gateway", amountMinor: 1, currency: "VND", course: { id: "c1", title: "Node" } };
-        commerceClient.getOrder.mockResolvedValue(order);
+        commerceClient.getOrder.mockReset();
+        commerceClient.getOrder.mockImplementation(async () => ({ ...order }));
         syncOrder.mockImplementation(async () => ({ ...order }));
         const { default: OrderStatusPage } = await import("@/components/commerce/orderStatusPage");
         const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
         render(<QueryClientProvider client={client}><OrderStatusPage orderId="o1" /></QueryClientProvider>);
-        await waitFor(() => expect(syncOrder).toHaveBeenCalledTimes(6));
-        await new Promise((r) => setTimeout(r, 200));
+        return commerceClient;
+    }
+    const tick = (ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+
+    beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: false }));
+    afterEach(() => vi.useRealTimers());
+
+    it("pending: one call after load, then one per poll, capped at 6; its own write does not re-trigger", async () => {
+        await renderOrder({ ...base, status: "pending" });
+        await tick(100);
+        expect(syncOrder).toHaveBeenCalledTimes(1);
+        await tick(1000); // no poll yet: the sync response alone adds nothing
+        expect(syncOrder).toHaveBeenCalledTimes(1);
+        await tick(3000);
+        expect(syncOrder).toHaveBeenCalledTimes(2);
+        await tick(3000);
+        expect(syncOrder).toHaveBeenCalledTimes(3);
+        await tick(30000);
         expect(syncOrder).toHaveBeenCalledTimes(6);
+    });
+
+    it("expired: exactly one call", async () => {
+        await renderOrder({ ...base, status: "expired" });
+        await tick(100);
+        await tick(10000);
+        expect(syncOrder).toHaveBeenCalledTimes(1);
     });
 });

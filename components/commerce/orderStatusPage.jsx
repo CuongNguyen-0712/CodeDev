@@ -111,11 +111,18 @@ export default function OrderStatusPage({ orderId }) {
     const queryClient = useQueryClient();
     const sync = useSyncOrder();
     const syncCalls = useRef(0);
+    const ownWrite = useRef(0); // dataUpdatedAt of the sync's own cache write: it must not trigger another sync
     const syncable = order?.method === 'gateway' && SYNCABLE.includes(order.status);
     useEffect(() => {
-        if (!syncable || sync.isPending || syncCalls.current >= SYNC_LIMIT) return;
+        if (!syncable || sync.isPending || dataUpdatedAt === ownWrite.current || syncCalls.current >= SYNC_LIMIT) return;
         syncCalls.current += 1;
-        sync.mutate(orderId, { onSuccess: (fresh) => fresh && queryClient.setQueryData(commerceKeys.order(orderId), fresh) });
+        sync.mutate(orderId, {
+            onSuccess: (fresh) => {
+                if (!fresh) return;
+                queryClient.setQueryData(commerceKeys.order(orderId), fresh);
+                ownWrite.current = queryClient.getQueryState(commerceKeys.order(orderId))?.dataUpdatedAt ?? 0;
+            },
+        });
     }, [syncable, dataUpdatedAt]); // eslint-disable-line react-hooks/exhaustive-deps -- runs per poll, not per mutation state
 
     const loading = isLoading || status === 'loading';

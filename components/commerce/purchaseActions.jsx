@@ -331,7 +331,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
             {money && (
                 <>
                     {methods.length > 1 && (
-                        <span className="self-center text-sm font-medium tabular">{formatMoney(money.amountMinor, money.currency)}</span>
+                        <span id={`price-${courseId}`} className="self-center text-sm font-medium tabular">{formatMoney(money.amountMinor, money.currency)}</span>
                     )}
                     {methods.map((method) => (
                         <Button
@@ -340,6 +340,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
                             onClick={() => startCheckout(method)}
                             disabled={checkout.isPending || Boolean(checkoutNote)}
                             aria-busy={pendingMethod === method}
+                            aria-describedby={methods.length > 1 ? `price-${courseId}` : undefined}
                             className="min-w-40"
                         >
                             {pendingMethod === method
