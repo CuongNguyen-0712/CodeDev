@@ -14,7 +14,8 @@ vi.mock("@/contexts/appContext", () => ({ useApp: () => ({ showAlert: vi.fn() })
 
 const previewAnnouncement = vi.fn(async () => ({ recipients: 2 }));
 let userGroup = true;
-vi.mock("@/clients/premium.client", () => ({ adminClient: { previewAnnouncement: (a) => previewAnnouncement(a), createAnnouncement: vi.fn() } }));
+const createAnnouncement = vi.fn(async (input) => ({ id: "a1", status: "sent", ...input }));
+vi.mock("@/clients/premium.client", () => ({ adminClient: { previewAnnouncement: (a) => previewAnnouncement(a), createAnnouncement: (i) => createAnnouncement(i) } }));
 vi.mock("@/queries/premium.query", () => ({
     adminQueries: {
         courses: () => ({
@@ -82,6 +83,30 @@ describe("AnnouncementComposer pickers", () => {
         await waitFor(() => expect(previewAnnouncement).toHaveBeenCalledWith({ type: "users", userIds: ["audit_l0"] }), { timeout: 2000 });
         fireEvent.keyDown(input, { key: "Backspace" });
         expect(screen.queryByText("audit_l0")).toBeNull();
+    });
+
+    it("adds every name of a pasted list and says what it skipped", () => {
+        mount();
+        pick("Specific users");
+        const input = screen.getByRole("combobox", { name: "Users" });
+        fireEvent.change(input, { target: { value: "a b,c" } });
+        for (const name of ["a", "b", "c"]) expect(screen.getByText(name)).toBeTruthy();
+        fireEvent.change(input, { target: { value: "bad!name a " } });
+        expect(screen.getByRole("status").textContent).toMatch(/Skipped: bad!name/);
+        expect(screen.getByRole("status").textContent).toMatch(/Already added: a/);
+    });
+
+    it("commits text still in the picker when the form is submitted", async () => {
+        mount();
+        pick("Specific users");
+        fireEvent.change(screen.getByRole("combobox", { name: "Users" }), { target: { value: "audit_l0" } });
+        fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Hello there" } });
+        fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Some text" } });
+        fireEvent.click(screen.getByRole("button", { name: "Send" }));
+        expect(await screen.findByText("Send this announcement?")).toBeTruthy();
+        expect(screen.getByText("audit_l0")).toBeTruthy();
+        fireEvent.click(screen.getAllByRole("button", { name: "Send" }).at(-1));
+        await waitFor(() => expect(createAnnouncement).toHaveBeenCalledWith(expect.objectContaining({ audience: { type: "users", userIds: ["audit_l0"] } })));
     });
 
     it("keeps the ?user= preselect as a chip", () => {

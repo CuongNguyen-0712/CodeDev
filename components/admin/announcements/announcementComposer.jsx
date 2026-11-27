@@ -44,7 +44,7 @@ const ROLES = [
 ];
 const USERNAME = /^[A-Za-z0-9_.-]{1,64}$/;
 const MAX_USERS = 100;
-const LINK =/^\/(?![/\\])[^\s\\]*$/;
+const LINK = /^\/(?![/\\])[^\s\\]*$/;
 
 // datetime-local wants local time.
 const localInput = (date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -57,12 +57,27 @@ function buildAudience({ type, roles, courseId, users }) {
     return users.length ? { type, userIds: users } : null;
 }
 
+/** Splits pasted text into usernames: what joins `users`, and what was skipped (invalid, duplicate or over the limit). */
+function mergeUsers(users, raw) {
+    const next = [...users];
+    const invalid = [];
+    const dupes = [];
+    for (const name of new Set(raw.split(/[\s,]+/).filter(Boolean))) {
+        if (!USERNAME.test(name) || next.length >= MAX_USERS) invalid.push(name);
+        else if (next.includes(name)) dupes.push(name);
+        else next.push(name);
+    }
+    const parts = [];
+    if (invalid.length) parts.push(`Skipped: ${invalid.join(", ")} (not a valid username, or over ${MAX_USERS}).`);
+    if (dupes.length) parts.push(`Already added: ${dupes.join(", ")}.`);
+    return { users: next, skipped: invalid.length, notice: parts.join(" ") };
+}
+
 /**
  * Chips of usernames. Typing searches users (needs user.read); without that permission, or with no
  * match, Enter or a comma adds what was typed when it is a valid username.
  */
-function UserPicker({ id, users, setUsers }) {
-    const [text, setText] = useState("");
+function UserPicker({ id, users, setUsers, text, setText, addUsers, notice }) {
     const [q, setQ] = useState("");
     const [active, setActive] = useState(-1);
     useEffect(() => {
@@ -74,14 +89,12 @@ function UserPicker({ id, users, setUsers }) {
         .filter((item) => !users.includes(item.label));
 
     const add = (value) => {
-        const name = value.trim();
-        if (!USERNAME.test(name) || users.length >= MAX_USERS) return;
-        if (!users.includes(name)) setUsers([...users, name]);
+        addUsers(value);
         setText("");
         setActive(-1);
     };
     const onKeyDown = (event) => {
-        if (event.key === "Enter" || event.key === ",") {
+        if (event.key === "Enter") {
             event.preventDefault();
             add(items[active]?.label ?? text);
         } else if (event.key === "ArrowDown" && items.length) {
@@ -112,7 +125,7 @@ function UserPicker({ id, users, setUsers }) {
                     aria-autocomplete="list"
                     aria-describedby={`${id}-users-hint`}
                     value={text}
-                    onChange={(event) => { setText(event.target.value); setActive(-1); }}
+                    onChange={(event) => { const value = event.target.value; setActive(-1); if (/[\s,]/.test(value)) add(value); else setText(value); }}
                     onKeyDown={onKeyDown}
                     disabled={users.length >= MAX_USERS}
                     className="min-w-32 flex-1 bg-transparent font-mono text-sm outline-none"
@@ -128,6 +141,7 @@ function UserPicker({ id, users, setUsers }) {
                     ))}
                 </ul>
             )}
+            {notice && <p className="mt-1 text-xs text-warning" role="status">{notice}</p>}
         </div>
     );
 }
@@ -153,6 +167,8 @@ export default function AnnouncementComposer() {
     const [roles, setRoles] = useState(["student"]);
     const [courseId, setCourseId] = useState("");
     const [users, setUsers] = useState(presetUser ? [presetUser] : []);
+    const [userText, setUserText] = useState("");
+    const [userNotice, setUserNotice] = useState("");
     const [when, setWhen] = useState("now");
     const [sendAt, setSendAt] = useState("");
     const [minSendAt] = useState(() => localInput(new Date(Date.now() + 5 * 60 * 1000)));
@@ -178,12 +194,19 @@ export default function AnnouncementComposer() {
     });
     const recipients = count.data?.recipients;
 
-    const validate = () => {
+    const addUsers = (raw) => {
+        const merged = mergeUsers(users, raw);
+        setUsers(merged.users);
+        setUserNotice(merged.notice);
+        return merged;
+    };
+
+    const validate = (current = audience) => {
         const next = {};
         if (title.trim().length < 3) next.title = "Give a title of at least 3 characters.";
         if (body.trim().length < 3) next.body = "Write the message.";
         if (link.trim() && !LINK.test(link.trim())) next.link = "Use a path on this site, like /course/abc.";
-        if (!audience) next.audience = type === "role" ? "Pick at least one role." : type === "course" ? "Pick a course." : "Enter at least one username.";
+        if (!current) next.audience = type === "role" ? "Pick at least one role." : type === "course" ? "Pick a course." : "Enter at least one username.";
         if (when === "later" && (!sendAt || new Date(sendAt) <= new Date())) next.sendAt = "Pick a time in the future.";
         setErrors(next);
         return Object.keys(next).length === 0;
@@ -191,7 +214,15 @@ export default function AnnouncementComposer() {
 
     const submit = (event) => {
         event.preventDefault();
-        if (validate()) setConfirming(true);
+        let current = audience;
+        // Text still in the picker is committed as chips; a skipped name blocks the send.
+        if (type === "users" && userText.trim()) {
+            const merged = addUsers(userText);
+            setUserText("");
+            if (merged.skipped) return;
+            current = { type, userIds: merged.users };
+        }
+        if (validate(current)) setConfirming(true);
     };
 
     const send = () => create.mutate(
@@ -284,8 +315,8 @@ export default function AnnouncementComposer() {
                         {type === "users" && (
                             <Field>
                                 <FieldLabel htmlFor={`${id}-users`}>Users</FieldLabel>
-                                <UserPicker id={id} users={users} setUsers={setUsers} />
-                                <FieldDescription id={`${id}-users-hint`}>Search by name or type a username and press Enter. Up to {MAX_USERS}.</FieldDescription>
+                                <UserPicker id={id} users={users} setUsers={setUsers} text={userText} setText={setUserText} addUsers={addUsers} notice={userNotice} />
+                                <FieldDescription id={`${id}-users-hint`}>Search by name or type or paste usernames and press Enter. Up to {MAX_USERS}.</FieldDescription>
                             </Field>
                         )}
                         {fieldError("audience")}
