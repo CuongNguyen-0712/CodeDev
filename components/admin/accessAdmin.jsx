@@ -1,27 +1,24 @@
 'use client';
 
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { useApp } from "@/contexts/appContext";
 import { useAdmin } from "@/components/admin/adminContext";
 import { adminQueries } from "@/queries/premium.query";
-import { newIdempotencyKey, useAdminAdjustExperience, useAdminAdjustPoints, useAdminGrant, useAdminRevoke } from "@/mutations/premium.mutation";
+import { newIdempotencyKey, useAdminAdjustExperience, useAdminAdjustPoints } from "@/mutations/premium.mutation";
 
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
-import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { Input } from "@/components/shadcn/input";
 import SearchInput from "@/components/ui/searchInput";
 import { Label } from "@/components/shadcn/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import { Skeleton } from "@/components/shadcn/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
-import RowAction from "@/components/admin/ui/rowAction";
-import { formatDate, formatNumber } from "@/components/admin/ui/format";
-import { DateField, toLocalValue } from "@/components/admin/ui/dateField";
+import { formatNumber } from "@/components/admin/ui/format";
 
-import { LuBan, LuCheck } from "react-icons/lu";
+import { LuCheck } from "react-icons/lu";
 import { cn } from "@/lib/utils";
 
 function Initial({ name, className }) {
@@ -98,8 +95,12 @@ function UserPicker({ query, onQuery, users, selected, onSelect }) {
 export default function AccessAdmin() {
     const { can } = useAdmin();
     const [query, setQuery] = useState("");
-    const [selected, setSelected] = useState(null);
+    const [picked, setSelected] = useState(null);
     const users = useQuery(adminQueries.users(query));
+    // /admin/access?user=<publicId> (from Enrollments or a user page) opens that user; the user lookup also matches a public id.
+    const preset = useSearchParams().get("user")?.slice(0, 64) || "";
+    const preselected = useQuery(adminQueries.users(preset)).data?.find((user) => user.id === preset);
+    const selected = picked ?? preselected ?? null;
 
     return (
         <div className="grid grid-cols-1 items-start gap-6 @3xl:grid-cols-[20rem_minmax(0,1fr)]">
@@ -117,11 +118,16 @@ export default function AccessAdmin() {
                     </header>
                     {can("points.adjust") && <AdjustBalance key={selected.id} kind="points" user={selected} onAdjusted={(points) => setSelected({ ...selected, points })} />}
                     {can("points.adjust") && <AdjustBalance key={`x-${selected.id}`} kind="exp" user={selected} onAdjusted={(exp) => setSelected({ ...selected, exp })} />}
-                    {can("entitlement.grant") && <Entitlements key={`e-${selected.id}`} user={selected} />}
+                    {can("user.read") && (
+                        <p className="text-sm text-muted-foreground">
+                            Course access moved to{" "}
+                            <Link href={`/admin/enrollments?user=${encodeURIComponent(selected.id)}`} className="font-medium text-primary-ink hover:underline">Enrollments</Link>.
+                        </p>
+                    )}
                 </div>
             ) : (
                 <p className="rounded-lg border border-dashed border-border px-5 py-10 text-center text-sm text-muted-foreground">
-                    Pick a user to adjust their points and EXP or manage their course access.
+                    Pick a user to adjust their points and EXP.
                 </p>
             )}
         </div>
@@ -203,123 +209,6 @@ export function AdjustBalance({ kind, user, onAdjusted }) {
                 destructive={value < 0}
                 reasonLabel="Reason"
                 onConfirm={apply}
-            />
-        </section>
-    );
-}
-
-function Entitlements({ user }) {
-    const { showAlert } = useApp();
-    const entitlements = useQuery(adminQueries.entitlements(user.id));
-    const courses = useQuery(adminQueries.courses());
-    const grant = useAdminGrant();
-    const revoke = useAdminRevoke();
-    const [courseId, setCourseId] = useState("");
-    const [expiresAt, setExpiresAt] = useState("");
-    const [granting, setGranting] = useState(false);
-    const [revoking, setRevoking] = useState(null);
-
-    const fail =(error) => showAlert(error?.status || 500, error?.message || "Request failed");
-
-    const course = (courses.data?.courses || []).find((c) => c.id === courseId);
-    const submitGrant = (event) => {
-        event.preventDefault();
-        if (courseId) setGranting(true);
-    };
-    const applyGrant = (reason) => {
-        grant.mutate(
-            {
-                userId: user.id,
-                courseId,
-                reason,
-                ...(expiresAt ? { expiresAt: new Date(`${expiresAt}T23:59:59`).toISOString() } : {}),
-            },
-            {
-                onSuccess: () => { showAlert(200, "Access granted"); setExpiresAt(""); },
-                onError: fail,
-            }
-        );
-    };
-
-
-    return (
-        <section className="space-y-3 rounded-lg border border-border p-4" aria-labelledby="access-heading">
-            <h3 id="access-heading" className="text-sm font-semibold">Course access</h3>
-            {entitlements.isPending ? <Skeleton className="h-20 w-full" /> : entitlements.isError ? (
-                <p className="text-sm text-destructive">Could not load access. <button type="button" className="underline" onClick={() => entitlements.refetch()}>Retry</button></p>
-            ) : (
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Course</TableHead>
-                            <TableHead className="@max-2xl:hidden">Source</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead className="@max-2xl:hidden">Expires</TableHead>
-                            <TableHead><span className="sr-only">Actions</span></TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {entitlements.data.length === 0 && (
-                            <TableRow><TableCell colSpan={5} className="text-muted-foreground">No course access yet. Grant a course with the form below.</TableCell></TableRow>
-                        )}
-                        {entitlements.data.map((e) => (
-                            <TableRow key={e.id}>
-                                <TableCell>{e.title}</TableCell>
-                                <TableCell className="@max-2xl:hidden">{e.source}</TableCell>
-                                <TableCell><Badge variant={e.status === "active" ? "success" : "muted"}>{e.status}</Badge></TableCell>
-                                <TableCell className="@max-2xl:hidden">{formatDate(e.expires_at)}</TableCell>
-                                <TableCell className="text-right">
-                                    {e.status === "active" && (
-                                        <RowAction icon={LuBan} label="Revoke" target={e.title} tone="danger" disabled={revoke.isPending} onClick={() => setRevoking(e)} />
-                                    )}
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            )}
-
-            <form onSubmit={submitGrant} className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
-                <div className="space-y-1.5">
-                    <Label htmlFor="grant-course">Grant access to</Label>
-                    <Select value={courseId || undefined} onValueChange={setCourseId}>
-                        <SelectTrigger id="grant-course" className="w-full"><SelectValue placeholder="Choose a course" /></SelectTrigger>
-                        <SelectContent>
-                            {(courses.data?.courses || []).filter((c) => c.publishStatus !== "archived").map((c) => (
-                                <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </div>
-                <div className="space-y-1.5">
-                    <Label htmlFor="grant-expiry">Expires on (optional)</Label>
-                    <DateField id="grant-expiry" value={expiresAt} onChange={setExpiresAt} min={toLocalValue(new Date(), false)} clearable placeholder="No end date" presets={[{ label: "30 days", days: 30 }, { label: "90 days", days: 90 }, { label: "1 year", days: 365 }]} />
-                </div>
-                <div className="@xl:col-span-2">
-                    <Button type="submit" disabled={!courseId || grant.isPending}>
-                        {grant.isPending ? "Granting..." : "Grant access"}
-                    </Button>
-                </div>
-            </form>
-
-            <ConfirmDialog
-                open={granting}
-                onOpenChange={setGranting}
-                title="Grant course access?"
-                description={`${user.username} gets "${course?.title}"${expiresAt ? ` until ${expiresAt}` : " with no end date"}.`}
-                confirmLabel="Grant access"
-                destructive={false}
-                reasonLabel="Reason"
-                onConfirm={applyGrant}
-            />
-            <ConfirmDialog
-                open={Boolean(revoking)}
-                onOpenChange={(open) => !open && setRevoking(null)}
-                title="Revoke course access?"
-                description={`${user.username} loses access to "${revoking?.title}" immediately.`}
-                confirmLabel="Revoke access"
-                reasonLabel="Reason for revoking"
-                onConfirm={(why) => revoke.mutate({ entitlementId: revoking.id, reason: why }, { onSuccess: () => showAlert(200, "Access revoked"), onError: fail })}
             />
         </section>
     );

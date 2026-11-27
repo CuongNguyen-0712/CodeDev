@@ -15,6 +15,7 @@ export const adminKeys = {
     user: (userId) => [...adminKeys.all, 'user', userId],
     userActivity: (userId, kinds) => [...adminKeys.all, 'userActivity', userId, kinds],
     payments: (filters) => [...adminKeys.all, 'payments', filters],
+    enrollments: (filters) => [...adminKeys.all, 'enrollments', filters],
     runList: (filters) => [...adminKeys.all, 'runList', filters],
     run: (runId) => [...adminKeys.all, 'run', runId],
     challenges: (courseId) => [...adminKeys.all, 'challenges', courseId],

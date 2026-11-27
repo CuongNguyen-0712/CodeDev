@@ -10,10 +10,10 @@ export const instant = false;
 export const metadata = { title: "Access" };
 
 export default async function AccessPage() {
-    if (!(await adminCan("entitlement.grant")) && !(await adminCan("points.adjust"))) return <NoAccess title="Access" />;
+    if (!(await adminCan("points.adjust"))) return <NoAccess title="Access" />;
     return (
         <>
-            <PageHeader title="Access" description="Course access, points and EXP of one learner." />
+            <PageHeader title="Access" description="Points and EXP of one learner." />
             <AccessAdmin />
         </>
     );
