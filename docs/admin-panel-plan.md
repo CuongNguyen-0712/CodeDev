@@ -37,7 +37,9 @@ Code trên nhánh `develop`, chưa push. A1 đã đóng trên production (migrat
 
 **P8 (2026-11-26):** mọi thao tác đổi tiền, điểm, quyền truy cập, trạng thái công khai cần lý do ≥ 10 ký tự, kiểm ở schema của route (`adminReason`, `lib/validation/premium.js`) và hỏi trong `ConfirmDialog`; Time zone mở cho mọi admin.
 
-**Tiếp theo:** P9 (màn và API còn thiếu), P10 (số đếm sidebar, thao tác hàng loạt, CSV), P11 (backlog UI/UX), theo `docs/superpowers/specs/2026-11-26-admin-functional-gaps-design.md`. **Chưa làm, ngoài P9–P11:** OpenTelemetry G3 (P6).
+**P9 (2026-11-27):** Orders phân trang + tổng + sheet chi tiết (payment, webhook event); màn Payments (`payment.read`) và Enrollments (`user.read`; Access chỉ còn điểm / EXP, gate `points.adjust`); User detail thêm tab Runs, Access, Orders; Runs lọc theo learner, challenge, khoảng ngày, run id; run detail hiện lỗi và output từng test (không có stdout); Challenges xem xuyên khoá học, lọc type / status / difficulty, test case chỉ đọc có audit `testcase.view`; System lọc dead letter, sheet chi tiết (payload che giá trị khi thiếu `user.pii`), danh sách Jobs (`INNGEST_DASHBOARD_URL` tuỳ chọn); Announcements chọn khoá học / user bằng picker; Audit link tới order / announcement / post / challenge và khoảng ngày tuỳ chọn. Không migration. Plan: `docs/superpowers/plans/2026-11-27-admin-p9-missing-screens.md`.
+
+**Tiếp theo:** P10 (số đếm sidebar, thao tác hàng loạt, CSV), P11 (backlog UI/UX), theo `docs/superpowers/specs/2026-11-26-admin-functional-gaps-design.md`. **Chưa làm, ngoài P9–P11:** OpenTelemetry G3 (P6).
 
 **Việc cần làm trên production, theo thứ tự:**
 
