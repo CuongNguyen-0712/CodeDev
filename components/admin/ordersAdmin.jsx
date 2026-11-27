@@ -25,6 +25,7 @@ import StatusDot from "@/components/admin/ui/statusDot";
 import ListSearch from "@/components/admin/ui/listSearch";
 import DateRange, { urlDay } from "@/components/admin/ui/dateRange";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
+import { ScopeChip } from "@/components/admin/ui/scopeChip";
 import ExportLink from "@/components/admin/ui/exportLink";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 
@@ -135,6 +136,7 @@ export default function OrdersAdmin() {
 
     const filterBar = (
         <ListSearch value={q} onChange={(value) => update({ q: value })} label="Order id or buyer username" delay={300}>
+            {user && <ScopeChip label={data[0]?.username ?? user} onClear={() => update({ user: "" })} />}
             <Select value={status || "any"} onValueChange={(value) => update({ status: value === "any" ? "" : value })}>
                 <SelectTrigger className="w-40" aria-label="Filter by status"><SelectValue /></SelectTrigger>
                 <SelectContent>

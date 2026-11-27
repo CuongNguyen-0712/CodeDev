@@ -27,6 +27,7 @@ import RowAction from "@/components/admin/ui/rowAction";
 import { cn } from "@/lib/utils";
 
 import { LuX } from "react-icons/lu";
+import { ScopeChip } from "@/components/admin/ui/scopeChip";
 
 const TABS = [
     { key: "active", label: "Active" },
@@ -106,15 +107,6 @@ function runFinding(expired, counts) {
     return <Finding tone={bad / counts.all > 0.1 ? "attention" : undefined}>{`${formatNumber(bad)} of ${plural(counts.all, "run")} in the last 7 days failed or timed out.`}</Finding>;
 }
 
-function FilterChip({ label, onRemove }) {
-    return (
-        <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-card py-1 pl-3 pr-1 text-sm">
-            <span className="truncate">{label}</span>
-            <button type="button" onClick={onRemove} aria-label={`Remove filter ${label}`} className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><LuX className="size-3.5" aria-hidden="true" /></button>
-        </span>
-    );
-}
-
 export default function RunList() {
     const { can } = useAdmin();
     const { showAlert } = useApp();
@@ -164,8 +156,8 @@ export default function RunList() {
             <TabBar tabs={TABS} value={tab} onChange={(key) => update({ tab: key })} counts={first?.counts} label="Run state" />
 
             <ListSearch value={q} normalize={trim} onChange={(value) => update({ q: value })} label="Search by run id" delay={300}>
-                {user && <FilterChip label={`Learner: ${runs[0]?.username ?? user}`} onRemove={() => update({ user: "" })} />}
-                {challenge && <FilterChip label={`Challenge: ${runs[0]?.challenge_title ?? challenge}`} onRemove={() => update({ challenge: "" })} />}
+                {user && <ScopeChip label={runs[0]?.username ?? user} onClear={() => update({ user: "" })} />}
+                {challenge && <ScopeChip label={runs[0]?.challenge_title ?? challenge} onClear={() => update({ challenge: "" })} />}
                 <Select value={language || "any"} onValueChange={(value) => update({ language: value === "any" ? "" : value })}>
                     <SelectTrigger className="w-40" aria-label="Filter by language"><SelectValue /></SelectTrigger>
                     <SelectContent>
