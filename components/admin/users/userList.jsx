@@ -12,6 +12,7 @@ import Finding, { plural } from "@/components/admin/ui/finding";
 import StatusDot from "@/components/admin/ui/statusDot";
 import TabBar from "@/components/admin/ui/tabBar";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
+import ExportLink from "@/components/admin/ui/exportLink";
 import DateRange, { urlDay } from "@/components/admin/ui/dateRange";
 import { formatDate, formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
@@ -104,6 +105,7 @@ export default function UserList() {
             <PageHeader
                 title="Users"
                 description={counts ? userFinding(counts) : undefined}
+                actions={<ExportLink kind="users" filters={filters} />}
             />
 
             <TabBar tabs={TABS} value={tab} onChange={(key) => update({ tab: key })} counts={counts} label="Account state" />

@@ -9,6 +9,7 @@ import { adminKeys } from "@/keys/admin.keys";
 import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import PageHeader from "@/components/admin/shell/pageHeader";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
+import ExportLink from "@/components/admin/ui/exportLink";
 import { formatNumber } from "@/components/admin/ui/format";
 import { Button } from "@/components/shadcn/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
@@ -127,7 +128,7 @@ export default function AuditPage() {
             <PageHeader
                 title="Audit"
                 description={facets?.actions?.length ? auditFinding(facets, filters.range, custom) : "Every privileged change, newest first. The log is append-only."}
-                actions={filtered && <Button variant="outline" size="sm" onClick={clear}>Clear filters</Button>}
+                actions={<>{filtered && <Button variant="outline" size="sm" onClick={clear}>Clear filters</Button>}<ExportLink kind="audit" filters={filters} /></>}
             />
             <div className="grid gap-4 @3xl:grid-cols-[14rem_minmax(0,1fr)] @3xl:gap-6">
                 <aside className="space-y-5" aria-label="Filters">

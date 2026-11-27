@@ -23,6 +23,7 @@ import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
 import ListSearch from "@/components/admin/ui/listSearch";
 import DateRange, { urlDay } from "@/components/admin/ui/dateRange";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
+import ExportLink from "@/components/admin/ui/exportLink";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 
 import { LuInfo, LuUndo2 } from "react-icons/lu";
@@ -137,6 +138,7 @@ export default function OrdersAdmin() {
             </Select>
             <DateRange id="orders-date" label="Order date" from={filters.from} to={filters.to} onChange={update} />
             {filtered && <Button variant="ghost" size="sm" onClick={() => update({ q: "", status: "", from: "", to: "", user: "" })}>Clear filters</Button>}
+            <ExportLink kind="orders" filters={filters} />
         </ListSearch>
     );
 

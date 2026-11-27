@@ -2,6 +2,7 @@ import { adminDb } from "@/db/admin.db";
 import { withTransaction } from "@/lib/dbTransaction";
 import { ApiError } from "@/lib/error/apiError";
 import { actorCan } from "@/lib/authz";
+import { collectRows, EXPORT_MAX_ROWS } from "@/lib/csv";
 import { pageOf } from "@/lib/keysetCursor";
 import { redis } from "@/lib/cache";
 import { cacheKeys, invalidateUserCache } from "@/lib/cacheKeys";
@@ -378,6 +379,19 @@ export const adminService = {
             nextCursor,
             total,
         };
+    },
+
+    /** Rows for the CSV export: what the orders list shows (no email), same filters. Audited. */
+    exportOrders: async ({ actor, ip = null, cap = EXPORT_MAX_ROWS, ...filters }) => {
+        const rows = await collectRows(async (cursor, limit) => {
+            const { rows: found } = await adminDb.listOrders({ ...filters, cursor, limit: limit + 1 });
+            const page = found.slice(0, limit);
+            return { rows: page, next: found.length > limit ? page[page.length - 1].cursor_id : null };
+        }, cap);
+        await withTransaction((client) => adminDb.audit(client, {
+            actorId: actor.id, action: "export", targetType: "orders", targetId: "csv", ip, after: { filters, rows: rows.length },
+        }));
+        return rows.map(({ cursor_id: _cursor, ...row }) => ({ ...row, amount_minor: toNumber(row.amount_minor), points_total: toNumber(row.points_total) }));
     },
 
     getOrder: async ({ actor, orderId }) => {
