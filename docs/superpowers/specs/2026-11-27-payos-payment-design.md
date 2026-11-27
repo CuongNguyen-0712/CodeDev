@@ -152,7 +152,10 @@ File `services/payments/stripe.js`.
     | `charge.refunded` | `refunded = true` (hoàn đủ) | `payment.refunded` |
     | `charge.refunded` | hoàn một phần | `null`, log cảnh báo |
     | `charge.dispute.created` | | `payment.disputed` |
+    | `refund.failed` | | `null`, log cảnh báo (id hoàn tiền và payment_intent) |
     | loại khác | | `null` |
+
+  - Sự kiện không do app tạo (session không có `client_reference_id`, charge không có `payment_intent`): `null` kèm log cảnh báo, không trả 400, để Stripe không gửi lại tới 3 ngày.
 
   - Sự kiện session: `eventId = event.id`, `providerRef = session.id`, `paymentId = session.client_reference_id`, `amountMinor = session.amount_total`, `currency` viết hoa.
   - Sự kiện charge/dispute không mang session id: đọc `GET /v1/payment_intents/{payment_intent}` lấy `metadata.paymentId`; gửi `providerRef = null` (để `apply_payment_event` tìm theo `public_id` và không ghi đè `provider_ref`). Không gọi được Stripe → ném lỗi 503, route trả 5xx, Stripe gửi lại.
@@ -175,8 +178,8 @@ Hợp đồng chung: `fetchStatus(providerRef) -> { state: "paid" | "closed" | "
 |---|---|---|
 | `paid` | `payment.succeeded`, `amountMinor = amountPaid` | `{ref}:sync:paid` |
 | `closed`, `amountPaid = 0` | `payment.cancelled` | `{ref}:sync:cancelled` |
-| `closed`, `amountPaid > 0` | đóng payment (`failed`, `failure_code = 'underpaid'`) và đơn (`failed`, `failure_reason = 'underpaid_refund_required'`); không cấp quyền | |
-| `failed` | `payment.failed` | `{ref}:sync:failed` |
+| `closed` hoặc `failed`, `amountPaid > 0` | đóng payment (`failed`, `failure_code = 'underpaid'`) và đơn (`failed`, `failure_reason = 'underpaid_refund_required'`); không cấp quyền | |
+| `failed`, `amountPaid = 0` | `payment.failed` | `{ref}:sync:failed` |
 | `pending` | không làm gì | |
 
 Số tiền khi `paid` (sửa sau review Task 4): so `amountPaid` với `amount_minor` của payment.
@@ -186,7 +189,7 @@ Số tiền khi `paid` (sửa sau review Task 4): so `amountPaid` với `amount_
 
 Lý do: event id `{ref}:sync:paid` cố định, nên một lần sync bị `amount_mismatch` sẽ không bao giờ được thử lại.
 
-Đánh dấu cần hoàn áp dụng cả cho payment đã `failed` vì `checkout_failed` (link được gắn lại ở lần thử lại). Khi đơn đã đánh dấu `underpaid_refund_required` sau đó được cấp quyền (webhook trả đủ đến muộn), xoá `failure_reason` và `failed_at` của đơn.
+Đánh dấu cần hoàn áp dụng cả cho payment đã `failed` vì `checkout_failed` (link được gắn lại ở lần thử lại). Khi đơn đã đánh dấu `underpaid_refund_required` sau đó được cấp quyền (webhook trả đủ đến muộn), xoá `failure_reason` và `failed_at` của đơn; cũng xoá `checkout_failed` khi link gắn lại được trả (không bao giờ xoá `already_owned_refund_required`).
 
 Sự kiện đi qua đúng `applyPaymentEvent` như webhook. Webhook và sync cùng báo đã trả thì lần sau là `already_applied`. Trả nhiều lần cho đủ tiền (payOS): mỗi webhook lẻ ghi `amount_mismatch`, chỉ sync mới hoàn tất; không cộng dồn.
 
@@ -271,7 +274,7 @@ Mở rộng `POST /api/admin/orders/[id]/refund` (quyền `order.refund`, xác t
   - Ngoài production với khoá `_live_` → fatal.
 - Đăng ký webhook:
   - payOS: script `scripts/payos-confirm-webhook.mjs`.
-  - Stripe: tạo endpoint trong Dashboard `https://<domain>/api/webhooks/payments/stripe`, chọn đúng 6 sự kiện ở 6.3, chép `whsec_` vào Vercel. Ghi trong runbook.
+  - Stripe: tạo endpoint trong Dashboard `https://<domain>/api/webhooks/payments/stripe`, chọn đúng 7 sự kiện ở 6.3 (sáu sự kiện trong bảng ánh xạ và `refund.failed`), chép `whsec_` vào Vercel. Ghi trong runbook.
 
 ### 6.9 Kiểm thử
 

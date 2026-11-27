@@ -25,7 +25,7 @@ Access is granted only from a verified webhook or from the provider's status API
 ### payOS
 
 1. Create a payment channel in the payOS dashboard and finish its verification.
-2. Put `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` in Vercel Production. Local development uses its own channel in `.env.local`.
+2. Put `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` in Vercel Production, which is where the app reads them. Also keep them in the local `.env.production`: the webhook script in step 4 runs on your machine and reads them from there. Local development uses its own channel in `.env.local`.
 3. Set `PAYMENT_PROVIDER=payos` and `PAYMENT_METHODS=vietqr` in Vercel Production, then deploy.
 4. Register the webhook:
 
@@ -41,13 +41,14 @@ payOS has no sandbox. Every test is a real bank transfer.
 
 1. Use a live Stripe account for an entity in a country Stripe supports (see below).
 2. Create a restricted key (`rk_live_`) with exactly these permissions: Checkout Sessions (write), PaymentIntents (read), Refunds (write). A secret key (`sk_live_`) also works. Put it in Vercel Production only. A missing permission shows as a Stripe 403: checkout answers 502 to the buyer, and a webhook that cannot read the PaymentIntent answers 5xx so Stripe retries.
-3. In the Stripe Dashboard create a live webhook endpoint `https://<domain>/api/webhooks/payments/stripe` with exactly these 6 events:
+3. In the Stripe Dashboard create a live webhook endpoint `https://<domain>/api/webhooks/payments/stripe` with exactly these 7 events:
    - `checkout.session.completed`
    - `checkout.session.async_payment_succeeded`
    - `checkout.session.async_payment_failed`
    - `checkout.session.expired`
    - `charge.refunded`
    - `charge.dispute.created`
+   - `refund.failed`
 4. Copy the endpoint's `whsec_` value into `STRIPE_WEBHOOK_SECRET` in Vercel.
 5. Test keys belong in `.env.local`, not `.env`, so they never reach production.
 
@@ -87,10 +88,11 @@ To refund, open the order in the admin (permission `order.refund`, recent sign-i
 
 **payOS and mock (by hand):**
 
-1. Send the money back to the buyer by bank transfer, outside the app.
-2. In the admin refund dialog enter the reason and the transfer reference. The reference is required.
-3. The app checks payOS first. If nothing was received it answers 409 `NOTHING_RECEIVED`.
-4. In one transaction the payment and order become `refunded`, the entitlement is revoked and the audit log records the reason, the reference and the refunded amount.
+1. Open the refund dialog in the admin. For payOS it shows the amount payOS received for the order (the app asks payOS when the dialog opens). The confirm button stays disabled until that amount is shown.
+2. Transfer exactly that amount back to the buyer by bank transfer, outside the app. It can differ from the price (underpaid orders).
+3. Back in the dialog enter the reason and the transfer reference. The reference is required.
+4. On confirm the app checks payOS again. If nothing was received it answers 409 `NOTHING_RECEIVED`.
+5. In one transaction the payment and order become `refunded`, the entitlement is revoked and the audit log records the reason, the reference and the refunded amount.
 
 **Stripe (through the API):**
 
@@ -99,7 +101,7 @@ To refund, open the order in the admin (permission `order.refund`, recent sign-i
 3. `succeeded`: the order is marked refunded and access is revoked at once.
 4. `pending` or `requires_action`: the audit log records "refund requested" and the answer is `{ "status": "pending" }`. Access stays until the `charge.refunded` webhook arrives and completes the refund.
 5. `failed` or `canceled`: 502 `REFUND_FAILED`, nothing changes.
-6. A later `refund.failed` event is only logged. Handle it in the Stripe Dashboard.
+6. A later `refund.failed` event is only logged as a warning (`[payments] stripe refund.failed <refund id> pi <payment intent>`). The buyer still has access and the order stays `completed`. Re-run the refund in the Stripe Dashboard.
 
 Refund errors:
 
@@ -126,7 +128,10 @@ Webhook loss is covered separately: the order page syncs with the provider when 
 ## Provider outage and payOS quota
 
 - If a provider cannot be reached or refuses a checkout (including payOS running out of its plan quota), checkout answers 502 `PROVIDER_UNAVAILABLE` and the order is closed. The buyer can try again.
-- To hide a method while the provider is down, remove it from `PAYMENT_METHODS` and redeploy. Old orders still settle. To switch a provider off completely, unset its variables (`PAYOS_*` or `STRIPE_WEBHOOK_SECRET`), which also stops its webhook and reconcile.
+- To hide a method while the provider is down, remove it from `PAYMENT_METHODS` and redeploy. Old orders still settle. To switch a provider off completely, do it in this order. Unsetting its variables (`PAYOS_*` or `STRIPE_WEBHOOK_SECRET`) also stops its webhooks, sync, hourly reconcile and refunds, so a payment still in flight would be lost.
+  1. Remove the method from `PAYMENT_METHODS` and redeploy. New checkouts stop.
+  2. Wait until no order of that provider is pending (at least 1 hour, the order lifetime plus one reconcile run). Check `/admin/orders` and settle every row marked refund needed.
+  3. Only then remove the keys.
 - If neither method is available, checkout answers 503 `PAYMENTS_DISABLED`.
 - Neon Free suspends an idle database, so a webhook can answer 5xx. Stripe retries for up to 3 days. For payOS the order-page sync and the hourly reconcile cover it.
 
