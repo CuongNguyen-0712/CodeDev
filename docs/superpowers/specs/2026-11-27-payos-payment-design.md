@@ -179,6 +179,15 @@ Hợp đồng chung: `fetchStatus(providerRef) -> { state: "paid" | "closed" | "
 | `failed` | `payment.failed` | `{ref}:sync:failed` |
 | `pending` | không làm gì | |
 
+Số tiền khi `paid` (sửa sau review Task 4): so `amountPaid` với `amount_minor` của payment.
+
+- `amountPaid >= amount_minor` → sự kiện mang `amountMinor = amount_minor` để cấp quyền; phần thừa chỉ ghi log (id và số tiền), hoàn tay nếu người mua yêu cầu.
+- `amountPaid < amount_minor` → xử lý như `closed` với `amountPaid > 0` (đánh dấu cần hoàn).
+
+Lý do: event id `{ref}:sync:paid` cố định, nên một lần sync bị `amount_mismatch` sẽ không bao giờ được thử lại.
+
+Đánh dấu cần hoàn áp dụng cả cho payment đã `failed` vì `checkout_failed` (link được gắn lại ở lần thử lại). Khi đơn đã đánh dấu `underpaid_refund_required` sau đó được cấp quyền (webhook trả đủ đến muộn), xoá `failure_reason` và `failed_at` của đơn.
+
 Sự kiện đi qua đúng `applyPaymentEvent` như webhook. Webhook và sync cùng báo đã trả thì lần sau là `already_applied`. Trả nhiều lần cho đủ tiền (payOS): mỗi webhook lẻ ghi `amount_mismatch`, chỉ sync mới hoàn tất; không cộng dồn.
 
 Điểm kích hoạt:
