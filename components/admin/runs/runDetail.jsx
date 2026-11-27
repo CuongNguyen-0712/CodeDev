@@ -13,12 +13,14 @@ import { useAdmin } from "@/components/admin/adminContext";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import PageHeader from "@/components/admin/shell/pageHeader";
 import Finding from "@/components/admin/ui/finding";
+import ListErrorLine from "@/components/admin/ui/listErrorLine";
+import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import StatusDot from "@/components/admin/ui/statusDot";
 import TabBar from "@/components/admin/ui/tabBar";
 import { formatDateTime, formatDuration, formatNumber } from "@/components/admin/ui/format";
-import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
 import { Button } from "@/components/shadcn/button";
-import { Skeleton } from "@/components/shadcn/skeleton";
+import { LuCheck, LuCopy } from "react-icons/lu";
 
 const TABS = [
     { key: "tests", label: "Tests" },
@@ -48,7 +50,7 @@ function runFinding(run, passed) {
 }
 
 function Tests({ tests }) {
-    if (tests.length === 0) return <p className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">No graded test on this run.</p>;
+    if (tests.length === 0) return <div className="rounded-lg border border-border bg-card"><EmptyLine>No graded test on this run.</EmptyLine></div>;
     return (
         <div className="overflow-hidden rounded-lg border border-border bg-card">
             <table className="w-full text-sm">
@@ -96,8 +98,8 @@ function Source({ runId, hasSource }) {
             </div>
         );
     }
-    if (query.isPending) return <TableSkeleton rows={3} columns={3} label="Loading tests" />;
-    if (query.isError) return <p className="rounded-lg border border-border p-4 text-sm">Couldn&apos;t load the source. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p>;
+    if (query.isPending) return <section className="rounded-lg border border-border bg-card" aria-busy="true" aria-label="Loading source"><ul><ListSkeleton rows={3} /></ul></section>;
+    if (query.isError) return <div className="rounded-lg border border-border bg-card"><ListErrorLine noun="source" onRetry={() => query.refetch()} /></div>;
 
     // Keep each test's number from the Tests list ("Test 3" stays "Test 3" here).
     const failed = query.data.tests.map((test, index) => ({ ...test, number: index + 1 })).filter((test) => test.status !== "passed");
@@ -134,6 +136,20 @@ function Source({ runId, hasSource }) {
     );
 }
 
+/** The full run id, with a button that copies it (support asks for it). */
+function CopyId({ id }) {
+    const [copied, setCopied] = useState(false);
+    const copy = () => navigator.clipboard?.writeText(id).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => {});
+    return (
+        <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate font-mono text-xs" title={id}>{id}</span>
+            <button type="button" onClick={copy} aria-label={copied ? "Run id copied" : "Copy run id"} className="shrink-0 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                {copied ? <LuCheck aria-hidden="true" className="size-3.5" /> : <LuCopy aria-hidden="true" className="size-3.5" />}
+            </button>
+        </span>
+    );
+}
+
 function Timeline({ run }) {
     const steps = [
         { label: "Queued", at: run.queued_at },
@@ -160,7 +176,7 @@ function Timeline({ run }) {
 export default function RunDetail({ runId }) {
     const { can } = useAdmin();
     const { showAlert } = useApp();
-    const [tab, setTab] = useState("tests");
+    const [{ tab }, updateUrl] = useUrlFilters({ tab: TABS.map((item) => item.key) }, { tab: TABS[0].key });
     const [cancelling, setCancelling] = useState(false);
     const cancelRun = useAdminCancelRun();
     const { data: run, isPending, isError, refetch } = useQuery({
@@ -172,14 +188,10 @@ export default function RunDetail({ runId }) {
         retry: retryTransient,
     });
 
-    if (isPending) return <div className="space-y-4" aria-busy="true"><Skeleton className="h-10 w-72" /><Skeleton className="h-24 w-full rounded-lg" /><Skeleton className="h-48 w-full rounded-lg" /></div>;
+    if (isPending) return <section className="rounded-lg border border-border bg-card" aria-busy="true" aria-label="Loading run"><ul><ListSkeleton /></ul></section>;
     if (isError || !run) {
-        return (
-            <>
-                <PageHeader title="Run" />
-                <p className="rounded-lg border border-border p-4 text-sm">Couldn&apos;t load this run. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => refetch()}>Retry</button></p>
-            </>
-        );
+        // The route id keeps an h1 for screen readers until the run is known.
+        return <><PageHeader title={runId} /><section className="rounded-lg border border-border bg-card"><ListErrorLine noun="run" onRetry={() => refetch()} /></section></>;
     }
 
     const active = run.status === "queued" || run.status === "running";
@@ -188,18 +200,19 @@ export default function RunDetail({ runId }) {
     return (
         <>
             <PageHeader
-                title={`Run …${run.id.slice(-8)}`}
+                title={`Run · ${run.challenge_title}`}
                 description={runFinding(run, passed)}
                 actions={active && can("coderun.cancel") && <Button variant="outline" onClick={() => setCancelling(true)}>Cancel run</Button>}
             >
                 <StatusDot status={run.status} />
+                <span className="text-sm text-muted-foreground">{run.username}</span>
             </PageHeader>
 
             <dl className="mb-6 grid grid-cols-2 overflow-hidden rounded-lg border border-border bg-card @xl:grid-cols-4 [&>div]:border-border [&>div:nth-child(even)]:border-l [&>div:nth-child(n+3)]:border-t @xl:[&>div:nth-child(n+3)]:border-t-0 @xl:[&>div:nth-child(n+5)]:border-t @xl:[&>div:not(:nth-child(4n+1))]:border-l">
                 <Fact label="Learner">{can("user.read")
                     ? <Link href={`/admin/users/${encodeURIComponent(run.user_id)}`} className="text-primary-ink hover:underline">{run.username}</Link>
                     : run.username}</Fact>
-                <Fact label="Challenge">{run.challenge_title}</Fact>
+                <Fact label="Run ID"><CopyId id={run.id} /></Fact>
                 <Fact label="Tests"><span className="text-lg font-semibold tabular-nums">{passed} / {run.tests.length}</span> <span className="text-muted-foreground">passed</span></Fact>
                 <Fact label="Sandbox"><span className="font-mono text-xs">{run.sandbox || "default"}</span></Fact>
                 <Fact label="Waited">{formatDuration(seconds(run.queued_at, run.started_at || run.finished_at))}</Fact>
@@ -208,7 +221,7 @@ export default function RunDetail({ runId }) {
                 <Fact label="Kind">{run.run_type === "submit" ? "Submission" : "Run"}</Fact>
             </dl>
 
-            <TabBar tabs={TABS} value={tab} onChange={setTab} label="Run sections" />
+            <TabBar tabs={TABS} value={tab} onChange={(key) => updateUrl({ tab: key })} label="Run sections" />
             {tab === "tests" && <Tests tests={run.tests} />}
             {tab === "source" && <Source runId={runId} hasSource={run.has_source} />}
             {tab === "timeline" && <Timeline run={run} />}
