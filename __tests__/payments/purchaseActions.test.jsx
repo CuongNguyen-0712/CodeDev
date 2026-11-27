@@ -94,7 +94,8 @@ describe("OrderStatusPage sync", () => {
         const { commerceClient } = await import("@/clients/premium.client");
         commerceClient.getOrder.mockReset();
         commerceClient.getOrder.mockImplementation(async () => ({ ...order }));
-        syncOrder.mockImplementation(async () => ({ ...order }));
+        // Fake timers freeze Date.now(); move it so the sync's own cache write gets a new dataUpdatedAt.
+        syncOrder.mockImplementation(async () => { vi.setSystemTime(Date.now() + 5); return { ...order }; });
         const { default: OrderStatusPage } = await import("@/components/commerce/orderStatusPage");
         const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
         render(<QueryClientProvider client={client}><OrderStatusPage orderId="o1" /></QueryClientProvider>);

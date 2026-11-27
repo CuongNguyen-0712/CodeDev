@@ -1,7 +1,7 @@
 'use client'
 
 import SignInLink from "@/components/auth/signInLink";
-import { useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { Link } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
@@ -116,6 +116,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
     const { t: tc, money: formatMoney, points: formatPoints, errorMessage } = useCommerceFormat();
     const { status: authStatus } = useSession();
 
+    const priceId = useId();
     const [redeemOpen, setRedeemOpen] = useState(false);
     const [checkoutNote, setCheckoutNote] = useState(null);
     const [problem, setProblem] = useState(null);
@@ -331,7 +332,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
             {money && (
                 <>
                     {methods.length > 1 && (
-                        <span id={`price-${courseId}`} className="self-center text-sm font-medium tabular">{formatMoney(money.amountMinor, money.currency)}</span>
+                        <span id={priceId} className="self-center text-sm font-medium tabular">{formatMoney(money.amountMinor, money.currency)}</span>
                     )}
                     {methods.map((method) => (
                         <Button
@@ -340,7 +341,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
                             onClick={() => startCheckout(method)}
                             disabled={checkout.isPending || Boolean(checkoutNote)}
                             aria-busy={pendingMethod === method}
-                            aria-describedby={methods.length > 1 ? `price-${courseId}` : undefined}
+                            aria-describedby={methods.length > 1 ? priceId : undefined}
                             className="min-w-40"
                         >
                             {pendingMethod === method
