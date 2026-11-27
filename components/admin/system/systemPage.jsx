@@ -13,13 +13,15 @@ import { QueueStrip } from "@/components/admin/runs/runList";
 import PageHeader from "@/components/admin/shell/pageHeader";
 import Finding from "@/components/admin/ui/finding";
 import StatusDot from "@/components/admin/ui/statusDot";
-import { formatNumber, formatRelative, formatTime } from "@/components/admin/ui/format";
+import { formatDateTime, formatNumber, formatRelative, formatTime } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
+import ListErrorLine from "@/components/admin/ui/listErrorLine";
+import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
 import RowAction from "@/components/admin/ui/rowAction";
 import { cn } from "@/lib/utils";
 
@@ -32,14 +34,14 @@ const bytes = (value) => {
     return `${(value / 1024 ** index).toFixed(index ? 1 : 0)} ${units[index]}`;
 };
 
-function Panel({ title, badge, action, children }) {
+function Panel({ title, badge, action, bare, children }) {
     return (
         <section className="rounded-lg border border-border bg-card" aria-label={title}>
             <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
                 <div className="flex min-w-0 items-center gap-2"><h2 className="text-sm font-semibold">{title}</h2>{badge}</div>
                 {action}
             </header>
-            <div className="p-5">{children}</div>
+            {bare ? children : <div className="p-5">{children}</div>}
         </section>
     );
 }
@@ -121,11 +123,10 @@ function DeadLetters({ openCount, grafanaUrl, canResolve, onAct }) {
         retry: retryTransient,
     });
     const letters = (query.data?.pages || []).flatMap((page) => page.items);
-    const actionable = canResolve && state === "open";
 
     return (
-        <Panel title="Dead letters" badge={openCount > 0 && <Badge variant="destructive">{formatNumber(openCount)} open</Badge>} action={<GrafanaLink url={grafanaUrl} path="/d/codedev-jobs" />}>
-            <div className="mb-4 flex flex-wrap gap-2">
+        <Panel bare title="Dead letters" badge={openCount > 0 && <Badge variant="destructive">{formatNumber(openCount)} open</Badge>} action={<GrafanaLink url={grafanaUrl} path="/d/codedev-jobs" />}>
+            <div className="flex flex-wrap gap-2 px-5 py-3">
                 <Select value={state} onValueChange={(value) => update({ state: value })}>
                     <SelectTrigger className="w-32" aria-label="Filter by state"><SelectValue /></SelectTrigger>
                     <SelectContent><SelectItem value="open">Open</SelectItem><SelectItem value="resolved">Resolved</SelectItem></SelectContent>
@@ -135,44 +136,47 @@ function DeadLetters({ openCount, grafanaUrl, canResolve, onAct }) {
                     <SelectContent><SelectItem value="any">Any source</SelectItem><SelectItem value="inngest">Inngest</SelectItem><SelectItem value="outbox">Outbox</SelectItem></SelectContent>
                 </Select>
             </div>
-            {query.isPending ? <Skeleton className="h-24 w-full" /> : query.isError ? (
-                <p className="text-sm">Couldn&apos;t load dead letters. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p>
-            ) : letters.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{state === "open" && !source ? "No open dead letter. Background work that fails for good lands here." : "No dead letter matches these filters."}</p>
-            ) : (
-                <div className="-mx-5 overflow-x-auto">
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="text-left text-xs text-muted-foreground">
-                                <th scope="col" className="px-5 py-2 font-normal">Kind</th>
-                                <th scope="col" className="px-5 py-2 font-normal @max-2xl:hidden">Error</th>
-                                <th scope="col" className="px-5 py-2 text-right font-normal @max-2xl:hidden">Attempts</th>
-                                <th scope="col" className="px-5 py-2 text-right font-normal">Age</th>
-                                <th scope="col" className="px-5 py-2"><span className="sr-only">Actions</span></th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
-                            {letters.map((letter) => (
-                                <tr key={letter.id}>
-                                    <td className="px-5 py-2.5 break-all @xl:break-normal @xl:whitespace-nowrap">
-                                        <button type="button" className="text-left font-mono text-xs text-primary-ink hover:underline" onClick={() => setOpenId(letter.id)}>{letter.kind}</button>
-                                        <span className="block text-xs text-muted-foreground">{letter.source}</span>
-                                    </td>
-                                    <td className="max-w-0 truncate px-5 py-2.5 text-muted-foreground @max-2xl:hidden" title={letter.error || ""}>{letter.error || "—"}</td>
-                                    <td className="px-5 py-2.5 text-right tabular-nums @max-2xl:hidden">{letter.attempts ?? "—"}</td>
-                                    <td className="px-5 py-2.5 text-right whitespace-nowrap text-muted-foreground">{formatRelative(letter.created_at)}</td>
-                                    <td className="px-5 py-2.5 text-right whitespace-nowrap">
-                                        {actionable && !String(letter.kind).includes("code-run") && <RowAction icon={LuRotateCw} label="Retry" target={letter.kind} tone="primary" onClick={() => onAct({ kind: "retry", letter })} />}
-                                        {actionable && <RowAction icon={LuCheck} label="Resolve" target={letter.kind} onClick={() => onAct({ kind: "resolve", letter })} />}
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            )}
+            <div className="border-t border-border" aria-busy={query.isPending}>
+                {query.isPending ? (
+                    <ul className="divide-y divide-border"><ListSkeleton /></ul>
+                ) : query.isError ? (
+                    <ListErrorLine noun="dead letters" onRetry={() => query.refetch()} />
+                ) : letters.length === 0 ? (
+                    <EmptyLine>{state === "open" && !source ? "No open dead letter. Background work that fails for good lands here." : "No dead letter matches these filters."}</EmptyLine>
+                ) : (
+                    <ul className="divide-y divide-border">
+                        {letters.map((letter) => {
+                            const stateLabel = <span className="text-sm">{letter.resolved_at ? "Resolved" : "Open"}</span>;
+                            const open = !letter.resolved_at;
+                            return (
+                                <li key={letter.id} className="flex items-center gap-2 pr-2 hover:bg-muted/60 focus-within:bg-muted/60">
+                                    <button
+                                        type="button"
+                                        aria-label={`Open dead letter ${letter.kind}`}
+                                        onClick={() => setOpenId(letter.id)}
+                                        className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring @xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]"
+                                    >
+                                        <span className="min-w-0">
+                                            <span className="block truncate font-medium">{letter.kind}</span>
+                                            <span className="block truncate text-sm text-muted-foreground">{letter.source} · <span className="font-mono text-xs">{letter.ref}</span></span>
+                                        </span>
+                                        <span className="hidden @xl:block">{stateLabel}</span>
+                                        <span className="text-right text-sm text-muted-foreground">
+                                            <span className="block @xl:hidden">{stateLabel}</span>
+                                            <span className="block tabular-nums">{letter.attempts ?? 0} attempts</span>
+                                            <span className="block text-xs" title={formatDateTime(letter.created_at)}>{formatRelative(letter.created_at)}</span>
+                                        </span>
+                                    </button>
+                                    {canResolve && open && !String(letter.kind).includes("code-run") && <RowAction icon={LuRotateCw} label="Retry" target={letter.kind} tone="primary" onClick={() => onAct({ kind: "retry", letter })} />}
+                                    {canResolve && open && <RowAction icon={LuCheck} label="Resolve" target={letter.kind} onClick={() => onAct({ kind: "resolve", letter })} />}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
+            </div>
             {query.hasNextPage && (
-                <div className="mt-4 flex justify-center">
+                <div className="flex justify-center border-t border-border p-4">
                     <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>{query.isFetchingNextPage ? "Loading…" : "Load more"}</Button>
                 </div>
             )}
