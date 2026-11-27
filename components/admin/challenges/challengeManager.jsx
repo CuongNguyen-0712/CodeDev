@@ -124,25 +124,29 @@ export default function ChallengeManager({ courseId, type = "", status = "", dif
                     <ul className="divide-y divide-border">
                         {rows.map((challenge) => {
                             const kpi = kpis?.get(challenge.id);
+                            const state = <StatusDot status={STATUS_DOT[challenge.status]} label={STATUSES.find((s) => s.value === challenge.status)?.label} />;
+                            const published = challenge.is_published ? <Badge variant="success">Published</Badge> : <Badge variant="muted">Hidden</Badge>;
                             return (
-                                <li key={challenge.id} className="flex items-center gap-3 px-4 py-2.5">
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-3">
-                                            <span className="truncate">{challenge.title}</span>
-                                            <StatusDot status={STATUS_DOT[challenge.status]} label={STATUSES.find((s) => s.value === challenge.status)?.label} className="@max-2xl:hidden" />
-                                        </div>
-                                        <span className="block truncate text-xs text-muted-foreground">{showCourse ? `${challenge.course_title} · ` : ""}{challenge.lesson_title ? `${challenge.lesson_title} · ` : ""}{challenge.type} · {challenge.difficulty}</span>
-                                    </div>
-                                    {challenge.is_published ? <Badge variant="success">Published</Badge> : <Badge variant="muted">Hidden</Badge>}
-                                    <span className="w-16 text-right text-sm tabular-nums">{formatNumber(challenge.points)} pts</span>
-                                    {kpis && <span className="w-14 text-right text-sm tabular-nums">{percent(kpi?.passRate)}</span>}
-                                    {kpis && <span className="w-12 text-right text-sm tabular-nums @max-2xl:hidden">{kpi?.avgAttemptsToPass ?? "-"}</span>}
-                                    {canAct && (
-                                        <div className="flex shrink-0 justify-end">
-                                            {can("submission.read") && <RowAction icon={LuListChecks} label="Test cases (audited)" target={challenge.title} onClick={() => setViewing(challenge)} />}
-                                            {can("challenge.update") && <RowAction icon={LuPencil} label="Edit" target={challenge.title} tone="primary" onClick={() => open(challenge)} />}
-                                        </div>
-                                    )}
+                                <li key={challenge.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 @xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
+                                    <span className="min-w-0">
+                                        <span className="block truncate font-medium">{challenge.title}</span>
+                                        <span className="block truncate text-sm text-muted-foreground">{showCourse ? `${challenge.course_title} · ` : ""}{challenge.lesson_title ? `${challenge.lesson_title} · ` : ""}{challenge.type} · {challenge.difficulty}</span>
+                                    </span>
+                                    <span className="hidden items-center gap-3 @xl:flex">{state}{published}</span>
+                                    <span className="flex items-center justify-end gap-3 text-right text-sm">
+                                        <span className="space-y-0.5">
+                                            <span className="block @xl:hidden">{state}</span>
+                                            <span className="block @xl:hidden">{published}</span>
+                                            <span className="block tabular-nums">{formatNumber(challenge.points)} pts</span>
+                                            {kpi && <span className="block text-xs text-muted-foreground tabular-nums">{percent(kpi.passRate)} pass · {kpi.avgAttemptsToPass ?? "-"} attempts</span>}
+                                        </span>
+                                        {canAct && (
+                                            <span className="flex shrink-0">
+                                                {can("submission.read") && <RowAction icon={LuListChecks} label="Test cases (audited)" target={challenge.title} onClick={() => setViewing(challenge)} />}
+                                                {can("challenge.update") && <RowAction icon={LuPencil} label="Edit" target={challenge.title} tone="primary" onClick={() => open(challenge)} />}
+                                            </span>
+                                        )}
+                                    </span>
                                 </li>
                             );
                         })}
@@ -150,9 +154,11 @@ export default function ChallengeManager({ courseId, type = "", status = "", dif
                 )}
             </section>
             {query.hasNextPage && !query.isPlaceholderData && (
-                <Button variant="outline" size="sm" className="mt-3" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>
-                    {query.isFetchingNextPage ? "Loading..." : "Load more"}
-                </Button>
+                <div className="mt-4 flex items-center justify-center gap-3">
+                    <Button variant="outline" size="sm" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>
+                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
+                    </Button>
+                </div>
             )}
             <TestCases challenge={viewing} onClose={() => setViewing(null)} />
 
