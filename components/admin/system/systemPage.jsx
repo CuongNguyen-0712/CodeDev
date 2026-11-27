@@ -11,7 +11,7 @@ import { useAdmin } from "@/components/admin/adminContext";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import { QueueStrip } from "@/components/admin/runs/runList";
 import PageHeader from "@/components/admin/shell/pageHeader";
-import Finding from "@/components/admin/ui/finding";
+import Finding, { plural } from "@/components/admin/ui/finding";
 import StatusDot from "@/components/admin/ui/statusDot";
 import { formatDateTime, formatNumber, formatRelative, formatTime } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
@@ -34,9 +34,9 @@ const bytes = (value) => {
     return `${(value / 1024 ** index).toFixed(index ? 1 : 0)} ${units[index]}`;
 };
 
-function Panel({ title, badge, action, bare, children }) {
+function Panel({ title, badge, action, bare, busy, children }) {
     return (
-        <section className="rounded-lg border border-border bg-card" aria-label={title}>
+        <section className="rounded-lg border border-border bg-card" aria-label={title} aria-busy={busy}>
             <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
                 <div className="flex min-w-0 items-center gap-2"><h2 className="text-sm font-semibold">{title}</h2>{badge}</div>
                 {action}
@@ -89,7 +89,7 @@ function DeadLetterSheet({ id, onClose }) {
             <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
                 <SheetHeader>
                     <SheetTitle className="font-mono text-base break-all">{letter?.kind || "Dead letter"}</SheetTitle>
-                    <SheetDescription>{letter ? `${letter.source} · ${letter.attempts ?? 0} attempts · ${formatRelative(letter.created_at)}` : "Loading"}</SheetDescription>
+                    <SheetDescription>{letter ? `${letter.source} · ${plural(letter.attempts ?? 0, "attempt")} · ${formatRelative(letter.created_at)}` : "Loading"}</SheetDescription>
                 </SheetHeader>
                 <div className="space-y-5 px-4 pb-6">
                     {query.isPending ? <Skeleton className="h-32 w-full" /> : query.isError || !letter ? (
@@ -125,7 +125,7 @@ function DeadLetters({ openCount, grafanaUrl, canResolve, onAct }) {
     const letters = (query.data?.pages || []).flatMap((page) => page.items);
 
     return (
-        <Panel bare title="Dead letters" badge={openCount > 0 && <Badge variant="destructive">{formatNumber(openCount)} open</Badge>} action={<GrafanaLink url={grafanaUrl} path="/d/codedev-jobs" />}>
+        <Panel bare busy={query.isPending} title="Dead letters" badge={openCount > 0 && <Badge variant="destructive">{formatNumber(openCount)} open</Badge>} action={<GrafanaLink url={grafanaUrl} path="/d/codedev-jobs" />}>
             <div className="flex flex-wrap gap-2 px-5 py-3">
                 <Select value={state} onValueChange={(value) => update({ state: value })}>
                     <SelectTrigger className="w-32" aria-label="Filter by state"><SelectValue /></SelectTrigger>
@@ -136,7 +136,7 @@ function DeadLetters({ openCount, grafanaUrl, canResolve, onAct }) {
                     <SelectContent><SelectItem value="any">Any source</SelectItem><SelectItem value="inngest">Inngest</SelectItem><SelectItem value="outbox">Outbox</SelectItem></SelectContent>
                 </Select>
             </div>
-            <div className="border-t border-border" aria-busy={query.isPending}>
+            <div className="border-t border-border">
                 {query.isPending ? (
                     <ul className="divide-y divide-border"><ListSkeleton /></ul>
                 ) : query.isError ? (
@@ -146,7 +146,7 @@ function DeadLetters({ openCount, grafanaUrl, canResolve, onAct }) {
                 ) : (
                     <ul className="divide-y divide-border">
                         {letters.map((letter) => {
-                            const stateLabel = <span className="text-sm">{letter.resolved_at ? "Resolved" : "Open"}</span>;
+                            const stateLabel = <StatusDot status={letter.resolved_at ? "resolved" : "open"} />;
                             const open = !letter.resolved_at;
                             return (
                                 <li key={letter.id} className="flex items-center gap-2 pr-2 hover:bg-muted/60 focus-within:bg-muted/60">
@@ -158,12 +158,12 @@ function DeadLetters({ openCount, grafanaUrl, canResolve, onAct }) {
                                     >
                                         <span className="min-w-0">
                                             <span className="block truncate font-medium">{letter.kind}</span>
-                                            <span className="block truncate text-sm text-muted-foreground">{letter.source} · <span className="font-mono text-xs">{letter.ref}</span></span>
+                                            <span className="block truncate text-sm text-muted-foreground">{letter.source}{letter.ref && <> · <span className="font-mono text-xs">{letter.ref}</span></>}</span>
                                         </span>
                                         <span className="hidden @xl:block">{stateLabel}</span>
                                         <span className="text-right text-sm text-muted-foreground">
                                             <span className="block @xl:hidden">{stateLabel}</span>
-                                            <span className="block tabular-nums">{letter.attempts ?? 0} attempts</span>
+                                            <span className="block tabular-nums">{plural(letter.attempts ?? 0, "attempt")}</span>
                                             <span className="block text-xs" title={formatDateTime(letter.created_at)}>{formatRelative(letter.created_at)}</span>
                                         </span>
                                     </button>
