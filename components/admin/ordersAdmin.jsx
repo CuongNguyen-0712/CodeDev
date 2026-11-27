@@ -157,6 +157,7 @@ export default function OrdersAdmin() {
 
     const isStripe = refunding?.provider === "stripe";
     const manual = refunding?.payment_method === "gateway" && !isStripe;
+    const quote = useQuery(adminQueries.refundQuote(manual ? refunding?.id : null));
 
     const doRefund = (order, reason) => {
         refund.mutate(
@@ -239,8 +240,11 @@ export default function OrdersAdmin() {
             description={
                 refunding?.payment_method === "points" ? `${refunding?.points_total} pts go back to ${refunding?.username} and their access to "${refunding?.course_title}" is revoked.`
                     : isStripe ? `Stripe refunds ${formatMoney(refunding?.amount_minor, refunding?.currency)} to ${refunding?.username}'s card and their access to "${refunding?.course_title}" is revoked.`
-                        : `Transfer the money back to ${refunding?.username} first, then record it here. Their access to "${refunding?.course_title}" is revoked.`
+                        : quote.isError ? "Could not read the amount the provider received. Close this dialog and try again."
+                            : quote.isPending ? "Checking the amount the provider received…"
+                                : `${refunding?.provider === "payos" ? "payOS" : "The provider"} received ${formatMoney(quote.data.amountReceived, quote.data.currency)}. Transfer exactly this amount back to ${refunding?.username} first, then record it here. Their access to "${refunding?.course_title}" is revoked.`
             }
+            confirmDisabled={manual && !quote.data}
             confirmLabel="Refund and revoke"
             reasonLabel="Reason for the refund"
             validate={() => (manual && transferReference.trim().length < 3 ? "Enter the bank transfer reference (3 to 100 characters)." : null)}

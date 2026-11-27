@@ -134,7 +134,7 @@ export const commerceService = {
 
         // Clear the flag first: a throw in the cache/notify steps below must not leave a completed order flagged.
         if (result.order_id && result.result === "granted") {
-            await commerceDb.clearUnderpaidFlag({ orderId: result.order_id });
+            await commerceDb.clearStaleFailure({ orderId: result.order_id });
         }
         if (result.user_id && ["granted", "revoked", "closed"].includes(result.result)) {
             await afterOwnershipChange(result.user_id, null);
@@ -171,7 +171,7 @@ export const commerceService = {
             console.warn(`[payments] paid with no amount ${row.payment_id} ${row.provider}`);
             return { result: "unchanged" };
         }
-        if ((state === "closed" && amountPaid > 0) || (state === "paid" && amountPaid < price)) {
+        if (((state === "closed" || state === "failed") && amountPaid > 0) || (state === "paid" && amountPaid < price)) {
             const { rows } = await commerceDb.flagUnderpaid({ paymentId: row.payment_id });
             if (rows[0]) await afterOwnershipChange(rows[0].user_id, null);
             return { result: "underpaid", orderId: rows[0]?.order_id || null };

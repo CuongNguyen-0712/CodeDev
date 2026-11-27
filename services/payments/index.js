@@ -96,6 +96,7 @@ export function getCheckoutProvider(method = "vietqr") {
 export function getAvailableMethods({ amountMinor, currency }) {
     return enabledMethods().filter((method) => {
         if (!getCheckoutProvider(method)) return false;
+        if (method === "vietqr") return currency === "VND";
         return method !== "card" || currency !== "VND" || amountMinor >= STRIPE_MIN_AMOUNT_VND;
     });
 }

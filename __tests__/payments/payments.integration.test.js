@@ -15,9 +15,9 @@ const MOCK_SECRET = crypto.randomBytes(24).toString("hex");
 let sql, dbPool, commerceService, commerceDb, adminService, generateSonyflake, webhookPOST, payosDataSignature, signatureHeader;
 
 const users = {};
-const SYNC_USERS = Array.from({ length: 28 }, (_, i) => `s${i}`);
+const SYNC_USERS = Array.from({ length: 30 }, (_, i) => `s${i}`);
 const REC_USERS = Array.from({ length: 10 }, (_, i) => `r${i}`);
-const REF_USERS = Array.from({ length: 18 }, (_, i) => `x${i}`);
+const REF_USERS = Array.from({ length: 24 }, (_, i) => `x${i}`);
 const courses = {};
 const originalFetch = globalThis.fetch;
 let seq = 0;
@@ -445,6 +445,14 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
             expect(await one(`SELECT status, failure_code FROM commerce.payment WHERE public_id = $1`, [payment.public_id])).toMatchObject({ status: "failed", failure_code: "underpaid" });
         });
 
+        it("failed with money received flags underpaid_refund_required and grants nothing", async () => {
+            const { user, orderId, payment, state } = await setup("payos");
+            state.status = payosStatus("FAILED", 1000);
+            expect(await sync(user, orderId)).toMatchObject({ status: "failed", failureReason: "underpaid_refund_required" });
+            expect(await activeEntitlementCount(orderId)).toBe(0);
+            expect(await one(`SELECT status, failure_code FROM commerce.payment WHERE public_id = $1`, [payment.public_id])).toMatchObject({ status: "failed", failure_code: "underpaid" });
+        });
+
         it("failed closes the order as failed", async () => {
             const { user, orderId, payment, state } = await setup("payos");
             state.status = payosStatus("FAILED", 0);
@@ -508,6 +516,8 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
                 state.status = paidStatus("payos", payment);
                 expect((await sync(user, orderId)).status).toBe("completed");
                 expect(await activeEntitlementCount(orderId)).toBe(1);
+                // the earlier checkout_failed mark does not outlive the grant
+                expect(await one(`SELECT failure_reason, failed_at FROM commerce.orders WHERE public_id = $1`, [orderId])).toMatchObject({ failure_reason: null, failed_at: null });
             });
 
             it("closed with money received on the retry link is flagged underpaid_refund_required", async () => {
@@ -678,6 +688,37 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
             return { user, orderId, payment, calls };
         }
 
+        describe("refund quote", () => {
+            const quote = (orderId) => adminService.getRefundQuote({ actor: { id: users.adm.id }, orderId });
+
+            it("payOS: the amount payOS received, not the price (underpaid)", async () => {
+                const { orderId, payment } = await paidPayos();
+                const calls = stubFetch({ "GET /v2/payment-requests/": payosStatusBody("PAID", Number(payment.amount_minor) - 1000) });
+                expect(await quote(orderId)).toEqual({ provider: "payos", method: "manual", amountReceived: Number(payment.amount_minor) - 1000, currency: "VND" });
+                expect(calls).toHaveLength(1);
+            });
+
+            it("payOS unreachable: 502 PROVIDER_UNAVAILABLE", async () => {
+                const { orderId } = await paidPayos();
+                stubFetch({ "GET /v2/payment-requests/": () => { throw new Error("down"); } });
+                await expect(quote(orderId)).rejects.toMatchObject({ status: 502, errorCode: "PROVIDER_UNAVAILABLE" });
+            });
+
+            it("Stripe: the order amount, without calling Stripe", async () => {
+                const { orderId, payment, calls } = await paidStripe({});
+                expect(await quote(orderId)).toEqual({ provider: "stripe", method: "stripe", amountReceived: Number(payment.amount_minor), currency: "VND" });
+                expect(calls).toHaveLength(0);
+            });
+
+            it("points order: null amount; unknown order: 404", async () => {
+                const user = freshUser();
+                const id = `ord_${crypto.randomBytes(16).toString("hex")}`;
+                await sql(`INSERT INTO commerce.orders (public_id, user_id, status) VALUES ($1, $2, 'completed')`, [id, user.id]);
+                expect(await quote(id)).toEqual({ provider: "points", method: "points", amountReceived: null, currency: null });
+                await expect(quote(`ord_${"0".repeat(32)}`)).rejects.toMatchObject({ status: 404 });
+            });
+        });
+
         it("payOS: refunds a completed order, revokes access, audit has the transfer reference", async () => {
             const { orderId, payment } = await paidPayos();
             const calls = stubFetch({ "GET /v2/payment-requests/": payosStatusBody("PAID", Number(payment.amount_minor)) });
@@ -842,5 +883,15 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
             await expect(refund(orderId)).rejects.toMatchObject({ status: 409, errorCode: "ORDER_NOT_REFUNDABLE" });
             expect(calls).toHaveLength(0);
         });
+    });
+});
+
+describe("refund quote route", () => {
+    it("GET needs admin.read and order.refund, like the POST", async () => {
+        const { readFileSync } = await import("node:fs");
+        const source = readFileSync("app/api/admin/orders/[id]/refund/route.js", "utf8");
+        expect(source).toMatch(/export const GET/);
+        expect(source.match(/requirePermission\(userId, \["admin\.read", "order\.refund"\]\)/g)).toHaveLength(2);
+        expect(source.match(/requireRecentAuth/g)).toHaveLength(2); // import + the POST only
     });
 });

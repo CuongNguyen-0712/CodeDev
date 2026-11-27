@@ -226,7 +226,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
             window.location.assign(result.checkoutUrl);
         } catch (err) {
             const code = errorCode(err);
-            if (code === 'IDEMPOTENCY_CONFLICT') checkoutKeys.current[method] = null;
+            if (code === 'IDEMPOTENCY_CONFLICT' || code === 'PROVIDER_UNAVAILABLE') checkoutKeys.current[method] = null;
             if (code === 'ALREADY_OWNED' || code === 'OFFER_UNAVAILABLE' || code === 'COURSE_UNAVAILABLE') {
                 invalidateOwnership(queryClient, courseId);
             }

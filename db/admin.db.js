@@ -199,7 +199,7 @@ export const adminDb = {
 
     /** The latest payment of an order (money orders; points orders have none). */
     getOrderPayment: async (orderPublicId) => (await sql(
-        `SELECT p.id, p.public_id, p.provider, p.provider_ref, p.status
+        `SELECT p.id, p.public_id, p.provider, p.provider_ref, p.status, o.amount_minor, o.currency
          FROM commerce.payment p JOIN commerce.orders o ON o.id = p.order_id
          WHERE o.public_id = $1 ORDER BY p.id DESC LIMIT 1`,
         [orderPublicId]

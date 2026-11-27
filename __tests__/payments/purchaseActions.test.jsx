@@ -87,6 +87,21 @@ describe("PurchaseActions payment methods", () => {
     });
 });
 
+describe("PurchaseActions retry keys", () => {
+    it("PROVIDER_UNAVAILABLE drops the method's key so the retry creates a new order", async () => {
+        checkout.mockRejectedValue(Object.assign(new Error("down"), { status: 502, code: "PROVIDER_UNAVAILABLE" }));
+        await renderActions(["vietqr", "card"]);
+        const pay = () => screen.getByRole("button", { name: "Pay by card" });
+        fireEvent.click(pay());
+        await waitFor(() => expect(checkout).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(pay().disabled).toBe(false));
+        fireEvent.click(pay());
+        await waitFor(() => expect(checkout).toHaveBeenCalledTimes(2));
+        expect(checkout.mock.calls[0][0].idempotencyKey).toBe("key-1");
+        expect(checkout.mock.calls[1][0].idempotencyKey).toBe("key-2");
+    });
+});
+
 describe("OrderStatusPage sync", () => {
     const base = { id: "o1", method: "gateway", amountMinor: 1, currency: "VND", course: { id: "c1", title: "Node" } };
 

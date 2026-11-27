@@ -115,7 +115,12 @@ export const stripeProvider = {
 
         const sessionType = SESSION_TYPES[event.type];
         if (sessionType) {
-            if (!isId(object.id) || !isId(object.client_reference_id)) throw new ApiError("Invalid event", 400);
+            if (!isId(object.id)) throw new ApiError("Invalid event", 400);
+            if (object.client_reference_id == null) {
+                console.warn(`[stripe] event ${event.id} session ${object.id} has no client_reference_id, ignored`);
+                return null;
+            }
+            if (!isId(object.client_reference_id)) throw new ApiError("Invalid event", 400);
             if (event.type === "checkout.session.completed" && object.payment_status !== "paid") return null; // wait for the async event
             const succeeded = sessionType === "payment.succeeded";
             if (succeeded && (!Number.isSafeInteger(object.amount_total) || typeof object.currency !== "string")) throw new ApiError("Invalid event", 400);
@@ -130,6 +135,10 @@ export const stripeProvider = {
         }
 
         if (event.type === "charge.refunded" || event.type === "charge.dispute.created") {
+            if (object.payment_intent == null) {
+                console.warn(`[stripe] event ${event.id} ${event.type} has no payment_intent, ignored`);
+                return null;
+            }
             if (!isId(object.payment_intent)) throw new ApiError("Invalid event", 400);
             if (event.type === "charge.refunded" && object.refunded !== true) {
                 console.warn(`[stripe] event ${event.id} is a partial refund, ignored`);
@@ -139,6 +148,10 @@ export const stripeProvider = {
             if (!paymentId) return null;
             const type = event.type === "charge.refunded" ? "payment.refunded" : "payment.disputed";
             return { eventId: event.id, type, providerRef: null, paymentId, amountMinor: null, currency: null };
+        }
+        if (event.type === "refund.failed") {
+            if (!isId(object.id) || !isId(object.payment_intent)) throw new ApiError("Invalid event", 400);
+            console.warn(`[payments] stripe refund.failed ${object.id} pi ${object.payment_intent}`);
         }
         return null;
     },

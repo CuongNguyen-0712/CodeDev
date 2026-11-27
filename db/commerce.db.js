@@ -104,11 +104,11 @@ export const commerceDb = {
         );
     },
 
-    /** A refund flag from an earlier underpaid sync no longer applies once the order completes (never touches already_owned). */
-    clearUnderpaidFlag: async ({ orderId }) => {
+    /** A refund flag or checkout failure from before the order completed no longer applies (never touches already_owned). */
+    clearStaleFailure: async ({ orderId }) => {
         return sql(
             `UPDATE commerce.orders SET failure_reason = NULL, failed_at = NULL, updated_at = now()
-             WHERE public_id = $1 AND status = 'completed' AND failure_reason = 'underpaid_refund_required'`,
+             WHERE public_id = $1 AND status = 'completed' AND failure_reason IN ('underpaid_refund_required', 'checkout_failed')`,
             [orderId]
         );
     },

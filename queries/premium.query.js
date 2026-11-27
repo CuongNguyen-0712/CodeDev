@@ -105,6 +105,8 @@ export const adminQueries = {
         };
     },
     order: (id) => ({ queryKey: adminKeys.order(id), queryFn: () => adminClient.getOrder(id), enabled: Boolean(id), ...QUERY_TIMES.live, retry: retryTransient }),
+    // Read once per dialog open: the amount must be what the provider holds now.
+    refundQuote: (id) => ({ queryKey: adminKeys.refundQuote(id), queryFn: () => adminClient.getRefundQuote(id), enabled: Boolean(id), staleTime: 0, gcTime: 0, retry: false }),
     // Ctrl / Cmd + K; the palette debounces `q`, and keeps the last results while the next ones load.
     search: (q, type) => ({
         queryKey: adminKeys.search(q, type),

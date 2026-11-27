@@ -260,6 +260,25 @@ export const adminService = {
         return payment ? adminService.refundMoneyOrder({ ...args, payment }) : adminService.refundPointsOrder(args);
     },
 
+    /** What the admin must hand back (manual: the money the provider received, read before any transfer) or what Stripe will refund. */
+    getRefundQuote: async ({ orderId }) => {
+        const payment = await adminDb.getOrderPayment(orderId);
+        if (!payment) {
+            if (!(await adminDb.getOrder({ orderId }))) throw new ApiError("Order not found", 404);
+            return { provider: "points", method: "points", amountReceived: null, currency: null };
+        }
+        const base = { provider: payment.provider, method: payment.provider === "stripe" ? "stripe" : "manual", currency: payment.currency };
+        if (payment.provider !== "payos") return { ...base, amountReceived: toNumber(payment.amount_minor) };
+        const provider = getWebhookProvider("payos");
+        if (!provider) throw providerDown();
+        try {
+            return { ...base, amountReceived: (await provider.fetchStatus(payment.provider_ref)).amountPaid };
+        } catch (error) {
+            console.error("[admin] payos status failed:", orderId, error?.message);
+            throw providerDown();
+        }
+    },
+
     /**
      * Refunds a money order. payOS and mock: the admin already transferred the money and records the
      * bank transfer reference. Stripe: the Refunds API. Provider calls happen before the transaction.

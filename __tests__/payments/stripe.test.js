@@ -156,8 +156,16 @@ describe("Stripe parseWebhook: checkout sessions", () => {
         expect(await type("checkout.session.async_payment_failed")).toBe("payment.failed");
         expect(await type("checkout.session.expired", { ...SESSION, payment_status: "unpaid" })).toBe("payment.cancelled");
     });
+    it("returns null with an ids-only warning for a session this app did not create (no client_reference_id)", async () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => { });
+        for (const missing of [null, undefined]) {
+            expect(await parse(event("checkout.session.completed", { ...SESSION, client_reference_id: missing }))).toBeNull();
+        }
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("cs_test_1"));
+        warn.mockRestore();
+    });
     it("answers 400 when a session lacks id, client_reference_id or amount_total", async () => {
-        for (const bad of [{ ...SESSION, id: "" }, { ...SESSION, id: 5 }, { ...SESSION, client_reference_id: null }, { ...SESSION, amount_total: "50000" }, { ...SESSION, amount_total: 1.5 }]) {
+        for (const bad of [{ ...SESSION, id: "" }, { ...SESSION, id: 5 }, { ...SESSION, client_reference_id: 5 }, { ...SESSION, amount_total: "50000" }, { ...SESSION, amount_total: 1.5 }]) {
             expect(await statusOf(parse(event("checkout.session.completed", bad)))).toBe(400);
         }
     });
@@ -195,12 +203,38 @@ describe("Stripe parseWebhook: charge and dispute", () => {
         vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network")));
         expect(await statusOf(parse(event("charge.dispute.created", { payment_intent: "pi_1" })))).toBe(503);
     });
-    it("answers 400 when payment_intent is missing or not a string id", async () => {
+    it("returns null with a warning when the charge has no payment_intent (not ours)", async () => {
         const fetch = fetchMock();
-        for (const bad of [{ refunded: true }, { refunded: true, payment_intent: "" }, { refunded: true, payment_intent: { id: "pi_1" } }]) {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => { });
+        for (const bad of [{ refunded: true }, { refunded: true, payment_intent: null }]) {
+            expect(await parse(event("charge.refunded", bad))).toBeNull();
+        }
+        expect(await parse(event("charge.dispute.created", { id: "dp_1" }))).toBeNull();
+        expect(warn).toHaveBeenCalledTimes(3);
+        warn.mockRestore();
+        expect(fetch).not.toHaveBeenCalled();
+    });
+    it("answers 400 when payment_intent is not a string id", async () => {
+        const fetch = fetchMock();
+        for (const bad of [{ refunded: true, payment_intent: "" }, { refunded: true, payment_intent: { id: "pi_1" } }]) {
             expect(await statusOf(parse(event("charge.refunded", bad)))).toBe(400);
         }
         expect(fetch).not.toHaveBeenCalled();
+    });
+});
+
+describe("Stripe parseWebhook: refund.failed", () => {
+    it("returns null and logs one ids-only warning", async () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => { });
+        expect(await parse(event("refund.failed", { id: "re_1", payment_intent: "pi_1", amount: 50000 }))).toBeNull();
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn).toHaveBeenCalledWith("[payments] stripe refund.failed re_1 pi pi_1");
+        warn.mockRestore();
+    });
+    it("answers 400 when the ids are not strings", async () => {
+        for (const bad of [{ id: 5, payment_intent: "pi_1" }, { id: "re_1" }, { id: "re_1", payment_intent: {} }]) {
+            expect(await statusOf(parse(event("refund.failed", bad)))).toBe(400);
+        }
     });
 });
 

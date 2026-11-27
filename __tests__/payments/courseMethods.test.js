@@ -57,6 +57,13 @@ describe("course details carry the enabled payment methods", () => {
         expect(await methodsOf()).toEqual(["vietqr"]);
     });
 
+    it("vietqr is offered only for VND", async () => {
+        process.env.PAYMENT_METHODS = "vietqr,card";
+        const { getAvailableMethods } = await import("@/services/payments");
+        expect(getAvailableMethods({ amountMinor: 20000, currency: "VND" })).toEqual(["vietqr", "card"]);
+        expect(getAvailableMethods({ amountMinor: 20000, currency: "USD" })).toEqual(["card"]);
+    });
+
     it("a cached row still follows a changed PAYMENT_METHODS, for guests and signed-in users", async () => {
         getCourseDetails.mockResolvedValue({ rows: [row(149000)] });
         expect(await methodsOf()).toEqual(["vietqr"]);
