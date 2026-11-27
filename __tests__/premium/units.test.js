@@ -222,6 +222,15 @@ describe("request validation and error mapping", () => {
         expect(purchaseSchema.safeParse({ courseId: "c1; DROP TABLE", idempotencyKey: "abcdefgh12" }).success).toBe(false);
     });
 
+    it("purchaseSchema accepts method vietqr|card, rejects others", () => {
+        const base = { courseId: "c1", idempotencyKey: "abcdefgh12" };
+        expect(purchaseSchema.safeParse(base).success).toBe(true);
+        expect(purchaseSchema.safeParse({ ...base, method: "vietqr" }).success).toBe(true);
+        expect(purchaseSchema.safeParse({ ...base, method: "card" }).success).toBe(true);
+        expect(purchaseSchema.safeParse({ ...base, method: "paypal" }).success).toBe(false);
+        expect(purchaseSchema.safeParse({ ...base, method: "CARD" }).success).toBe(false);
+    });
+
     it("requires the data of each onboarding step", () => {
         expect(onboardingStepSchema.safeParse({ step: "role" }).success).toBe(false);
         expect(onboardingStepSchema.safeParse({ step: "level_goals", experienceLevel: "junior", goalCodes: [] }).success).toBe(false);

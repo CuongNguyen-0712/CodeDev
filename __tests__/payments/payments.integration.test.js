@@ -1,0 +1,360 @@
+import crypto from "node:crypto";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+/**
+ * Money checkout, provider webhooks and offers against a real PostgreSQL (DATABASE_URL). Provider
+ * HTTP calls are stubbed with `fetch`. Fixtures use the PAY_ prefix and are removed in afterAll
+ * (identity.audit_log is append-only and stays). The helpers below are shared by later payment tests.
+ */
+const hasDb = Boolean(process.env.DATABASE_URL);
+const TAG = `PAY_${Date.now().toString(36)}${crypto.randomBytes(2).toString("hex")}`;
+const STRIPE_SECRET = "whsec_test_x";
+const PAYOS_CHECKSUM = "payos-checksum-key-for-tests";
+const MOCK_SECRET = crypto.randomBytes(24).toString("hex");
+
+let sql, dbPool, commerceService, generateSonyflake, webhookPOST, payosDataSignature, signatureHeader;
+
+const users = {};
+const courses = {};
+const originalFetch = globalThis.fetch;
+let seq = 0;
+const next = () => `${TAG}${++seq}`;
+
+const one = async (text, params) => (await sql(text, params)).rows[0];
+const key = () => crypto.randomUUID();
+
+async function makeUser(name) {
+    const id = generateSonyflake();
+    const publicId = `${TAG}_${name}`;
+    await sql(
+        `INSERT INTO identity.users (id, public_id, username, email, email_verified) VALUES ($1, $2, $3, $4, true)`,
+        [id, publicId, publicId, `${publicId}@test.invalid`]
+    );
+    await sql(`INSERT INTO profile.info (user_id, surname, name) VALUES ($1, 'Test', $2)`, [id, name.slice(0, 30)]);
+    users[name] = { id: String(id), publicId };
+    return users[name];
+}
+
+async function makeCourse(name, { money = 50000 } = {}) {
+    const publicId = `${TAG}-${name}`;
+    const course = await one(
+        `INSERT INTO catalog.course (title, concept, description, instructor, public_id, language_id, category_id, level, access_model, publish_status)
+         VALUES ($1, 'test', 'test course', 'Test', $2, (SELECT MIN(id) FROM catalog.language), (SELECT MIN(id) FROM catalog.category), 'intermediate', 'premium', 'published')
+         RETURNING id`,
+        [`Test ${name} ${TAG}`, publicId]
+    );
+    await sql(`INSERT INTO commerce.offer (public_id, course_id, price_type, amount, currency) VALUES ($1, $2, 'money', $3, 'VND')`,
+        [`ofr_${TAG}_${name}_m`, course.id, money]);
+    courses[name] = { id: String(course.id), publicId };
+    return courses[name];
+}
+
+/**
+ * Replaces global fetch. `routes` maps "METHOD /path-fragment" to a JSON body or a function
+ * (url, init) -> body | Response. Returns the recorded calls. Unmatched calls fail the test.
+ */
+function stubFetch(routes) {
+    const calls = [];
+    vi.stubGlobal("fetch", async (url, init = {}) => {
+        const method = init.method || "GET";
+        calls.push({ url: String(url), method, init });
+        const hit = Object.entries(routes).find(([route]) => {
+            const [m, fragment] = route.split(" ");
+            return m === method && String(url).includes(fragment);
+        });
+        if (!hit) throw new Error(`unexpected fetch ${method} ${url}`);
+        const out = typeof hit[1] === "function" ? await hit[1](String(url), init) : hit[1];
+        return out instanceof Response ? out : new Response(JSON.stringify(out), { status: 200, headers: { "content-type": "application/json" } });
+    });
+    return calls;
+}
+
+const payosCheckoutRoute = () => ({
+    "POST /v2/payment-requests": () => ({ code: "00", desc: "success", data: { paymentLinkId: next(), checkoutUrl: `https://pay.payos.vn/web/${next()}` } }),
+});
+const stripeCheckoutRoute = () => ({
+    "POST /checkout/sessions": () => ({ id: `cs_test_${next()}`, url: `https://checkout.stripe.com/c/pay/${next()}` }),
+});
+
+async function post(provider, rawBody, headers = {}) {
+    const req = new Request(`http://localhost/api/webhooks/payments/${provider}`, {
+        method: "POST",
+        body: rawBody,
+        headers: { "content-type": "application/json", ...headers },
+    });
+    const res = await webhookPOST(req, { params: Promise.resolve({ provider }) });
+    return { status: res.status, body: await res.json() };
+}
+
+/** Signed payOS delivery; `data` is the payload's `data` object, `signature` overrides the computed one. */
+async function payosWebhook(data, { signature } = {}) {
+    const body = { code: "00", desc: "success", success: true, data, signature: signature ?? payosDataSignature(data, PAYOS_CHECKSUM) };
+    return post("payos", JSON.stringify(body));
+}
+
+/** Signed Stripe delivery; `secret` overrides the signing secret. */
+async function stripeWebhook(event, { secret = process.env.STRIPE_WEBHOOK_SECRET } = {}) {
+    const rawBody = JSON.stringify(event);
+    return post("stripe", rawBody, { "stripe-signature": signatureHeader(secret, rawBody) });
+}
+
+const checkoutAs = (user, course, method) =>
+    commerceService.checkout({ userId: user.publicId, courseId: course.publicId, idempotencyKey: key(), method });
+
+const activeEntitlementCount = async (orderId) =>
+    Number((await one(
+        `SELECT COUNT(*)::int AS n FROM commerce.entitlement e JOIN commerce.orders o ON o.id = e.order_id
+         WHERE o.public_id = $1 AND e.status = 'active'`,
+        [orderId]
+    )).n);
+
+const paymentOf = (orderId) =>
+    one(
+        `SELECT p.public_id, p.provider, p.provider_ref, p.amount_minor, p.currency FROM commerce.payment p
+         JOIN commerce.orders o ON o.id = p.order_id WHERE o.public_id = $1`,
+        [orderId]
+    );
+
+const orderRow = (orderId) => one(`SELECT status, failure_reason FROM commerce.orders WHERE public_id = $1`, [orderId]);
+const eventCount = async (eventId) => Number((await one(`SELECT COUNT(*)::int AS n FROM commerce.payment_event WHERE event_id = $1`, [eventId])).n);
+
+const payosPaid = (payment, over = {}) => ({
+    orderCode: 123, amount: Number(payment.amount_minor), description: "CD", accountNumber: "1", reference: next(),
+    transactionDateTime: "2026-11-27 10:00:00", currency: "VND", paymentLinkId: payment.provider_ref, code: "00", desc: "success", ...over,
+});
+const stripeCompleted = (payment, over = {}) => ({
+    id: `evt_${next()}`, type: "checkout.session.completed",
+    data: { object: { id: payment.provider_ref, client_reference_id: payment.public_id, payment_status: "paid", amount_total: Number(payment.amount_minor), currency: "vnd", ...over } },
+});
+
+/** Sets env vars for one test; afterEach restores the baseline. */
+const baseline = {};
+function setEnv(vars) {
+    for (const [name, value] of Object.entries(vars)) {
+        if (!(name in baseline)) baseline[name] = process.env[name];
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+    }
+}
+const providerEnv = () => ({
+    PAYMENT_METHODS: "vietqr,card",
+    PAYMENT_PROVIDER: "payos",
+    PAYMENT_MOCK_WEBHOOK_SECRET: MOCK_SECRET,
+    PAYOS_CLIENT_ID: "client", PAYOS_API_KEY: "api", PAYOS_CHECKSUM_KEY: PAYOS_CHECKSUM,
+    STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: STRIPE_SECRET,
+});
+
+describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (PostgreSQL)", () => {
+    beforeAll(async () => {
+        ({ sql, dbPool } = await import("@/lib/db"));
+        ({ commerceService } = await import("@/services/commerce.service"));
+        ({ generateSonyflake } = await import("@/lib/sonyflake"));
+        ({ POST: webhookPOST } = await import("@/app/api/webhooks/payments/[provider]/route"));
+        ({ payosDataSignature } = await import("@/services/payments/payos"));
+        ({ signatureHeader } = await import("@/services/payments/signature"));
+        const ready = await one(`SELECT to_regclass('commerce.entitlement') AS t`);
+        if (!ready.t) throw new Error("Run `npm run db:migrate` first");
+
+        for (const name of ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n"]) await makeUser(name);
+        await makeCourse("main");
+        await makeCourse("cheap", { money: 10000 });
+        await makeCourse("both");
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        globalThis.fetch = originalFetch;
+        for (const [name, value] of Object.entries(baseline)) {
+            if (value === undefined) delete process.env[name];
+            else process.env[name] = value;
+            delete baseline[name];
+        }
+    });
+
+    afterAll(async () => {
+        if (!dbPool) return;
+        const client = await dbPool.connect();
+        try {
+            await client.query("BEGIN");
+            const userIds = Object.values(users).map((u) => u.id);
+            const courseIds = Object.values(courses).map((c) => c.id);
+            const orders = `SELECT id FROM commerce.orders WHERE user_id = ANY($1::bigint[])`;
+            await client.query(`DELETE FROM commerce.payment_event WHERE event_id LIKE $1 OR payment_id IN (SELECT id FROM commerce.payment WHERE order_id IN (SELECT id FROM commerce.orders WHERE user_id = ANY($2::bigint[])))`, [`%${TAG}%`, userIds]);
+            await client.query(`DELETE FROM commerce.payment WHERE order_id IN (${orders})`, [userIds]);
+            await client.query(`DELETE FROM commerce.entitlement WHERE user_id = ANY($1::bigint[])`, [userIds]);
+            await client.query(`DELETE FROM commerce.order_items WHERE order_id IN (${orders})`, [userIds]);
+            await client.query(`DELETE FROM commerce.orders WHERE user_id = ANY($1::bigint[])`, [userIds]);
+            await client.query(`DELETE FROM commerce.offer WHERE course_id = ANY($1::bigint[])`, [courseIds]);
+            await client.query(`DELETE FROM identity.users WHERE id = ANY($1::bigint[])`, [userIds]);
+            await client.query(`DELETE FROM catalog.course WHERE id = ANY($1::bigint[])`, [courseIds]);
+            await client.query("COMMIT");
+        } catch (error) {
+            await client.query("ROLLBACK").catch(() => { });
+            throw error;
+        } finally {
+            client.release();
+        }
+    });
+
+    it("vietqr checkout uses PAYMENT_PROVIDER and card checkout uses stripe", async () => {
+        setEnv(providerEnv());
+        const calls = stubFetch({ ...payosCheckoutRoute(), ...stripeCheckoutRoute() });
+
+        const viaPayos = await checkoutAs(users.a, courses.main, "vietqr");
+        expect((await paymentOf(viaPayos.orderId)).provider).toBe("payos");
+        expect(viaPayos.checkoutUrl).toContain("pay.payos.vn");
+
+        const viaStripe = await checkoutAs(users.b, courses.main, "card");
+        expect((await paymentOf(viaStripe.orderId)).provider).toBe("stripe");
+        expect(viaStripe.checkoutUrl).toContain("checkout.stripe.com");
+        // The course title reaches Stripe as the product name.
+        const stripeCall = calls.find((c) => c.url.includes("/checkout/sessions"));
+        expect(decodeURIComponent(stripeCall.init.body)).toContain(`Test main ${TAG}`);
+
+        setEnv({ PAYMENT_PROVIDER: "mock" });
+        const viaMock = await checkoutAs(users.c, courses.main);
+        expect((await paymentOf(viaMock.orderId)).provider).toBe("mock");
+    });
+
+    it("card checkout answers 503 PAYMENTS_DISABLED when stripe is off or card is not in PAYMENT_METHODS", async () => {
+        setEnv({ ...providerEnv(), STRIPE_WEBHOOK_SECRET: "" });
+        stubFetch({ ...payosCheckoutRoute(), ...stripeCheckoutRoute() });
+        await expect(checkoutAs(users.d, courses.main, "card")).rejects.toMatchObject({ status: 503, errorCode: "PAYMENTS_DISABLED" });
+
+        setEnv({ STRIPE_WEBHOOK_SECRET: STRIPE_SECRET, PAYMENT_METHODS: "vietqr" });
+        await expect(checkoutAs(users.d, courses.main, "card")).rejects.toMatchObject({ status: 503, errorCode: "PAYMENTS_DISABLED" });
+    });
+
+    it("with PAYMENT_METHODS=vietqr and stripe keys set, offers list only vietqr but a Stripe webhook is still processed", async () => {
+        setEnv(providerEnv());
+        stubFetch({ ...payosCheckoutRoute(), ...stripeCheckoutRoute() });
+        const order = await checkoutAs(users.e, courses.main, "card");
+        const payment = await paymentOf(order.orderId);
+
+        setEnv({ PAYMENT_METHODS: "vietqr" });
+        expect((await commerceService.getOffers({ courseId: courses.main.publicId })).money.methods).toEqual(["vietqr"]);
+        const res = await stripeWebhook(stripeCompleted(payment));
+        expect(res).toMatchObject({ status: 200, body: { result: "granted" } });
+        expect(await activeEntitlementCount(order.orderId)).toBe(1);
+    });
+
+    it("offers list vietqr and card at 50000 VND and only vietqr at 10000 VND", async () => {
+        setEnv(providerEnv());
+        expect((await commerceService.getOffers({ courseId: courses.main.publicId })).money).toMatchObject({ amountMinor: 50000, currency: "VND", methods: ["vietqr", "card"] });
+        expect((await commerceService.getOffers({ courseId: courses.cheap.publicId })).money.methods).toEqual(["vietqr"]);
+    });
+
+    it("a signed payOS paid webhook grants once; a repeat is duplicate", async () => {
+        setEnv(providerEnv());
+        stubFetch(payosCheckoutRoute());
+        const order = await checkoutAs(users.f, courses.main, "vietqr");
+        const data = payosPaid(await paymentOf(order.orderId));
+
+        expect(await payosWebhook(data)).toMatchObject({ status: 200, body: { received: true, result: "granted" } });
+        expect(await payosWebhook(data)).toMatchObject({ status: 200, body: { result: "duplicate" } });
+        expect(await activeEntitlementCount(order.orderId)).toBe(1);
+    });
+
+    it("a signed Stripe checkout.session.completed grants once; a repeat is duplicate", async () => {
+        setEnv(providerEnv());
+        stubFetch(stripeCheckoutRoute());
+        const order = await checkoutAs(users.g, courses.main, "card");
+        const event = stripeCompleted(await paymentOf(order.orderId));
+
+        expect(await stripeWebhook(event)).toMatchObject({ status: 200, body: { result: "granted" } });
+        expect(await stripeWebhook(event)).toMatchObject({ status: 200, body: { result: "duplicate" } });
+        expect(await activeEntitlementCount(order.orderId)).toBe(1);
+    });
+
+    it("a full charge.refunded revokes access; charge.dispute.created revokes access", async () => {
+        setEnv(providerEnv());
+        const intents = {};
+        const calls = stubFetch({
+            ...stripeCheckoutRoute(),
+            "GET /payment_intents/": (url) => ({ id: "pi", metadata: { paymentId: intents[decodeURIComponent(url.split("/").pop())] } }),
+        });
+
+        for (const [name, type] of [["h", "charge.refunded"], ["i", "charge.dispute.created"]]) {
+            const order = await checkoutAs(users[name], courses.main, "card");
+            const payment = await paymentOf(order.orderId);
+            expect(await stripeWebhook(stripeCompleted(payment))).toMatchObject({ body: { result: "granted" } });
+            expect(await activeEntitlementCount(order.orderId)).toBe(1);
+
+            intents[`pi_${name}`] = payment.public_id;
+            const res = await stripeWebhook({ id: `evt_${next()}`, type, data: { object: { payment_intent: `pi_${name}`, refunded: true } } });
+            expect(res).toMatchObject({ status: 200, body: { result: "revoked" } });
+            expect(await activeEntitlementCount(order.orderId)).toBe(0);
+        }
+        expect(calls.filter((c) => c.method === "GET")).toHaveLength(2);
+    });
+
+    it("a Stripe charge event whose PaymentIntent lookup fails answers 5xx so Stripe retries", async () => {
+        setEnv(providerEnv());
+        stubFetch({ "GET /payment_intents/": () => new Response("{}", { status: 500 }) });
+        const res = await stripeWebhook({ id: `evt_${next()}`, type: "charge.refunded", data: { object: { payment_intent: "pi_x", refunded: true } } });
+        expect(res.status).toBeGreaterThanOrEqual(500);
+    });
+
+    it("an ignorable event answers 200 ignored and writes no payment_event", async () => {
+        setEnv(providerEnv());
+        const linkId = next();
+        const res = await payosWebhook(payosPaid({ provider_ref: linkId, amount_minor: 1 }, { code: "01", desc: "failed" }));
+        expect(res).toMatchObject({ status: 200, body: { received: true, result: "ignored" } });
+        expect((await one(`SELECT COUNT(*)::int AS n FROM commerce.payment_event WHERE provider_ref = $1`, [linkId])).n).toBe(0);
+
+        const eventId = `evt_${next()}`;
+        expect(await stripeWebhook({ id: eventId, type: "customer.created", data: { object: { id: "cus_x" } } }))
+            .toMatchObject({ status: 200, body: { result: "ignored" } });
+        expect(await eventCount(eventId)).toBe(0);
+    });
+
+    it("the payOS confirm-webhook sample answers 200 unknown_payment", async () => {
+        setEnv(providerEnv());
+        const sample = {
+            orderCode: 123, amount: 3000, description: "VQRIO123", accountNumber: "12345678", reference: "TF230204212323",
+            transactionDateTime: "2023-02-04 18:25:00", currency: "VND", paymentLinkId: `${TAG}-sample`, code: "00", desc: "success",
+        };
+        expect(await payosWebhook(sample)).toMatchObject({ status: 200, body: { result: "unknown_payment" } });
+    });
+
+    it("bad signatures answer 401 for both providers", async () => {
+        setEnv(providerEnv());
+        const data = payosPaid({ provider_ref: next(), amount_minor: 1 });
+        expect((await payosWebhook(data, { signature: "0".repeat(64) })).status).toBe(401);
+        expect((await stripeWebhook(stripeCompleted({ provider_ref: "cs_x", public_id: "pay_x", amount_minor: 1 }), { secret: "whsec_wrong" })).status).toBe(401);
+    });
+
+    it("a payOS paid amount below the order amount grants nothing", async () => {
+        setEnv(providerEnv());
+        stubFetch(payosCheckoutRoute());
+        const order = await checkoutAs(users.j, courses.main, "vietqr");
+        const payment = await paymentOf(order.orderId);
+
+        expect(await payosWebhook(payosPaid(payment, { amount: Number(payment.amount_minor) - 1 }))).toMatchObject({ status: 200, body: { result: "amount_mismatch" } });
+        expect(await activeEntitlementCount(order.orderId)).toBe(0);
+    });
+
+    it("paying the same course by both methods leaves the second order already_owned_refund_required", async () => {
+        setEnv(providerEnv());
+        stubFetch({ ...payosCheckoutRoute(), ...stripeCheckoutRoute() });
+        const viaPayos = await checkoutAs(users.k, courses.both, "vietqr");
+        const viaStripe = await checkoutAs(users.k, courses.both, "card");
+        expect(viaStripe.orderId).not.toBe(viaPayos.orderId);
+
+        expect(await payosWebhook(payosPaid(await paymentOf(viaPayos.orderId)))).toMatchObject({ body: { result: "granted" } });
+        expect(await stripeWebhook(stripeCompleted(await paymentOf(viaStripe.orderId)))).toMatchObject({ body: { result: "already_owned" } });
+
+        expect((await orderRow(viaStripe.orderId)).failure_reason).toBe("already_owned_refund_required");
+        expect(await activeEntitlementCount(viaPayos.orderId)).toBe(1);
+        expect(await activeEntitlementCount(viaStripe.orderId)).toBe(0);
+    });
+
+    it("a provider answering 200 with an error body makes checkout answer 502 PROVIDER_UNAVAILABLE and closes the order", async () => {
+        setEnv(providerEnv());
+        stubFetch({ "POST /v2/payment-requests": { code: "20", desc: "error", data: null } });
+        await expect(checkoutAs(users.l, courses.main, "vietqr")).rejects.toMatchObject({ status: 502, errorCode: "PROVIDER_UNAVAILABLE" });
+        const row = await one(
+            `SELECT p.status FROM commerce.payment p JOIN commerce.orders o ON o.id = p.order_id WHERE o.user_id = $1`, [users.l.id]);
+        expect(row.status).toBe("failed");
+    });
+});

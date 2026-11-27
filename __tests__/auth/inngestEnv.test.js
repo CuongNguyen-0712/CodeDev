@@ -57,3 +57,43 @@ describe("performance settings in the start-up check", () => {
         expect(names({ ...production, CRON_SECRET: "c" })).not.toContain("HEALTH_TOKEN");
     });
 });
+
+describe("payment settings in the start-up check", () => {
+    const inngest = { WORKFLOW_INNGEST_EVENT_KEY: "k", WORKFLOW_INNGEST_SIGNING_KEY: "s" };
+    const payos = { PAYOS_CLIENT_ID: "a", PAYOS_API_KEY: "b", PAYOS_CHECKSUM_KEY: "c" };
+    const base = { ...production, ...inngest, PAYMENT_PROVIDER: "payos", ...payos };
+    const messages = (env) => checkEnvironment(env);
+    const text = (list) => list.join(" | ");
+
+    it("deployed: a valid vietqr-only setup is clean", () => {
+        const r = messages(base);
+        expect(text([...r.fatal, ...r.errors])).not.toMatch(/PAYMENT|PAYOS|STRIPE|Payments/);
+    });
+
+    it("deployed: unknown PAYMENT_METHODS value, vietqr+payos without keys, card without a working stripe, production with a _test_ key, payments without Inngest are errors", () => {
+        expect(text(messages({ ...base, PAYMENT_METHODS: "vietqr,paypal" }).errors)).toContain("PAYMENT_METHODS");
+        const noKeys = messages({ ...production, ...inngest, PAYMENT_PROVIDER: "payos", PAYOS_CLIENT_ID: "a" }).errors;
+        expect(text(noKeys)).toContain("PAYOS_API_KEY / PAYOS_CHECKSUM_KEY");
+        expect(text(noKeys)).not.toContain("a / ");
+        expect(text(messages({ ...base, PAYMENT_METHODS: "vietqr,card" }).errors)).toContain("card is in PAYMENT_METHODS");
+        const testKey = messages({ ...base, PAYMENT_METHODS: "vietqr,card", STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: "whsec_x" }).errors;
+        expect(text(testKey)).toContain("test key in production");
+        expect(text(testKey)).toContain("card is in PAYMENT_METHODS");
+        expect(text(messages({ ...production, PAYMENT_PROVIDER: "payos", ...payos }).errors)).toContain("Payments need Inngest");
+        expect(text(messages({ ...production, PAYMENT_METHODS: "card", STRIPE_SECRET_KEY: "sk_live_x", STRIPE_WEBHOOK_SECRET: "whsec_x" }).errors)).toContain("Payments need Inngest");
+        const live = messages({ ...base, PAYMENT_METHODS: "vietqr,card", STRIPE_SECRET_KEY: "rk_live_x", STRIPE_WEBHOOK_SECRET: "whsec_x" });
+        expect(text([...live.fatal, ...live.errors])).not.toMatch(/STRIPE|card is in/);
+    });
+
+    it("a stripe key without webhook secret while card is off is only a warning", () => {
+        const r = messages({ ...base, STRIPE_SECRET_KEY: "rk_live_x" });
+        expect(text(r.warnings)).toContain("card payments off");
+        expect(text([...r.fatal, ...r.errors])).not.toMatch(/STRIPE|card/);
+    });
+
+    it("a _live_ key outside production is fatal, and no secret value is ever printed", () => {
+        const r = messages({ ...base, APP_ENV: "staging", STRIPE_SECRET_KEY: "sk_live_SECRETVALUE" });
+        expect(text(r.fatal)).toContain("live key outside production");
+        expect(JSON.stringify(r)).not.toContain("SECRETVALUE");
+    });
+});

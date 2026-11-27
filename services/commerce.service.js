@@ -3,7 +3,7 @@ import { ApiError } from "@/lib/error/apiError";
 import { invalidateUserCache } from "@/lib/cacheKeys";
 import { publishToUser } from "@/lib/pusher";
 import { events, progressReasons } from "@/lib/realtime";
-import { getCheckoutProvider } from "@/services/payments";
+import { getAvailableMethods, getCheckoutProvider, ORDER_TTL_MINUTES } from "@/services/payments";
 import { sha256Hex } from "@/services/payments/signature";
 import { emailVerificationService } from "@/services/emailVerification.service";
 import { notificationService } from "@/services/notification.service";
@@ -67,14 +67,14 @@ export const commerceService = {
     },
 
     /** Creates (or reuses) a pending order and its provider checkout. Never grants access. */
-    checkout: async ({ userId, courseId, idempotencyKey }) => {
+    checkout: async ({ userId, courseId, idempotencyKey, method = "vietqr" }) => {
         await emailVerificationService.assertVerified(userId);
-        const provider = getCheckoutProvider();
+        const provider = getCheckoutProvider(method);
         if (!provider) {
             throw new ApiError("Online payment is not available yet.", 503, { code: "PAYMENTS_DISABLED", expose: true });
         }
 
-        const { rows } = await commerceDb.createMoneyOrder({ userId, courseId, idempotencyKey, provider: provider.name });
+        const { rows } = await commerceDb.createMoneyOrder({ userId, courseId, idempotencyKey, provider: provider.name, ttlMinutes: ORDER_TTL_MINUTES });
         const order = rows[0];
         if (!order) throw new Error("Order creation returned no result");
 
@@ -84,11 +84,13 @@ export const commerceService = {
 
         let checkout;
         try {
+            const courseTitle = (await commerceDb.getOrder({ userId, orderId: order.order_id })).rows[0]?.course_title;
             checkout = await provider.createCheckout({
                 orderId: order.order_id,
                 paymentId: order.payment_id,
                 amountMinor: toNumber(order.amount_minor),
                 currency: order.currency,
+                courseTitle,
             });
         } catch (error) {
             console.error("[commerce] provider checkout failed:", provider.name, error?.message);
@@ -210,8 +212,9 @@ export const commerceService = {
         const { rows } = await commerceDb.getOffers({ courseId });
         const money = rows.find((row) => row.price_type === "money");
         const points = rows.find((row) => row.price_type === "points");
+        const amountMinor = money ? toNumber(money.amount) : null;
         return {
-            money: money ? { amountMinor: toNumber(money.amount), currency: money.currency } : null,
+            money: money ? { amountMinor, currency: money.currency, methods: getAvailableMethods({ amountMinor, currency: money.currency }) } : null,
             points: points ? { amount: toNumber(points.amount) } : null,
         };
     },
