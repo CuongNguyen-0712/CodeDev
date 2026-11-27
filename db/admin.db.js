@@ -184,17 +184,32 @@ export const adminDb = {
         return rows[0];
     },
 
-    /** Points order of any user, locked (refunds). */
+    /** Order of any user, locked (refunds). */
     lockOrder: async (client, orderPublicId) => {
         const { rows } = await client.query(
             `SELECT o.id, o.public_id, o.user_id, o.status, o.payment_method::text AS method, o.points_total,
-                    u.public_id AS user_public_id
+                    o.failure_reason, o.amount_minor, o.currency, u.public_id AS user_public_id
              FROM commerce.orders o JOIN identity.users u ON u.id = o.user_id
              WHERE o.public_id = $1
              FOR UPDATE OF o`,
             [orderPublicId]
         );
         return rows[0] || null;
+    },
+
+    /** The latest payment of an order (money orders; points orders have none). */
+    getOrderPayment: async (orderPublicId) => (await sql(
+        `SELECT p.id, p.public_id, p.provider, p.provider_ref, p.status
+         FROM commerce.payment p JOIN commerce.orders o ON o.id = p.order_id
+         WHERE o.public_id = $1 ORDER BY p.id DESC LIMIT 1`,
+        [orderPublicId]
+    )).rows[0] || null,
+
+    markPaymentRefunded: async (client, paymentDbId) => {
+        await client.query(
+            `UPDATE commerce.payment SET status = 'refunded', refunded_at = now(), updated_at = now() WHERE id = $1`,
+            [paymentDbId]
+        );
     },
 
     markOrderRefunded: async (client, orderDbId) => {
@@ -293,6 +308,7 @@ export const adminDb = {
             sql(
                 `SELECT o.public_id AS id, o.id::text AS cursor_id, o.status, o.payment_method, o.currency, o.amount_minor, o.points_total,
                         o.created_at, o.failure_reason, u.username, u.public_id AS user_public_id,
+                        (SELECT p.provider FROM commerce.payment p WHERE p.order_id = o.id ORDER BY p.id DESC LIMIT 1) AS provider,
                         (SELECT string_agg(c.title, ', ' ORDER BY oi.id) FROM commerce.order_items oi
                           JOIN catalog.course c ON c.id = oi.course_id WHERE oi.order_id = o.id) AS course_title
                  FROM commerce.orders o

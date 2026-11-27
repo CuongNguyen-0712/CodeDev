@@ -12,11 +12,12 @@ const STRIPE_SECRET = "whsec_test_x";
 const PAYOS_CHECKSUM = "payos-checksum-key-for-tests";
 const MOCK_SECRET = crypto.randomBytes(24).toString("hex");
 
-let sql, dbPool, commerceService, commerceDb,generateSonyflake, webhookPOST, payosDataSignature, signatureHeader;
+let sql, dbPool, commerceService, commerceDb, adminService, generateSonyflake, webhookPOST, payosDataSignature, signatureHeader;
 
 const users = {};
 const SYNC_USERS = Array.from({ length: 28 }, (_, i) => `s${i}`);
 const REC_USERS = Array.from({ length: 10 }, (_, i) => `r${i}`);
+const REF_USERS = Array.from({ length: 16 }, (_, i) => `x${i}`);
 const courses = {};
 const originalFetch = globalThis.fetch;
 let seq = 0;
@@ -151,6 +152,7 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
         ({ sql, dbPool } = await import("@/lib/db"));
         ({ commerceService } = await import("@/services/commerce.service"));
         ({ commerceDb } = await import("@/db/commerce.db"));
+        ({ adminService } = await import("@/services/admin.service"));
         ({ generateSonyflake } = await import("@/lib/sonyflake"));
         ({ POST: webhookPOST } = await import("@/app/api/webhooks/payments/[provider]/route"));
         ({ payosDataSignature } = await import("@/services/payments/payos"));
@@ -158,7 +160,7 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
         const ready = await one(`SELECT to_regclass('commerce.entitlement') AS t`);
         if (!ready.t) throw new Error("Run `npm run db:migrate` first");
 
-        for (const name of ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", ...SYNC_USERS, ...REC_USERS]) await makeUser(name);
+        for (const name of ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", ...SYNC_USERS, ...REC_USERS, ...REF_USERS, "adm"]) await makeUser(name);
         await makeCourse("main");
         await makeCourse("cheap", { money: 10000 });
         await makeCourse("both");
@@ -637,6 +639,168 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
             setEnv({ ...providerEnv(), PAYOS_CLIENT_ID: undefined, PAYOS_API_KEY: undefined, PAYOS_CHECKSUM_KEY: undefined, STRIPE_SECRET_KEY: undefined, STRIPE_WEBHOOK_SECRET: undefined });
             const calls = stubFetch({});
             expect(await commerceService.reconcilePayments()).toEqual({ checked: 0, changed: 0, failed: 0 });
+            expect(calls).toHaveLength(0);
+        });
+    });
+
+    describe("admin money refunds", () => {
+        let refUser = 0;
+        const freshUser = () => users[REF_USERS[refUser++]];
+        const refund = (orderId, extra = {}) =>
+            adminService.refundOrder({ actor: { id: users.adm.id }, orderId, reason: "test refund", transferReference: "FT-1234", ip: "127.0.0.1", ...extra });
+        const auditOf = (orderId, action = "order.refund") =>
+            one(`SELECT reason, after FROM identity.audit_log WHERE target_id = $1 AND action = $2 ORDER BY id DESC LIMIT 1`, [orderId, action]);
+        const paymentStatus = async (orderId) => (await one(`SELECT p.status FROM commerce.payment p JOIN commerce.orders o ON o.id = p.order_id WHERE o.public_id = $1`, [orderId])).status;
+        const payosStatusBody = (status, amountPaid) => ({ code: "00", desc: "success", data: { status, amountPaid } });
+
+        /** A completed payOS order. */
+        async function paidPayos() {
+            setEnv(providerEnv());
+            stubFetch(payosCheckoutRoute());
+            const user = freshUser();
+            const { orderId } = await checkoutAs(user, courses.main, "vietqr");
+            const payment = await paymentOf(orderId);
+            await payosWebhook(payosPaid(payment));
+            return { user, orderId, payment };
+        }
+        /** A completed Stripe order; `refundBody` is the Refunds API answer. */
+        async function paidStripe(refundBody) {
+            setEnv(providerEnv());
+            const user = freshUser();
+            stubFetch(stripeCheckoutRoute());
+            const { orderId } = await checkoutAs(user, courses.main, "card");
+            const payment = await paymentOf(orderId);
+            await stripeWebhook(stripeCompleted(payment));
+            const calls = stubFetch({
+                "GET /checkout/sessions/": { id: payment.provider_ref, payment_intent: "pi_refund" },
+                "POST /refunds": refundBody,
+            });
+            return { user, orderId, payment, calls };
+        }
+
+        it("payOS: refunds a completed order, revokes access, audit has the transfer reference", async () => {
+            const { orderId, payment } = await paidPayos();
+            const calls = stubFetch({ "GET /v2/payment-requests/": payosStatusBody("PAID", Number(payment.amount_minor)) });
+            expect(await refund(orderId)).toMatchObject({ orderId, status: "refunded", amountRefunded: Number(payment.amount_minor) });
+            expect(calls).toHaveLength(1);
+            expect(await activeEntitlementCount(orderId)).toBe(0);
+            expect((await orderRow(orderId)).status).toBe("refunded");
+            expect(await paymentStatus(orderId)).toBe("refunded");
+            expect((await auditOf(orderId)).after).toMatchObject({ status: "refunded", amountRefunded: Number(payment.amount_minor), currency: "VND", transferReference: "FT-1234", revoked: 1 });
+        });
+
+        it("payOS: a second refund is 409; amountPaid 0 is 409 NOTHING_RECEIVED; payOS down is 502 with no change", async () => {
+            const { orderId, payment } = await paidPayos();
+            stubFetch({ "GET /v2/payment-requests/": payosStatusBody("PAID", Number(payment.amount_minor)) });
+            await refund(orderId);
+            await expect(refund(orderId)).rejects.toMatchObject({ status: 409, errorCode: "ORDER_NOT_REFUNDABLE" });
+
+            const zero = await paidPayos();
+            stubFetch({ "GET /v2/payment-requests/": payosStatusBody("PAID", 0) });
+            await expect(refund(zero.orderId)).rejects.toMatchObject({ status: 409, errorCode: "NOTHING_RECEIVED" });
+
+            const down = await paidPayos();
+            stubFetch({ "GET /v2/payment-requests/": new Response("{}", { status: 500 }) });
+            await expect(refund(down.orderId)).rejects.toMatchObject({ status: 502, errorCode: "PROVIDER_UNAVAILABLE" });
+            for (const o of [zero, down]) {
+                expect(await activeEntitlementCount(o.orderId)).toBe(1);
+                expect((await orderRow(o.orderId)).status).toBe("completed");
+            }
+        });
+
+        it("payOS needs a transferReference (422) before anything is called", async () => {
+            const { orderId } = await paidPayos();
+            const calls = stubFetch({});
+            await expect(refund(orderId, { transferReference: undefined })).rejects.toMatchObject({ status: 422, errorCode: "TRANSFER_REFERENCE_REQUIRED" });
+            expect(calls).toHaveLength(0);
+        });
+
+        it("mock: refunds the order amount without asking a provider", async () => {
+            const { orderId, payment } = await paidPayos();
+            await sql(`UPDATE commerce.payment SET provider = 'mock' WHERE public_id = $1`, [payment.public_id]);
+            const calls = stubFetch({});
+            expect(await refund(orderId)).toMatchObject({ status: "refunded", amountRefunded: Number(payment.amount_minor) });
+            expect(calls).toHaveLength(0);
+            expect(await activeEntitlementCount(orderId)).toBe(0);
+        });
+
+        it("payOS: refunds an underpaid order with amountRefunded = amountPaid and revokes nothing", async () => {
+            setEnv(providerEnv());
+            stubFetch(payosCheckoutRoute());
+            const user = freshUser();
+            const { orderId } = await checkoutAs(user, courses.main, "vietqr");
+            stubFetch({ "GET /v2/payment-requests/": payosStatusBody("EXPIRED", 1000) });
+            await commerceService.syncOrder({ userId: user.publicId, orderId });
+            expect((await orderRow(orderId)).failure_reason).toBe("underpaid_refund_required");
+
+            expect(await refund(orderId)).toMatchObject({ status: "refunded", amountRefunded: 1000 });
+            expect(await activeEntitlementCount(orderId)).toBe(0);
+            expect((await auditOf(orderId)).after).toMatchObject({ amountRefunded: 1000, revoked: 0 });
+            expect(await paymentStatus(orderId)).toBe("refunded");
+        });
+
+        it("Stripe: refund succeeded marks refunded at once; the later charge.refunded webhook is ignored_out_of_order", async () => {
+            const { orderId, payment, calls } = await paidStripe({ id: "re_ok", status: "succeeded", amount: 50000 });
+            expect(await refund(orderId, { transferReference: undefined })).toMatchObject({ status: "refunded", amountRefunded: 50000 });
+            expect(calls.find((c) => c.method === "POST").init.headers["Idempotency-Key"]).toBe(`refund:${orderId}`);
+            expect(await activeEntitlementCount(orderId)).toBe(0);
+            expect((await auditOf(orderId)).after).toMatchObject({ amountRefunded: 50000, stripeRefundId: "re_ok", revoked: 1 });
+
+            stubFetch({ "GET /payment_intents/": { id: "pi_refund", metadata: { paymentId: payment.public_id } } });
+            const res = await stripeWebhook({ id: `evt_${next()}`, type: "charge.refunded", data: { object: { payment_intent: "pi_refund", refunded: true } } });
+            expect(res).toMatchObject({ status: 200, body: { result: "ignored_out_of_order" } });
+        });
+
+        it("Stripe: refund pending returns pending, keeps access, and charge.refunded later revokes it", async () => {
+            const { orderId, payment } = await paidStripe({ id: "re_p", status: "pending", amount: 50000 });
+            expect(await refund(orderId, { transferReference: undefined })).toMatchObject({ orderId, status: "pending" });
+            expect(await activeEntitlementCount(orderId)).toBe(1);
+            expect((await orderRow(orderId)).status).toBe("completed");
+            expect(await auditOf(orderId, "order.refund_requested")).toBeTruthy();
+
+            stubFetch({ "GET /payment_intents/": { id: "pi_refund", metadata: { paymentId: payment.public_id } } });
+            const res = await stripeWebhook({ id: `evt_${next()}`, type: "charge.refunded", data: { object: { payment_intent: "pi_refund", refunded: true } } });
+            expect(res).toMatchObject({ body: { result: "revoked" } });
+            expect(await activeEntitlementCount(orderId)).toBe(0);
+        });
+
+        it("Stripe: refund failed is 502 REFUND_FAILED with no change; transferReference is not required", async () => {
+            const bodies = [
+                { id: "re_f", status: "failed", amount: 50000 },
+                { id: "re_c", status: "canceled", amount: 50000 },
+                { id: "re_x", status: "weird", amount: 50000 },
+                { id: "re_y", status: "succeeded", amount: "50000" },
+            ];
+            for (const body of bodies) {
+                const { orderId } = await paidStripe(body);
+                await expect(refund(orderId, { transferReference: undefined })).rejects.toMatchObject({ status: 502, errorCode: "REFUND_FAILED" });
+                expect(await activeEntitlementCount(orderId)).toBe(1);
+                expect((await orderRow(orderId)).status).toBe("completed");
+            }
+        });
+
+        it("already_owned_refund_required refunds without touching the entitlement from the other source", async () => {
+            setEnv(providerEnv());
+            stubFetch({ ...payosCheckoutRoute(), ...stripeCheckoutRoute() });
+            const user = freshUser();
+            const viaPayos = await checkoutAs(user, courses.both, "vietqr");
+            const viaStripe = await checkoutAs(user, courses.both, "card");
+            await payosWebhook(payosPaid(await paymentOf(viaPayos.orderId)));
+            await stripeWebhook(stripeCompleted(await paymentOf(viaStripe.orderId)));
+            expect((await orderRow(viaStripe.orderId)).failure_reason).toBe("already_owned_refund_required");
+
+            stubFetch({ "GET /checkout/sessions/": { payment_intent: "pi_dup" }, "POST /refunds": { id: "re_dup", status: "succeeded", amount: 50000 } });
+            expect(await refund(viaStripe.orderId)).toMatchObject({ status: "refunded" });
+            expect((await orderRow(viaStripe.orderId)).status).toBe("refunded");
+            expect(await activeEntitlementCount(viaPayos.orderId)).toBe(1);
+        });
+
+        it("a pending order with nothing flagged is 409", async () => {
+            setEnv(providerEnv());
+            stubFetch(payosCheckoutRoute());
+            const { orderId } = await checkoutAs(freshUser(), courses.main, "vietqr");
+            const calls = stubFetch({});
+            await expect(refund(orderId)).rejects.toMatchObject({ status: 409, errorCode: "ORDER_NOT_REFUNDABLE" });
             expect(calls).toHaveLength(0);
         });
     });

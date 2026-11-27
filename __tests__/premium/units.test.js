@@ -10,7 +10,7 @@ import { onboardingKeys } from "@/keys/onboarding.keys";
 import { courseKeys } from "@/keys/course.keys";
 import { userKeys } from "@/keys/user.keys";
 import { DB_BUSINESS_ERRORS, toSafeError } from "@/lib/error/apiError";
-import { onboardingStepSchema, purchaseSchema } from "@/lib/validation/premium";
+import { adminRefundSchema, onboardingStepSchema, purchaseSchema } from "@/lib/validation/premium";
 
 /** Recommendation rules, webhook signatures, cache invalidation lists: no database needed. */
 
@@ -229,6 +229,16 @@ describe("request validation and error mapping", () => {
         expect(purchaseSchema.safeParse({ ...base, method: "card" }).success).toBe(true);
         expect(purchaseSchema.safeParse({ ...base, method: "paypal" }).success).toBe(false);
         expect(purchaseSchema.safeParse({ ...base, method: "CARD" }).success).toBe(false);
+    });
+
+    it("adminRefundSchema accepts a 3-100 character transferReference and rejects 2, 101 and unknown keys", () => {
+        const base = { reason: "customer asked" };
+        expect(adminRefundSchema.safeParse(base).success).toBe(true);
+        expect(adminRefundSchema.safeParse({ ...base, transferReference: "abc" }).success).toBe(true);
+        expect(adminRefundSchema.safeParse({ ...base, transferReference: "a".repeat(100) }).success).toBe(true);
+        expect(adminRefundSchema.safeParse({ ...base, transferReference: "ab" }).success).toBe(false);
+        expect(adminRefundSchema.safeParse({ ...base, transferReference: "a".repeat(101) }).success).toBe(false);
+        expect(adminRefundSchema.safeParse({ ...base, amount: 1 }).success).toBe(false);
     });
 
     it("requires the data of each onboarding step", () => {

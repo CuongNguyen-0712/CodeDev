@@ -7,14 +7,14 @@ import { adminService } from "@/services/admin.service";
 
 const ORDER_ID = /^ord_[0-9a-f]{32}$/;
 
-// Refunds a points order (points back, access revoked, audit log). Idempotent per order.
+// Refunds an order: points back, or money (payOS/mock: the admin records the bank transfer; Stripe: Refunds API). Access revoked, audit log. Idempotent per order.
 export const POST = apiRoute(
     async ({ req, userId, params }) => {
         const actor = await requirePermission(userId, ["admin.read", "order.refund"]);
         await requireRecentAuth(actor);
         if (!ORDER_ID.test(params.id || "")) throw new ApiError("Order not found", 404);
-        const { reason } = parseOrThrow(adminRefundSchema, await readJson(req));
-        return adminService.refundPointsOrder({ actor, orderId: params.id, reason, ip: RateLimiter.getClientIp(req) });
+        const { reason, transferReference } = parseOrThrow(adminRefundSchema, await readJson(req));
+        return adminService.refundOrder({ actor, orderId: params.id, reason, transferReference, ip: RateLimiter.getClientIp(req) });
     },
     { context: "api/admin/orders/[id]/refund", csrf: true, limiter: rateLimiters.admin }
 );

@@ -44,7 +44,7 @@ export const adminClient = {
     })).data,
     getOrder: async (orderId) => (await apiClient.get(`/admin/orders/${encodeURIComponent(orderId)}`)).data,
     search: async ({ q, type }) => (await apiClient.get('/admin/search', { params: { q, type: type || undefined } })).data,
-    refundOrder: async ({ orderId, reason }) => (await apiClient.post(`/admin/orders/${encodeURIComponent(orderId)}/refund`, { reason })).data,
+    refundOrder: async ({ orderId, reason, transferReference }) => (await apiClient.post(`/admin/orders/${encodeURIComponent(orderId)}/refund`, { reason, transferReference })).data,
     getAudit: async ({ before, ...filters }) => (await apiClient.get('/admin/audit', {
         params: Object.fromEntries(Object.entries({ ...filters, before }).filter(([, value]) => value)),
     })).data,
