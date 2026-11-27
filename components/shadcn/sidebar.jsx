@@ -160,22 +160,31 @@ function useSidebarWidth(enabled) {
 }
 
 function SidebarResizeHandle({ side, width, setWidth, persist, setDragging }) {
+  // Live width for the drag end: the last render's `width` can be one move behind.
+  const live = React.useRef(width)
   const change = (px) => { setWidth(px); persist(px) }
   const onKeyDown = (event) => {
-    const next = { ArrowRight: width + SIDEBAR_STEP_PX, ArrowLeft: width - SIDEBAR_STEP_PX, Home: SIDEBAR_MIN_PX, End: SIDEBAR_MAX_PX }[event.key]
+    // The arrow points where the edge moves: on a right sidebar, ArrowLeft widens it.
+    const step = side === "left" ? SIDEBAR_STEP_PX : -SIDEBAR_STEP_PX
+    const next = { ArrowRight: width + step, ArrowLeft: width - step, Home: SIDEBAR_MIN_PX, End: SIDEBAR_MAX_PX }[event.key]
     if (next === undefined) return
     event.preventDefault()
     change(next)
   }
   const onPointerMove = (event) => {
     if (!event.currentTarget.hasPointerCapture?.(event.pointerId)) return
-    setWidth(side === "left" ? event.clientX : window.innerWidth - event.clientX)
+    const px = side === "left" ? event.clientX : window.innerWidth - event.clientX
+    live.current = px
+    setWidth(px)
   }
   // Up, cancel and lost capture all end the drag; the shown width is what gets saved.
+  const dragging = React.useRef(false)
   const endDrag = (event) => {
+    if (!dragging.current) return
+    dragging.current = false
     if (event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
     setDragging(false)
-    persist(width)
+    persist(live.current)
   }
 
   return (
@@ -189,7 +198,7 @@ function SidebarResizeHandle({ side, width, setWidth, persist, setDragging }) {
       tabIndex={0}
       data-slot="sidebar-resize-handle"
       onKeyDown={onKeyDown}
-      onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture?.(event.pointerId); setDragging(true) }}
+      onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture?.(event.pointerId); dragging.current = true; live.current = width; setDragging(true) }}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}

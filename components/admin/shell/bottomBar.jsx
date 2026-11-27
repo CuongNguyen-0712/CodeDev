@@ -15,7 +15,7 @@ const ITEM = "relative flex min-w-0 flex-1 flex-col items-center justify-center 
 
 /** Phone-only bottom navigation: Overview and the first sections the admin may open, then "More" for the full sidebar sheet. */
 export default function BottomBar({ permissions, activeKey, counts = {} }) {
-    const { setOpenMobile } = useSidebar();
+    const { openMobile, setOpenMobile } = useSidebar();
     const granted = new Set(permissions);
     const open = ADMIN_NAV.filter((item) => [].concat(item.permission).some((code) => granted.has(code)));
     const preferred = PREFERRED.map((key) => open.find((item) => item.key === key)).filter(Boolean);
@@ -45,7 +45,7 @@ export default function BottomBar({ permissions, activeKey, counts = {} }) {
                     </Link>
                 );
             })}
-            <button type="button" onClick={() => setOpenMobile(true)} className={ITEM}>
+            <button type="button" aria-haspopup="dialog" aria-expanded={openMobile} onClick={() => setOpenMobile(true)} className={ITEM}>
                 <LuEllipsis aria-hidden="true" className="size-5" />
                 <span>More</span>
             </button>

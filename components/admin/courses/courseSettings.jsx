@@ -58,16 +58,22 @@ export function SimpleSelect({ id, label, value, options, onChange, disabled }) 
  * Publishing changes with a reason. `course` is { id, title, publishStatus }. `request(next)` opens the confirmation;
  * `dialog` is the ConfirmDialog to render. Cancelling or a refusal puts `status` (the select value) back.
  */
-export function useCourseStatus(course) {
+export function useCourseStatus(course, { afterChange } = {}) {
     const { showAlert } = useApp();
     const publish = useAdminPublish();
-    const [status, setStatus] = useState(course.publishStatus);
+    // The pick belongs to the status it was made against, so a saved change resets it without remounting (focus stays put).
+    const [pick, setPick] = useState({ from: course.publishStatus, value: course.publishStatus });
+    const status = pick.from === course.publishStatus ? pick.value : course.publishStatus;
+    const setStatus = (value) => setPick({ from: course.publishStatus, value });
     const [pendingConfirm, setPendingConfirm] = useState(null);
 
     const request = (next) => {
         if (next === course.publishStatus) return;
         const run = (reason) => publish.mutate({ courseId: course.id, status: next, reason }, {
-            onSuccess: () => showAlert(200, `Course is now ${next}`),
+            onSuccess: () => {
+                showAlert(200, `Course is now ${next}`);
+                afterChange?.();
+            },
             onError: (error) => { setStatus(course.publishStatus); showAlert(error?.status || 500, error?.message || "Request failed"); },
         });
         // Cancelling puts the select back, so it never shows a status the course does not have.
@@ -113,9 +119,17 @@ export function CoursePublishing({ course }) {
     );
 }
 
+function focusPageTitle() {
+    const title = document.querySelector("main h1");
+    if (!title) return;
+    title.tabIndex = -1;
+    title.focus();
+}
+
 /** Unpublish and archive: the changes that take the course away from learners. */
 export function CourseDanger({ course }) {
-    const { request, dialog, busy } = useCourseStatus(course);
+    // The button that was used goes away with the old status, so focus the page title rather than drop to <body>.
+    const { request, dialog, busy } = useCourseStatus(course, { afterChange: focusPageTitle });
     const actions = [
         course.publishStatus === "published" && { key: "unpublished", title: "Unpublish course", text: "Hidden from the catalog. Existing owners keep access.", label: "Unpublish" },
         course.publishStatus !== "archived" && { key: "archived", title: "Archive course", text: "Nobody can open an archived course.", label: "Archive" },
@@ -184,7 +198,7 @@ export function CourseSettings({ course, courses, taxonomy, can }) {
 
     return (
         <div className="space-y-4">
-            {can("course.publish") && <CoursePublishing key={course.publishStatus} course={course} />}
+            {can("course.publish") && <CoursePublishing course={course} />}
             <section className="space-y-4 rounded-lg border border-border bg-card p-4" aria-labelledby="meta-heading">
                 <div>
                     <h2 id="meta-heading" className="text-sm font-semibold">Metadata</h2>

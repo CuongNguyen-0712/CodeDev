@@ -262,7 +262,7 @@ export default function CourseDetail({ courseId }) {
                 </aside>
             </div>
 
-            {can("course.publish") && <CourseDanger key={course.publish_status} course={{ id: courseId, title: course.title, publishStatus: course.publish_status }} />}
+            {can("course.publish") && <CourseDanger course={{ id: courseId, title: course.title, publishStatus: course.publish_status }} />}
 
             <ConfirmDialog
                 open={Boolean(pending)}
