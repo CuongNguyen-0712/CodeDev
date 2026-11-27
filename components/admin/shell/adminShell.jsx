@@ -203,6 +203,7 @@ export default function AdminShell({ permissions, environment, user, children })
                         items wash out. The border separates it from the content. */}
                     <Sidebar
                         collapsible="offcanvas"
+                        resizable
                         role="navigation"
                         aria-label="Admin navigation"
                         className="border-r border-sidebar-border [--sidebar:var(--card)] [--sidebar-accent:var(--muted)] [--sidebar-accent-foreground:var(--foreground)] [--sidebar-border:var(--border)]"

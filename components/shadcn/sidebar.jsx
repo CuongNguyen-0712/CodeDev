@@ -30,6 +30,11 @@ const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
 const SIDEBAR_WIDTH = "16rem"
 const SIDEBAR_WIDTH_MOBILE = "16rem"
 const SIDEBAR_WIDTH_ICON = "3rem"
+const SIDEBAR_WIDTH_KEY = "sidebar_width"
+const SIDEBAR_MIN_PX = 200
+const SIDEBAR_MAX_PX = 360
+const SIDEBAR_DEFAULT_PX = 256
+const SIDEBAR_STEP_PX = 16
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
 
 const SidebarContext = React.createContext(null)
@@ -134,16 +139,79 @@ function SidebarProvider({
   );
 }
 
+const clampWidth = (px) => Math.min(SIDEBAR_MAX_PX, Math.max(SIDEBAR_MIN_PX, Math.round(px)))
+
+// Opt-in width state for a resizable Sidebar; the saved width is read after mount (the server renders the default).
+function useSidebarWidth(enabled) {
+  const [width, setWidthState] = React.useState(SIDEBAR_DEFAULT_PX)
+  React.useEffect(() => {
+    if (!enabled) return
+    try {
+      const saved = Number(localStorage.getItem(SIDEBAR_WIDTH_KEY))
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- read after mount so SSR and hydration agree
+      if (saved) setWidthState(clampWidth(saved))
+    } catch {}
+  }, [enabled])
+  const setWidth = React.useCallback((px) => setWidthState(clampWidth(px)), [])
+  const persist = React.useCallback((px) => {
+    try { localStorage.setItem(SIDEBAR_WIDTH_KEY, String(clampWidth(px))) } catch {}
+  }, [])
+  return [width, setWidth, persist]
+}
+
+function SidebarResizeHandle({ side, width, setWidth, persist, setDragging }) {
+  const change = (px) => { setWidth(px); persist(px) }
+  const onKeyDown = (event) => {
+    const next = { ArrowRight: width + SIDEBAR_STEP_PX, ArrowLeft: width - SIDEBAR_STEP_PX, Home: SIDEBAR_MIN_PX, End: SIDEBAR_MAX_PX }[event.key]
+    if (next === undefined) return
+    event.preventDefault()
+    change(next)
+  }
+  const onPointerMove = (event) => {
+    if (!event.currentTarget.hasPointerCapture?.(event.pointerId)) return
+    setWidth(side === "left" ? event.clientX : window.innerWidth - event.clientX)
+  }
+  const onPointerUp = (event) => {
+    event.currentTarget.releasePointerCapture?.(event.pointerId)
+    setDragging(false)
+    persist(side === "left" ? event.clientX : window.innerWidth - event.clientX)
+  }
+
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize sidebar"
+      aria-valuenow={width}
+      aria-valuemin={SIDEBAR_MIN_PX}
+      aria-valuemax={SIDEBAR_MAX_PX}
+      tabIndex={0}
+      data-slot="sidebar-resize-handle"
+      onKeyDown={onKeyDown}
+      onPointerDown={(event) => { event.currentTarget.setPointerCapture?.(event.pointerId); setDragging(true) }}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      className={cn(
+        "absolute inset-y-0 z-30 w-1.5 cursor-col-resize touch-none transition-colors hover:bg-sidebar-border focus-visible:bg-ring focus-visible:outline-none",
+        side === "left" ? "-right-0.5" : "-left-0.5"
+      )}
+    />
+  )
+}
+
 function Sidebar({
   side = "left",
   variant = "sidebar",
   collapsible = "offcanvas",
+  resizable = false,
   className,
   children,
   ...props
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
   const t = useTranslations("shell.a11y")
+  const [width, setWidth, persist] = useSidebarWidth(resizable)
+  const [dragging, setDragging] = React.useState(false)
 
   if (collapsible === "none") {
     return (
@@ -193,12 +261,14 @@ function Sidebar({
       data-variant={variant}
       data-side={side}
       data-slot="sidebar"
+      data-resizing={dragging || undefined}
+      style={resizable ? { "--sidebar-width": `${width}px` } : undefined}
     >
       {/* This is what handles the sidebar gap on desktop */}
       <div
         data-slot="sidebar-gap"
         className={cn(
-          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear",
+          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear group-data-[resizing]:duration-0",
           "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[side=right]:rotate-180",
           variant === "floating" || variant === "inset"
@@ -209,7 +279,7 @@ function Sidebar({
       <div
         data-slot="sidebar-container"
         className={cn(
-          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear md:flex",
+          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear group-data-[resizing]:duration-0 md:flex",
           side === "left"
             ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
             : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
@@ -228,6 +298,9 @@ function Sidebar({
         >
           {children}
         </div>
+        {resizable && state === "expanded" && (
+          <SidebarResizeHandle side={side} width={width} setWidth={setWidth} persist={persist} setDragging={setDragging} />
+        )}
       </div>
     </div>
   )
