@@ -124,12 +124,14 @@ export function CourseDanger({ course }) {
     return (
         <DangerZone>
             {actions.map((action) => (
-                <div key={action.key} className="flex flex-wrap items-center justify-between gap-3 p-5 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-destructive/30">
-                    <div className="space-y-1">
+                <div key={action.key}>
+                    <div className="space-y-1 p-5">
                         <h2 className="text-sm font-semibold">{action.title}</h2>
                         <p className="text-sm text-muted-foreground">{action.text}</p>
                     </div>
-                    <Button variant="destructive" size="sm" disabled={busy} onClick={() => request(action.key)}>{action.label}</Button>
+                    <div className="flex justify-end border-t border-destructive/30 bg-destructive-soft/40 px-5 py-3">
+                        <Button variant="destructive" size="sm" disabled={busy} onClick={() => request(action.key)}>{action.label}</Button>
+                    </div>
                 </div>
             ))}
             {dialog}

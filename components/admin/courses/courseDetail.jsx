@@ -25,7 +25,6 @@ import TabBar from "@/components/admin/ui/tabBar";
 import { formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
-import { Skeleton } from "@/components/shadcn/skeleton";
 import RowAction from "@/components/admin/ui/rowAction";
 import { LOCALE_LABELS } from "@/lib/localization/locale.config";
 import { cn } from "@/lib/utils";
@@ -114,9 +113,9 @@ function Translations({ courseId }) {
                 <p className="text-xs text-muted-foreground">Translated text comes from the content files. Learners see a translation once it is published.</p>
             </header>
             {query.isPending ? (
-                <div className="space-y-2 p-4"><Skeleton className="h-7 w-full" /></div>
+                <ul><ListSkeleton rows={2} /></ul>
             ) : query.isError ? (
-                <p className="p-4 text-sm">Couldn&apos;t load the translations. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p>
+                <ListErrorLine noun="translations" onRetry={() => query.refetch()} />
             ) : (
                 // A list, like the checklist beside it: the aside is too narrow for a four-column table.
                 <ul className="divide-y divide-border">
@@ -178,9 +177,10 @@ export default function CourseDetail({ courseId }) {
     });
     const editable = can("catalog.update");
 
-    if (query.isPending) return <div className="space-y-4" aria-busy="true"><Skeleton className="h-10 w-80" /><Skeleton className="h-64 w-full rounded-lg" /></div>;
+    if (query.isPending) return <section className="rounded-lg border border-border bg-card" aria-busy="true" aria-label="Loading course"><ul><ListSkeleton /></ul></section>;
     if (query.isError || !query.data) {
-        return <><PageHeader title="Course" /><p className="rounded-lg border border-border p-4 text-sm">Couldn&apos;t load this course. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p></>;
+        // The route id keeps an h1 for screen readers until the title is known.
+        return <><PageHeader title={courseId} /><section className="rounded-lg border border-border bg-card"><ListErrorLine noun="course" onRetry={() => query.refetch()} /></section></>;
     }
 
     const course = query.data;
