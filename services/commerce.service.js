@@ -3,7 +3,7 @@ import { ApiError } from "@/lib/error/apiError";
 import { invalidateUserCache } from "@/lib/cacheKeys";
 import { publishToUser } from "@/lib/pusher";
 import { events, progressReasons } from "@/lib/realtime";
-import { getAvailableMethods, getCheckoutProvider, getWebhookProvider, ORDER_TTL_MINUTES } from "@/services/payments";
+import { getAvailableMethods, getCheckoutProvider, getSyncProviders, getWebhookProvider, ORDER_TTL_MINUTES } from "@/services/payments";
 import { sha256Hex } from "@/services/payments/signature";
 import { emailVerificationService } from "@/services/emailVerification.service";
 import { notificationService } from "@/services/notification.service";
@@ -132,11 +132,12 @@ export const commerceService = {
             console.warn(`[payments] ${provider} event ${event.eventId} (${event.type}): ${result.result}`);
         }
 
-        if (result.user_id && ["granted", "revoked", "closed"].includes(result.result)) {
-            await afterOwnershipChange(result.user_id, null);
-        }
+        // Clear the flag first: a throw in the cache/notify steps below must not leave a completed order flagged.
         if (result.order_id && result.result === "granted") {
             await commerceDb.clearUnderpaidFlag({ orderId: result.order_id });
+        }
+        if (result.user_id && ["granted", "revoked", "closed"].includes(result.result)) {
+            await afterOwnershipChange(result.user_id, null);
         }
         if (result.user_id && result.result === "granted") {
             const order = (await commerceDb.getOrder({ userId: result.user_id, orderId: result.order_id })).rows[0];
@@ -166,7 +167,10 @@ export const commerceService = {
         if (state === "pending") return { result: "unchanged" };
 
         const price = Number(row.amount_minor);
-        if (state === "paid" && amountPaid <= 0) return { result: "unchanged" };
+        if (state === "paid" && amountPaid <= 0) {
+            console.warn(`[payments] paid with no amount ${row.payment_id} ${row.provider}`);
+            return { result: "unchanged" };
+        }
         if ((state === "closed" && amountPaid > 0) || (state === "paid" && amountPaid < price)) {
             const { rows } = await commerceDb.flagUnderpaid({ paymentId: row.payment_id });
             if (rows[0]) await afterOwnershipChange(rows[0].user_id, null);
@@ -205,6 +209,30 @@ export const commerceService = {
             }
         }
         return commerceService.getOrder({ userId, orderId });
+    },
+
+    /**
+     * Hourly sweep: asks each sync-capable provider about payments that are still open (or failed at
+     * checkout moments ago). Sequential to spare Neon and provider rate limits; one failure does not stop the rest.
+     */
+    reconcilePayments: async ({ limit = 200 } = {}) => {
+        const providers = getSyncProviders().map((provider) => provider.name);
+        if (!providers.length) return { checked: 0, changed: 0, failed: 0 };
+
+        const { rows } = await commerceDb.listReconcilablePayments({ providers, limit });
+        let changed = 0;
+        let failed = 0;
+        for (const row of rows) {
+            try {
+                const { result } = await commerceService.syncPayment(row);
+                if (result !== "unchanged" && result !== "duplicate") changed++;
+            } catch (error) {
+                failed++;
+                console.warn(`[payments] reconcile failed ${row.payment_id} ${row.provider} ${error?.name} ${error?.code ?? error?.status ?? ""}`.trim());
+            }
+        }
+        if (rows.length === limit) console.warn(`[payments] reconcile hit the limit of ${limit}; the rest waits for the next run`);
+        return { checked: rows.length, changed, failed };
     },
 
     getWallet: async ({ userId, before = null, limit = 20 }) => {

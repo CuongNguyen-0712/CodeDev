@@ -12,10 +12,11 @@ const STRIPE_SECRET = "whsec_test_x";
 const PAYOS_CHECKSUM = "payos-checksum-key-for-tests";
 const MOCK_SECRET = crypto.randomBytes(24).toString("hex");
 
-let sql, dbPool, commerceService, generateSonyflake, webhookPOST, payosDataSignature, signatureHeader;
+let sql, dbPool, commerceService, commerceDb,generateSonyflake, webhookPOST, payosDataSignature, signatureHeader;
 
 const users = {};
-const SYNC_USERS = Array.from({ length: 26 }, (_, i) => `s${i}`);
+const SYNC_USERS = Array.from({ length: 28 }, (_, i) => `s${i}`);
+const REC_USERS = Array.from({ length: 10 }, (_, i) => `r${i}`);
 const courses = {};
 const originalFetch = globalThis.fetch;
 let seq = 0;
@@ -149,6 +150,7 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
     beforeAll(async () => {
         ({ sql, dbPool } = await import("@/lib/db"));
         ({ commerceService } = await import("@/services/commerce.service"));
+        ({ commerceDb } = await import("@/db/commerce.db"));
         ({ generateSonyflake } = await import("@/lib/sonyflake"));
         ({ POST: webhookPOST } = await import("@/app/api/webhooks/payments/[provider]/route"));
         ({ payosDataSignature } = await import("@/services/payments/payos"));
@@ -156,7 +158,7 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
         const ready = await one(`SELECT to_regclass('commerce.entitlement') AS t`);
         if (!ready.t) throw new Error("Run `npm run db:migrate` first");
 
-        for (const name of ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", ...SYNC_USERS]) await makeUser(name);
+        for (const name of ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", ...SYNC_USERS, ...REC_USERS]) await makeUser(name);
         await makeCourse("main");
         await makeCourse("cheap", { money: 10000 });
         await makeCourse("both");
@@ -536,6 +538,106 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
             expect((await payosWebhook(payosPaid(payment))).body.result).toBe("granted");
             expect(await one(`SELECT status, failure_reason, failed_at FROM commerce.orders WHERE public_id = $1`, [orderId])).toMatchObject({ status: "completed", failure_reason: null, failed_at: null });
             // already_owned keeps its flag: covered by the both-methods test above (asserts failure_reason after the webhook).
+        });
+
+        it("a throw after a granted event still clears underpaid_refund_required", async () => {
+            const { user, orderId, payment, state } = await setup("payos");
+            state.status = payosStatus("EXPIRED", 1000);
+            expect((await sync(user, orderId)).failureReason).toBe("underpaid_refund_required");
+            const pusher = await import("@/lib/pusher");
+            const spy = vi.spyOn(pusher, "publishToUser").mockRejectedValue(new Error("realtime down"));
+            try {
+                await payosWebhook(payosPaid(payment)).catch(() => { });
+            } finally {
+                spy.mockRestore();
+            }
+            expect(await one(`SELECT status, failure_reason FROM commerce.orders WHERE public_id = $1`, [orderId])).toMatchObject({ status: "completed", failure_reason: null });
+        });
+    });
+
+    describe("hourly reconcile", () => {
+        let recUser = 0;
+        const freshUser = () => users[REC_USERS[recUser++]];
+        const stripePaid = (payment) => ({ id: payment.provider_ref, status: "complete", payment_status: "paid", amount_total: Number(payment.amount_minor) });
+        const payosPaidStatus = (payment) => ({ status: "PAID", amountPaid: Number(payment.amount_minor) });
+
+        /** Pending order for a fresh user; `statuses` maps provider_ref -> provider status body (Error is thrown). */
+        async function pending(method) {
+            const user = freshUser();
+            const order = await checkoutAs(user, courses.main, method);
+            return { user, orderId: order.orderId, payment: await paymentOf(order.orderId) };
+        }
+        function stubStatus(statuses) {
+            return stubFetch({
+                ...payosCheckoutRoute(),
+                ...stripeCheckoutRoute(),
+                "GET /v2/payment-requests/": (url) => {
+                    const body = statuses[url.split("/").pop()];
+                    if (body instanceof Error) throw body;
+                    return { code: "00", desc: "success", data: body ?? { status: "PENDING", amountPaid: 0 } };
+                },
+                "GET /checkout/sessions/": (url) => statuses[url.split("/").pop()] ?? { status: "open", payment_status: "unpaid" },
+            });
+        }
+        // The shared test DB may hold other pending payments; only count ours via the returned totals being >= ours.
+
+        it("grants paid orders nobody opened, for both providers", async () => {
+            setEnv(providerEnv());
+            stubFetch({ ...payosCheckoutRoute(), ...stripeCheckoutRoute() });
+            const a = await pending("vietqr");
+            const b = await pending("card");
+            stubStatus({ [a.payment.provider_ref]: payosPaidStatus(a.payment), [b.payment.provider_ref]: stripePaid(b.payment) });
+            const out = await commerceService.reconcilePayments({ limit: 1000 });
+            expect(out.changed).toBeGreaterThanOrEqual(2);
+            expect(await activeEntitlementCount(a.orderId)).toBe(1);
+            expect(await activeEntitlementCount(b.orderId)).toBe(1);
+        });
+
+        it("one failing payment does not stop the others", async () => {
+            setEnv(providerEnv());
+            stubFetch({ ...payosCheckoutRoute() });
+            const bad = await pending("vietqr");
+            const good = await pending("vietqr");
+            // Only our two rows are considered: park every other pending payment outside the 7-day window is not possible, so assert on rows.
+            stubStatus({ [bad.payment.provider_ref]: new Error("boom"), [good.payment.provider_ref]: payosPaidStatus(good.payment) });
+            const out = await commerceService.reconcilePayments({ limit: 1000 });
+            expect(out.failed).toBeGreaterThanOrEqual(1);
+            expect(await activeEntitlementCount(good.orderId)).toBe(1);
+            expect(await activeEntitlementCount(bad.orderId)).toBe(0);
+        });
+
+        it("skips settled payments, payments without provider_ref and payments older than 7 days", async () => {
+            setEnv(providerEnv());
+            stubFetch({ ...payosCheckoutRoute() });
+            const settled = await pending("vietqr");
+            const noRef = await pending("vietqr");
+            const old = await pending("vietqr");
+            await sql(`UPDATE commerce.payment SET status = 'succeeded' WHERE public_id = $1`, [settled.payment.public_id]);
+            await sql(`UPDATE commerce.payment SET provider_ref = NULL WHERE public_id = $1`, [noRef.payment.public_id]);
+            await sql(`UPDATE commerce.payment SET created_at = now() - interval '8 days' WHERE public_id = $1`, [old.payment.public_id]);
+            const rows = (await commerceDb.listReconcilablePayments({ providers: ["payos"], limit: 10000 })).rows.map((r) => r.payment_id);
+            expect(rows).not.toContain(settled.payment.public_id);
+            expect(rows).not.toContain(noRef.payment.public_id);
+            expect(rows).not.toContain(old.payment.public_id);
+        });
+
+        it("includes a recent checkout_failed payment and drops one older than 3 hours", async () => {
+            setEnv(providerEnv());
+            stubFetch({ ...payosCheckoutRoute() });
+            const recent = await pending("vietqr");
+            const stale = await pending("vietqr");
+            await sql(`UPDATE commerce.payment SET status = 'failed', failure_code = 'checkout_failed' WHERE public_id = ANY($1)`, [[recent.payment.public_id, stale.payment.public_id]]);
+            await sql(`UPDATE commerce.payment SET updated_at = now() - interval '4 hours' WHERE public_id = $1`, [stale.payment.public_id]);
+            const rows = (await commerceDb.listReconcilablePayments({ providers: ["payos"], limit: 10000 })).rows.map((r) => r.payment_id);
+            expect(rows).toContain(recent.payment.public_id);
+            expect(rows).not.toContain(stale.payment.public_id);
+        });
+
+        it("does nothing when no sync provider is enabled", async () => {
+            setEnv({ ...providerEnv(), PAYOS_CLIENT_ID: undefined, PAYOS_API_KEY: undefined, PAYOS_CHECKSUM_KEY: undefined, STRIPE_SECRET_KEY: undefined, STRIPE_WEBHOOK_SECRET: undefined });
+            const calls = stubFetch({});
+            expect(await commerceService.reconcilePayments()).toEqual({ checked: 0, changed: 0, failed: 0 });
+            expect(calls).toHaveLength(0);
         });
     });
 });

@@ -71,6 +71,22 @@ export const commerceDb = {
         );
     },
 
+    /** Payments the hourly reconcile should ask the provider about, oldest first. */
+    listReconcilablePayments: async ({ providers, limit }) => {
+        return sql(
+            `SELECT p.public_id AS payment_id, p.provider, p.provider_ref, p.currency, p.amount_minor
+             FROM commerce.payment p
+             WHERE p.provider = ANY($1::text[])
+               AND p.provider_ref IS NOT NULL
+               AND p.created_at > now() - interval '7 days'
+               AND (p.status = 'pending'
+                    OR (p.status = 'failed' AND p.failure_code = 'checkout_failed' AND p.updated_at > now() - interval '3 hours'))
+             ORDER BY p.created_at ASC
+             LIMIT $2`,
+            [providers, limit]
+        );
+    },
+
     /** The provider holds money for a closed link, less than the price: close both rows and mark the order for a refund. */
     flagUnderpaid: async ({ paymentId }) => {
         return sql(
