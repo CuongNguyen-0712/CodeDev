@@ -13,6 +13,7 @@ export function payosRequestSignature({ amount, cancelUrl, description, orderCod
     return hmacHex(checksumKey, `amount=${amount}&cancelUrl=${cancelUrl}&description=${description}&orderCode=${orderCode}&returnUrl=${returnUrl}`);
 }
 
+// Sorts keys recursively; matches the payOS SDK for the flat / array-of-flat-object data payOS sends.
 const sortKeys = (value) => {
     if (Array.isArray(value)) return value.map(sortKeys);
     if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((k) => [k, sortKeys(value[k])]));
@@ -21,7 +22,9 @@ const sortKeys = (value) => {
 
 function dataValue(value) {
     if (value === null || value === "null" || value === "undefined") return "";
-    return Array.isArray(value) ? JSON.stringify(sortKeys(value)) : String(value);
+    if (Array.isArray(value)) return JSON.stringify(sortKeys(value));
+    // Never call a toString that came from the request body.
+    return typeof value === "object" ? Object.prototype.toString.call(value) : String(value);
 }
 
 /** Webhook `data` signature: sorted keys joined as key=value with &; undefined keys dropped. */
@@ -95,7 +98,12 @@ export const payosProvider = {
 
         const { data } = body;
         const given = body.signature;
-        const expected = Buffer.from(payosDataSignature(data, keys().checksumKey), "hex");
+        let expected;
+        try {
+            expected = Buffer.from(payosDataSignature(data, keys().checksumKey), "hex");
+        } catch {
+            throw new ApiError("Invalid signature", 401, { code: "INVALID_SIGNATURE" });
+        }
         const actual = typeof given === "string" && /^[a-f0-9]{64}$/.test(given) ? Buffer.from(given, "hex") : null;
         if (!keys().checksumKey || !actual || !crypto.timingSafeEqual(expected, actual)) {
             throw new ApiError("Invalid signature", 401, { code: "INVALID_SIGNATURE" });

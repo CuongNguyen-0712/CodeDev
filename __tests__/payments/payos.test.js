@@ -97,24 +97,24 @@ describe("payosProvider.createCheckout", () => {
     });
     it("rejects a non-VND currency without calling payOS", async () => {
         vi.stubGlobal("fetch", vi.fn());
-        await expect(payosProvider.createCheckout({ ...PAY, currency: "USD" })).rejects.toThrow();
+        await expect(payosProvider.createCheckout({ ...PAY, currency: "USD" })).rejects.toThrow("only supports VND");
         expect(fetch).not.toHaveBeenCalled();
     });
     it("throws when payOS answers 200 with code other than 00", async () => {
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply(200, { code: "20", desc: "bad" })));
-        await expect(payosProvider.createCheckout(PAY)).rejects.toThrow();
+        await expect(payosProvider.createCheckout(PAY)).rejects.toThrow("payOS error code 20");
     });
     it("throws when the answer has no checkoutUrl or paymentLinkId", async () => {
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply(200, { code: "00", data: { paymentLinkId: "pl_1" } })));
-        await expect(payosProvider.createCheckout(PAY)).rejects.toThrow();
+        await expect(payosProvider.createCheckout(PAY)).rejects.toThrow("no checkout link");
     });
     it("throws on 429, 500 and timeout", async () => {
         for (const status of [429, 500]) {
             vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply(status, {})));
-            await expect(payosProvider.createCheckout(PAY)).rejects.toThrow();
+            await expect(payosProvider.createCheckout(PAY)).rejects.toThrow(`payOS HTTP ${status}`);
         }
         vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new DOMException("timed out", "TimeoutError")));
-        await expect(payosProvider.createCheckout(PAY)).rejects.toThrow();
+        await expect(payosProvider.createCheckout(PAY)).rejects.toThrow("timed out");
     });
 });
 
@@ -147,7 +147,7 @@ describe("payosProvider.parseWebhook", () => {
         }
     });
     it("answers 400 or 401, never anything else, when data is missing or not an object", () => {
-        for (const raw of ["not json", "null", "[]", '"x"', "{}", '{"data":null}', '{"data":"x"}', '{"data":[1]}', '{"data":5,"signature":"a"}']) {
+        for (const raw of ["not json", "null", "[]", '"x"', "{}", '{"data":null}', '{"data":"x"}', '{"data":[1]}', '{"data":5,"signature":"a"}', '{"data":{"a":{"toString":1}},"signature":"x"}']) {
             expect([400, 401]).toContain(statusOf(() => parse(raw)));
         }
     });
@@ -184,8 +184,8 @@ describe("payosProvider.fetchStatus", () => {
     });
     it("throws on HTTP errors and non-00 codes", async () => {
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply(500, {})));
-        await expect(payosProvider.fetchStatus("pl_1")).rejects.toThrow();
+        await expect(payosProvider.fetchStatus("pl_1")).rejects.toThrow("payOS HTTP 500");
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply(200, { code: "20" })));
-        await expect(payosProvider.fetchStatus("pl_1")).rejects.toThrow();
+        await expect(payosProvider.fetchStatus("pl_1")).rejects.toThrow("payOS error code 20");
     });
 });
