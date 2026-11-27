@@ -10,12 +10,13 @@ import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import PageHeader from "@/components/admin/shell/pageHeader";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import ExportLink from "@/components/admin/ui/exportLink";
-import { formatNumber } from "@/components/admin/ui/format";
+import { formatDateTime, formatNumber } from "@/components/admin/ui/format";
 import { Button } from "@/components/shadcn/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
-import { Skeleton } from "@/components/shadcn/skeleton";
 import { cn } from "@/lib/utils";
 import { plural } from "@/components/admin/ui/finding";
+import ListErrorLine from "@/components/admin/ui/listErrorLine";
+import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
 import ListSearch from "@/components/admin/ui/listSearch";
 import DateRange, { urlDay } from "@/components/admin/ui/dateRange";
 
@@ -30,11 +31,6 @@ const TARGET_LINKS = {
     challenge: (id) => `/admin/challenges?q=${encodeURIComponent(id)}`,
 };
 
-const stamp = (value) => {
-    const date = new Date(value);
-    const pad = (n) => String(n).padStart(2, "0");
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
-};
 const show = (value) => (value === undefined ? "—" : typeof value === "object" ? JSON.stringify(value) : String(value));
 
 /** The audit screen's finding: volume over the facet window and where most of it went. */
@@ -166,20 +162,20 @@ export default function AuditPage() {
 
                 <section className="min-w-0 overflow-hidden rounded-lg border border-border bg-card" aria-label="Audit entries" aria-busy={query.isPending}>
                     {query.isPending ? (
-                        <div className="space-y-2 p-4">{Array.from({ length: 8 }, (_, index) => <Skeleton key={index} className="h-6 w-full" />)}</div>
+                        <ul className="divide-y divide-border"><ListSkeleton rows={8} height="h-6" /></ul>
                     ) : query.isError ? (
-                        <p className="p-4 text-sm">Couldn&apos;t load the audit log. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p>
+                        <ListErrorLine noun="audit log" onRetry={() => query.refetch()} />
                     ) : entries.length === 0 ? (
-                        <p className="p-4 text-sm text-muted-foreground">
+                        <EmptyLine>
                             No entry matches these filters.{" "}
                             {filtered && <button type="button" className="font-medium text-primary-ink hover:underline" onClick={clear}>Clear filters</button>}
-                        </p>
+                        </EmptyLine>
                     ) : (
                         <ul className="divide-y divide-border">
                             {entries.map((entry) => (
                                 <li key={entry.id}>
                                     <button type="button" onClick={() => setOpen(entry)} className="grid w-full grid-cols-[10.5rem_minmax(0,1fr)] gap-3 px-4 py-2 text-left text-sm hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none @xl:grid-cols-[10.5rem_11rem_minmax(0,1fr)]">
-                                        <time dateTime={entry.created_at} className="text-xs leading-5 text-muted-foreground tabular-nums">{stamp(entry.created_at)}</time>
+                                        <time dateTime={entry.created_at} className="text-xs leading-5 text-muted-foreground tabular-nums">{formatDateTime(entry.created_at)}</time>
                                         <span className="truncate font-mono text-xs leading-5">{entry.action}</span>
                                         <span className="col-span-2 min-w-0 truncate @xl:col-span-1">
                                             <span className="text-muted-foreground">{entry.actor || "system"} →</span> {entry.target_type} <span className="font-mono text-xs">{entry.target_id}</span>
@@ -204,7 +200,7 @@ export default function AuditPage() {
                         <>
                             <SheetHeader>
                                 <SheetTitle className="text-base">{open.action}</SheetTitle>
-                                <SheetDescription>{stamp(open.created_at)} by {open.actor || "system"}</SheetDescription>
+                                <SheetDescription>{formatDateTime(open.created_at)} by {open.actor || "system"}</SheetDescription>
                             </SheetHeader>
                             <div className="space-y-5 px-4 pb-6">
                                 <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-y-2 text-sm">

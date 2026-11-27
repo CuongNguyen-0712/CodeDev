@@ -1,7 +1,6 @@
 'use client';
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 import { adminClient } from "@/clients/premium.client";
@@ -17,9 +16,10 @@ import DateRange, { urlDay } from "@/components/admin/ui/dateRange";
 import { formatDate, formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
-import SearchInput from "@/components/ui/searchInput";
+import ListSearch from "@/components/admin/ui/listSearch";
+import ListErrorLine from "@/components/admin/ui/listErrorLine";
+import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
-import { Skeleton } from "@/components/shadcn/skeleton";
 
 const TABS = [
     { key: "all", label: "All" },
@@ -77,13 +77,6 @@ export default function UserList() {
         { tab: TABS.map((item) => item.key), role: ROLES, q: 100, sort: SORTS.map((item) => item.key), joinedFrom: 10, joinedTo: 10 },
         { tab: "all", sort: "newest" },
     );
-    const [search, setSearch] = useState(q);
-
-    useEffect(() => {
-        const timer = setTimeout(() => { if (search.trim() !== q) update({ q: search.trim() }); }, 300);
-        return () => clearTimeout(timer);
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- debounce on typing only
-    }, [search]);
 
     const filters = { tab, q, role, sort, joinedFrom: urlDay(joinedFrom), joinedTo: urlDay(joinedTo) };
     const query = useInfiniteQuery({
@@ -110,16 +103,7 @@ export default function UserList() {
 
             <TabBar tabs={TABS} value={tab} onChange={(key) => update({ tab: key })} counts={counts} label="Account state" />
 
-            <div className="mb-4 flex flex-wrap items-center gap-2">
-                <SearchInput
-                    className="w-full @xl:w-72"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    onClear={() => setSearch("")}
-                    label="Search users"
-                    placeholder="Username, email or id"
-                    maxLength={100}
-                />
+            <ListSearch value={q} onChange={(value) => update({ q: value.trim() })} label="Search users" placeholder="Username, email or id" delay={300}>
                 <Select value={role || "any"} onValueChange={(value) => update({ role: value === "any" ? "" : value })}>
                     <SelectTrigger className="w-44" aria-label="Filter by role"><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -135,20 +119,15 @@ export default function UserList() {
                     </SelectContent>
                 </Select>
                 {total != null && <span className="ml-auto text-sm text-muted-foreground">{formatNumber(total)} {total === 1 ? "user" : "users"}</span>}
-            </div>
+            </ListSearch>
 
             <section className="overflow-hidden rounded-lg border border-border bg-card" aria-label="Users" aria-busy={query.isPending}>
                 {query.isPending ? (
-                    <ul className="divide-y divide-border">
-                        {Array.from({ length: 6 }, (_, index) => <li key={index} className="px-4 py-3"><Skeleton className="h-10 w-full" /></li>)}
-                    </ul>
+                    <ul className="divide-y divide-border"><ListSkeleton /></ul>
                 ) : query.isError ? (
-                    <p className="p-4 text-sm">
-                        Couldn&apos;t load users.{" "}
-                        <button type="button" onClick={() => query.refetch()} className="font-medium text-primary-ink hover:underline">Retry</button>
-                    </p>
+                    <ListErrorLine noun="users" onRetry={() => query.refetch()} />
                 ) : users.length === 0 ? (
-                    <p className="p-4 text-sm text-muted-foreground">{q ? `No account matches “${q}”.` : filters.joinedFrom || filters.joinedTo ? "No account joined in these dates." : "No account in this state."}</p>
+                    <EmptyLine>{q ? `No account matches “${q}”.` : filters.joinedFrom || filters.joinedTo ? "No account joined in these dates." : "No account in this state."}</EmptyLine>
                 ) : (
                     <ul className="divide-y divide-border">
                         {users.map((user) => <UserRow key={user.id} user={user} />)}

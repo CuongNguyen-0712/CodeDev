@@ -11,6 +11,8 @@ import { useAdmin } from "@/components/admin/adminContext";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import PageHeader from "@/components/admin/shell/pageHeader";
 import Finding, { plural } from "@/components/admin/ui/finding";
+import ListErrorLine from "@/components/admin/ui/listErrorLine";
+import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
 import TabBar from "@/components/admin/ui/tabBar";
 import ListSearch, { matches } from "@/components/admin/ui/listSearch";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
@@ -18,7 +20,7 @@ import { formatNumber } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { Field, FieldLabel } from "@/components/shadcn/field";
-import { Skeleton } from "@/components/shadcn/skeleton";
+import { Input } from "@/components/shadcn/input";
 import { Textarea } from "@/components/shadcn/textarea";
 import RowAction from "@/components/admin/ui/rowAction";
 
@@ -32,7 +34,6 @@ const KINDS = [
     { key: "industry", label: "Industries", singular: "industry" },
     { key: "learning_goal", label: "Learning goals", singular: "learning goal" },
 ];
-const inputClass = "h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
 /** Catalog reference data (docs/admin-panel-plan.md 03): add, rename, deactivate, delete when unused. */
 export default function CatalogPage() {
@@ -81,13 +82,13 @@ export default function CatalogPage() {
 
             <section tabIndex={0} className="overflow-x-auto rounded-lg border border-border bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" aria-label={meta.label} aria-busy={query.isPending}>
                 {query.isPending ? (
-                    <div className="space-y-2 p-4">{Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="h-7 w-full" />)}</div>
+                    <ul className="divide-y divide-border"><ListSkeleton height="h-7" /></ul>
                 ) : query.isError ? (
-                    <p className="p-4 text-sm">Couldn&apos;t load the list. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p>
+                    <ListErrorLine noun="list" onRetry={() => query.refetch()} />
                 ) : query.data.items.length === 0 ? (
-                    <p className="p-4 text-sm text-muted-foreground">Nothing in this list yet.</p>
+                    <EmptyLine>Nothing in this list yet.</EmptyLine>
                 ) : items.length === 0 ? (
-                    <p className="p-4 text-sm text-muted-foreground">No {meta.singular} matches “{q.trim()}”.</p>
+                    <EmptyLine>No {meta.singular} matches “{q.trim()}”.</EmptyLine>
                 ) : (
                     <table className="w-full text-sm">
                         <thead className="border-b border-border">
@@ -151,19 +152,19 @@ export default function CatalogPage() {
                     <div className="grid gap-4 @xl:grid-cols-2">
                         <Field>
                             <FieldLabel htmlFor="catalog-name">Name</FieldLabel>
-                            <input id="catalog-name" value={form.name} maxLength={120} onChange={(event) => setForm({ ...form, name: event.target.value })} className={inputClass} />
+                            <Input id="catalog-name" value={form.name} maxLength={120} onChange={(event) => setForm({ ...form, name: event.target.value })} />
                         </Field>
                         {dialog?.action === "create" && coded && (
                             <Field>
                                 <FieldLabel htmlFor="catalog-code">Code</FieldLabel>
-                                <input id="catalog-code" value={form.code} maxLength={60} onChange={(event) => setForm({ ...form, code: event.target.value })} className={`${inputClass} font-mono`} />
+                                <Input id="catalog-code" value={form.code} maxLength={60} onChange={(event) => setForm({ ...form, code: event.target.value })} className="font-mono" />
                             </Field>
                         )}
                         {dialog?.action === "rename" && kind === "category" && (
                             <>
                                 <Field>
                                     <FieldLabel htmlFor="catalog-name-vi">Name (Vietnamese)</FieldLabel>
-                                    <input id="catalog-name-vi" value={form.nameVi} maxLength={120} onChange={(event) => setForm({ ...form, nameVi: event.target.value })} className={inputClass} />
+                                    <Input id="catalog-name-vi" value={form.nameVi} maxLength={120} onChange={(event) => setForm({ ...form, nameVi: event.target.value })} />
                                 </Field>
                                 <Field className="@xl:col-span-2">
                                     <FieldLabel htmlFor="catalog-description-vi">Description (Vietnamese)</FieldLabel>

@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
@@ -8,11 +7,13 @@ import { adminClient } from "@/clients/premium.client";
 import DateRange, { urlDay } from "@/components/admin/ui/dateRange";
 import { formatDateTime, formatMoney, formatNumber } from "@/components/admin/ui/format";
 import StatusDot from "@/components/admin/ui/statusDot";
+import ListSearch from "@/components/admin/ui/listSearch";
+import ListErrorLine from "@/components/admin/ui/listErrorLine";
+import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
 import TabBar from "@/components/admin/ui/tabBar";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import { Button } from "@/components/shadcn/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
-import { Skeleton } from "@/components/shadcn/skeleton";
 import { adminKeys } from "@/keys/admin.keys";
 import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 
@@ -77,14 +78,6 @@ export default function PaymentsPage() {
     // "unprocessed" only exists on the webhooks tab, the payment statuses only on the payments tab.
     const effectiveStatus = webhooks === (status === "unprocessed") ? status : "";
     const filters = { tab, status: effectiveStatus, provider: provider.trim(), from: urlDay(from), to: urlDay(to) };
-    // The URL (and so the query) follows the provider box once typing pauses.
-    const [providerDraft, setProviderDraft] = useState(provider);
-    useEffect(() => {
-        const next = providerDraft.trim().toLowerCase();
-        if (next === provider) return undefined;
-        const timer = setTimeout(() => update({ provider: next }), 300);
-        return () => clearTimeout(timer);
-    }, [providerDraft, provider, update]);
     const query = useInfiniteQuery({
         queryKey: adminKeys.payments(filters),
         queryFn: ({ pageParam }) => adminClient.listPayments({ ...filters, cursor: pageParam }),
@@ -100,7 +93,7 @@ export default function PaymentsPage() {
         <>
             <TabBar tabs={TABS} value={tab} onChange={(key) => update({ tab: key, status: "" })} label="Payments view" />
 
-            <div className="mb-4 flex flex-wrap items-center gap-2">
+            <ListSearch value={provider} onChange={(value) => update({ provider: value.trim().toLowerCase() })} label="Filter by provider" placeholder="Provider" delay={300}>
                 <Select value={effectiveStatus || "any"} onValueChange={(value) => update({ status: value === "any" ? "" : value })}>
                     <SelectTrigger className="w-44 capitalize" aria-label="Filter by status"><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -108,29 +101,16 @@ export default function PaymentsPage() {
                         {options.map((value) => <SelectItem key={value} value={value} className="capitalize">{value}</SelectItem>)}
                     </SelectContent>
                 </Select>
-                <input
-                    value={providerDraft}
-                    onChange={(event) => setProviderDraft(event.target.value)}
-                    maxLength={30}
-                    placeholder="Provider"
-                    aria-label="Filter by provider"
-                    className="h-9 w-36 rounded-md border border-input bg-transparent px-3 text-sm"
-                />
                 <DateRange id="payments-range" label={webhooks ? "Received" : "Created"} from={filters.from} to={filters.to} onChange={update} />
-            </div>
+            </ListSearch>
 
             <section className="overflow-hidden rounded-lg border border-border bg-card" aria-label={webhooks ? "Webhook events" : "Payments"} aria-busy={query.isPending}>
                 {query.isPending ? (
-                    <ul className="divide-y divide-border">
-                        {Array.from({ length: 6 }, (_, index) => <li key={index} className="px-4 py-3"><Skeleton className="h-10 w-full" /></li>)}
-                    </ul>
+                    <ul className="divide-y divide-border"><ListSkeleton /></ul>
                 ) : query.isError ? (
-                    <p className="p-4 text-sm">
-                        Couldn&apos;t load {webhooks ? "webhook events" : "payments"}.{" "}
-                        <button type="button" onClick={() => query.refetch()} className="font-medium text-primary-ink hover:underline">Retry</button>
-                    </p>
+                    <ListErrorLine noun={webhooks ? "webhook events" : "payments"} onRetry={() => query.refetch()} />
                 ) : items.length === 0 ? (
-                    <p className="p-4 text-sm text-muted-foreground">{webhooks ? "No webhook event matches." : "No payment matches."}</p>
+                    <EmptyLine>{webhooks ? "No webhook event matches." : "No payment matches."}</EmptyLine>
                 ) : (
                     <ul className="divide-y divide-border">
                         {items.map((item) => (webhooks ? <EventRow key={item.id} event={item} /> : <PaymentRow key={item.public_id} payment={item} />))}

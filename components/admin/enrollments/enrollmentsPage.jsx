@@ -17,8 +17,9 @@ import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { Label } from "@/components/shadcn/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
-import { Skeleton } from "@/components/shadcn/skeleton";
-import SearchInput from "@/components/ui/searchInput";
+import ListSearch from "@/components/admin/ui/listSearch";
+import ListErrorLine from "@/components/admin/ui/listErrorLine";
+import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
 import { adminKeys } from "@/keys/admin.keys";
 import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import { useAdminGrant, useAdminRevoke } from "@/mutations/premium.mutation";
@@ -28,12 +29,7 @@ import { LuBan, LuX } from "react-icons/lu";
 
 /** Typing finds users through /api/admin/search (user.read); picking one sets ?user=<publicId>. */
 function UserFilter({ userId, username, onPick }) {
-    const [text, setText] = useState("");
     const [term, setTerm] = useState("");
-    useEffect(() => {
-        const timer = setTimeout(() => setTerm(text.trim()), 250);
-        return () => clearTimeout(timer);
-    }, [text]);
     const found = useQuery(adminQueries.search(term, "user"));
     const items = found.data?.groups?.[0]?.items || [];
 
@@ -47,22 +43,14 @@ function UserFilter({ userId, username, onPick }) {
     }
     return (
         <div className="relative">
-            <SearchInput
-                className="w-full @xl:w-64"
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                onClear={() => setText("")}
-                label="Find a user"
-                placeholder="Find a user"
-                maxLength={100}
-            />
+            <ListSearch value={term} onChange={(value) => setTerm(value.trim())} label="Find a user" placeholder="Find a user" delay={250} className="mb-0!" />
             {term.length >= 2 && (
                 <ul className="absolute left-0 top-full z-20 mt-1 max-h-72 w-full min-w-64 list-none divide-y divide-border overflow-y-auto rounded-md border border-border bg-popover shadow-md" aria-label="Matching users">
                     {found.isError ? <li className="px-3 py-2 text-sm">Search failed.</li> : items.length === 0 ? (
                         <li className="px-3 py-2 text-sm text-muted-foreground">{found.isFetching ? "Searching…" : `No user matches “${term}”.`}</li>
                     ) : items.map((item) => (
                         <li key={item.id}>
-                            <button type="button" onClick={() => { setText(""); onPick(item.id, item.label); }} className="block w-full px-3 py-2 text-left hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">
+                            <button type="button" onClick={() => { setTerm(""); onPick(item.id, item.label); }} className="block w-full px-3 py-2 text-left hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">
                                 <span className="block truncate text-sm font-medium">{item.label}</span>
                                 <span className="block truncate text-xs text-muted-foreground">{item.detail}</span>
                             </button>
@@ -191,18 +179,13 @@ export default function EnrollmentsPage() {
 
             <section className="overflow-hidden rounded-lg border border-border bg-card" aria-label="Enrollments" aria-busy={query.isPending && query.fetchStatus !== "idle"}>
                 {!course && !user ? (
-                    <p className="p-4 text-sm text-muted-foreground">Pick a course or a user to see who is enrolled or has access.</p>
+                    <EmptyLine>Pick a course or a user to see who is enrolled or has access.</EmptyLine>
                 ) : query.isPending ? (
-                    <ul className="divide-y divide-border">
-                        {Array.from({ length: 6 }, (_, index) => <li key={index} className="px-4 py-3"><Skeleton className="h-10 w-full" /></li>)}
-                    </ul>
+                    <ul className="divide-y divide-border"><ListSkeleton /></ul>
                 ) : query.isError ? (
-                    <p className="p-4 text-sm">
-                        Couldn&apos;t load enrollments.{" "}
-                        <button type="button" onClick={() => query.refetch()} className="font-medium text-primary-ink hover:underline">Retry</button>
-                    </p>
+                    <ListErrorLine noun="enrollments" onRetry={() => query.refetch()} />
                 ) : items.length === 0 ? (
-                    <p className="p-4 text-sm text-muted-foreground">No enrollment or access for this filter.</p>
+                    <EmptyLine>No enrollment or access for this filter.</EmptyLine>
                 ) : (
                     <ul className="divide-y divide-border">
                         {items.map((item) => <EnrollmentRow key={`${item.user.publicId}:${item.course.id}`} item={item} canGrant={canGrant} onRevoke={setRevoking} />)}
