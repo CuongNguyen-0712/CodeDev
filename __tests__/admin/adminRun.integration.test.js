@@ -84,6 +84,18 @@ describe.skipIf(!hasDb)("admin code runs (PostgreSQL)", () => {
         expect(audit.map((row) => row.action)).toEqual(["submission.view"]);
         await sql(`DELETE FROM challenge.code_runs WHERE public_id = $1`, [runId]);
     });
+
+    it("returns the run's error and per-test output with one audit row", async () => {
+        if (!challengeId) return;
+        const runId = await insertRun("o2", "failed");
+        await sql(`UPDATE challenge.code_runs SET error = 'boom', result = $2 WHERE public_id = $1`, [runId, JSON.stringify({ graded: [{ name: "t1", status: "failed", actual: "1", expected: "2", error: null }] })]);
+        const view = await adminRunService.source({ actor, runId });
+        expect(view.error).toBe("boom");
+        expect(view.outputs[0]).toEqual({ name: "t1", actual: "1", error: null });
+        const audit = (await sql(`SELECT action FROM identity.audit_log WHERE target_type = 'code_run' AND target_id = $1`, [runId])).rows;
+        expect(audit).toHaveLength(1);
+        await sql(`DELETE FROM challenge.code_runs WHERE public_id = $1`, [runId]);
+    });
 });
 
 describe.skipIf(!hasDb)("admin challenge status (PostgreSQL)", () => {

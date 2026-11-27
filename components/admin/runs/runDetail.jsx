@@ -104,6 +104,18 @@ function Source({ runId, hasSource }) {
     return (
         <div className="space-y-4">
             <pre className="max-h-[28rem] overflow-auto rounded-lg bg-editor p-4 font-mono text-sm text-editor-foreground"><code>{query.data.code ?? "Removed by retention."}</code></pre>
+            {(query.data.error || query.data.rejected?.message || query.data.outputs?.length > 0) && (
+                <div className="space-y-3">
+                    <h3 className="text-sm font-semibold">Output</h3>
+                    {(query.data.error || query.data.rejected?.message) && <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-card p-3 font-mono text-xs">{query.data.error || query.data.rejected.message}</pre>}
+                    {query.data.outputs.map((out, index) => (
+                        <div key={index} className="rounded-lg border border-border bg-card p-3">
+                            <p className="text-xs text-muted-foreground">{out.name || `Test ${index + 1}`}</p>
+                            <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap font-mono text-xs">{out.error || out.actual || "—"}</pre>
+                        </div>
+                    ))}
+                </div>
+            )}
             {failed.length > 0 && (
                 <div className="space-y-3">
                     <h3 className="text-sm font-semibold">Failed tests</h3>

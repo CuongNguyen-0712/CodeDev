@@ -34,7 +34,7 @@ function testsOf(result, withOutputs) {
         hidden: Boolean(t.isHidden),
         status: t.status,
         timeMs: t.timeMs ?? null,
-        ...(withOutputs ? { actual: t.actual ?? null, expected: t.expected ?? null, error: t.error ?? null, output: t.output ?? null } : {}),
+        ...(withOutputs ? { actual: t.actual ?? null, expected: t.expected ?? null, error: t.error ?? null } : {}),
     }));
 }
 
@@ -75,7 +75,9 @@ export const adminRunService = {
         if (!run) throw new ApiError("Run not found", 404);
         const code = await adminRunDb.source({ runId });
         await audit(actor, "submission.view", runId, null);
-        return { code, removed: code == null, tests: testsOf(run.result, true) };
+        // No stdout column exists: the output is the run's error plus each graded test's actual/error.
+        const outputs = (run.result?.graded || []).map((t) => ({ name: t.name ?? null, actual: t.actual ?? null, error: t.error ?? null }));
+        return { code, removed: code == null, tests: testsOf(run.result, true), error: run.error ?? null, rejected: run.result?.rejected ?? null, outputs };
     },
 
     cancel: async ({ actor, runId, reason, ip = null }) => {
