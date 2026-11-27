@@ -15,6 +15,8 @@ import { LogoMark } from "@/components/ui/logo";
 import { AdminProvider } from "@/components/admin/adminContext";
 import StepUpDialog from "@/components/admin/mfa/stepUpDialog";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
+import BottomBar from "@/components/admin/shell/bottomBar";
+import { ICONS } from "@/components/admin/shell/navIcons";
 import CommandPalette from "@/components/admin/shell/commandPalette";
 import { CrumbNameProvider, useRegisteredCrumbName } from "@/components/admin/shell/crumbName";
 import { useTheme } from "@/contexts/themeContext";
@@ -24,16 +26,7 @@ import { LogoutStatus, useLogoutState } from "@/components/auth/logoutStatus";
 import { useLogOut } from "@/mutations/auth.mutation";
 import { useAdminTimeZoneStore } from "@/stores/adminTimeZoneStore";
 
-import {
-    LuActivity, LuArrowLeft, LuBookOpen, LuTags, LuClipboardList, LuKeyRound, LuLayoutDashboard, LuLoaderCircle,
-    LuLogOut, LuMegaphone, LuMessageSquareText, LuMoon, LuNewspaper, LuPlay, LuReceipt, LuSearch, LuServer, LuSettings, LuSun, LuTarget, LuUsers,
-} from "react-icons/lu";
-
-const ICONS = {
-    overview: LuLayoutDashboard, users: LuUsers, courses: LuBookOpen, catalog: LuTags, challenges: LuTarget, runs: LuPlay,
-    access: LuKeyRound, orders: LuReceipt, feedback: LuMessageSquareText, announcements: LuMegaphone, audit: LuClipboardList,
-    system: LuServer, settings: LuSettings, blog: LuNewspaper,
-};
+import { LuActivity, LuArrowLeft, LuLoaderCircle, LuLogOut, LuMoon, LuSearch, LuSun } from "react-icons/lu";
 
 // Highest role rank (lib/authz) to the name shown under the username.
 const roleName = (rank) => (rank >= 100 ? "Super admin" : rank >= 80 ? "Admin" : rank >= 50 ? "Course manager" : rank >= 30 ? "Instructor" : "Staff");
@@ -274,9 +267,10 @@ export default function AdminShell({ permissions, environment, user, children })
                             </span>
                         </header>
                         {/* SidebarInset is already the page's <main>; this is the skip link's scroll target. */}
-                        <div id="admin-main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto outline-none">
+                        <div id="admin-main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto pb-[calc(3.5rem+env(safe-area-inset-bottom))] outline-none md:pb-0">
                             {logout ? <div className="flex min-h-full"><LogoutStatus centered /></div> : <div key={`${pathname}|${zone}`} data-admin-view className="@container mx-auto w-full max-w-[1280px] px-4 py-6 md:px-6">{children}</div>}
                         </div>
+                        {!logout && <BottomBar permissions={permissions} activeKey={activeKey} counts={counts} />}
                     </SidebarInset>
                 </SidebarProvider>
                 {!logout && <StepUpDialog />}
