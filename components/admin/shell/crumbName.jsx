@@ -1,13 +1,14 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 const CrumbNameContext = createContext(null);
 
 /** Holds the name a detail page registers, for the breadcrumb's last segment. */
 export function CrumbNameProvider({ children }) {
-    const state = useState(null);
-    return <CrumbNameContext.Provider value={state}>{children}</CrumbNameContext.Provider>;
+    const [name, setName] = useState(null);
+    const value = useMemo(() => [name, setName], [name]);
+    return <CrumbNameContext.Provider value={value}>{children}</CrumbNameContext.Provider>;
 }
 
 /** The registered name, or null (the breadcrumb then shows the id). */

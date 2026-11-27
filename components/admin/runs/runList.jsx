@@ -15,6 +15,7 @@ import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import PageHeader from "@/components/admin/shell/pageHeader";
 import Finding, { plural } from "@/components/admin/ui/finding";
 import StatusDot from "@/components/admin/ui/statusDot";
+import { ScopeChip } from "@/components/admin/ui/scopeChip";
 import TabBar from "@/components/admin/ui/tabBar";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import DateRange, { urlDay } from "@/components/admin/ui/dateRange";
@@ -27,7 +28,6 @@ import RowAction from "@/components/admin/ui/rowAction";
 import { cn } from "@/lib/utils";
 
 import { LuX } from "react-icons/lu";
-import { ScopeChip } from "@/components/admin/ui/scopeChip";
 
 const TABS = [
     { key: "active", label: "Active" },
@@ -156,8 +156,8 @@ export default function RunList() {
             <TabBar tabs={TABS} value={tab} onChange={(key) => update({ tab: key })} counts={first?.counts} label="Run state" />
 
             <ListSearch value={q} normalize={trim} onChange={(value) => update({ q: value })} label="Search by run id" delay={300}>
-                {user && <ScopeChip label={runs[0]?.username ?? user} onClear={() => update({ user: "" })} />}
-                {challenge && <ScopeChip label={runs[0]?.challenge_title ?? challenge} onClear={() => update({ challenge: "" })} />}
+                {user && <ScopeChip kind="Learner" label={runs[0]?.username ?? user} onClear={() => update({ user: "" })} />}
+                {challenge && <ScopeChip kind="Challenge" label={runs[0]?.challenge_title ?? challenge} onClear={() => update({ challenge: "" })} />}
                 <Select value={language || "any"} onValueChange={(value) => update({ language: value === "any" ? "" : value })}>
                     <SelectTrigger className="w-40" aria-label="Filter by language"><SelectValue /></SelectTrigger>
                     <SelectContent>

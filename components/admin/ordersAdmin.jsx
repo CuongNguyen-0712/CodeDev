@@ -136,7 +136,7 @@ export default function OrdersAdmin() {
 
     const filterBar = (
         <ListSearch value={q} onChange={(value) => update({ q: value })} label="Order id or buyer username" delay={300}>
-            {user && <ScopeChip label={data[0]?.username ?? user} onClear={() => update({ user: "" })} />}
+            {user && <ScopeChip kind="Buyer" label={data[0]?.username ?? user} onClear={() => update({ user: "" })} />}
             <Select value={status || "any"} onValueChange={(value) => update({ status: value === "any" ? "" : value })}>
                 <SelectTrigger className="w-40" aria-label="Filter by status"><SelectValue /></SelectTrigger>
                 <SelectContent>

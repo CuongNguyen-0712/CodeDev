@@ -9,9 +9,9 @@ afterEach(cleanup);
 describe("ScopeChip", () => {
     it("shows the scope and clears it", () => {
         const onClear = vi.fn();
-        render(<ScopeChip label="minh" onClear={onClear} />);
-        expect(screen.getByText("Scoped to minh")).toBeTruthy();
-        fireEvent.click(screen.getByRole("button", { name: "Remove filter: minh" }));
+        render(<ScopeChip kind="Learner" label="minh" onClear={onClear} />);
+        expect(screen.getByText("Scoped to Learner: minh")).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Remove filter Learner: minh" }));
         expect(onClear).toHaveBeenCalledTimes(1);
     });
 });

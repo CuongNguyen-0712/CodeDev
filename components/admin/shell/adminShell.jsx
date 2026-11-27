@@ -103,7 +103,7 @@ function Crumbs({ pathname }) {
                         <BreadcrumbSeparator key={`s-${href}`} className="shrink-0" />,
                         <BreadcrumbItem key={href} className={last ? "min-w-0" : "shrink-0"}>
                             {last
-                                ? <BreadcrumbPage className="truncate">{label}</BreadcrumbPage>
+                                ? <BreadcrumbPage className="truncate" title={label}>{label}</BreadcrumbPage>
                                 : <BreadcrumbLink asChild><Link href={href}>{label}</Link></BreadcrumbLink>}
                         </BreadcrumbItem>,
                     ];
@@ -199,88 +199,88 @@ export default function AdminShell({ permissions, environment, user, children })
     return (
         <AdminProvider permissions={permissions} environment={environment}>
             <CrumbNameProvider>
-            <SidebarProvider className="admin-shell h-dvh min-h-0 overflow-hidden">
-                <a
-                    href="#admin-main"
-                    className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:ring-2 focus:ring-ring"
-                >
-                    Skip to content
-                </a>
-                {/* The card colour, as in the learner sidebar: the lavender tint made the active pill and the grey
-                    items wash out. The border separates it from the content. */}
-                <Sidebar
-                    collapsible="offcanvas"
-                    role="navigation"
-                    aria-label="Admin navigation"
-                    className="border-r border-sidebar-border [--sidebar:var(--card)] [--sidebar-accent:var(--muted)] [--sidebar-accent-foreground:var(--foreground)] [--sidebar-border:var(--border)]"
-                >
-                    {/* 48px, level with the top bar, so the two borders meet in one line. */}
-                    <SidebarHeader className="h-12 justify-center border-b border-sidebar-border px-3 py-0">
-                        <Link href="/admin" className="flex items-center gap-2 rounded-md px-1.5 py-1 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-                            <LogoMark size={22} />
-                            <span>CodeDev</span>
-                            <span className="rounded border border-border px-1.5 py-px text-[11px] font-medium text-muted-foreground">Admin</span>
-                        </Link>
-                    </SidebarHeader>
-                    <SidebarContent className="gap-0 px-1 py-2">
-                        <NavGroups items={visible(ADMIN_NAV)} activeKey={activeKey} counts={counts} />
-                    </SidebarContent>
-                    <SidebarFooter className="gap-2 border-t border-sidebar-border px-3 pt-2 pb-3">
-                        <div className="-mx-1">
-                            <NavItems items={visible(ADMIN_FOOTER_NAV)} activeKey={activeKey} counts={counts} />
-                            <SidebarMenu>
-                                <SidebarMenuItem>
-                                    <SidebarMenuButton asChild className={NAV_BUTTON}>
-                                        <Link href="/home">
-                                            <LuArrowLeft aria-hidden="true" />
-                                            <span>Back to CodeDev</span>
-                                        </Link>
-                                    </SidebarMenuButton>
-                                </SidebarMenuItem>
-                            </SidebarMenu>
-                        </div>
-                        <div className="flex items-center gap-1 rounded-lg border border-sidebar-border bg-background p-2">
-                            {!logout && <Account username={user?.username} rank={user?.rank} />}
+                <SidebarProvider className="admin-shell h-dvh min-h-0 overflow-hidden">
+                    <a
+                        href="#admin-main"
+                        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:ring-2 focus:ring-ring"
+                    >
+                        Skip to content
+                    </a>
+                    {/* The card colour, as in the learner sidebar: the lavender tint made the active pill and the grey
+                        items wash out. The border separates it from the content. */}
+                    <Sidebar
+                        collapsible="offcanvas"
+                        role="navigation"
+                        aria-label="Admin navigation"
+                        className="border-r border-sidebar-border [--sidebar:var(--card)] [--sidebar-accent:var(--muted)] [--sidebar-accent-foreground:var(--foreground)] [--sidebar-border:var(--border)]"
+                    >
+                        {/* 48px, level with the top bar, so the two borders meet in one line. */}
+                        <SidebarHeader className="h-12 justify-center border-b border-sidebar-border px-3 py-0">
+                            <Link href="/admin" className="flex items-center gap-2 rounded-md px-1.5 py-1 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                                <LogoMark size={22} />
+                                <span>CodeDev</span>
+                                <span className="rounded border border-border px-1.5 py-px text-[11px] font-medium text-muted-foreground">Admin</span>
+                            </Link>
+                        </SidebarHeader>
+                        <SidebarContent className="gap-0 px-1 py-2">
+                            <NavGroups items={visible(ADMIN_NAV)} activeKey={activeKey} counts={counts} />
+                        </SidebarContent>
+                        <SidebarFooter className="gap-2 border-t border-sidebar-border px-3 pt-2 pb-3">
+                            <div className="-mx-1">
+                                <NavItems items={visible(ADMIN_FOOTER_NAV)} activeKey={activeKey} counts={counts} />
+                                <SidebarMenu>
+                                    <SidebarMenuItem>
+                                        <SidebarMenuButton asChild className={NAV_BUTTON}>
+                                            <Link href="/home">
+                                                <LuArrowLeft aria-hidden="true" />
+                                                <span>Back to CodeDev</span>
+                                            </Link>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                </SidebarMenu>
+                            </div>
+                            <div className="flex items-center gap-1 rounded-lg border border-sidebar-border bg-background p-2">
+                                {!logout && <Account username={user?.username} rank={user?.rank} />}
+                                <button
+                                    type="button"
+                                    onClick={toggleTheme}
+                                    className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"}
+                                >
+                                    {theme === "dark" ? <LuSun aria-hidden="true" /> : <LuMoon aria-hidden="true" />}
+                                </button>
+                            </div>
+                        </SidebarFooter>
+                    </Sidebar>
+
+                    <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
+                        <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
+                            <SidebarTrigger aria-label="Toggle navigation" className="-ml-1" />
+                            <Crumbs pathname={pathname} />
                             <button
                                 type="button"
-                                onClick={toggleTheme}
-                                className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"}
+                                onClick={() => setPaletteOpen(true)}
+                                aria-label="Go to a screen or find a user"
+                                aria-keyshortcuts="Control+K Meta+K"
+                                className="ml-auto flex h-8 shrink-0 items-center gap-2 rounded-md border border-input px-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-sm:w-8 max-sm:justify-center max-sm:px-0"
                             >
-                                {theme === "dark" ? <LuSun aria-hidden="true" /> : <LuMoon aria-hidden="true" />}
+                                <LuSearch aria-hidden="true" className="size-4" />
+                                <span className="max-sm:hidden">Search</span>
+                                <kbd className="rounded border border-border bg-muted px-1 font-sans text-[11px] text-muted-foreground max-sm:hidden">Ctrl K</kbd>
                             </button>
+                            <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold", env.chip)}>
+                                <span aria-hidden="true" className={cn("size-1.5 rounded-full", env.dot)} />
+                                {env.label}
+                            </span>
+                        </header>
+                        {/* SidebarInset is already the page's <main>; this is the skip link's scroll target. */}
+                        <div id="admin-main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto outline-none">
+                            {logout ? <div className="flex min-h-full"><LogoutStatus centered /></div> : <div key={`${pathname}|${zone}`} data-admin-view className="@container mx-auto w-full max-w-[1280px] px-4 py-6 md:px-6">{children}</div>}
                         </div>
-                    </SidebarFooter>
-                </Sidebar>
-
-                <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
-                    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
-                        <SidebarTrigger aria-label="Toggle navigation" className="-ml-1" />
-                        <Crumbs pathname={pathname} />
-                        <button
-                            type="button"
-                            onClick={() => setPaletteOpen(true)}
-                            aria-label="Go to a screen or find a user"
-                            aria-keyshortcuts="Control+K Meta+K"
-                            className="ml-auto flex h-8 shrink-0 items-center gap-2 rounded-md border border-input px-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-sm:w-8 max-sm:justify-center max-sm:px-0"
-                        >
-                            <LuSearch aria-hidden="true" className="size-4" />
-                            <span className="max-sm:hidden">Search</span>
-                            <kbd className="rounded border border-border bg-muted px-1 font-sans text-[11px] text-muted-foreground max-sm:hidden">Ctrl K</kbd>
-                        </button>
-                        <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold", env.chip)}>
-                            <span aria-hidden="true" className={cn("size-1.5 rounded-full", env.dot)} />
-                            {env.label}
-                        </span>
-                    </header>
-                    {/* SidebarInset is already the page's <main>; this is the skip link's scroll target. */}
-                    <div id="admin-main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto outline-none">
-                        {logout ? <div className="flex min-h-full"><LogoutStatus centered /></div> : <div key={`${pathname}|${zone}`} data-admin-view className="@container mx-auto w-full max-w-[1280px] px-4 py-6 md:px-6">{children}</div>}
-                    </div>
-                </SidebarInset>
-            </SidebarProvider>
-            {!logout && <StepUpDialog />}
-            <CommandPalette permissions={permissions} open={!logout && paletteOpen} onOpenChange={setPaletteOpen} />
+                    </SidebarInset>
+                </SidebarProvider>
+                {!logout && <StepUpDialog />}
+                <CommandPalette permissions={permissions} open={!logout && paletteOpen} onOpenChange={setPaletteOpen} />
             </CrumbNameProvider>
         </AdminProvider>
     );
