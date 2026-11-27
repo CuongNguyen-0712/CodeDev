@@ -126,7 +126,6 @@ export default function RunList() {
     const [expiring, setExpiring] = useState(false);
     const cancelRun = useAdminCancelRun();
     const bulkCancel = useAdminBulkCancelRuns();
-    const selection = useSelection(`${tab}|${language}|${type}|${user}|${challenge}|${from}|${to}|${q}`);
     const expireRuns = useAdminExpireRuns();
 
     // The Active tab lists current work: a date window does not apply to it (list and counts agree).
@@ -149,6 +148,7 @@ export default function RunList() {
     const first = pages[0];
     const expired = (first?.queue || []).reduce((sum, lane) => sum + lane.expired, 0);
     const cancellable = runs.filter((run) => run.status === "queued" || run.status === "running").map((run) => run.id);
+    const selection = useSelection(`${tab}|${language}|${type}|${user}|${challenge}|${from}|${to}|${q}`, cancellable);
     const fail = (error) => showAlert(error?.status || 500, error?.message || "The change was not saved");
 
     return (

@@ -20,6 +20,10 @@ import { Skeleton } from "@/components/shadcn/skeleton";
 
 import { LuCheck, LuEyeOff } from "react-icons/lu";
 
+const BATCH = [
+    { key: "hide", label: "Hide", title: "Hide", reason: true, destructive: true, description: "The messages are unsent for everyone in their conversations and their open reports are closed." },
+    { key: "dismiss", label: "Dismiss", title: "Dismiss the reports on", reason: true, description: "The messages stay and their open reports are closed." },
+];
 const DONE = { hide: "Message hidden", dismiss: "Reports dismissed" };
 
 /** Reported chat messages (chat.moderate): only the reported message is shown, never the rest of its conversation. */
@@ -28,7 +32,6 @@ export default function ChatReports() {
     const act = useAdminChatReportAction();
     const [target, setTarget] = useState(null);
     const bulk = useAdminBulkChatReports();
-    const selection = useSelection("reports");
     const query = useInfiniteQuery({
         queryKey: adminKeys.chatReports(),
         queryFn: ({ pageParam }) => adminClient.listChatReports({ cursor: pageParam || undefined }),
@@ -39,6 +42,7 @@ export default function ChatReports() {
     });
     const messages = (query.data?.pages || []).flatMap((page) => page.items);
 
+    const selection = useSelection("reports", messages.map((message) => message.messageId));
     const run = ({ message, action }, reason) => act.mutate(
         { messageId: message.messageId, action, reason },
         {
@@ -46,10 +50,6 @@ export default function ChatReports() {
             onError: (error) => showAlert(error?.status || 500, error?.message || "The message was not changed"),
         }
     );
-    const BATCH = [
-        { key: "hide", label: "Hide", title: "Hide", reason: true, destructive: true, description: "The messages are unsent for everyone in their conversations and their open reports are closed." },
-        { key: "dismiss", label: "Dismiss", title: "Dismiss the reports on", reason: true, description: "The messages stay and their open reports are closed." },
-    ];
     const label = target ? `the message from ${target.message.sender.username}` : "";
 
     return (

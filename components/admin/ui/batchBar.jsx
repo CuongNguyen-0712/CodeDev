@@ -10,11 +10,16 @@ import { Checkbox } from "@/components/shadcn/checkbox";
 const EMPTY = new Set();
 export const MAX_BATCH = 50;   // the bulk routes reject more
 
-/** Selected ids of one list. Cleared when `resetKey` (tab / filters) changes. */
-export function useSelection(resetKey) {
-    // The key is stored with the ids: a selection made under another tab / filter reads as empty.
-    const [state, setState] = useState({ key: resetKey, ids: new Set() });
-    const selected = state.key === resetKey ? state.ids : EMPTY;
+/**
+ * Selected ids of one list. Cleared when `resetKey` (tab / filters) changes, and only ids still in
+ * `listed` count (a refetch can drop a row), so the bar never acts on rows the admin cannot see.
+ */
+export function useSelection(resetKey, listed) {
+    const [state, setState] = useState({ key: resetKey, ids: EMPTY });
+    // Reset during render when the key changes, so coming back to an earlier tab starts empty.
+    if (state.key !== resetKey) setState({ key: resetKey, ids: EMPTY });
+    const shown = new Set(listed);
+    const selected = state.key === resetKey ? new Set([...state.ids].filter((id) => shown.has(id))) : EMPTY;
     const full = selected.size >= MAX_BATCH;
     const set = (ids) => setState({ key: resetKey, ids: new Set(ids) });
     const toggle = (id) => {
@@ -57,9 +62,11 @@ export default function BatchBar({ selection, actions, run }) {
     if (ids.length === 0) return null;
 
     const go = async (action, reason) => {
+        if (busy) return;
         setBusy(true);
         try {
-            const { results } = await run(action.key, ids, reason);
+            const { results } = (await run(action.key, ids, reason)) || {};
+            if (!Array.isArray(results)) { showAlert(500, "The server answered without a result; check the list before retrying"); return; }
             const count = (kind) => results.filter((item) => item.result === kind).length;
             const failed = results.filter((item) => item.result === "failed").map((item) => item.id);
             showAlert(failed.length ? 409 : 200, `${count("ok")} done, ${count("skipped")} skipped, ${failed.length} failed`);
@@ -74,7 +81,7 @@ export default function BatchBar({ selection, actions, run }) {
     return (
         <>
             <div role="region" aria-label="Selection" className="sticky bottom-4 z-10 mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 shadow-md">
-                <span className="text-sm font-medium">{ids.length} selected</span>
+                <span className="text-sm font-medium" aria-live="polite">{ids.length} selected</span>
                 {selection.full && <span className="text-xs text-muted-foreground">Up to {MAX_BATCH} at a time.</span>}
                 <span className="ml-auto flex flex-wrap items-center gap-2">
                     {actions.map((action) => (

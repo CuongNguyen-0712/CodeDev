@@ -190,7 +190,6 @@ export default function BlogQueue() {
     // { post, action: "approve" | "show" } while the change waits for a confirmation (no reason needed).
     const [approving, setApproving] = useState(null);
     const bulk = useAdminBulkBlog();
-    const selection = useSelection(status);
     const filters = { status };
     const query = useInfiniteQuery({
         queryKey: adminKeys.blog(filters),
@@ -212,6 +211,8 @@ export default function BlogQueue() {
     );
     const busy = act.isPending;
     const selectable = (post) => status === "reported" || Boolean(BY_STATUS[post.status]);
+    const selectableIds = posts.filter(selectable).map((post) => post.id);
+    const selection = useSelection(status, selectableIds);
     const chosen = posts.filter((post) => selection.selected.has(post.id));
     const batchActions = chosen.length === 0 ? [] : (status === "reported" ? ["dismiss"] : Object.keys(BATCH).filter((key) => chosen.every((post) => BY_STATUS[post.status]?.includes(key)))).map((key) => BATCH[key]);
 
@@ -232,7 +233,7 @@ export default function BlogQueue() {
                     <p className="p-4 text-sm text-muted-foreground">{EMPTY[status]}</p>
                 ) : (
                     <>
-                    <SelectAll selection={selection} ids={posts.filter(selectable).map((post) => post.id)} />
+                    {selectableIds.length > 0 && <SelectAll selection={selection} ids={selectableIds} />}
                     <ul className="divide-y divide-border">
                         {posts.map((post) => {
                             const purge = post.status === "hidden" ? purgeText(post.purgeAt) : null;

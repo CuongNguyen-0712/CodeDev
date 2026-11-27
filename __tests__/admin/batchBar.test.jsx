@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 
 const showAlert = vi.fn();
 const message = (id, name) => ({
@@ -16,6 +16,7 @@ vi.mock("@/clients/premium.client", () => ({ adminClient }));
 vi.mock("@/contexts/appContext", () => ({ useApp: () => ({ showAlert }) }));
 
 const { default: ChatReports } = await import("@/components/admin/chat/chatReports");
+const { useSelection } = await import("@/components/admin/ui/batchBar");
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
@@ -48,5 +49,25 @@ describe("batch bar", () => {
         mount();
         fireEvent.click(await screen.findByRole("checkbox", { name: "Select all on this page" }));
         expect(screen.getByText("3 selected")).toBeTruthy();
+    });
+});
+
+describe("useSelection", () => {
+    it("starts empty when coming back to an earlier tab", () => {
+        const { result, rerender } = renderHook(({ key }) => useSelection(key, ["a", "b"]), { initialProps: { key: "A" } });
+        act(() => result.current.toggle("a"));
+        expect([...result.current.selected]).toEqual(["a"]);
+        rerender({ key: "B" });
+        expect(result.current.selected.size).toBe(0);
+        rerender({ key: "A" });
+        expect(result.current.selected.size).toBe(0);
+    });
+
+    it("ignores selected ids that are no longer listed", () => {
+        const { result, rerender } = renderHook(({ ids }) => useSelection("A", ids), { initialProps: { ids: ["a", "b"] } });
+        act(() => { result.current.toggle("a"); });
+        act(() => { result.current.toggle("b"); });
+        rerender({ ids: ["b"] });
+        expect([...result.current.selected]).toEqual(["b"]);
     });
 });
