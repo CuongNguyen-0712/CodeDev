@@ -21,19 +21,18 @@ import { useCommerceFormat } from "../useCommerceFormat";
 
 const MOCK_PREFIX = '/checkout/mock/';
 
-// Milliseconds left until `expiresAt` on the client clock; null when there is no usable expiry.
+// Milliseconds left until `expiresAt` on the client clock, derived at render so a fresh QR never reads as expired;
+// null when there is no usable expiry. The interval only forces a re-render each second.
 function useRemaining(expiresAt) {
-    const end = new Date(expiresAt).getTime();
+    const end = expiresAt == null ? NaN : new Date(expiresAt).getTime();
     const valid = Number.isFinite(end);
-    const [left, setLeft] = useState(() => (valid ? Math.max(0, end - Date.now()) : null));
+    const [, setTick] = useState(0);
     useEffect(() => {
         if (!valid) return;
-        const update = () => setLeft(Math.max(0, end - Date.now()));
-        update();
-        const id = setInterval(update, 1000);
+        const id = setInterval(() => setTick((n) => n + 1), 1000);
         return () => clearInterval(id);
-    }, [end, valid]);
-    return valid ? left : null;
+    }, [valid]);
+    return valid ? Math.max(0, end - Date.now()) : null; // eslint-disable-line react-hooks/purity -- the clock is the input
 }
 
 const clock = (ms) => {
@@ -63,6 +62,7 @@ export function VietqrPanel({ courseId, money, onProblem }) {
 
     const [result, setResult] = useState(null);
     const [qrImage, setQrImage] = useState(null);
+    const [qrAttempt, setQrAttempt] = useState(0);
     const idempotencyKey = useRef(null); // one per user intent; dropped when the server says a new one is needed
     const busy = useRef(false); // a double click lands before the pending state renders
 
@@ -101,9 +101,12 @@ export function VietqrPanel({ courseId, money, onProblem }) {
     useEffect(() => {
         if (!qrCode) return;
         let live = true;
-        QRCode.toDataURL(qrCode, { margin: 1, width: 224 }).then((url) => live && setQrImage({ qrCode, url }), () => {});
+        QRCode.toDataURL(qrCode, { margin: 1, width: 224 }).then(
+            (url) => live && setQrImage({ qrCode, url }),
+            () => live && onProblem({ code: 'QR_FAILED', title: t("qrFailedTitle"), message: t("qrFailedMessage") }, () => setQrAttempt((n) => n + 1))
+        );
         return () => { live = false; };
-    }, [qrCode]);
+    }, [qrCode, qrAttempt]); // eslint-disable-line react-hooks/exhaustive-deps -- onProblem and t are not inputs
 
     const remaining = useRemaining(result?.kind === 'qr' ? result.expiresAt : null);
     const expired = remaining === 0;

@@ -50,6 +50,7 @@ async function renderPage() {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     return render(<QueryClientProvider client={client}><CheckoutPage courseId="c1" /></QueryClientProvider>);
 }
+const qrImageFails = async () => (await import("qrcode")).default.toDataURL.mockRejectedValueOnce(new Error("no canvas"));
 const createButton = () => screen.getByRole("button", { name: /Create QR code/ });
 const tick = (ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 
@@ -176,6 +177,30 @@ describe("CheckoutPage", () => {
         await screen.findByRole("img", { name: /VietQR code to pay/ });
         // PROVIDER_UNAVAILABLE drops the key: the retry uses a new one.
         expect(checkout.mock.calls[1][0].idempotencyKey).not.toBe(checkout.mock.calls[0][0].idempotencyKey);
+    });
+
+    it("a fresh QR never flashes as expired", async () => {
+        checkout.mockResolvedValue(qr());
+        await renderPage();
+        // Record every DOM state: the flash lasts only until the first effect runs.
+        let flashed = false;
+        const watch = new MutationObserver(() => { flashed ||= /has expired|Create a new code/.test(document.body.textContent); });
+        watch.observe(document.body, { childList: true, subtree: true, characterData: true });
+        fireEvent.click(createButton());
+        await screen.findByText(/Expires in/);
+        watch.disconnect();
+        expect(flashed).toBe(false);
+        expect(screen.queryByText("This code has expired")).toBeNull();
+        expect(screen.queryByRole("button", { name: "Create a new code" })).toBeNull();
+    });
+
+    it("a QR image failure shows a problem and keeps the payOS link", async () => {
+        await qrImageFails();
+        checkout.mockResolvedValue(qr());
+        await renderPage();
+        fireEvent.click(createButton());
+        expect(await screen.findByText("We could not draw the QR code")).toBeTruthy();
+        expect(screen.getByRole("link", { name: /Open payOS page/ })).toBeTruthy();
     });
 
     it("layout: summary beside the form from lg, above it below lg", async () => {

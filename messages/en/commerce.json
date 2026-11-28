@@ -273,6 +273,8 @@
     "earlierCode": "QR code created earlier",
     "openPayos": "Open payOS page",
     "notOpen": "Payments are not open yet.",
-    "cardUnavailable": "Card payments are currently unavailable"
+    "cardUnavailable": "Card payments are currently unavailable",
+    "qrFailedTitle": "We could not draw the QR code",
+    "qrFailedMessage": "Open the payOS page to pay, or try again."
   }
 }

@@ -273,6 +273,8 @@
     "earlierCode": "Mã QR đã tạo trước đó",
     "openPayos": "Mở trang payOS",
     "notOpen": "Thanh toán chưa mở.",
-    "cardUnavailable": "Thanh toán thẻ đang không khả dụng"
+    "cardUnavailable": "Thanh toán thẻ đang không khả dụng",
+    "qrFailedTitle": "Không vẽ được mã QR",
+    "qrFailedMessage": "Hãy mở trang payOS để thanh toán, hoặc thử lại."
   }
 }

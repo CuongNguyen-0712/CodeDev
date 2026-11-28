@@ -103,7 +103,8 @@ export default function CheckoutPage({ courseId }) {
                 setProblem(null);
                 return setDisabled(true);
             }
-            setProblem({ ...describeProblem(err, 'checkout', tp, errorMessage), retry });
+            // A panel may hand over a ready-made problem ({ code, title, message }) instead of an API error.
+            setProblem({ ...(err.title ? err : describeProblem(err, 'checkout', tp, errorMessage)), retry });
         };
         const retry = () => {
             const again = problem.retry;
