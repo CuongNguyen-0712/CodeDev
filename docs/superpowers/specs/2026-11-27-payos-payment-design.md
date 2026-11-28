@@ -129,6 +129,8 @@ File `services/payments/payos.js`.
 
 ### 6.3 Provider `stripe`
 
+> Card flow now uses PaymentIntents instead of Checkout Sessions: see [2026-11-28-checkout-page-design.md](2026-11-28-checkout-page-design.md) section 6.4.
+
 File `services/payments/stripe.js`.
 
 - `isEnabled()`: có `STRIPE_SECRET_KEY` và `STRIPE_WEBHOOK_SECRET`, và chế độ khoá khớp môi trường: production chỉ nhận `sk_live_` / `rk_live_`, ngoài production chỉ nhận `sk_test_` / `rk_test_`. Sai chế độ → tắt (và `envCheck` báo lỗi).
