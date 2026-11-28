@@ -94,7 +94,7 @@ export const commerceService = {
                 console.error("[commerce] provider retrieve failed:", provider.name, error?.message);
                 throw unavailable();
             }
-            return ["succeeded", "canceled"].includes(intent.status)
+            return ["succeeded", "canceled", "processing"].includes(intent.status)
                 ? { orderId: order.order_id, kind: "order" }
                 : { ...base, kind: "card", clientSecret: intent.clientSecret };
         }
@@ -122,7 +122,7 @@ export const commerceService = {
         });
 
         if (checkout.clientSecret) {
-            return ["succeeded", "canceled"].includes(checkout.status)
+            return ["succeeded", "canceled", "processing"].includes(checkout.status)
                 ? { orderId: order.order_id, kind: "order" }
                 : { ...base, kind: "card", clientSecret: checkout.clientSecret };
         }
@@ -158,8 +158,14 @@ export const commerceService = {
                 const adapter = getWebhookProvider(row.provider);
                 if (!adapter) throw new Error("provider disabled");
 
+                // No ref yet means another request's createCheckout may still attach a live link: leave it to reconcile/expiry.
+                if (adapter.cancel && !row.provider_ref) {
+                    result.failed++;
+                    continue;
+                }
+
                 let closed = true;
-                if (adapter.cancel && row.provider_ref) {
+                if (adapter.cancel) {
                     try {
                         await adapter.cancel(row.provider_ref);
                     } catch (error) {

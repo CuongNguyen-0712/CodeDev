@@ -18,7 +18,7 @@ const users = {};
 const SYNC_USERS = Array.from({ length: 30 }, (_, i) => `s${i}`);
 const REC_USERS = Array.from({ length: 10 }, (_, i) => `r${i}`);
 const REF_USERS = Array.from({ length: 24 }, (_, i) => `x${i}`);
-const SW_USERS = Array.from({ length: 12 }, (_, i) => `w${i}`);
+const SW_USERS = Array.from({ length: 15 }, (_, i) => `w${i}`);
 const courses = {};
 const originalFetch = globalThis.fetch;
 let seq = 0;
@@ -523,6 +523,34 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
 
             expect(again).toMatchObject({ kind: "card", orderId: first.orderId, clientSecret: first.clientSecret });
             expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
+        });
+
+        it("a pending payOS payment with no provider_ref is not closed by a switch", async () => {
+            setEnv(providerEnv());
+            const calls = switchStub();
+            const old = await checkoutAs(users.w12, courses.main, "vietqr");
+            await sql(`UPDATE commerce.payment SET provider_ref = NULL WHERE order_id = (SELECT id FROM commerce.orders WHERE public_id = $1)`, [old.orderId]);
+
+            expect((await checkoutAs(users.w12, courses.main, "card")).kind).toBe("card");
+            expect(calledCancel(calls)).toHaveLength(0);
+            expect((await orderRow(old.orderId)).status).toBe("pending");
+        });
+
+        it("a pending payment older than 7 days is not touched by a switch", async () => {
+            setEnv(providerEnv());
+            const calls = switchStub();
+            const old = await checkoutAs(users.w13, courses.main, "vietqr");
+            await sql(`UPDATE commerce.payment SET created_at = now() - interval '8 days' WHERE order_id = (SELECT id FROM commerce.orders WHERE public_id = $1)`, [old.orderId]);
+
+            await checkoutAs(users.w13, courses.main, "card");
+            expect(calledCancel(calls)).toHaveLength(0);
+            expect((await orderRow(old.orderId)).status).toBe("pending");
+        });
+
+        it("card checkout whose PaymentIntent is processing returns kind order", async () => {
+            setEnv(providerEnv());
+            stubFetch({ "POST /payment_intents": () => ({ id: `pi_test_${next()}`, client_secret: "pi_secret_proc", status: "processing" }) });
+            expect(await checkoutAs(users.w14, courses.main, "card")).toEqual({ orderId: expect.any(String), kind: "order" });
         });
 
         it("a reused card order whose PaymentIntent is canceled returns kind order", async () => {
