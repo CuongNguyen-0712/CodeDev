@@ -244,6 +244,35 @@
     "orderTitle": "Order status",
     "orderDescription": "Payment and order status",
     "mockTitle": "Test payment",
-    "mockDescription": "Simulated payment page (development only)"
+    "mockDescription": "Simulated payment page (development only)",
+    "checkoutTitle": "Checkout",
+    "checkoutDescription": "Pay for a course"
+  },
+  "checkout": {
+    "title": "Checkout",
+    "backToCourse": "Back to course",
+    "summary": "Order summary",
+    "total": "Total",
+    "loadingCheckout": "Loading checkout",
+    "loadFailed": "The checkout did not load",
+    "methodLegend": "Payment method",
+    "vietqr": "VietQR bank transfer",
+    "vietqrHint": "QR code",
+    "card": "International card",
+    "cardHint": "Visa · Mastercard",
+    "vietqrIntro": "The code is valid for 30 minutes. Access opens as soon as the bank confirms.",
+    "createQr": "Create QR code · {amount}",
+    "creating": "Creating code...",
+    "qrAlt": "VietQR code to pay {amount}",
+    "amount": "Amount",
+    "description": "Transfer content",
+    "expiresIn": "Expires in {time}",
+    "waiting": "Waiting for the bank to confirm...",
+    "expired": "This code has expired",
+    "newCode": "Create a new code",
+    "earlierCode": "QR code created earlier",
+    "openPayos": "Open payOS page",
+    "notOpen": "Payments are not open yet.",
+    "cardUnavailable": "Card payments are currently unavailable"
   }
 }

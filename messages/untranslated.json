@@ -28,5 +28,6 @@
   "blog.majors.ai-ml",
   "chat.meta.conversation",
   "chat.preview.code",
-  "chat.bubble.reactionCount"
+  "chat.bubble.reactionCount",
+  "commerce.checkout.cardHint"
 ]

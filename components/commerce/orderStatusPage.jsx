@@ -1,14 +1,11 @@
 'use client'
 
-import { useEffect, useRef } from "react";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
 import { commerceQueries } from "@/queries/premium.query";
-import { commerceKeys } from "@/keys/commerce.keys";
-import { useSyncOrder } from "@/mutations/premium.mutation";
 import { cn } from "@/lib/utils";
 import { imageSource } from "@/lib/media/imageSource";
 
@@ -35,6 +32,7 @@ import {
 import { ORDER_METHODS, ORDER_STATUS, humanize, isSafeCheckoutUrl } from "./format";
 import { useCommerceFormat } from "./useCommerceFormat";
 import { StartLearningButton } from "./startLearningButton";
+import { SYNC_STATUSES, useOrderSync } from "./useOrderSync";
 
 // The title and text of each state are commerce.order.state.<status>.title / .text.
 const STATE = {
@@ -48,9 +46,6 @@ const STATE = {
 
 // Failure reasons the server writes (commerce.orders.failure_reason); others show the humanized code.
 const FAILURE_REASONS = ['checkout_failed', 'already_owned_refund_required', 'underpaid_refund_required'];
-
-const SYNCABLE = ['pending', 'expired', 'failed'];
-const SYNC_LIMIT = 6;
 
 const TONE = {
     warning: 'bg-warning-soft text-warning',
@@ -107,23 +102,8 @@ export default function OrderStatusPage({ orderId }) {
     // Status always comes from the server (polled while pending); URL query params are ignored.
     const { data: order, isLoading, error, refetch, isFetching, dataUpdatedAt } = useQuery(commerceQueries.order(status, orderId));
 
-    // Money may have arrived without a webhook: ask the provider after each load, at most SYNC_LIMIT times per mount.
-    const queryClient = useQueryClient();
-    const sync = useSyncOrder();
-    const syncCalls = useRef(0);
-    const ownWrite = useRef(0); // dataUpdatedAt of the sync's own cache write: it must not trigger another sync
-    const syncable = order?.method === 'gateway' && SYNCABLE.includes(order.status);
-    useEffect(() => {
-        if (!syncable || sync.isPending || dataUpdatedAt === ownWrite.current || syncCalls.current >= SYNC_LIMIT) return;
-        syncCalls.current += 1;
-        sync.mutate(orderId, {
-            onSuccess: (fresh) => {
-                if (!fresh) return;
-                queryClient.setQueryData(commerceKeys.order(orderId), fresh);
-                ownWrite.current = queryClient.getQueryState(commerceKeys.order(orderId))?.dataUpdatedAt ?? 0;
-            },
-        });
-    }, [syncable, dataUpdatedAt]); // eslint-disable-line react-hooks/exhaustive-deps -- runs per poll, not per mutation state
+    const syncable = order?.method === 'gateway' && SYNC_STATUSES.includes(order.status);
+    useOrderSync(orderId, syncable, dataUpdatedAt);
 
     const loading = isLoading || status === 'loading';
     const state = order ? STATE[order.status] : null;
@@ -227,6 +207,15 @@ export default function OrderStatusPage({ orderId }) {
                                 <LuCreditCard aria-hidden="true" />
                                 {t("continueToPayment")}
                                 <LuExternalLink aria-hidden="true" />
+                            </Button>
+                        )}
+                        {/* No provider link to resume (Stripe card): the checkout page opens the same pending order. */}
+                        {order.status === 'pending' && order.method === 'gateway' && !isSafeCheckoutUrl(order.checkoutUrl) && courseId && (
+                            <Button asChild>
+                                <Link href={`/checkout/${courseId}`}>
+                                    <LuCreditCard aria-hidden="true" />
+                                    {t("continueToPayment")}
+                                </Link>
                             </Button>
                         )}
                         {order.status === 'completed' && courseId && (

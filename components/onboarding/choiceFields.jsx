@@ -34,9 +34,10 @@ export function toggleValue(list, value, checked) {
  * Single choice rendered as selectable cards. `options` = [{ value, label, description? }].
  * The surrounding <fieldset>/<legend> names the group.
  */
-export function ChoiceRadioGroup({ idPrefix, options, value, onChange, disabled, invalid, describedBy, columns = 2, dense = false }) {
+export function ChoiceRadioGroup({ idPrefix, options, value, onChange, disabled, invalid, describedBy, label, columns = 2, dense = false }) {
     return (
         <RadioGroup
+            aria-label={label}
             value={value ?? ""}
             onValueChange={onChange}
             disabled={disabled}

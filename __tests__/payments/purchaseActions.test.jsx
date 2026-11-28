@@ -135,3 +135,28 @@ describe("OrderStatusPage sync", () => {
         expect(syncOrder).toHaveBeenCalledTimes(1);
     });
 });
+
+describe("OrderStatusPage continue to payment", () => {
+    const base = { id: "o1", method: "gateway", status: "pending", amountMinor: 1, currency: "VND", course: { id: "c1", title: "Node" } };
+
+    async function renderOrder(order) {
+        const { commerceClient } = await import("@/clients/premium.client");
+        commerceClient.getOrder.mockReset();
+        commerceClient.getOrder.mockResolvedValue({ ...order });
+        syncOrder.mockResolvedValue(null);
+        const { default: OrderStatusPage } = await import("@/components/commerce/orderStatusPage");
+        render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><OrderStatusPage orderId="o1" /></QueryClientProvider>);
+    }
+
+    it("a pending card order with no provider link continues on the checkout page", async () => {
+        await renderOrder({ ...base, checkoutUrl: null });
+        const link = await screen.findByRole("link", { name: "Continue to payment" });
+        expect(link.getAttribute("href")).toMatch(/\/checkout\/c1$/);
+    });
+
+    it("a pending order with a provider link keeps the provider button, not the checkout link", async () => {
+        await renderOrder({ ...base, checkoutUrl: "https://pay.payos.vn/web/x" });
+        await screen.findByRole("button", { name: /Continue to payment/ });
+        expect(screen.queryByRole("link", { name: "Continue to payment" })).toBeNull();
+    });
+});

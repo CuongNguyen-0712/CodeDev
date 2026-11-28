@@ -24,6 +24,12 @@ export default [
         access: ACCESS.PRIVATE
     },
     {
+        path: "/checkout/:courseId",
+        action: ACTION.READ,
+        resource: RESOURCE.SETTINGS,
+        access: ACCESS.PRIVATE
+    },
+    {
         path: "/checkout/mock/:orderId",
         action: ACTION.READ,
         resource: RESOURCE.SETTINGS,

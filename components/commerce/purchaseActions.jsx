@@ -59,7 +59,7 @@ function Note({ children, tone = "muted", role = "note" }) {
 }
 
 // What went wrong, in the learner's words, by the server's error code (the action is chosen at render).
-function describeProblem(err, kind, t, errorMessage) {
+export function describeProblem(err, kind, t, errorMessage) {
     const code = errorCode(err);
     if (code === 'ALREADY_OWNED') return { code, title: t('alreadyOwnedTitle'), message: t('alreadyOwnedMessage') };
     if (code === 'OFFER_UNAVAILABLE' || code === 'COURSE_UNAVAILABLE') return { code, title: t('priceChangedTitle'), message: errorMessage(err) };

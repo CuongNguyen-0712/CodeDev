@@ -244,6 +244,35 @@
     "orderTitle": "Trạng thái đơn hàng",
     "orderDescription": "Trạng thái thanh toán và đơn hàng",
     "mockTitle": "Thanh toán thử",
-    "mockDescription": "Trang thanh toán mô phỏng (chỉ dùng khi phát triển)"
+    "mockDescription": "Trang thanh toán mô phỏng (chỉ dùng khi phát triển)",
+    "checkoutTitle": "Thanh toán",
+    "checkoutDescription": "Thanh toán khóa học"
+  },
+  "checkout": {
+    "title": "Thanh toán",
+    "backToCourse": "Về khóa học",
+    "summary": "Tóm tắt đơn hàng",
+    "total": "Tổng cộng",
+    "loadingCheckout": "Đang tải trang thanh toán",
+    "loadFailed": "Không tải được trang thanh toán",
+    "methodLegend": "Phương thức thanh toán",
+    "vietqr": "Chuyển khoản VietQR",
+    "vietqrHint": "Mã QR",
+    "card": "Thẻ quốc tế",
+    "cardHint": "Visa · Mastercard",
+    "vietqrIntro": "Mã có hiệu lực 30 phút, mở quyền ngay khi ngân hàng xác nhận.",
+    "createQr": "Tạo mã QR · {amount}",
+    "creating": "Đang tạo mã...",
+    "qrAlt": "Mã VietQR để thanh toán {amount}",
+    "amount": "Số tiền",
+    "description": "Nội dung chuyển khoản",
+    "expiresIn": "Còn lại {time}",
+    "waiting": "Đang chờ ngân hàng xác nhận…",
+    "expired": "Mã QR đã hết hạn",
+    "newCode": "Tạo mã mới",
+    "earlierCode": "Mã QR đã tạo trước đó",
+    "openPayos": "Mở trang payOS",
+    "notOpen": "Thanh toán chưa mở.",
+    "cardUnavailable": "Thanh toán thẻ đang không khả dụng"
   }
 }
