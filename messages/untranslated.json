@@ -29,5 +29,6 @@
   "chat.meta.conversation",
   "chat.preview.code",
   "chat.bubble.reactionCount",
-  "commerce.checkout.cardHint"
+  "commerce.checkout.cardHint",
+  "commerce.checkout.cardCvc"
 ]

@@ -275,6 +275,15 @@
     "notOpen": "Thanh toán chưa mở.",
     "cardUnavailable": "Thanh toán thẻ đang không khả dụng",
     "qrFailedTitle": "Không vẽ được mã QR",
-    "qrFailedMessage": "Hãy mở trang payOS để thanh toán, hoặc thử lại."
+    "qrFailedMessage": "Hãy mở trang payOS để thanh toán, hoặc thử lại.",
+    "cardNumber": "Số thẻ",
+    "cardExpiry": "Hết hạn",
+    "cardCvc": "CVC",
+    "cardNote": "Số thẻ do Stripe xử lý, CodeDev không lưu",
+    "payAmount": "Thanh toán {amount}",
+    "paying": "Đang xử lý...",
+    "cardFailedTitle": "Thanh toán thẻ không thành công",
+    "cardFailedMessage": "Không thể trừ tiền từ thẻ này. Hãy kiểm tra thông tin hoặc dùng thẻ khác.",
+    "priceChangedMessage": "Giá khóa học đã thay đổi. Chưa có khoản nào bị trừ. Hãy xem giá mới rồi thử lại."
   }
 }

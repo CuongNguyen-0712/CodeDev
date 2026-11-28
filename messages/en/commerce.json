@@ -275,6 +275,15 @@
     "notOpen": "Payments are not open yet.",
     "cardUnavailable": "Card payments are currently unavailable",
     "qrFailedTitle": "We could not draw the QR code",
-    "qrFailedMessage": "Open the payOS page to pay, or try again."
+    "qrFailedMessage": "Open the payOS page to pay, or try again.",
+    "cardNumber": "Card number",
+    "cardExpiry": "Expiry",
+    "cardCvc": "CVC",
+    "cardNote": "Card details are handled by Stripe; CodeDev does not store them.",
+    "payAmount": "Pay {amount}",
+    "paying": "Processing...",
+    "cardFailedTitle": "Card payment failed",
+    "cardFailedMessage": "The card could not be charged. Check the details or try another card.",
+    "priceChangedMessage": "The price of this course changed. Nothing was charged. Review the new price and try again."
   }
 }
