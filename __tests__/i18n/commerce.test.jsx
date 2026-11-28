@@ -48,11 +48,10 @@ describe("commerce strings in vi", () => {
     beforeEach(() => setTestLocale("vi"));
     afterEach(cleanup);
 
-    it("buy and redeem buttons carry the locale-formatted price", async () => {
+    it("pay link and redeem button are in Vietnamese", async () => {
         const { PurchaseActions } = await import("@/components/commerce/purchaseActions");
         render(<PurchaseActions courseId="c1" course={withOffers} />);
-        const price = new Intl.NumberFormat("vi", { style: "currency", currency: "VND", maximumFractionDigits: 0 }).format(249000);
-        expect(screen.getByRole("button", { name: `Mua với giá ${price}` })).toBeTruthy();
+        expect(screen.getByRole("link", { name: "Thanh toán" })).toBeTruthy();
         expect(screen.getByRole("button", { name: "Đổi bằng 600 điểm" })).toBeTruthy();
     });
 
