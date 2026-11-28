@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
-import { loadStripe } from "@stripe/stripe-js";
+import { loadStripe } from "@stripe/stripe-js/pure"; // not the main entry: that one injects Stripe.js as an import side effect
 import { CardCvcElement, CardExpiryElement, CardNumberElement, Elements, useElements, useStripe } from "@stripe/react-stripe-js";
 
 import { errorCode } from "@/clients/premium.client";
@@ -85,10 +85,12 @@ function CardForm({ courseId, money, onProblem, style }) {
         busy.current = true;
         setPending(true);
         idempotencyKey.current ??= newIdempotencyKey();
+        let leaving = false; // after a push the button stays pending until the page changes
+        const open = (orderId) => { leaving = true; router.push(`/orders/${orderId}`); };
         try {
             const res = await checkout.mutateAsync({ courseId, idempotencyKey: idempotencyKey.current, method: 'card' });
             onProblem(null);
-            if (res.kind === 'order') return router.push(`/orders/${res.orderId}`);
+            if (res.kind === 'order') return open(res.orderId);
             if (Number(res.amountMinor) !== Number(money.amountMinor) || res.currency !== money.currency) {
                 idempotencyKey.current = null; // the offer changed: the next attempt is a new intent at the new price
                 queryClient.invalidateQueries({ queryKey: courseKeys.details(courseId) });
@@ -97,15 +99,17 @@ function CardForm({ courseId, money, onProblem, style }) {
             const { error, paymentIntent } = await stripe.confirmCardPayment(res.clientSecret, {
                 payment_method: { card: elements.getElement(CardNumberElement) },
             });
-            if (['succeeded', 'processing'].includes(paymentIntent?.status)) return router.push(`/orders/${res.orderId}`);
+            if (['succeeded', 'processing'].includes(paymentIntent?.status)) return open(res.orderId);
             // Never log `error`: it can carry card metadata.
             onProblem({ code: 'CARD_DECLINED', title: t("cardFailedTitle"), message: error?.message || t("cardFailedMessage") }, pay);
         } catch (err) {
-            if (['IDEMPOTENCY_CONFLICT', 'PROVIDER_UNAVAILABLE'].includes(errorCode(err))) idempotencyKey.current = null;
+            if (['IDEMPOTENCY_CONFLICT', 'PROVIDER_UNAVAILABLE', 'ORDER_CHANGED'].includes(errorCode(err))) idempotencyKey.current = null;
             onProblem(err, pay);
         } finally {
-            busy.current = false;
-            setPending(false);
+            if (!leaving) {
+                busy.current = false;
+                setPending(false);
+            }
         }
     };
 

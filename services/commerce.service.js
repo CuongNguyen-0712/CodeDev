@@ -45,6 +45,9 @@ function mapOrder(row) {
     };
 }
 
+const orderChanged = () =>
+    new ApiError("The price changed while an earlier payment was open. Try again in a moment.", 409, { code: "ORDER_CHANGED", expose: true });
+
 export const commerceService = {
     redeem: async ({ userId, courseId, idempotencyKey }) => {
         await emailVerificationService.assertVerified(userId);
@@ -66,6 +69,43 @@ export const commerceService = {
         };
     },
 
+    /** Whether a reused order's amount differs from the course's current money offer. */
+    isOutdated: async (order, courseId) => {
+        const offer = (await commerceDb.getOffers({ courseId })).rows.find((o) => o.price_type === "money");
+        return Boolean(offer) && (Number(offer.amount) !== Number(order.amount_minor) || offer.currency !== order.currency);
+    },
+
+    /**
+     * Closes a stale order at its provider and in the database (same path as a method switch). If the provider
+     * cannot cancel it (already paid, or down) it reconciles instead: a grant makes the next create raise
+     * ALREADY_OWNED; anything else is ORDER_CHANGED.
+     */
+    closeOutdated: async (order, providerName) => {
+        const adapter = getWebhookProvider(providerName);
+        const row = { provider: providerName, provider_ref: order.provider_ref, payment_id: order.payment_id, amount_minor: order.amount_minor, currency: order.currency };
+        try {
+            if (adapter?.cancel && order.provider_ref) await adapter.cancel(order.provider_ref);
+            else if (adapter?.cancel) throw new Error("no provider ref");
+        } catch (error) {
+            console.warn(`[payments] reprice cancel failed ${order.payment_id} ${providerName} ${error?.name}`);
+            const synced = await commerceService.syncPayment(row).catch(() => null);
+            if (synced?.result === "granted") return;
+            throw orderChanged();
+        }
+        await commerceService.applyPaymentEvent({
+            provider: providerName,
+            event: {
+                eventId: `${order.provider_ref || order.payment_id}:reprice:cancelled`,
+                type: "payment.cancelled",
+                providerRef: order.provider_ref,
+                paymentId: order.payment_id,
+                amountMinor: null,
+                currency: null,
+            },
+            rawBody: JSON.stringify({ source: "reprice", providerRef: order.provider_ref, paymentId: order.payment_id }),
+        });
+    },
+
     /** Creates (or reuses) a pending order and its provider checkout. Never grants access. */
     checkout: async ({ userId, courseId, idempotencyKey, method = "vietqr" }) => {
         await emailVerificationService.assertVerified(userId);
@@ -76,9 +116,20 @@ export const commerceService = {
 
         await commerceService.cancelOtherMethodOrders({ userId, courseId, provider: provider.name });
 
-        const { rows } = await commerceDb.createMoneyOrder({ userId, courseId, idempotencyKey, provider: provider.name, ttlMinutes: ORDER_TTL_MINUTES });
-        const order = rows[0];
-        if (!order) throw new Error("Order creation returned no result");
+        const create = async () => {
+            const { rows } = await commerceDb.createMoneyOrder({ userId, courseId, idempotencyKey, provider: provider.name, ttlMinutes: ORDER_TTL_MINUTES });
+            if (!rows[0]) throw new Error("Order creation returned no result");
+            return rows[0];
+        };
+        let order = await create();
+
+        // The price changed while an earlier order was open: that order still carries the old amount, so close it and start over.
+        if (order.reused && (await commerceService.isOutdated(order, courseId))) {
+            await commerceService.closeOutdated(order, provider.name);
+            order = await create();
+            // Same key: the database replays the closed order. The client then takes a new key.
+            if (order.reused && (await commerceService.isOutdated(order, courseId))) throw orderChanged();
+        }
 
         const base = { orderId: order.order_id, amountMinor: toNumber(order.amount_minor), currency: order.currency };
         if (order.checkout_url) return { ...base, kind: "redirect", checkoutUrl: order.checkout_url };

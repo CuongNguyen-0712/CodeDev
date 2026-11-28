@@ -30,7 +30,7 @@ vi.mock("@/clients/premium.client", async (importOriginal) => ({
 // Stripe mocks: each card field is a button that reports `complete` when clicked.
 const confirmCardPayment = vi.fn();
 const loadStripe = vi.fn();
-vi.mock("@stripe/stripe-js", () => ({ loadStripe: (...a) => loadStripe(...a) }));
+vi.mock("@stripe/stripe-js/pure", () => ({ loadStripe: (...a) => loadStripe(...a) }));
 vi.mock("@stripe/react-stripe-js", () => {
     const field = (name) => {
         function Field({ onChange, id }) {
@@ -115,6 +115,7 @@ describe("CardPanel", () => {
         fireEvent.click(pay);
         fireEvent.click(pay);
         await waitFor(() => expect(push).toHaveBeenCalledWith("/orders/o1"));
+        expect(pay.disabled).toBe(true); // stays pending while the order page opens
         expect(checkout).toHaveBeenCalledTimes(1);
         expect(checkout.mock.calls[0][0]).toMatchObject({ courseId: "c1", method: "card" });
         expect(confirmCardPayment).toHaveBeenCalledTimes(1);

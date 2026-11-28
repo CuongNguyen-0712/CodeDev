@@ -18,7 +18,7 @@ const users = {};
 const SYNC_USERS = Array.from({ length: 30 }, (_, i) => `s${i}`);
 const REC_USERS = Array.from({ length: 10 }, (_, i) => `r${i}`);
 const REF_USERS = Array.from({ length: 24 }, (_, i) => `x${i}`);
-const SW_USERS = Array.from({ length: 15 }, (_, i) => `w${i}`);
+const SW_USERS = Array.from({ length: 18 }, (_, i) => `w${i}`);
 const courses = {};
 const originalFetch = globalThis.fetch;
 let seq = 0;
@@ -166,6 +166,7 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
         await makeCourse("retitle");
         await makeCourse("cheap", { money: 10000 });
         await makeCourse("both");
+        for (const name of ["reprice", "reprice2", "reprice3"]) await makeCourse(name);
     });
 
     afterEach(() => {
@@ -545,6 +546,57 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
             await checkoutAs(users.w13, courses.main, "card");
             expect(calledCancel(calls)).toHaveLength(0);
             expect((await orderRow(old.orderId)).status).toBe("pending");
+        });
+
+        const setPrice = (name, amount) => sql(`UPDATE commerce.offer SET amount = $1 WHERE public_id = $2`, [amount, `ofr_${TAG}_${name}_m`]);
+
+        it("price changed while a card order is open: the old PaymentIntent is cancelled and a new order is made at the new price", async () => {
+            setEnv(providerEnv());
+            const calls = switchStub();
+            const old = await checkoutAs(users.w15, courses.reprice, "card");
+            const ref = (await paymentOf(old.orderId)).provider_ref;
+            await setPrice("reprice", 60000);
+
+            const fresh = await checkoutAs(users.w15, courses.reprice, "card");
+            expect(fresh).toMatchObject({ kind: "card", amountMinor: 60000, currency: "VND" });
+            expect(fresh.orderId).not.toBe(old.orderId);
+            expect(calledCancel(calls).map((c) => c.url)).toEqual([expect.stringContaining(`/payment_intents/${ref}/cancel`)]);
+            expect((await orderRow(old.orderId)).status).toBe("cancelled");
+            expect(await eventCount(`${ref}:reprice:cancelled`)).toBe(1);
+            expect(await pendingCount(users.w15, courses.reprice)).toBe(1);
+        });
+
+        it("price changed while a payOS order is open: the link is cancelled and the new order has the new amount", async () => {
+            setEnv(providerEnv());
+            const calls = switchStub();
+            const old = await checkoutAs(users.w16, courses.reprice2, "vietqr");
+            await setPrice("reprice2", 70000);
+
+            const fresh = await checkoutAs(users.w16, courses.reprice2, "vietqr");
+            expect(fresh).toMatchObject({ kind: "qr", amountMinor: 70000 });
+            expect(fresh.orderId).not.toBe(old.orderId);
+            expect(calledCancel(calls)).toHaveLength(1);
+            expect((await orderRow(old.orderId)).status).toBe("cancelled");
+        });
+
+        it("price changed but the old card order was already paid: ALREADY_OWNED and access is granted once", async () => {
+            setEnv(providerEnv());
+            let paid = false;
+            const old = await (async () => {
+                stubFetch(stripeCheckoutRoute());
+                return checkoutAs(users.w17, courses.reprice3, "card");
+            })();
+            const ref = (await paymentOf(old.orderId)).provider_ref;
+            await setPrice("reprice3", 60000);
+            paid = true;
+            stubFetch({
+                "POST /payment_intents": () => { throw new Error("already succeeded"); },
+                "GET /payment_intents/": () => ({ id: ref, status: paid ? "succeeded" : "requires_payment_method", amount_received: 50000 }),
+            });
+
+            await expect(checkoutAs(users.w17, courses.reprice3, "card")).rejects.toMatchObject({ code: "CD409" });
+            expect(await activeEntitlementCount(old.orderId)).toBe(1);
+            expect((await orderRow(old.orderId)).status).toBe("completed");
         });
 
         it("card checkout whose PaymentIntent is processing returns kind order", async () => {
