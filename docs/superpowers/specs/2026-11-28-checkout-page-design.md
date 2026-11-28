@@ -101,7 +101,7 @@ Trước khi tạo đơn cho phương thức X, `commerceService.checkout` tìm 
 
 1. Gọi `provider.cancel(providerRef)` nếu provider có:
    - payOS: `POST /v2/payment-requests/{paymentLinkId}/cancel` với `cancellationReason`.
-   - Stripe: `POST /v1/payment_intents/{id}/cancel` (`Idempotency-Key: cancel:{paymentId}`).
+   - Stripe: `POST /v1/payment_intents/{id}/cancel` (`Idempotency-Key: cancel:{piId}`).
    - mock: không có, bỏ bước này.
 2. Huỷ thành công (hoặc provider không có `cancel`): đóng đơn qua `applyPaymentEvent` với `payment.cancelled`, `eventId = "{ref}:switch:cancelled"`.
 3. Huỷ thất bại (provider báo đã trả, hoặc không gọi được): chạy `syncPayment` cho payment đó. Nếu nó cấp quyền, `create_money_order` sau đó trả 409 `ALREADY_OWNED` và trang hiện "Vào học". Nếu vẫn `pending` (provider lỗi), vẫn tạo đơn mới; quy tắc "đánh dấu cần hoàn" của spec thanh toán bắt trường hợp trả cả hai.
