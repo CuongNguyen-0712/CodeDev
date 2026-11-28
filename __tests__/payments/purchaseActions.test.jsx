@@ -12,11 +12,17 @@ vi.mock("next-auth/react", () => ({ useSession: () => ({ status: "authenticated"
 vi.mock("@/contexts/appContext", () => ({ useApp: () => ({ showAlert: vi.fn() }) }));
 vi.mock("@/mutations/course.mutation", () => ({ useCourseRegister: () => ({ isPending: false, mutateAsync: vi.fn() }) }));
 
+const state = { mobile: false };
+const notify = vi.fn();
+vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => state.mobile }));
+vi.mock("@/components/ui/alert", () => ({ notify: (...a) => notify(...a) }));
+
 const checkout = vi.fn();
+const getEntitlements = vi.fn();
 const syncOrder = vi.fn();
 vi.mock("@/clients/premium.client", async (importOriginal) => ({
     ...(await importOriginal()),
-    commerceClient: { checkout: (a) => checkout(a), syncOrder: (id) => syncOrder(id), getOrder: vi.fn() },
+    commerceClient: { getEntitlements: () => getEntitlements(), checkout: (a) => checkout(a), syncOrder: (id) => syncOrder(id), getOrder: vi.fn() },
 }));
 
 const course = (methods) => ({
@@ -36,6 +42,9 @@ async function renderActions(methods) {
 
 beforeEach(() => {
     checkout.mockReset();
+    getEntitlements.mockReset();
+    notify.mockReset();
+    state.mobile = false;
     syncOrder.mockReset();
 });
 afterEach(cleanup);
@@ -52,6 +61,37 @@ describe("PurchaseActions checkout link", () => {
     it("no methods: no Pay link", async () => {
         await renderActions([]);
         expect(screen.queryByRole("link", { name: "Pay" })).toBeNull();
+    });
+});
+
+describe("PurchaseActions failed retry on mobile", () => {
+    const wrap = (ui) => (
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>
+    );
+
+    it("load failed: the same failure after a retry shows a new toast", async () => {
+        state.mobile = true;
+        const { PurchaseActions } = await import("@/components/commerce/purchaseActions");
+        const onRetry = vi.fn();
+        const ui = (error) => wrap(<PurchaseActions courseId="c1" error={error} onRetry={onRetry} />);
+        const { rerender } = render(ui(new Error("down")));
+        expect(notify).toHaveBeenCalledTimes(1);
+        notify.mock.calls[0][2].callback();
+        expect(onRetry).toHaveBeenCalledTimes(1);
+        rerender(ui(new Error("down")));
+        expect(notify).toHaveBeenCalledTimes(2);
+    });
+
+    it("access failed: the same failure after a retry shows a new toast", async () => {
+        state.mobile = true;
+        getEntitlements.mockRejectedValue(Object.assign(new Error("down"), { status: 403 }));
+        const { PurchaseActions } = await import("@/components/commerce/purchaseActions");
+        const unknownOwner = { ...course(["vietqr"]), owned: undefined };
+        render(wrap(<PurchaseActions courseId="c1" course={unknownOwner} />));
+        await waitFor(() => expect(notify).toHaveBeenCalledTimes(1));
+        await act(async () => { notify.mock.calls[0][2].callback(); });
+        await waitFor(() => expect(notify).toHaveBeenCalledTimes(2));
+        expect(getEntitlements).toHaveBeenCalledTimes(2);
     });
 });
 

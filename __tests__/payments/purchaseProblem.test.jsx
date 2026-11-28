@@ -4,12 +4,14 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 const state = { mobile: false };
 const notify = vi.fn();
+const dismiss = vi.fn();
+vi.mock("sonner", () => ({ toast: { dismiss: (...a) => dismiss(...a) } }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => state.mobile }));
 vi.mock("@/components/ui/alert", () => ({ notify: (...a) => notify(...a) }));
 
 const problem = { code: "X", title: "Could not pay", message: "Nothing was charged." };
 
-beforeEach(() => { state.mobile = false; notify.mockReset(); });
+beforeEach(() => { state.mobile = false; notify.mockReset(); dismiss.mockReset(); });
 afterEach(cleanup);
 
 describe("PurchaseProblem", () => {
@@ -58,5 +60,30 @@ describe("PurchaseProblem", () => {
         expect(label("OTHER")).toBe("tryAgain");
         actionFor("OTHER", h, t).onClick();
         expect(h.retry).toHaveBeenCalled();
+    });
+
+    it("below md: a new problemKey shows the toast again for the same text", async () => {
+        state.mobile = true;
+        const { PurchaseProblem } = await import("@/components/commerce/purchaseProblem");
+        const { rerender } = render(<PurchaseProblem problem={problem} problemKey={1} />);
+        rerender(<PurchaseProblem problem={{ ...problem }} problemKey={1} />);
+        expect(notify).toHaveBeenCalledTimes(1);
+        rerender(<PurchaseProblem problem={{ ...problem }} problemKey={2} />);
+        expect(notify).toHaveBeenCalledTimes(2);
+    });
+
+    it("dismisses the toast when the problem clears or the viewport leaves mobile", async () => {
+        state.mobile = true;
+        const { PurchaseProblem } = await import("@/components/commerce/purchaseProblem");
+        const { rerender, unmount } = render(<PurchaseProblem problem={problem} />);
+        dismiss.mockClear();
+        state.mobile = false;
+        rerender(<PurchaseProblem problem={problem} />);
+        expect(dismiss).toHaveBeenCalledWith("purchase-problem");
+        state.mobile = true;
+        rerender(<PurchaseProblem problem={problem} />);
+        dismiss.mockClear();
+        unmount();
+        expect(dismiss).toHaveBeenCalledWith("purchase-problem");
     });
 });

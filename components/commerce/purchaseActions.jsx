@@ -1,7 +1,7 @@
 'use client'
 
 import SignInLink from "@/components/auth/signInLink";
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { Link } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
@@ -90,6 +90,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
 
     const [redeemOpen, setRedeemOpen] = useState(false);
     const [problem, setProblem] = useState(null);
+    const anchorId = useId(); // the next control after a problem clears, so focus does not drop to <body>
     const [isNavigating, startTransition] = useTransition();
 
     const register = useCourseRegister();
@@ -128,6 +129,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
         return (
             <div className={cn("flex w-full flex-wrap", className)}>
                 <PurchaseProblem
+                    problemKey={error}
                     problem={{ code: 'LOAD_FAILED', title: t("loadFailedTitle"), message: t("loadFailedMessage") }}
                     action={onRetry ? { label: t("tryAgain"), onClick: () => onRetry() } : null}
                 />
@@ -144,6 +146,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
             return (
                 <div className={cn("flex w-full flex-wrap", className)}>
                     <PurchaseProblem
+                        problemKey={entitlements.errorUpdatedAt}
                         problem={{ code: 'ACCESS_FAILED', title: t("accessFailedTitle"), message: t("accessFailedMessage") }}
                         action={{ label: t("checkAgain"), onClick: () => entitlements.refetch() }}
                     />
@@ -171,16 +174,22 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
     };
 
     // The next step for the problem on screen: open what is owned, refresh a changed price, or try again.
+    const clearProblem = () => {
+        setProblem(null);
+        setTimeout(() => document.getElementById(anchorId)?.focus());
+    };
+
     const problemPanel = problem && (
         <PurchaseProblem
             problem={problem}
+            problemKey={problem}
             action={actionFor(problem.code, {
                 openLearning,
-                refresh: () => { setProblem(null); onRetry?.(); },
+                refresh: () => { clearProblem(); onRetry?.(); },
                 viewOrders: () => router.push('/orders'),
                 retry: enrolFree,
             }, t)}
-            onDismiss={() => setProblem(null)}
+            onDismiss={clearProblem}
         />
     );
 
@@ -250,7 +259,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
         <>
             {money && (
                 <Button asChild className="min-w-40">
-                    <Link href={`/checkout/${courseId}`}>
+                    <Link id={anchorId} href={`/checkout/${courseId}`}>
                         <LuCreditCard aria-hidden="true" />
                         {t("pay")}
                     </Link>
@@ -261,6 +270,7 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
                     type="button"
                     variant={money ? 'outline' : 'default'}
                     onClick={() => setRedeemOpen(true)}
+                    id={money ? undefined : anchorId}
                     className={money ? undefined : 'min-w-40'}
                 >
                     <LuCoins aria-hidden="true" />

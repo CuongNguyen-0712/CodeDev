@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { LuCircleAlert, LuX } from "react-icons/lu";
 
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -20,18 +21,22 @@ export function actionFor(code, handlers, t) {
 /**
  * A purchase or enrolment that failed. Below md it is a toast (no layout shift on a phone); from md it is an alert
  * in its own full-width row that stays until the learner acts on it or dismisses it.
+ * `problemKey` identifies one occurrence: change it (a new error object, a timestamp) to show the toast again
+ * for a problem that stays mounted and fails again with the same text.
  */
-export function PurchaseProblem({ problem, action, onDismiss }) {
+export function PurchaseProblem({ problem, action, problemKey, onDismiss }) {
     const t = useTranslations("commerce.purchase");
     const mobile = useIsMobile();
     const { code, title, message } = problem;
 
-    // One toast per problem: keyed on its identity, not on the action object (a new one every render).
+    // One toast per occurrence, not per render (`action` is a new object every render). The cleanup removes
+    // the toast when the problem clears or the viewport leaves mobile, so none lingers beside the alert.
     useEffect(() => {
         if (!mobile) return;
         notify(500, title, { description: message, id: "purchase-problem", callback: action?.onClick, actionLabel: action?.label });
+        return () => toast.dismiss("purchase-problem");
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [mobile, code, title, message]);
+    }, [mobile, problemKey, code, title, message]);
 
     if (mobile) return null;
 
