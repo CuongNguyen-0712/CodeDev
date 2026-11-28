@@ -135,6 +135,7 @@ File `services/payments/stripe.js`.
 
 - `isEnabled()`: có `STRIPE_SECRET_KEY` và `STRIPE_WEBHOOK_SECRET`, và chế độ khoá khớp môi trường: production chỉ nhận `sk_live_` / `rk_live_`, ngoài production chỉ nhận `sk_test_` / `rk_test_`. Sai chế độ → tắt (và `envCheck` báo lỗi).
 - Nên dùng restricted key (`rk_`) với đúng ba quyền: Checkout Sessions (ghi), PaymentIntents (đọc), Refunds (ghi). Thiếu quyền thì Stripe trả 403; lúc tạo session là 502 cho người mua, lúc đọc PaymentIntent trong webhook là 5xx để Stripe gửi lại.
+> Update: with PaymentIntents the restricted key needs PaymentIntents (write) and Refunds (write), not Checkout Sessions; see [docs/payments.md](../../payments.md).
 - Gọi API bằng `fetch`, timeout 10 giây, form-encoded. Không gửi `Stripe-Version`: dùng phiên bản mặc định của tài khoản; phiên bản webhook cố định theo endpoint lúc tạo.
 - `createCheckout({ orderId, paymentId, amountMinor, currency, courseTitle })`:
   - `POST /v1/checkout/sessions` với `mode=payment`, một `line_items` (`price_data[currency]` = currency viết thường, `price_data[unit_amount]` = `amountMinor`, `price_data[product_data][name]` = tên khoá, `quantity=1`), `client_reference_id = paymentId`, `metadata[orderId]`, `metadata[paymentId]`, `payment_intent_data[metadata][paymentId]`, `payment_method_types[0]=card`, `success_url` = `cancel_url` = URL trang đơn, `expires_at` = bây giờ + 31 phút (Stripe đòi tối thiểu 30).
@@ -260,6 +261,7 @@ Mở rộng `POST /api/admin/orders/[id]/refund` (quyền `order.refund`, xác t
 | `STRIPE_WEBHOOK_SECRET` | `whsec_` của endpoint; local lấy từ `stripe listen` |
 
 - `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` và `STRIPE_MCP_KEY` app không dùng.
+> Update: the app now uses `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (Stripe.js card form); see [docs/payments.md](../../payments.md) and [2026-11-28-checkout-page-design.md](2026-11-28-checkout-page-design.md).
 - Khoá test ở `.env.local`, khoá live ở `.env.production` và Vercel Production, đúng quy ước dự án.
 - Production lúc này: `PAYMENT_METHODS=vietqr`. Khoá `rk_live_` có thể để sẵn, nhưng không đặt `STRIPE_WEBHOOK_SECRET` cho tới khi bật thẻ; thiếu nó thì provider `stripe` tắt hẳn (cả webhook), và `envCheck` chỉ cảnh báo vì `card` không có trong `PAYMENT_METHODS`.
 - Bật thẻ ở production sau này: tạo endpoint webhook live, đặt `STRIPE_WEBHOOK_SECRET`, thêm `card` vào `PAYMENT_METHODS`, redeploy. Không cần đổi code.
