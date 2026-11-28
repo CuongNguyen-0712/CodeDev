@@ -1,6 +1,16 @@
 # Payments
 
-Learners buy premium courses with VietQR (payOS) or a card (Stripe Checkout). Both use the provider layer in `services/payments/`. Design: [the spec](superpowers/specs/2026-11-27-payos-payment-design.md). This page is the runbook.
+Learners buy premium courses with VietQR (payOS) or a card (Stripe PaymentIntents with Stripe Elements). Both use the provider layer in `services/payments/`. Design: [the payment spec](superpowers/specs/2026-11-27-payos-payment-design.md) and [the checkout page spec](superpowers/specs/2026-11-28-checkout-page-design.md). This page is the runbook.
+
+## Checkout page flow
+
+- The course page has one button that opens `/checkout/<courseId>`. The page shows the order summary and a method picker (hidden when only one method is enabled). Opening the page or choosing a method calls no API.
+- VietQR: the confirm button creates the order and the QR renders inline with a countdown. When it reaches zero the buyer can create a new code. The page polls the order and opens the order page when it completes.
+- Card: the form uses Stripe Elements (three separate fields). `@stripe/stripe-js/pure` loads lazily, only when the card method is chosen. The PaymentIntent is created only when the buyer presses pay. A declined card keeps the same PaymentIntent, so the buyer can try another card without a new order. 3-D Secure runs through Stripe's own challenge.
+- The checkout call answers one of four kinds: `redirect` (mock provider), `qr` (VietQR), `card` (PaymentIntent client secret) and `order` (nothing left to pay, go to `/orders/<orderId>`).
+- Method switch: creating a checkout with one method cancels the buyer's open order of the other method for that course (payOS cancels the payment link, Stripe cancels the PaymentIntent) and closes it as cancelled. If the other provider cannot cancel it, the app syncs the order instead, so a payment that already arrived is not lost.
+- Reprice: a reused open order whose price changed is cancelled at the provider and a fresh order is made at the new price. If that cancel fails and no payment arrived, checkout answers 409 `ORDER_CHANGED`; the panel drops its idempotency key and the buyer tries again.
+- Errors show as a toast below `md` and as an inline alert from `md`.
 
 Access is granted only from a verified webhook or from the provider's status API, never from return-URL parameters.
 
@@ -17,7 +27,8 @@ Access is granted only from a verified webhook or from the provider's status API
 - The Stripe key mode must match the environment: production accepts only `_live_` keys, every other environment only `_test_` keys. A mismatch disables Stripe, and `lib/envCheck.mjs` reports it.
 - `mock` is never enabled in production.
 - Staging keeps `mock`. Vercel Preview URLs change per deploy and may sit behind Deployment Protection, so neither provider can reach a webhook there.
-- Local payOS needs a public tunnel to receive webhooks. Without one, the order page still confirms payment through sync. Local Stripe: `stripe listen --forward-to localhost:3000/api/webhooks/payments/stripe`, then copy the `whsec_` it prints into `.env.local`.
+- Local payOS needs a public tunnel to receive webhooks. Without one, the order page still confirms payment through sync. Local Stripe: `stripe listen --forward-to localhost:3000/api/webhooks/payments/stripe`, then copy the `whsec_` it prints into `.env.local`. In PowerShell run `stripe.cmd listen --forward-to localhost:3000/api/webhooks/payments/stripe`, because PowerShell blocks `stripe.ps1`.
+- The card form also needs `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (`pk_test_` locally, `pk_live_` in Vercel Production). It is public and read at build time, so set it before the build.
 - The course page is server-rendered from a `"use cache"` entry. After you change `PAYMENT_METHODS` it can show the previous methods for up to 5 minutes. A redeploy clears it.
 
 ## First-time setup
@@ -40,23 +51,22 @@ payOS has no sandbox. Every test is a real bank transfer.
 ### Stripe
 
 1. Use a live Stripe account for an entity in a country Stripe supports (see below).
-2. Create a restricted key (`rk_live_`) with exactly these permissions: Checkout Sessions (write), PaymentIntents (read), Refunds (write). A secret key (`sk_live_`) also works. Put it in Vercel Production only. A missing permission shows as a Stripe 403: checkout answers 502 to the buyer, and a webhook that cannot read the PaymentIntent answers 5xx so Stripe retries.
-3. In the Stripe Dashboard create a live webhook endpoint `https://<domain>/api/webhooks/payments/stripe` with exactly these 7 events:
-   - `checkout.session.completed`
-   - `checkout.session.async_payment_succeeded`
-   - `checkout.session.async_payment_failed`
-   - `checkout.session.expired`
+2. Create a restricted key (`rk_live_`) with exactly these permissions: PaymentIntents (write), Refunds (write). A secret key (`sk_live_`) also works. Put it in Vercel Production only. A missing permission shows as a Stripe 403: checkout answers 502 to the buyer, and a webhook that cannot read the PaymentIntent answers 5xx so Stripe retries.
+3. In the Stripe Dashboard create a live webhook endpoint `https://<domain>/api/webhooks/payments/stripe` with exactly these 6 events:
+   - `payment_intent.succeeded`
+   - `payment_intent.payment_failed` (the app only logs it so declines show in the log; it does not change the order)
+   - `payment_intent.canceled`
    - `charge.refunded`
    - `charge.dispute.created`
    - `refund.failed`
-4. Copy the endpoint's `whsec_` value into `STRIPE_WEBHOOK_SECRET` in Vercel.
+4. Copy the endpoint's `whsec_` value into `STRIPE_WEBHOOK_SECRET` in Vercel. Copy the live publishable key (`pk_live_`) into `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` in Vercel Production and redeploy: the card form needs it.
 5. Test keys belong in `.env.local`, not `.env`, so they never reach production.
 
 ### Turning card on in production later
 
 Until then production ships `PAYMENT_METHODS=vietqr` and no `STRIPE_WEBHOOK_SECRET`. Without the secret the Stripe provider is fully off, webhook included. `envCheck` only warns ("card payments off") while `card` is not in `PAYMENT_METHODS`.
 
-1. Create the live endpoint and set `STRIPE_WEBHOOK_SECRET` (steps above).
+1. Create the live endpoint and set `STRIPE_WEBHOOK_SECRET` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (steps above).
 2. Add `card` to `PAYMENT_METHODS`.
 3. Redeploy.
 4. Run the real-card smoke test below. Problems that only show with live keys (key permissions, endpoint, events) appear for the first time here.
@@ -71,7 +81,10 @@ If `card` is in `PAYMENT_METHODS` but Stripe is not enabled, `envCheck` reports 
 ## Smoke tests after a payments deploy
 
 - payOS: buy a low-priced course with a real transfer. Check that the order page turns to paid and the entitlement exists. Then refund that order (below).
-- Stripe, local: start `stripe listen`, buy with test card `4242 4242 4242 4242`, check the order, refund it from the admin.
+- Stripe, local: start `stripe listen` (`stripe.cmd listen ...` in PowerShell), then buy with a test card, check the order, refund it from the admin. Test cards (any future expiry, any CVC):
+  - `4242 4242 4242 4242`: succeeds.
+  - `4000 0027 6000 3184`: 3-D Secure challenge.
+  - `4000 0000 0000 0002`: declined. The buyer stays on the form and can retry with another card on the same PaymentIntent.
 - Stripe, first live run: buy with a real card, check the order, refund it.
 - `GET /api/health` should show no payment or Inngest problem.
 

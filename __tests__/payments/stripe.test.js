@@ -28,7 +28,7 @@ const statusOf = async (promise) => {
     }
     return null;
 };
-const SESSION = { id: "cs_test_1", client_reference_id: PAYMENT_ID, amount_total: 50000, currency: "vnd", payment_status: "paid" };
+const INTENT = { id: "pi_1", status: "succeeded", amount: 50000, amount_received: 50000, currency: "vnd", metadata: { orderId: ORDER_ID, paymentId: PAYMENT_ID } };
 
 beforeEach(() => {
     for (const k of Object.keys(ENV)) original[k] = process.env[k];
@@ -96,78 +96,90 @@ describe("Stripe isEnabled", () => {
 });
 
 describe("Stripe createCheckout", () => {
-    it("creates a session", async () => {
-        const fetch = fetchMock(reply(200, { id: "cs_test_1", url: "https://checkout.stripe.com/c/pay/cs_test_1" }));
+    const CREATED = { id: "pi_1", client_secret: "pi_1_secret_x", status: "requires_payment_method" };
+
+    it("creates a PaymentIntent", async () => {
+        const fetch = fetchMock(reply(200, CREATED));
         const out = await stripeProvider.createCheckout(PAY);
-        expect(out).toEqual({ providerRef: "cs_test_1", checkoutUrl: "https://checkout.stripe.com/c/pay/cs_test_1" });
+        expect(out).toEqual({ providerRef: "pi_1", checkoutUrl: null, clientSecret: "pi_1_secret_x", status: "requires_payment_method" });
         const [url, init] = fetch.mock.calls[0];
-        expect(url).toBe("https://api.stripe.com/v1/checkout/sessions");
+        expect(url).toBe("https://api.stripe.com/v1/payment_intents");
         expect(init.method).toBe("POST");
         expect(init.headers.Authorization).toBe("Bearer sk_test_abc");
         expect(init.headers["Content-Type"]).toBe("application/x-www-form-urlencoded");
         expect(init.headers["Idempotency-Key"]).toBe(`checkout:${PAYMENT_ID}`);
         expect(init.signal).toBeInstanceOf(AbortSignal);
         const form = new URLSearchParams(init.body);
-        expect(form.get("mode")).toBe("payment");
-        expect(form.get("payment_method_types[0]")).toBe("card");
-        expect(form.get("line_items[0][price_data][currency]")).toBe("vnd");
-        expect(form.get("line_items[0][price_data][unit_amount]")).toBe("50000");
-        expect(form.get("line_items[0][price_data][product_data][name]")).toBe("Redis");
-        expect(form.get("line_items[0][quantity]")).toBe("1");
-        expect(form.get("client_reference_id")).toBe(PAYMENT_ID);
-        expect(form.get("metadata[orderId]")).toBe(ORDER_ID);
+        expect(form.get("amount")).toBe("50000");
+        expect(form.get("currency")).toBe("vnd");
+        expect(form.get("automatic_payment_methods[enabled]")).toBe("true");
+        expect(form.get("automatic_payment_methods[allow_redirects]")).toBe("never");
+        expect(form.has("payment_method_types[0]")).toBe(false);
+        expect(form.get("description")).toBe("Redis");
         expect(form.get("metadata[paymentId]")).toBe(PAYMENT_ID);
-        expect(form.get("payment_intent_data[metadata][paymentId]")).toBe(PAYMENT_ID);
-        expect(form.get("success_url")).toBe(`https://app.test/orders/${ORDER_ID}`);
-        expect(form.get("cancel_url")).toBe(`https://app.test/orders/${ORDER_ID}`);
-        expect(Number(form.get("expires_at"))).toBeGreaterThan(Date.now() / 1000 + 30 * 60);
+        expect(form.get("metadata[orderId]")).toBe(ORDER_ID);
+        expect(form.has("expires_at")).toBe(false);
     });
-    it("falls back to a default product name", async () => {
-        const fetch = fetchMock(reply(200, { id: "cs_1", url: "https://x.test/" }));
+    it("falls back to a default description", async () => {
+        const fetch = fetchMock(reply(200, CREATED));
         await stripeProvider.createCheckout({ ...PAY, courseTitle: undefined });
-        expect(new URLSearchParams(fetch.mock.calls[0][1].body).get("line_items[0][price_data][product_data][name]")).toBe("CodeDev course");
+        expect(new URLSearchParams(fetch.mock.calls[0][1].body).get("description")).toBe("CodeDev course");
     });
-    it("throws on a 4xx/5xx/timeout and on a 200 without url", async () => {
+    it("throws on a 4xx/5xx/timeout and on a 200 without id or client_secret", async () => {
         fetchMock(reply(402, { error: {} }));
         await expect(stripeProvider.createCheckout(PAY)).rejects.toThrow();
         fetchMock(reply(500, {}));
         await expect(stripeProvider.createCheckout(PAY)).rejects.toThrow();
         vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new DOMException("timeout", "TimeoutError")));
         await expect(stripeProvider.createCheckout(PAY)).rejects.toThrow();
-        fetchMock(reply(200, { id: "cs_1" }));
+        fetchMock(reply(200, { id: "pi_1", status: "requires_payment_method" }));
         await expect(stripeProvider.createCheckout(PAY)).rejects.toThrow();
-        fetchMock(reply(200, { id: "cs_1", url: 5 }));
+        fetchMock(reply(200, { ...CREATED, client_secret: 5 }));
+        await expect(stripeProvider.createCheckout(PAY)).rejects.toThrow();
+        fetchMock(reply(200, { ...CREATED, id: "" }));
         await expect(stripeProvider.createCheckout(PAY)).rejects.toThrow();
     });
 });
 
-describe("Stripe parseWebhook: checkout sessions", () => {
-    it("maps checkout.session.completed paid to payment.succeeded", async () => {
-        expect(await parse(event("checkout.session.completed", SESSION))).toEqual({
-            eventId: "evt_1", type: "payment.succeeded", providerRef: "cs_test_1", paymentId: PAYMENT_ID, amountMinor: 50000, currency: "VND",
+describe("Stripe parseWebhook: payment intents", () => {
+    it("maps payment_intent.succeeded to payment.succeeded", async () => {
+        expect(await parse(event("payment_intent.succeeded", INTENT))).toEqual({
+            eventId: "evt_1", type: "payment.succeeded", providerRef: "pi_1", paymentId: PAYMENT_ID, amountMinor: 50000, currency: "VND",
         });
     });
-    it("returns null for checkout.session.completed with payment_status unpaid", async () => {
-        expect(await parse(event("checkout.session.completed", { ...SESSION, payment_status: "unpaid" }))).toBeNull();
-    });
-    it("maps async_payment_succeeded, async_payment_failed and expired", async () => {
-        const type = async (t, o = SESSION) => (await parse(event(t, o))).type;
-        expect(await type("checkout.session.async_payment_succeeded")).toBe("payment.succeeded");
-        expect(await type("checkout.session.async_payment_failed")).toBe("payment.failed");
-        expect(await type("checkout.session.expired", { ...SESSION, payment_status: "unpaid" })).toBe("payment.cancelled");
-    });
-    it("returns null with an ids-only warning for a session this app did not create (no client_reference_id)", async () => {
+    it("returns null for payment_intent.payment_failed and logs the ids", async () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => { });
-        for (const missing of [null, undefined]) {
-            expect(await parse(event("checkout.session.completed", { ...SESSION, client_reference_id: missing }))).toBeNull();
-        }
-        expect(warn).toHaveBeenCalledWith(expect.stringContaining("cs_test_1"));
+        expect(await parse(event("payment_intent.payment_failed", { ...INTENT, status: "requires_payment_method" }))).toBeNull();
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("pi_1"));
         warn.mockRestore();
     });
-    it("answers 400 when a session lacks id, client_reference_id or amount_total", async () => {
-        for (const bad of [{ ...SESSION, id: "" }, { ...SESSION, id: 5 }, { ...SESSION, client_reference_id: 5 }, { ...SESSION, amount_total: "50000" }, { ...SESSION, amount_total: 1.5 }]) {
-            expect(await statusOf(parse(event("checkout.session.completed", bad)))).toBe(400);
+    it("maps payment_intent.canceled to payment.cancelled", async () => {
+        expect(await parse(event("payment_intent.canceled", { ...INTENT, status: "canceled", amount_received: 0 }))).toEqual({
+            eventId: "evt_1", type: "payment.cancelled", providerRef: "pi_1", paymentId: PAYMENT_ID, amountMinor: null, currency: null,
+        });
+    });
+    it("returns null with an ids-only warning for a PaymentIntent without metadata.paymentId", async () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => { });
+        for (const metadata of [undefined, {}, { paymentId: "" }]) {
+            expect(await parse(event("payment_intent.succeeded", { ...INTENT, metadata }))).toBeNull();
         }
+        expect(warn).toHaveBeenCalledTimes(3);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("pi_1"));
+        warn.mockRestore();
+    });
+    it("answers 400 when id, amount_received or currency have the wrong type", async () => {
+        for (const bad of [{ ...INTENT, id: "" }, { ...INTENT, id: 5 }, { ...INTENT, amount_received: "50000" }, { ...INTENT, amount_received: 1.5 }, { ...INTENT, currency: 5 }]) {
+            expect(await statusOf(parse(event("payment_intent.succeeded", bad)))).toBe(400);
+        }
+        expect(await statusOf(parse(event("payment_intent.canceled", { ...INTENT, id: 5 })))).toBe(400);
+    });
+    it("returns null for checkout.session.* events (no longer subscribed)", async () => {
+        const fetch = fetchMock();
+        for (const type of ["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed", "checkout.session.expired"]) {
+            expect(await parse(event(type, { id: "cs_1", client_reference_id: PAYMENT_ID, payment_status: "paid", amount_total: 50000, currency: "vnd" }))).toBeNull();
+        }
+        expect(fetch).not.toHaveBeenCalled();
     });
 });
 
@@ -243,12 +255,12 @@ describe("Stripe parseWebhook: validation", () => {
         expect(await parse(event("customer.created", { id: "cus_1" }))).toBeNull();
     });
     it("answers 400 or 401 for a body without data.object or with a wrong signature", async () => {
-        const noObject = JSON.stringify({ id: "evt_1", type: "checkout.session.completed", data: {} });
+        const noObject = JSON.stringify({ id: "evt_1", type: "payment_intent.succeeded", data: {} });
         expect(await statusOf(parse(noObject))).toBe(400);
         for (const raw of ["not json", "null", "[]", JSON.stringify({ id: "evt_1" }), JSON.stringify({ id: "evt_1", type: 5, data: { object: {} } }), JSON.stringify({ id: "evt_1", type: "x", data: { object: [] } })]) {
             expect(await statusOf(parse(raw))).toBe(400);
         }
-        const raw = event("checkout.session.completed", SESSION);
+        const raw = event("payment_intent.succeeded", INTENT);
         expect(await statusOf(parse(raw, signed(raw, "other-secret")))).toBe(401);
         expect(await statusOf(parse(raw, new Headers()))).toBe(401);
         expect(await statusOf(parse(raw + " ", signed(raw)))).toBe(401);
@@ -258,39 +270,57 @@ describe("Stripe parseWebhook: validation", () => {
     });
     it("answers 400 for a missing or malformed event id", async () => {
         for (const id of [undefined, "", "evt bad", "e".repeat(201), 5]) {
-            const raw = JSON.stringify({ id, type: "checkout.session.completed", data: { object: SESSION } });
+            const raw = JSON.stringify({ id, type: "payment_intent.succeeded", data: { object: INTENT } });
             expect(await statusOf(parse(raw))).toBe(400);
         }
     });
 });
 
 describe("Stripe fetchStatus", () => {
-    it("maps session status", async () => {
+    it("maps PaymentIntent status", async () => {
         const status = async (body) => {
             const fetch = fetchMock(reply(200, body));
-            const out = await stripeProvider.fetchStatus("cs_test_1");
-            expect(fetch.mock.calls[0][0]).toBe("https://api.stripe.com/v1/checkout/sessions/cs_test_1");
+            const out = await stripeProvider.fetchStatus("pi_1");
+            expect(fetch.mock.calls[0][0]).toBe("https://api.stripe.com/v1/payment_intents/pi_1");
             return out;
         };
-        expect(await status({ status: "complete", payment_status: "paid", amount_total: 50000 })).toEqual({ state: "paid", amountPaid: 50000 });
-        expect(await status({ status: "expired", payment_status: "unpaid", amount_total: 50000 })).toEqual({ state: "closed", amountPaid: 0 });
-        for (const body of [{ status: "open", payment_status: "unpaid" }, { status: "complete", payment_status: "unpaid" }, { status: "weird" }, {}]) {
+        expect(await status({ status: "succeeded", amount_received: 50000 })).toEqual({ state: "paid", amountPaid: 50000 });
+        expect(await status({ status: "succeeded" })).toEqual({ state: "paid", amountPaid: 0 });
+        expect(await status({ status: "canceled", amount_received: 0 })).toEqual({ state: "closed", amountPaid: 0 });
+        for (const body of [{ status: "requires_payment_method" }, { status: "processing" }, { status: "requires_action" }, { status: "weird" }, {}]) {
             expect(await status(body)).toEqual({ state: "pending", amountPaid: 0 });
         }
     });
     it("throws on an HTTP error", async () => {
         fetchMock(reply(404, {}));
-        await expect(stripeProvider.fetchStatus("cs_x")).rejects.toThrow();
+        await expect(stripeProvider.fetchStatus("pi_x")).rejects.toThrow();
+    });
+});
+
+describe("Stripe retrieve", () => {
+    it("GETs the PaymentIntent and returns its client secret and status", async () => {
+        const fetch = fetchMock(reply(200, { id: "pi_1", client_secret: "pi_1_secret_x", status: "requires_payment_method" }));
+        expect(await stripeProvider.retrieve("pi_1")).toEqual({ clientSecret: "pi_1_secret_x", status: "requires_payment_method" });
+        expect(fetch.mock.calls[0][0]).toBe("https://api.stripe.com/v1/payment_intents/pi_1");
+        expect(fetch.mock.calls[0][1].method).toBeUndefined();
+    });
+    it("throws on a missing or non-string secret or status, and on an HTTP error", async () => {
+        for (const body of [{ status: "succeeded" }, { client_secret: "s" }, { client_secret: 5, status: "x" }, { client_secret: "s", status: 5 }]) {
+            fetchMock(reply(200, body));
+            await expect(stripeProvider.retrieve("pi_1")).rejects.toThrow();
+        }
+        fetchMock(reply(404, {}));
+        await expect(stripeProvider.retrieve("pi_1")).rejects.toThrow();
     });
 });
 
 describe("Stripe refund", () => {
-    it("refunds through the session's payment_intent with Idempotency-Key refund:<orderId>", async () => {
-        const fetch = fetchMock(reply(200, { id: "cs_test_1", payment_intent: "pi_1" }), reply(200, { id: "re_1", status: "succeeded", amount: 50000 }));
-        const out = await stripeProvider.refund({ providerRef: "cs_test_1", orderId: ORDER_ID });
+    it("refunds the PaymentIntent directly with Idempotency-Key refund:<orderId>", async () => {
+        const fetch = fetchMock(reply(200, { id: "re_1", status: "succeeded", amount: 50000 }));
+        const out = await stripeProvider.refund({ providerRef: "pi_1", orderId: ORDER_ID });
         expect(out).toEqual({ id: "re_1", status: "succeeded", amount: 50000 });
-        expect(fetch.mock.calls[0][0]).toBe("https://api.stripe.com/v1/checkout/sessions/cs_test_1");
-        const [url, init] = fetch.mock.calls[1];
+        expect(fetch).toHaveBeenCalledTimes(1);
+        const [url, init] = fetch.mock.calls[0];
         expect(url).toBe("https://api.stripe.com/v1/refunds");
         expect(init.headers["Idempotency-Key"]).toBe(`refund:${ORDER_ID}`);
         const form = new URLSearchParams(init.body);
@@ -298,8 +328,23 @@ describe("Stripe refund", () => {
         expect(form.get("reason")).toBe("requested_by_customer");
         expect(form.get("metadata[orderId]")).toBe(ORDER_ID);
     });
-    it("throws when the session has no payment_intent", async () => {
-        fetchMock(reply(200, { id: "cs_test_1", payment_intent: null }));
-        await expect(stripeProvider.refund({ providerRef: "cs_test_1", orderId: ORDER_ID })).rejects.toThrow();
+});
+
+describe("Stripe cancel", () => {
+    it("posts /payment_intents/{id}/cancel with Idempotency-Key cancel:<id>", async () => {
+        const fetch = fetchMock(reply(200, { id: "pi_1", status: "canceled" }));
+        await expect(stripeProvider.cancel("pi_1")).resolves.toBeUndefined();
+        const [url, init] = fetch.mock.calls[0];
+        expect(url).toBe("https://api.stripe.com/v1/payment_intents/pi_1/cancel");
+        expect(init.method).toBe("POST");
+        expect(init.headers.Authorization).toBe("Bearer sk_test_abc");
+        expect(init.headers["Idempotency-Key"]).toBe("cancel:pi_1");
+        expect(init.signal).toBeInstanceOf(AbortSignal);
+    });
+    it("throws with the HTTP status and Stripe error code on 4xx", async () => {
+        fetchMock(reply(400, { error: { code: "payment_intent_unexpected_state" } }));
+        await expect(stripeProvider.cancel("pi_1")).rejects.toThrow("Stripe cancel 400 payment_intent_unexpected_state");
+        fetchMock(reply(500, {}));
+        await expect(stripeProvider.cancel("pi_1")).rejects.toThrow("Stripe cancel 500 unknown");
     });
 });

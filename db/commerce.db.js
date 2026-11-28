@@ -71,6 +71,25 @@ export const commerceDb = {
         );
     },
 
+    /** The user's gateway orders for the course whose latest payment is still pending at another provider (method switch). */
+    listOpenOrdersForSwitch: async ({ userId, courseId, excludeProvider }) => {
+        return sql(
+            `SELECT p.public_id AS payment_id, p.provider, p.provider_ref, p.currency, p.amount_minor
+             FROM commerce.orders o
+             JOIN identity.users u ON u.id = o.user_id
+             JOIN commerce.order_items oi ON oi.order_id = o.id
+             JOIN catalog.course c ON c.id = oi.course_id
+             JOIN LATERAL (
+                 SELECT public_id, provider, provider_ref, status, currency, amount_minor, created_at FROM commerce.payment WHERE order_id = o.id ORDER BY id DESC LIMIT 1
+             ) p ON true
+             WHERE u.public_id = $1 AND c.public_id = $2 AND o.payment_method = 'gateway'
+               AND o.status IN ('pending', 'expired') AND p.status = 'pending' AND p.provider <> $3
+               AND p.created_at > now() - interval '7 days'
+             ORDER BY o.id`,
+            [userId, courseId, excludeProvider]
+        );
+    },
+
     /** Payments the hourly reconcile should ask the provider about, oldest first. */
     listReconcilablePayments: async ({ providers, limit }) => {
         return sql(

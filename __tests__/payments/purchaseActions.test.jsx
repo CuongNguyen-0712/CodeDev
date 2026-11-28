@@ -12,17 +12,17 @@ vi.mock("next-auth/react", () => ({ useSession: () => ({ status: "authenticated"
 vi.mock("@/contexts/appContext", () => ({ useApp: () => ({ showAlert: vi.fn() }) }));
 vi.mock("@/mutations/course.mutation", () => ({ useCourseRegister: () => ({ isPending: false, mutateAsync: vi.fn() }) }));
 
+const state = { mobile: false };
+const notify = vi.fn();
+vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => state.mobile }));
+vi.mock("@/components/ui/alert", () => ({ notify: (...a) => notify(...a) }));
+
 const checkout = vi.fn();
+const getEntitlements = vi.fn();
 const syncOrder = vi.fn();
 vi.mock("@/clients/premium.client", async (importOriginal) => ({
     ...(await importOriginal()),
-    commerceClient: { checkout: (a) => checkout(a), syncOrder: (id) => syncOrder(id), getOrder: vi.fn() },
-}));
-
-let keyCount = 0;
-vi.mock("@/mutations/premium.mutation", async (importOriginal) => ({
-    ...(await importOriginal()),
-    newIdempotencyKey: () => `key-${++keyCount}`,
+    commerceClient: { getEntitlements: () => getEntitlements(), checkout: (a) => checkout(a), syncOrder: (id) => syncOrder(id), getOrder: vi.fn() },
 }));
 
 const course = (methods) => ({
@@ -41,64 +41,57 @@ async function renderActions(methods) {
 }
 
 beforeEach(() => {
-    keyCount = 0;
     checkout.mockReset();
+    getEntitlements.mockReset();
+    notify.mockReset();
+    state.mobile = false;
     syncOrder.mockReset();
 });
 afterEach(cleanup);
 
-describe("PurchaseActions payment methods", () => {
-    it("one method: one buy button that sends that method", async () => {
-        checkout.mockReturnValue(new Promise(() => { }));
-        await renderActions(["vietqr"]);
-        const buttons = screen.getAllByRole("button");
-        expect(buttons).toHaveLength(1);
-        fireEvent.click(buttons[0]);
-        await waitFor(() => expect(checkout).toHaveBeenCalledTimes(1));
-        expect(checkout.mock.calls[0][0]).toMatchObject({ courseId: "c1", method: "vietqr", idempotencyKey: "key-1" });
+describe("PurchaseActions checkout link", () => {
+    it("shows one Pay link to the checkout page when a money method exists", async () => {
+        await renderActions(["vietqr", "card"]);
+        const link = screen.getByRole("link", { name: "Pay" });
+        expect(link.getAttribute("href")).toMatch(/\/checkout\/c1$/);
+        expect(screen.queryByRole("button", { name: /Pay by|Buy for/ })).toBeNull();
+        expect(checkout).not.toHaveBeenCalled();
     });
 
-    it("no methods: no money button", async () => {
+    it("no methods: no Pay link", async () => {
         await renderActions([]);
-        expect(screen.queryAllByRole("button")).toHaveLength(0);
-    });
-
-    it("two methods: each button sends its own method and key; both are disabled while one is pending", async () => {
-        checkout.mockReturnValue(new Promise(() => { }));
-        await renderActions(["vietqr", "card"]);
-        const vietqr = screen.getByRole("button", { name: "Pay by VietQR transfer" });
-        const card = screen.getByRole("button", { name: "Pay by card" });
-        fireEvent.click(vietqr);
-        await waitFor(() => expect(checkout).toHaveBeenCalledTimes(1));
-        await waitFor(() => expect(screen.getAllByRole("button").every((b) => b.disabled)).toBe(true));
-        expect(checkout.mock.calls[0][0]).toMatchObject({ method: "vietqr", idempotencyKey: "key-1" });
-        expect(card.disabled).toBe(true);
-    });
-
-    it("second method uses a different idempotency key", async () => {
-        checkout.mockRejectedValue(Object.assign(new Error("x"), { status: 500 }));
-        await renderActions(["vietqr", "card"]);
-        fireEvent.click(screen.getByRole("button", { name: "Pay by VietQR transfer" }));
-        await waitFor(() => expect(checkout).toHaveBeenCalledTimes(1));
-        await waitFor(() => expect(screen.getByRole("button", { name: "Pay by card" }).disabled).toBe(false));
-        fireEvent.click(screen.getByRole("button", { name: "Pay by card" }));
-        await waitFor(() => expect(checkout).toHaveBeenCalledTimes(2));
-        expect(checkout.mock.calls[1][0]).toMatchObject({ method: "card", idempotencyKey: "key-2" });
+        expect(screen.queryByRole("link", { name: "Pay" })).toBeNull();
     });
 });
 
-describe("PurchaseActions retry keys", () => {
-    it("PROVIDER_UNAVAILABLE drops the method's key so the retry creates a new order", async () => {
-        checkout.mockRejectedValue(Object.assign(new Error("down"), { status: 502, code: "PROVIDER_UNAVAILABLE" }));
-        await renderActions(["vietqr", "card"]);
-        const pay = () => screen.getByRole("button", { name: "Pay by card" });
-        fireEvent.click(pay());
-        await waitFor(() => expect(checkout).toHaveBeenCalledTimes(1));
-        await waitFor(() => expect(pay().disabled).toBe(false));
-        fireEvent.click(pay());
-        await waitFor(() => expect(checkout).toHaveBeenCalledTimes(2));
-        expect(checkout.mock.calls[0][0].idempotencyKey).toBe("key-1");
-        expect(checkout.mock.calls[1][0].idempotencyKey).toBe("key-2");
+describe("PurchaseActions failed retry on mobile", () => {
+    const wrap = (ui) => (
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>
+    );
+
+    it("load failed: the same failure after a retry shows a new toast", async () => {
+        state.mobile = true;
+        const { PurchaseActions } = await import("@/components/commerce/purchaseActions");
+        const onRetry = vi.fn();
+        const ui = (error) => wrap(<PurchaseActions courseId="c1" error={error} onRetry={onRetry} />);
+        const { rerender } = render(ui(new Error("down")));
+        expect(notify).toHaveBeenCalledTimes(1);
+        notify.mock.calls[0][2].callback();
+        expect(onRetry).toHaveBeenCalledTimes(1);
+        rerender(ui(new Error("down")));
+        expect(notify).toHaveBeenCalledTimes(2);
+    });
+
+    it("access failed: the same failure after a retry shows a new toast", async () => {
+        state.mobile = true;
+        getEntitlements.mockRejectedValue(Object.assign(new Error("down"), { status: 403 }));
+        const { PurchaseActions } = await import("@/components/commerce/purchaseActions");
+        const unknownOwner = { ...course(["vietqr"]), owned: undefined };
+        render(wrap(<PurchaseActions courseId="c1" course={unknownOwner} />));
+        await waitFor(() => expect(notify).toHaveBeenCalledTimes(1));
+        await act(async () => { notify.mock.calls[0][2].callback(); });
+        await waitFor(() => expect(notify).toHaveBeenCalledTimes(2));
+        expect(getEntitlements).toHaveBeenCalledTimes(2);
     });
 });
 
@@ -140,5 +133,36 @@ describe("OrderStatusPage sync", () => {
         await tick(100);
         await tick(10000);
         expect(syncOrder).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("OrderStatusPage continue to payment", () => {
+    const base = { id: "o1", method: "gateway", status: "pending", amountMinor: 1, currency: "VND", course: { id: "c1", title: "Node" } };
+
+    async function renderOrder(order) {
+        const { commerceClient } = await import("@/clients/premium.client");
+        commerceClient.getOrder.mockReset();
+        commerceClient.getOrder.mockResolvedValue({ ...order });
+        syncOrder.mockResolvedValue(null);
+        const { default: OrderStatusPage } = await import("@/components/commerce/orderStatusPage");
+        render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><OrderStatusPage orderId="o1" /></QueryClientProvider>);
+    }
+
+    it("a pending card order with no provider link continues on the checkout page", async () => {
+        await renderOrder({ ...base, checkoutUrl: null });
+        const link = await screen.findByRole("link", { name: "Continue to payment" });
+        expect(link.getAttribute("href")).toMatch(/\/checkout\/c1$/);
+    });
+
+    it("a pending Stripe order resumes on the card method, not the first method", async () => {
+        await renderOrder({ ...base, checkoutUrl: null, payment: { id: "p1", status: "pending", provider: "stripe" } });
+        const link = await screen.findByRole("link", { name: "Continue to payment" });
+        expect(link.getAttribute("href")).toMatch(/\/checkout\/c1\?method=card$/);
+    });
+
+    it("a pending order with a provider link keeps the provider button, not the checkout link", async () => {
+        await renderOrder({ ...base, checkoutUrl: "https://pay.payos.vn/web/x" });
+        await screen.findByRole("button", { name: /Continue to payment/ });
+        expect(screen.queryByRole("link", { name: "Continue to payment" })).toBeNull();
     });
 });

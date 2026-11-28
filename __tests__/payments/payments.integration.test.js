@@ -18,6 +18,7 @@ const users = {};
 const SYNC_USERS = Array.from({ length: 30 }, (_, i) => `s${i}`);
 const REC_USERS = Array.from({ length: 10 }, (_, i) => `r${i}`);
 const REF_USERS = Array.from({ length: 24 }, (_, i) => `x${i}`);
+const SW_USERS = Array.from({ length: 18 }, (_, i) => `w${i}`);
 const courses = {};
 const originalFetch = globalThis.fetch;
 let seq = 0;
@@ -73,10 +74,10 @@ function stubFetch(routes) {
 }
 
 const payosCheckoutRoute = () => ({
-    "POST /v2/payment-requests": () => ({ code: "00", desc: "success", data: { paymentLinkId: next(), checkoutUrl: `https://pay.payos.vn/web/${next()}` } }),
+    "POST /v2/payment-requests": () => ({ code: "00", desc: "success", data: { paymentLinkId: next(), checkoutUrl: `https://pay.payos.vn/web/${next()}`, qrCode: "00020101021238570010A000000727" } }),
 });
 const stripeCheckoutRoute = () => ({
-    "POST /checkout/sessions": () => ({ id: `cs_test_${next()}`, url: `https://checkout.stripe.com/c/pay/${next()}` }),
+    "POST /payment_intents": () => ({ id: `pi_test_${next()}`, client_secret: `pi_secret_${next()}`, status: "requires_payment_method" }),
 });
 
 async function post(provider, rawBody, headers = {}) {
@@ -126,8 +127,8 @@ const payosPaid = (payment, over = {}) => ({
     transactionDateTime: "2026-11-27 10:00:00", currency: "VND", paymentLinkId: payment.provider_ref, code: "00", desc: "success", ...over,
 });
 const stripeCompleted = (payment, over = {}) => ({
-    id: `evt_${next()}`, type: "checkout.session.completed",
-    data: { object: { id: payment.provider_ref, client_reference_id: payment.public_id, payment_status: "paid", amount_total: Number(payment.amount_minor), currency: "vnd", ...over } },
+    id: `evt_${next()}`, type: "payment_intent.succeeded",
+    data: { object: { id: payment.provider_ref, metadata: { paymentId: payment.public_id }, amount_received: Number(payment.amount_minor), currency: "vnd", ...over } },
 });
 
 /** Sets env vars for one test; afterEach restores the baseline. */
@@ -160,10 +161,12 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
         const ready = await one(`SELECT to_regclass('commerce.entitlement') AS t`);
         if (!ready.t) throw new Error("Run `npm run db:migrate` first");
 
-        for (const name of ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", ...SYNC_USERS, ...REC_USERS, ...REF_USERS, "adm"]) await makeUser(name);
+        for (const name of ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", ...SYNC_USERS, ...REC_USERS, ...REF_USERS, ...SW_USERS, "adm"]) await makeUser(name);
         await makeCourse("main");
+        await makeCourse("retitle");
         await makeCourse("cheap", { money: 10000 });
         await makeCourse("both");
+        for (const name of ["reprice", "reprice2", "reprice3"]) await makeCourse(name);
     });
 
     afterEach(() => {
@@ -211,9 +214,9 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
 
         const viaStripe = await checkoutAs(users.b, courses.main, "card");
         expect((await paymentOf(viaStripe.orderId)).provider).toBe("stripe");
-        expect(viaStripe.checkoutUrl).toContain("checkout.stripe.com");
+        expect(viaStripe.checkoutUrl).toBeUndefined();
         // The course title reaches Stripe as the product name.
-        const stripeCall = calls.find((c) => c.url.includes("/checkout/sessions"));
+        const stripeCall = calls.find((c) => c.url.endsWith("/payment_intents"));
         expect(decodeURIComponent(stripeCall.init.body)).toContain(`Test main ${TAG}`);
 
         setEnv({ PAYMENT_PROVIDER: "mock" });
@@ -260,7 +263,7 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
         expect(await activeEntitlementCount(order.orderId)).toBe(1);
     });
 
-    it("a signed Stripe checkout.session.completed grants once; a repeat is duplicate", async () => {
+    it("a signed Stripe payment_intent.succeeded grants once; a repeat is duplicate", async () => {
         setEnv(providerEnv());
         stubFetch(stripeCheckoutRoute());
         const order = await checkoutAs(users.g, courses.main, "card");
@@ -363,6 +366,265 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
         expect(row.status).toBe("failed");
     });
 
+    describe("typed checkout result and cancel on method switch", () => {
+        const payosCreate = payosCheckoutRoute()["POST /v2/payment-requests"];
+        const pendingCount = async (user, course) =>
+            Number((await one(
+                `SELECT COUNT(*)::int AS n FROM commerce.orders o
+                 JOIN commerce.order_items oi ON oi.order_id = o.id JOIN catalog.course c ON c.id = oi.course_id
+                 WHERE o.user_id = $1 AND c.public_id = $2 AND o.status = 'pending'`,
+                [user.id, course.publicId]
+            )).n);
+        const checkoutUrlOf = async (orderId) =>
+            (await one(`SELECT p.checkout_url FROM commerce.payment p JOIN commerce.orders o ON o.id = p.order_id WHERE o.public_id = $1`, [orderId])).checkout_url;
+
+        /** payOS create/cancel/status and Stripe create/cancel; `cancel`/`status` are functions the test can make throw. */
+        function switchStub({ cancelPayos = () => ({ code: "00", desc: "success", data: {} }), payosStatus = () => ({ code: "00", desc: "success", data: { status: "PENDING", amountPaid: 0 } }) } = {}) {
+            return stubFetch({
+                "POST /v2/payment-requests": (url) => (url.endsWith("/cancel") ? cancelPayos() : payosCreate()),
+                "GET /v2/payment-requests/": () => payosStatus(),
+                "POST /payment_intents": (url) => (url.endsWith("/cancel") ? { status: "canceled" } : stripeCheckoutRoute()["POST /payment_intents"]()),
+            });
+        }
+        const calledCancel = (calls) => calls.filter((c) => c.method === "POST" && c.url.endsWith("/cancel"));
+
+        it("card checkout returns kind card with clientSecret and amount, and stores no checkout_url", async () => {
+            setEnv(providerEnv());
+            stubFetch(stripeCheckoutRoute());
+            const result = await checkoutAs(users.w0, courses.main, "card");
+            expect(result).toMatchObject({ kind: "card", amountMinor: 50000, currency: "VND" });
+            expect(result.clientSecret).toMatch(/^pi_secret_/);
+            expect(result).not.toHaveProperty("checkoutUrl");
+            expect(await checkoutUrlOf(result.orderId)).toBeNull();
+        });
+
+        it("repeating card checkout with the same key returns the same clientSecret (Stripe idempotency)", async () => {
+            setEnv(providerEnv());
+            const secrets = {};
+            const calls = stubFetch({
+                "POST /payment_intents": () => ({ id: "pi_test_same", client_secret: (secrets.pi_test_same = `pi_secret_${next()}`), status: "requires_payment_method" }),
+                "GET /payment_intents/": (url) => ({ id: "pi_test_same", client_secret: secrets[decodeURIComponent(url.split("/").pop())], status: "requires_payment_method" }),
+            });
+            const input = { userId: users.w1.publicId, courseId: courses.main.publicId, idempotencyKey: key(), method: "card" };
+            const first = await commerceService.checkout(input);
+            const again = await commerceService.checkout(input);
+            expect(again).toMatchObject({ kind: "card", orderId: first.orderId, clientSecret: first.clientSecret });
+            expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
+        });
+
+        it("card checkout whose PaymentIntent is already succeeded returns kind order", async () => {
+            setEnv(providerEnv());
+            stubFetch({ "POST /payment_intents": () => ({ id: `pi_test_${next()}`, client_secret: "pi_secret_done", status: "succeeded" }) });
+            const result = await checkoutAs(users.w2, courses.main, "card");
+            expect(result).toEqual({ orderId: expect.any(String), kind: "order" });
+        });
+
+        it("payOS checkout returns kind qr with qrCode, description, expiresAt", async () => {
+            setEnv(providerEnv());
+            stubFetch(payosCheckoutRoute());
+            const result = await checkoutAs(users.w3, courses.main, "vietqr");
+            const expires = (await one(`SELECT expires_at FROM commerce.orders WHERE public_id = $1`, [result.orderId])).expires_at;
+            expect(result).toMatchObject({ kind: "qr", qrCode: "00020101021238570010A000000727", amountMinor: 50000, currency: "VND", expiresAt: expires.toISOString() });
+            expect(result.description).toMatch(/^CD/);
+            expect(result.checkoutUrl).toContain("pay.payos.vn");
+        });
+
+        it("a payOS answer without qrCode returns kind redirect with the payOS url", async () => {
+            setEnv(providerEnv());
+            stubFetch({ "POST /v2/payment-requests": () => ({ code: "00", desc: "success", data: { paymentLinkId: next(), checkoutUrl: "https://pay.payos.vn/web/no_qr" } }) });
+            const result = await checkoutAs(users.m, courses.main, "vietqr");
+            expect(result).toEqual({ orderId: expect.any(String), kind: "redirect", checkoutUrl: "https://pay.payos.vn/web/no_qr", amountMinor: 50000, currency: "VND" });
+        });
+
+        it("reusing a pending payOS order returns kind redirect with the payOS url", async () => {
+            setEnv(providerEnv());
+            const calls = stubFetch(payosCheckoutRoute());
+            const first = await checkoutAs(users.w4, courses.main, "vietqr");
+            const again = await checkoutAs(users.w4, courses.main, "vietqr");
+            expect(again).toEqual({ orderId: first.orderId, kind: "redirect", checkoutUrl: first.checkoutUrl, amountMinor: 50000, currency: "VND" });
+            expect(calls).toHaveLength(1);
+        });
+
+        it("mock checkout returns kind redirect to /checkout/mock/<orderId>", async () => {
+            setEnv({ ...providerEnv(), PAYMENT_PROVIDER: "mock" });
+            const result = await checkoutAs(users.w5, courses.main, "vietqr");
+            expect(result).toMatchObject({ kind: "redirect", checkoutUrl: `/checkout/mock/${result.orderId}`, amountMinor: 50000, currency: "VND" });
+        });
+
+        it("switching VietQR -> card cancels the payOS link and closes the old order", async () => {
+            setEnv(providerEnv());
+            const calls = switchStub();
+            const old = await checkoutAs(users.w6, courses.main, "vietqr");
+            const ref = (await paymentOf(old.orderId)).provider_ref;
+
+            const result = await checkoutAs(users.w6, courses.main, "card");
+            expect(result.kind).toBe("card");
+            expect(calledCancel(calls).map((c) => c.url)).toEqual([expect.stringContaining(`/v2/payment-requests/${ref}/cancel`)]);
+            expect((await orderRow(old.orderId)).status).toBe("cancelled");
+            expect(await eventCount(`${ref}:switch:cancelled`)).toBe(1);
+            expect(await pendingCount(users.w6, courses.main)).toBe(1);
+        });
+
+        it("switch when the old link was already paid grants access and the new checkout is 409 ALREADY_OWNED", async () => {
+            setEnv(providerEnv());
+            let paid = false;
+            switchStub({
+                cancelPayos: () => { throw new Error("already paid"); },
+                payosStatus: () => ({ code: "00", desc: "success", data: { status: paid ? "PAID" : "PENDING", amountPaid: paid ? 50000 : 0 } }),
+            });
+            const old = await checkoutAs(users.w7, courses.main, "vietqr");
+            paid = true;
+
+            await expect(checkoutAs(users.w7, courses.main, "card")).rejects.toMatchObject({ code: "CD409" });
+            expect(await activeEntitlementCount(old.orderId)).toBe(1);
+            expect((await orderRow(old.orderId)).status).toBe("completed");
+        });
+
+        it("switch when the provider is down still creates the new order", async () => {
+            setEnv(providerEnv());
+            switchStub({
+                cancelPayos: () => { throw new Error("down"); },
+                payosStatus: () => { throw new Error("down"); },
+            });
+            const old = await checkoutAs(users.w8, courses.main, "vietqr");
+
+            const result = await checkoutAs(users.w8, courses.main, "card");
+            expect(result.kind).toBe("card");
+            expect((await orderRow(old.orderId)).status).toBe("pending");
+        });
+
+        it("VietQR -> card -> VietQR leaves at most one pending order", async () => {
+            setEnv(providerEnv());
+            const calls = switchStub();
+            await checkoutAs(users.w9, courses.main, "vietqr");
+            expect(await pendingCount(users.w9, courses.main)).toBe(1);
+            const card = await checkoutAs(users.w9, courses.main, "card");
+            expect(await pendingCount(users.w9, courses.main)).toBe(1);
+            const qr = await checkoutAs(users.w9, courses.main, "vietqr");
+
+            expect(qr.kind).toBe("qr");
+            expect(qr.orderId).not.toBe(card.orderId);
+            expect(await pendingCount(users.w9, courses.main)).toBe(1);
+            expect((await orderRow(card.orderId)).status).toBe("cancelled");
+            const urls = calledCancel(calls).map((c) => c.url);
+            expect(urls).toHaveLength(2);
+            expect(urls.some((url) => url.includes("/v2/payment-requests/"))).toBe(true);
+            expect(urls.some((url) => url.includes("/payment_intents/pi_test_"))).toBe(true);
+        });
+
+        it("a reused card order never creates a second PaymentIntent, even when the course title changed", async () => {
+            setEnv(providerEnv());
+            const secrets = {};
+            const calls = stubFetch({
+                "POST /payment_intents": () => {
+                    const id = `pi_test_${next()}`;
+                    return { id, client_secret: (secrets[id] = `pi_secret_${next()}`), status: "requires_payment_method" };
+                },
+                "GET /payment_intents/": (url) => {
+                    const id = decodeURIComponent(url.split("/").pop());
+                    return { id, client_secret: secrets[id], status: "requires_payment_method" };
+                },
+            });
+            const first = await checkoutAs(users.w10, courses.retitle, "card");
+            await sql(`UPDATE catalog.course SET title = $1 WHERE public_id = $2`, [`Renamed ${TAG}`, courses.retitle.publicId]);
+            const again = await checkoutAs(users.w10, courses.retitle, "card");
+
+            expect(again).toMatchObject({ kind: "card", orderId: first.orderId, clientSecret: first.clientSecret });
+            expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
+        });
+
+        it("a pending payOS payment with no provider_ref is not closed by a switch", async () => {
+            setEnv(providerEnv());
+            const calls = switchStub();
+            const old = await checkoutAs(users.w12, courses.main, "vietqr");
+            await sql(`UPDATE commerce.payment SET provider_ref = NULL WHERE order_id = (SELECT id FROM commerce.orders WHERE public_id = $1)`, [old.orderId]);
+
+            expect((await checkoutAs(users.w12, courses.main, "card")).kind).toBe("card");
+            expect(calledCancel(calls)).toHaveLength(0);
+            expect((await orderRow(old.orderId)).status).toBe("pending");
+        });
+
+        it("a pending payment older than 7 days is not touched by a switch", async () => {
+            setEnv(providerEnv());
+            const calls = switchStub();
+            const old = await checkoutAs(users.w13, courses.main, "vietqr");
+            await sql(`UPDATE commerce.payment SET created_at = now() - interval '8 days' WHERE order_id = (SELECT id FROM commerce.orders WHERE public_id = $1)`, [old.orderId]);
+
+            await checkoutAs(users.w13, courses.main, "card");
+            expect(calledCancel(calls)).toHaveLength(0);
+            expect((await orderRow(old.orderId)).status).toBe("pending");
+        });
+
+        const setPrice = (name, amount) => sql(`UPDATE commerce.offer SET amount = $1 WHERE public_id = $2`, [amount, `ofr_${TAG}_${name}_m`]);
+
+        it("price changed while a card order is open: the old PaymentIntent is cancelled and a new order is made at the new price", async () => {
+            setEnv(providerEnv());
+            const calls = switchStub();
+            const old = await checkoutAs(users.w15, courses.reprice, "card");
+            const ref = (await paymentOf(old.orderId)).provider_ref;
+            await setPrice("reprice", 60000);
+
+            const fresh = await checkoutAs(users.w15, courses.reprice, "card");
+            expect(fresh).toMatchObject({ kind: "card", amountMinor: 60000, currency: "VND" });
+            expect(fresh.orderId).not.toBe(old.orderId);
+            expect(calledCancel(calls).map((c) => c.url)).toEqual([expect.stringContaining(`/payment_intents/${ref}/cancel`)]);
+            expect((await orderRow(old.orderId)).status).toBe("cancelled");
+            expect(await eventCount(`${ref}:reprice:cancelled`)).toBe(1);
+            expect(await pendingCount(users.w15, courses.reprice)).toBe(1);
+        });
+
+        it("price changed while a payOS order is open: the link is cancelled and the new order has the new amount", async () => {
+            setEnv(providerEnv());
+            const calls = switchStub();
+            const old = await checkoutAs(users.w16, courses.reprice2, "vietqr");
+            await setPrice("reprice2", 70000);
+
+            const fresh = await checkoutAs(users.w16, courses.reprice2, "vietqr");
+            expect(fresh).toMatchObject({ kind: "qr", amountMinor: 70000 });
+            expect(fresh.orderId).not.toBe(old.orderId);
+            expect(calledCancel(calls)).toHaveLength(1);
+            expect((await orderRow(old.orderId)).status).toBe("cancelled");
+        });
+
+        it("price changed but the old card order was already paid: ALREADY_OWNED and access is granted once", async () => {
+            setEnv(providerEnv());
+            let paid = false;
+            const old = await (async () => {
+                stubFetch(stripeCheckoutRoute());
+                return checkoutAs(users.w17, courses.reprice3, "card");
+            })();
+            const ref = (await paymentOf(old.orderId)).provider_ref;
+            await setPrice("reprice3", 60000);
+            paid = true;
+            stubFetch({
+                "POST /payment_intents": () => { throw new Error("already succeeded"); },
+                "GET /payment_intents/": () => ({ id: ref, status: paid ? "succeeded" : "requires_payment_method", amount_received: 50000 }),
+            });
+
+            await expect(checkoutAs(users.w17, courses.reprice3, "card")).rejects.toMatchObject({ code: "CD409" });
+            expect(await activeEntitlementCount(old.orderId)).toBe(1);
+            expect((await orderRow(old.orderId)).status).toBe("completed");
+        });
+
+        it("card checkout whose PaymentIntent is processing returns kind order", async () => {
+            setEnv(providerEnv());
+            stubFetch({ "POST /payment_intents": () => ({ id: `pi_test_${next()}`, client_secret: "pi_secret_proc", status: "processing" }) });
+            expect(await checkoutAs(users.w14, courses.main, "card")).toEqual({ orderId: expect.any(String), kind: "order" });
+        });
+
+        it("a reused card order whose PaymentIntent is canceled returns kind order", async () => {
+            setEnv(providerEnv());
+            let status = "requires_payment_method";
+            stubFetch({
+                "POST /payment_intents": () => ({ id: "pi_test_gone", client_secret: "pi_secret_gone", status }),
+                "GET /payment_intents/": () => ({ id: "pi_test_gone", client_secret: "pi_secret_gone", status }),
+            });
+            const first = await checkoutAs(users.w11, courses.main, "card");
+            status = "canceled";
+            expect(await checkoutAs(users.w11, courses.main, "card")).toEqual({ orderId: first.orderId, kind: "order" });
+        });
+    });
+
     describe("sync (owner-triggered reconciliation)", () => {
         let syncUser = 0;
         const freshUser = () => users[SYNC_USERS[syncUser++]];
@@ -379,13 +641,13 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
                     if (state.status instanceof Error) throw state.status;
                     return { code: "00", desc: "success", data: state.status };
                 },
-                "GET /checkout/sessions/": () => state.status,
+                "GET /payment_intents/": () => state.status,
             });
             const order = await checkoutAs(user, courses.main, provider === "payos" ? "vietqr" : "card");
             return { user, orderId: order.orderId, payment: await paymentOf(order.orderId), state };
         }
         const payosStatus = (status, amountPaid) => ({ status, amountPaid });
-        const stripeStatus = (payment, over) => ({ id: payment.provider_ref, status: "complete", payment_status: "paid", amount_total: Number(payment.amount_minor), ...over });
+        const stripeStatus = (payment, over) => ({ id: payment.provider_ref, status: "succeeded", amount_received: Number(payment.amount_minor), ...over });
         const paidStatus = (provider, payment) => (provider === "payos" ? payosStatus("PAID", Number(payment.amount_minor)) : stripeStatus(payment));
         const webhookPaid = (provider, payment) => (provider === "payos" ? payosWebhook(payosPaid(payment)) : stripeWebhook(stripeCompleted(payment)));
         const sync = (user, orderId) => commerceService.syncOrder({ userId: user.publicId, orderId });
@@ -418,7 +680,7 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
 
             it("closed with amountPaid 0 cancels the order", async () => {
                 const { user, orderId, payment, state } = await setup(provider);
-                state.status = provider === "payos" ? payosStatus("EXPIRED", 0) : stripeStatus(payment, { status: "expired", payment_status: "unpaid" });
+                state.status = provider === "payos" ? payosStatus("EXPIRED", 0) : stripeStatus(payment, { status: "canceled", amount_received: 0 });
                 expect((await sync(user, orderId)).status).toBe("cancelled");
                 expect(await activeEntitlementCount(orderId)).toBe(0);
             });
@@ -427,7 +689,7 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
                 const { user, orderId, payment, state } = await setup(provider);
                 const statuses = provider === "payos"
                     ? [payosStatus("PENDING", 0), payosStatus("SOMETHING_NEW", 0)]
-                    : [stripeStatus(payment, { status: "open", payment_status: "unpaid" }), stripeStatus(payment, { status: "weird", payment_status: "weird" })];
+                    : [stripeStatus(payment, { status: "requires_payment_method", amount_received: 0 }), stripeStatus(payment, { status: "weird", amount_received: 0 })];
                 for (const status of statuses) {
                     state.status = status;
                     expect((await sync(user, orderId)).status).toBe("pending");
@@ -570,7 +832,7 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
     describe("hourly reconcile", () => {
         let recUser = 0;
         const freshUser = () => users[REC_USERS[recUser++]];
-        const stripePaid = (payment) => ({ id: payment.provider_ref, status: "complete", payment_status: "paid", amount_total: Number(payment.amount_minor) });
+        const stripePaid = (payment) => ({ id: payment.provider_ref, status: "succeeded", amount_received: Number(payment.amount_minor) });
         const payosPaidStatus = (payment) => ({ status: "PAID", amountPaid: Number(payment.amount_minor) });
 
         /** Pending order for a fresh user; `statuses` maps provider_ref -> provider status body (Error is thrown). */
@@ -588,7 +850,7 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
                     if (body instanceof Error) throw body;
                     return { code: "00", desc: "success", data: body ?? { status: "PENDING", amountPaid: 0 } };
                 },
-                "GET /checkout/sessions/": (url) => statuses[url.split("/").pop()] ?? { status: "open", payment_status: "unpaid" },
+                "GET /payment_intents/": (url) => statuses[url.split("/").pop()] ?? { status: "requires_payment_method" },
             });
         }
         // The shared test DB may hold other pending payments; only count ours via the returned totals being >= ours.
@@ -682,7 +944,6 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
             const payment = await paymentOf(orderId);
             await stripeWebhook(stripeCompleted(payment));
             const calls = stubFetch({
-                "GET /checkout/sessions/": { id: payment.provider_ref, payment_intent: "pi_refund" },
                 "POST /refunds": refundBody,
             });
             return { user, orderId, payment, calls };
@@ -830,7 +1091,7 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
             await stripeWebhook(stripeCompleted(await paymentOf(viaStripe.orderId)));
             expect((await orderRow(viaStripe.orderId)).failure_reason).toBe("already_owned_refund_required");
 
-            stubFetch({ "GET /checkout/sessions/": { payment_intent: "pi_dup" }, "POST /refunds": { id: "re_dup", status: "succeeded", amount: 50000 } });
+            stubFetch({ "POST /refunds": { id: "re_dup", status: "succeeded", amount: 50000 } });
             expect(await refund(viaStripe.orderId)).toMatchObject({ status: "refunded" });
             expect((await orderRow(viaStripe.orderId)).status).toBe("refunded");
             expect(await activeEntitlementCount(viaPayos.orderId)).toBe(1);
@@ -863,7 +1124,6 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
         it("Stripe: refund succeeded after charge.refunded already refunded the order is a success audited via webhook", async () => {
             const { orderId, payment } = await paidStripe({ id: "re_race", status: "succeeded", amount: 50000 });
             stubFetch({
-                "GET /checkout/sessions/": { payment_intent: "pi_refund" },
                 "POST /refunds": async () => {
                     stubFetch({ "GET /payment_intents/": { id: "pi_refund", metadata: { paymentId: payment.public_id } } });
                     await stripeWebhook({ id: `evt_${next()}`, type: "charge.refunded", data: { object: { payment_intent: "pi_refund", refunded: true } } });

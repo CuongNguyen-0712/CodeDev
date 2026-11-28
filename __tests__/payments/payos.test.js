@@ -77,12 +77,12 @@ describe("payosProvider.isEnabled", () => {
 });
 
 describe("payosProvider.createCheckout", () => {
-    const ok = { code: "00", data: { paymentLinkId: "pl_1", checkoutUrl: "https://pay.payos.vn/web/pl_1" } };
+    const ok = { code: "00", data: { paymentLinkId: "pl_1", checkoutUrl: "https://pay.payos.vn/web/pl_1", qrCode: "000201010212", description: "CD0123456" } };
 
     it("creates a link", async () => {
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply(200, ok)));
         const out = await payosProvider.createCheckout(PAY);
-        expect(out).toEqual({ providerRef: "pl_1", checkoutUrl: "https://pay.payos.vn/web/pl_1" });
+        expect(out).toEqual({ providerRef: "pl_1", checkoutUrl: "https://pay.payos.vn/web/pl_1", qrCode: "000201010212", description: "CD0123456" });
         const [url, init] = fetch.mock.calls[0];
         const body = JSON.parse(init.body);
         expect(url).toBe("https://api-merchant.payos.vn/v2/payment-requests");
@@ -107,6 +107,12 @@ describe("payosProvider.createCheckout", () => {
     it("throws when the answer has no checkoutUrl or paymentLinkId", async () => {
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply(200, { code: "00", data: { paymentLinkId: "pl_1" } })));
         await expect(payosProvider.createCheckout(PAY)).rejects.toThrow("no checkout link");
+    });
+    it("returns qrCode null when the answer has no qrCode (the service falls back to the link)", async () => {
+        for (const qrCode of [undefined, "", 5]) {
+            vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply(200, { code: "00", data: { ...ok.data, qrCode } })));
+            await expect(payosProvider.createCheckout(PAY)).resolves.toMatchObject({ providerRef: "pl_1", checkoutUrl: ok.data.checkoutUrl, qrCode: null });
+        }
     });
     it("throws on 429, 500 and timeout", async () => {
         for (const status of [429, 500]) {
@@ -187,5 +193,26 @@ describe("payosProvider.fetchStatus", () => {
         await expect(payosProvider.fetchStatus("pl_1")).rejects.toThrow("payOS HTTP 500");
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply(200, { code: "20" })));
         await expect(payosProvider.fetchStatus("pl_1")).rejects.toThrow("payOS error code 20");
+    });
+});
+
+describe("payosProvider.cancel", () => {
+    it("posts the cancel request with the reason", async () => {
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply(200, { code: "00", desc: "success", data: { status: "CANCELLED" } })));
+        await expect(payosProvider.cancel("pl_1")).resolves.toBeUndefined();
+        const [url, init] = fetch.mock.calls[0];
+        expect(url).toBe("https://api-merchant.payos.vn/v2/payment-requests/pl_1/cancel");
+        expect(init.method).toBe("POST");
+        expect(init.headers).toMatchObject({ "x-client-id": "cid", "x-api-key": "akey" });
+        expect(init.signal).toBeInstanceOf(AbortSignal);
+        expect(JSON.parse(init.body)).toEqual({ cancellationReason: "Customer switched payment method" });
+    });
+    it("throws on an HTTP error or a non-00 code", async () => {
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply(400, { code: "231", desc: "paid" })));
+        await expect(payosProvider.cancel("pl_1")).rejects.toThrow("payOS cancel 400 231");
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply(500, {})));
+        await expect(payosProvider.cancel("pl_1")).rejects.toThrow("payOS cancel 500 unknown");
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply(200, { code: "20", desc: "bad" })));
+        await expect(payosProvider.cancel("pl_1")).rejects.toThrow("payOS cancel 200 20");
     });
 });

@@ -85,7 +85,7 @@ export const payosProvider = {
         if (typeof data.paymentLinkId !== "string" || typeof data.checkoutUrl !== "string" || !data.paymentLinkId || !data.checkoutUrl) {
             throw new Error("payOS answer has no checkout link");
         }
-        return { providerRef: data.paymentLinkId, checkoutUrl: data.checkoutUrl };
+        return { providerRef: data.paymentLinkId, checkoutUrl: data.checkoutUrl, qrCode: typeof data.qrCode === "string" && data.qrCode ? data.qrCode : null, description: typeof data.description === "string" && data.description ? data.description : fields.description };
     },
     parseWebhook(rawBody) {
         let body;
@@ -127,5 +127,17 @@ export const payosProvider = {
             state: STATE[data.status] || "pending",
             amountPaid: Number.isSafeInteger(data.amountPaid) ? data.amountPaid : 0,
         };
+    },
+    /** Throws on any failure, including a link that is already paid. */
+    async cancel(paymentLinkId) {
+        const { clientId, apiKey } = keys();
+        const response = await fetch(`${BASE_URL}/v2/payment-requests/${encodeURIComponent(paymentLinkId)}/cancel`, {
+            method: "POST",
+            headers: { "x-client-id": clientId, "x-api-key": apiKey, "Content-Type": "application/json" },
+            body: JSON.stringify({ cancellationReason: "Customer switched payment method" }),
+            signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+        const body = await response.json().catch(() => null);
+        if (!response.ok || body?.code !== "00") throw new Error(`payOS cancel ${response.status} ${String(body?.code ?? "unknown")}`);
     },
 };
