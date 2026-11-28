@@ -77,7 +77,7 @@ export function VietqrPanel({ courseId, money, onProblem }) {
             if (res.kind === 'redirect' && res.checkoutUrl?.startsWith(MOCK_PREFIX)) return router.push(res.checkoutUrl);
             setResult(res);
         } catch (err) {
-            if (['IDEMPOTENCY_CONFLICT', 'PROVIDER_UNAVAILABLE'].includes(errorCode(err))) idempotencyKey.current = null;
+            if (['IDEMPOTENCY_CONFLICT', 'PROVIDER_UNAVAILABLE', 'ORDER_CHANGED'].includes(errorCode(err))) idempotencyKey.current = null;
             onProblem(err, create);
         } finally {
             busy.current = false;

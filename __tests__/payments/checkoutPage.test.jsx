@@ -179,6 +179,17 @@ describe("CheckoutPage", () => {
         expect(checkout.mock.calls[1][0].idempotencyKey).not.toBe(checkout.mock.calls[0][0].idempotencyKey);
     });
 
+    it("ORDER_CHANGED drops the key: the retry uses a new one", async () => {
+        checkout.mockRejectedValueOnce(Object.assign(new Error("changed"), { status: 409, data: { code: "ORDER_CHANGED" } }));
+        checkout.mockResolvedValueOnce(qr());
+        await renderPage();
+        fireEvent.click(createButton());
+        expect(await screen.findByRole("alert")).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+        await screen.findByRole("img", { name: /VietQR code to pay/ });
+        expect(checkout.mock.calls[1][0].idempotencyKey).not.toBe(checkout.mock.calls[0][0].idempotencyKey);
+    });
+
     it("a fresh QR never flashes as expired", async () => {
         checkout.mockResolvedValue(qr());
         await renderPage();
