@@ -84,6 +84,12 @@ export const stripeProvider = {
         if (!isId(intent.id) || !isId(intent.client_secret) || !isId(intent.status)) throw new Error("Stripe answer has no PaymentIntent");
         return { providerRef: intent.id, checkoutUrl: null, clientSecret: intent.client_secret, status: intent.status };
     },
+    /** Reads an existing PaymentIntent back (a reused order must not create a second one). */
+    async retrieve(piId) {
+        const intent = await call(`/payment_intents/${encodeURIComponent(piId)}`);
+        if (!isId(intent.client_secret) || !isId(intent.status)) throw new Error("Stripe answer has no PaymentIntent");
+        return { clientSecret: intent.client_secret, status: intent.status };
+    },
     async parseWebhook(rawBody, headers) {
         // The signature check never touches parsed data.
         if (!verifySignatureHeader(webhookSecret(), rawBody, headers.get("stripe-signature"))) {

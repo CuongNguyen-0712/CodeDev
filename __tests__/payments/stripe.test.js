@@ -295,6 +295,23 @@ describe("Stripe fetchStatus", () => {
     });
 });
 
+describe("Stripe retrieve", () => {
+    it("GETs the PaymentIntent and returns its client secret and status", async () => {
+        const fetch = fetchMock(reply(200, { id: "pi_1", client_secret: "pi_1_secret_x", status: "requires_payment_method" }));
+        expect(await stripeProvider.retrieve("pi_1")).toEqual({ clientSecret: "pi_1_secret_x", status: "requires_payment_method" });
+        expect(fetch.mock.calls[0][0]).toBe("https://api.stripe.com/v1/payment_intents/pi_1");
+        expect(fetch.mock.calls[0][1].method).toBeUndefined();
+    });
+    it("throws on a missing or non-string secret or status, and on an HTTP error", async () => {
+        for (const body of [{ status: "succeeded" }, { client_secret: "s" }, { client_secret: 5, status: "x" }, { client_secret: "s", status: 5 }]) {
+            fetchMock(reply(200, body));
+            await expect(stripeProvider.retrieve("pi_1")).rejects.toThrow();
+        }
+        fetchMock(reply(404, {}));
+        await expect(stripeProvider.retrieve("pi_1")).rejects.toThrow();
+    });
+});
+
 describe("Stripe refund", () => {
     it("refunds the PaymentIntent directly with Idempotency-Key refund:<orderId>", async () => {
         const fetch = fetchMock(reply(200, { id: "re_1", status: "succeeded", amount: 50000 }));
