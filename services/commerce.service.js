@@ -3,7 +3,7 @@ import { ApiError } from "@/lib/error/apiError";
 import { invalidateUserCache } from "@/lib/cacheKeys";
 import { publishToUser } from "@/lib/pusher";
 import { events, progressReasons } from "@/lib/realtime";
-import { getCheckoutProvider } from "@/services/payments";
+import { getAvailableMethods, getCheckoutProvider, getSyncProviders, getWebhookProvider, ORDER_TTL_MINUTES } from "@/services/payments";
 import { sha256Hex } from "@/services/payments/signature";
 import { emailVerificationService } from "@/services/emailVerification.service";
 import { notificationService } from "@/services/notification.service";
@@ -67,14 +67,14 @@ export const commerceService = {
     },
 
     /** Creates (or reuses) a pending order and its provider checkout. Never grants access. */
-    checkout: async ({ userId, courseId, idempotencyKey }) => {
+    checkout: async ({ userId, courseId, idempotencyKey, method = "vietqr" }) => {
         await emailVerificationService.assertVerified(userId);
-        const provider = getCheckoutProvider();
+        const provider = getCheckoutProvider(method);
         if (!provider) {
             throw new ApiError("Online payment is not available yet.", 503, { code: "PAYMENTS_DISABLED", expose: true });
         }
 
-        const { rows } = await commerceDb.createMoneyOrder({ userId, courseId, idempotencyKey, provider: provider.name });
+        const { rows } = await commerceDb.createMoneyOrder({ userId, courseId, idempotencyKey, provider: provider.name, ttlMinutes: ORDER_TTL_MINUTES });
         const order = rows[0];
         if (!order) throw new Error("Order creation returned no result");
 
@@ -84,11 +84,13 @@ export const commerceService = {
 
         let checkout;
         try {
+            const courseTitle = (await commerceDb.getOrder({ userId, orderId: order.order_id })).rows[0]?.course_title;
             checkout = await provider.createCheckout({
                 orderId: order.order_id,
                 paymentId: order.payment_id,
                 amountMinor: toNumber(order.amount_minor),
                 currency: order.currency,
+                courseTitle,
             });
         } catch (error) {
             console.error("[commerce] provider checkout failed:", provider.name, error?.message);
@@ -130,6 +132,10 @@ export const commerceService = {
             console.warn(`[payments] ${provider} event ${event.eventId} (${event.type}): ${result.result}`);
         }
 
+        // Clear the flag first: a throw in the cache/notify steps below must not leave a completed order flagged.
+        if (result.order_id && result.result === "granted") {
+            await commerceDb.clearStaleFailure({ orderId: result.order_id });
+        }
         if (result.user_id && ["granted", "revoked", "closed"].includes(result.result)) {
             await afterOwnershipChange(result.user_id, null);
         }
@@ -147,6 +153,86 @@ export const commerceService = {
         }
 
         return { result: result.result, orderId: result.order_id || null };
+    },
+
+    /**
+     * Asks the provider for the payment's state and feeds a synthetic event through
+     * applyPaymentEvent (same path as the webhook). Provider errors propagate.
+     */
+    syncPayment: async (row) => {
+        const provider = getWebhookProvider(row.provider);
+        if (!provider?.fetchStatus || !row.provider_ref) return { result: "unchanged" };
+
+        const { state, amountPaid } = await provider.fetchStatus(row.provider_ref);
+        if (state === "pending") return { result: "unchanged" };
+
+        const price = Number(row.amount_minor);
+        if (state === "paid" && amountPaid <= 0) {
+            console.warn(`[payments] paid with no amount ${row.payment_id} ${row.provider}`);
+            return { result: "unchanged" };
+        }
+        if (((state === "closed" || state === "failed") && amountPaid > 0) || (state === "paid" && amountPaid < price)) {
+            const { rows } = await commerceDb.flagUnderpaid({ paymentId: row.payment_id });
+            if (rows[0]) await afterOwnershipChange(rows[0].user_id, null);
+            return { result: "underpaid", orderId: rows[0]?.order_id || null };
+        }
+        if (state === "paid" && amountPaid > price) {
+            console.warn(`[payments] overpaid ${row.payment_id}: paid ${amountPaid}, price ${price}`);
+        }
+
+        const ref = row.provider_ref;
+        const kind = { paid: "succeeded", closed: "cancelled", failed: "failed" }[state];
+        if (!kind) return { result: "unchanged" };
+
+        return commerceService.applyPaymentEvent({
+            provider: row.provider,
+            event: {
+                eventId: `${ref}:sync:${state === "closed" ? "cancelled" : state}`,
+                type: `payment.${kind}`,
+                providerRef: ref,
+                paymentId: row.payment_id,
+                amountMinor: state === "paid" ? price : null,
+                currency: state === "paid" ? row.currency : null,
+            },
+            rawBody: JSON.stringify({ source: "sync", state, providerRef: ref }),
+        });
+    },
+
+    /** Reconciles one of the user's open orders with the provider, then returns it. A provider outage just returns the order as it is. */
+    syncOrder: async ({ userId, orderId }) => {
+        const row = (await commerceDb.getPaymentForSync({ userId, orderId })).rows[0];
+        if (row && ["pending", "expired", "failed"].includes(row.order_status)) {
+            try {
+                await commerceService.syncPayment(row);
+            } catch (error) {
+                console.warn(`[payments] sync failed ${row.payment_id} ${error?.name} ${error?.code ?? error?.status ?? ""}`.trim());
+            }
+        }
+        return commerceService.getOrder({ userId, orderId });
+    },
+
+    /**
+     * Hourly sweep: asks each sync-capable provider about payments that are still open (or failed at
+     * checkout moments ago). Sequential to spare Neon and provider rate limits; one failure does not stop the rest.
+     */
+    reconcilePayments: async ({ limit = 200 } = {}) => {
+        const providers = getSyncProviders().map((provider) => provider.name);
+        if (!providers.length) return { checked: 0, changed: 0, failed: 0 };
+
+        const { rows } = await commerceDb.listReconcilablePayments({ providers, limit });
+        let changed = 0;
+        let failed = 0;
+        for (const row of rows) {
+            try {
+                const { result } = await commerceService.syncPayment(row);
+                if (result !== "unchanged" && result !== "duplicate") changed++;
+            } catch (error) {
+                failed++;
+                console.warn(`[payments] reconcile failed ${row.payment_id} ${row.provider} ${error?.name} ${error?.code ?? error?.status ?? ""}`.trim());
+            }
+        }
+        if (rows.length === limit) console.warn(`[payments] reconcile hit the limit of ${limit}; the rest waits for the next run`);
+        return { checked: rows.length, changed, failed };
     },
 
     getWallet: async ({ userId, before = null, limit = 20 }) => {
@@ -210,8 +296,9 @@ export const commerceService = {
         const { rows } = await commerceDb.getOffers({ courseId });
         const money = rows.find((row) => row.price_type === "money");
         const points = rows.find((row) => row.price_type === "points");
+        const amountMinor = money ? toNumber(money.amount) : null;
         return {
-            money: money ? { amountMinor: toNumber(money.amount), currency: money.currency } : null,
+            money: money ? { amountMinor, currency: money.currency, methods: getAvailableMethods({ amountMinor, currency: money.currency }) } : null,
             points: points ? { amount: toNumber(points.amount) } : null,
         };
     },

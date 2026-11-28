@@ -15,23 +15,21 @@ export function signatureHeader(secret, rawBody, timestamp = Math.floor(Date.now
 }
 
 /**
- * @returns {boolean} true only for a well-formed, fresh header whose HMAC matches.
+ * @returns {boolean} true only for a well-formed, fresh header whose HMAC matches (any `v1` entry).
  */
 export function verifySignatureHeader(secret, rawBody, header, { now = Date.now(), tolerance = SIGNATURE_TOLERANCE_SECONDS } = {}) {
     if (!secret || typeof header !== "string" || header.length > 512) return false;
 
-    const parts = Object.fromEntries(
-        header.split(",").map((part) => part.trim().split("=")).filter((pair) => pair.length === 2)
-    );
-    const timestamp = Number(parts.t);
-    const given = parts.v1;
+    const pairs = header.split(",").map((part) => part.trim().split("=")).filter((pair) => pair.length === 2);
+    const timestamp = Number(pairs.find(([k]) => k === "t")?.[1]);
+    // Several v1 entries are valid during a secret rotation: any one may match.
+    const given = pairs.filter(([k, v]) => k === "v1" && /^[a-f0-9]{64}$/.test(v)).map(([, v]) => Buffer.from(v, "hex"));
 
-    if (!Number.isInteger(timestamp) || !/^[a-f0-9]{64}$/.test(given || "")) return false;
+    if (!Number.isInteger(timestamp) || given.length === 0) return false;
     if (Math.abs(now / 1000 - timestamp) > tolerance) return false;
 
     const expected = Buffer.from(computeSignature(secret, timestamp, rawBody), "hex");
-    const actual = Buffer.from(given, "hex");
-    return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+    return given.some((actual) => crypto.timingSafeEqual(expected, actual));
 }
 
 export function sha256Hex(text) {

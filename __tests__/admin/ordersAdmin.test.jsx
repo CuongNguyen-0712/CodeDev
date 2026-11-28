@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 let ordersFn;
+let quoteFn;
 let canPerm = () => true;
 const refundMutate = vi.fn();
 const order = {
@@ -15,6 +16,7 @@ vi.mock("@/components/admin/ui/pageFindings", () => ({ OrdersFinding: () => null
 vi.mock("@/queries/premium.query", () => ({
     adminQueries: {
         orders: () => ({ queryKey: ["orders"], queryFn: ({ pageParam }) => ordersFn(pageParam), initialPageParam: null, getNextPageParam: (page) => page.nextCursor }),
+        refundQuote: (id) => ({ queryKey: ["refundQuote", id], queryFn: () => quoteFn(id), enabled: Boolean(id), retry: false }),
         order: (id) => ({ queryKey: ["order", id], queryFn: async () => ({ order: { ...order, email: "a@x.io" }, items: [], payments: [], events: [] }) }),
     },
 }));
@@ -66,6 +68,30 @@ describe("OrdersAdmin", () => {
         fireEvent.click(screen.getByRole("button", { name: "Refund and revoke" }));
         await waitFor(() => expect(refundMutate).toHaveBeenCalled());
         expect(refundMutate.mock.calls[0][0]).toEqual({ orderId: "ord-1", reason: "Duplicate purchase by mistake" });
+    });
+
+    it("payOS order: shows the amount payOS received, and confirm waits for it", async () => {
+        const payos = { ...order, id: "ord-3", payment_method: "gateway", provider: "payos", amount_minor: 249000 };
+        ordersFn = async () => ({ items: [payos], nextCursor: null, total: 1 });
+        let release;
+        quoteFn = vi.fn(() => new Promise((resolve) => { release = resolve; }));
+        mount();
+        fireEvent.click(await screen.findByRole("button", { name: /^Refund/ }));
+        expect(await screen.findByText(/Checking the amount/)).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Refund and revoke" }).disabled).toBe(true);
+        release({ provider: "payos", method: "manual", amountReceived: 200000, currency: "VND" });
+        expect(await screen.findByText(/payOS received .*200,000.* Transfer exactly this amount back to ann first/)).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Refund and revoke" }).disabled).toBe(false);
+        expect(quoteFn).toHaveBeenCalledWith("ord-3");
+    });
+
+    it("payOS order: a failed quote shows an error and keeps confirm disabled", async () => {
+        ordersFn = async () => ({ items: [{ ...order, id: "ord-3", payment_method: "gateway", provider: "payos", amount_minor: 249000 }], nextCursor: null, total: 1 });
+        quoteFn = vi.fn().mockRejectedValue(new Error("502"));
+        mount();
+        fireEvent.click(await screen.findByRole("button", { name: /^Refund/ }));
+        expect(await screen.findByText(/Could not read the amount/)).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Refund and revoke" }).disabled).toBe(true);
     });
 
     it("hides Refund without order.refund", async () => {

@@ -8,7 +8,7 @@ const notify = vi.fn(async () => ({ id: "n" }));
 const notifyCourse = vi.fn(async () => ({ id: "n" }));
 vi.mock("@/services/notification.service", () => ({ notificationService: { notify: (...a) => notify(...a), notifyCourse: (...a) => notifyCourse(...a) } }));
 
-const commerceDb = { redeem: vi.fn(), applyPaymentEvent: vi.fn(), getOrder: vi.fn() };
+const commerceDb = { redeem: vi.fn(), applyPaymentEvent: vi.fn(), getOrder: vi.fn(), clearStaleFailure: vi.fn(async () => {}) };
 vi.mock("@/db/commerce.db", () => ({ commerceDb }));
 vi.mock("@/lib/cacheKeys", () => ({ invalidateUserCache: vi.fn(async () => {}), cacheKeys: { adminCount: (kind) => `cache:admin:count:${kind}` }, TTL: {} }));
 vi.mock("@/lib/pusher", () => ({ publishToUser: vi.fn(), publish: vi.fn() }));

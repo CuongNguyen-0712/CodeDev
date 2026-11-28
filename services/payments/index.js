@@ -1,6 +1,11 @@
 import { isProductionEnv } from "@/lib/appEnv.mjs";
 import { ApiError } from "@/lib/error/apiError";
+import { ORDER_TTL_MINUTES, orderUrl } from "@/services/payments/config";
+import { payosProvider } from "@/services/payments/payos";
+import { STRIPE_MIN_AMOUNT_VND, stripeProvider } from "@/services/payments/stripe";
 import { signatureHeader, verifySignatureHeader } from "@/services/payments/signature";
+
+export { ORDER_TTL_MINUTES, orderUrl };
 
 /**
  * Payment provider adapters. A provider implements:
@@ -69,13 +74,36 @@ const mockProvider = {
     },
 };
 
-const PROVIDERS = { [mockProvider.name]: mockProvider };
+const PROVIDERS = { [mockProvider.name]: mockProvider, [payosProvider.name]: payosProvider, [stripeProvider.name]: stripeProvider };
 
-/** The provider used for new checkouts (PAYMENT_PROVIDER), or null when payments are off. */
-export function getCheckoutProvider() {
-    const name = String(process.env.PAYMENT_PROVIDER || "").trim().toLowerCase();
-    const provider = PROVIDERS[name];
+const METHODS = ["vietqr", "card"];
+
+/** PAYMENT_METHODS: the methods that accept new orders (default vietqr, unknown values dropped). */
+export function enabledMethods() {
+    const raw = String(process.env.PAYMENT_METHODS || "").trim();
+    if (!raw) return ["vietqr"];
+    return [...new Set(raw.split(",").map((m) => m.trim().toLowerCase()).filter((m) => METHODS.includes(m)))];
+}
+
+/** The provider for a new checkout by `method`, or null when that method is off or has no enabled provider. */
+export function getCheckoutProvider(method = "vietqr") {
+    if (!enabledMethods().includes(method)) return null;
+    const provider = method === "card" ? stripeProvider : PROVIDERS[String(process.env.PAYMENT_PROVIDER || "").trim().toLowerCase()];
     return provider?.isEnabled() ? provider : null;
+}
+
+/** Methods a buyer can pick for this price. Card needs the Stripe minimum for VND. */
+export function getAvailableMethods({ amountMinor, currency }) {
+    return enabledMethods().filter((method) => {
+        if (!getCheckoutProvider(method)) return false;
+        if (method === "vietqr") return currency === "VND";
+        return method !== "card" || currency !== "VND" || amountMinor >= STRIPE_MIN_AMOUNT_VND;
+    });
+}
+
+/** Enabled providers that can report a payment's status (hourly reconcile). */
+export function getSyncProviders() {
+    return Object.values(PROVIDERS).filter((provider) => provider.isEnabled() && typeof provider.fetchStatus === "function");
 }
 
 /** Provider addressed by a webhook URL; disabled providers do not exist from the outside. */

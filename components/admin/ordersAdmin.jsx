@@ -18,6 +18,8 @@ import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import { ErrorReload } from "@/components/ui/error";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
+import { Field, FieldLabel } from "@/components/shadcn/field";
+import { Input } from "@/components/shadcn/input";
 import RowAction from "@/components/admin/ui/rowAction";
 import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
@@ -33,6 +35,11 @@ import { LuUndo2 } from "react-icons/lu";
 
 const STATUS_VARIANT = { completed: "success", pending: "info", failed: "destructive", cancelled: "muted", expired: "muted", refunded: "warning" };
 const STATUSES = Object.keys(STATUS_VARIANT);
+const REFUND_REQUIRED = ["already_owned_refund_required", "underpaid_refund_required"];
+
+const needsRefund = (order) => REFUND_REQUIRED.includes(order.failure_reason) && order.status !== "refunded";
+// Money orders: completed, or paid but flagged. Stripe refunds by API, the others by a recorded bank transfer.
+const canRefund = (order) => order.status !== "refunded" && (order.payment_method === "points" ? order.status === "completed" : order.payment_method === "gateway" && (order.status === "completed" || needsRefund(order)));
 
 const itemPrice = (item, order) => (order.payment_method === "points" ? `${item.points ?? 0} pts` : item.amount_minor == null ? "-" : formatMoney(item.amount_minor, order.currency));
 
@@ -40,7 +47,7 @@ function Status({ order }) {
     return (
         <span className="inline-flex flex-wrap items-center gap-x-2">
             <StatusDot status={order.status} />
-            {order.failure_reason === "already_owned_refund_required" && order.status !== "refunded" && <span className="text-xs text-warning">refund needed</span>}
+            {needsRefund(order) && <span className="text-xs text-warning">refund needed</span>}
         </span>
     );
 }
@@ -132,6 +139,7 @@ export default function OrdersAdmin() {
     const total = pages[0]?.total;
     const refund = useAdminRefund();
     const [refunding, setRefunding] = useState(null);
+    const [transferReference, setTransferReference] = useState("");
     const [opened, setOpened] = useState(null);
 
     const filterBar = (
@@ -149,11 +157,17 @@ export default function OrdersAdmin() {
         </ListSearch>
     );
 
+    const isStripe = refunding?.provider === "stripe";
+    const manual = refunding?.payment_method === "gateway" && !isStripe;
+    const quote = useQuery(adminQueries.refundQuote(manual ? refunding?.id : null));
+
     const doRefund = (order, reason) => {
         refund.mutate(
-            { orderId: order.id, reason },
+            { orderId: order.id, reason, transferReference: manual ? transferReference.trim() : undefined },
             {
-                onSuccess: (result) => showAlert(200, `Refunded. New balance: ${result.balanceAfter} pts`),
+                onSuccess: (result) => showAlert(200, order.payment_method === "points"
+                    ? `Refunded. New balance: ${result.balanceAfter} pts`
+                    : result.status === "pending" ? "Refund requested, waiting for Stripe" : `Refunded ${formatMoney(result.amountRefunded, order.currency)}`),
                 onError: (error) => showAlert(error?.status || 500, error?.message || "Refund failed"),
             }
         );
@@ -199,7 +213,7 @@ export default function OrdersAdmin() {
                                     <span className="block text-xs" title={formatDateTime(order.created_at)}>{formatRelative(order.created_at)}</span>
                                 </span>
                             </button>
-                            {can("order.refund") && order.payment_method === "points" && order.status === "completed" && (
+                            {can("order.refund") && canRefund(order) && (
                                 <RowAction icon={LuUndo2} label="Refund" target={`${order.username}, ${order.course_title}`} tone="danger" disabled={refund.isPending} onClick={() => setRefunding(order)} />
                             )}
                         </li>
@@ -225,11 +239,27 @@ export default function OrdersAdmin() {
             open={Boolean(refunding)}
             onOpenChange={(open) => !open && setRefunding(null)}
             title="Refund this order?"
-            description={`${refunding?.points_total} pts go back to ${refunding?.username} and their access to "${refunding?.course_title}" is revoked.`}
+            description={
+                refunding?.payment_method === "points" ? `${refunding?.points_total} pts go back to ${refunding?.username} and their access to "${refunding?.course_title}" is revoked.`
+                    : isStripe ? `Stripe refunds ${formatMoney(refunding?.amount_minor, refunding?.currency)} to ${refunding?.username}'s card and their access to "${refunding?.course_title}" is revoked.`
+                        : quote.isError ? "Could not read the amount the provider received. Close this dialog and try again."
+                            : quote.isPending ? "Checking the amount the provider received…"
+                                : `${refunding?.provider === "payos" ? "payOS" : "The provider"} received ${formatMoney(quote.data.amountReceived, quote.data.currency)}. Transfer exactly this amount back to ${refunding?.username} first, then record it here. Their access to "${refunding?.course_title}" is revoked.`
+            }
+            confirmDisabled={manual && !quote.data}
             confirmLabel="Refund and revoke"
             reasonLabel="Reason for the refund"
-            onConfirm={(reason) => doRefund(refunding, reason)}
-        />
+            validate={() => (manual && transferReference.trim().length < 3 ? "Enter the bank transfer reference (3 to 100 characters)." : null)}
+            onCancel={() => setTransferReference("")}
+            onConfirm={(reason) => { doRefund(refunding, reason); setTransferReference(""); }}
+        >
+            {manual && (
+                <Field>
+                    <FieldLabel htmlFor="refund-transfer-reference">Bank transfer reference</FieldLabel>
+                    <Input id="refund-transfer-reference" value={transferReference} onChange={(event) => setTransferReference(event.target.value)} maxLength={100} autoComplete="off" />
+                </Field>
+            )}
+        </ConfirmDialog>
         </>
     );
 }

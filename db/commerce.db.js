@@ -56,6 +56,63 @@ export const commerceDb = {
         );
     },
 
+    /** Latest payment of the user's own gateway order, or no row (another user's order id finds nothing). */
+    getPaymentForSync: async ({ userId, orderId }) => {
+        return sql(
+            `SELECT p.public_id AS payment_id, p.provider, p.provider_ref, p.status AS payment_status, p.currency, p.amount_minor,
+                    o.public_id AS order_id, o.status AS order_status
+             FROM commerce.orders o
+             JOIN identity.users u ON u.id = o.user_id
+             JOIN LATERAL (
+                 SELECT public_id, provider, provider_ref, status, currency, amount_minor FROM commerce.payment WHERE order_id = o.id ORDER BY id DESC LIMIT 1
+             ) p ON true
+             WHERE u.public_id = $1 AND o.public_id = $2 AND o.payment_method = 'gateway'`,
+            [userId, orderId]
+        );
+    },
+
+    /** Payments the hourly reconcile should ask the provider about, oldest first. */
+    listReconcilablePayments: async ({ providers, limit }) => {
+        return sql(
+            `SELECT p.public_id AS payment_id, p.provider, p.provider_ref, p.currency, p.amount_minor
+             FROM commerce.payment p
+             WHERE p.provider = ANY($1::text[])
+               AND p.provider_ref IS NOT NULL
+               AND p.created_at > now() - interval '7 days'
+               AND (p.status = 'pending'
+                    OR (p.status = 'failed' AND p.failure_code = 'checkout_failed' AND p.updated_at > now() - interval '3 hours'))
+             ORDER BY p.created_at ASC
+             LIMIT $2`,
+            [providers, limit]
+        );
+    },
+
+    /** The provider holds money for a closed link, less than the price: close both rows and mark the order for a refund. */
+    flagUnderpaid: async ({ paymentId }) => {
+        return sql(
+            `WITH p AS (
+                 UPDATE commerce.payment SET status = 'failed', failure_code = 'underpaid', updated_at = now()
+                 WHERE public_id = $1 AND (status = 'pending' OR (status = 'failed' AND failure_code = 'checkout_failed'))
+                 RETURNING order_id
+             )
+             UPDATE commerce.orders o
+             SET status = 'failed', failed_at = now(), failure_reason = 'underpaid_refund_required', updated_at = now()
+             FROM p WHERE o.id = p.order_id
+               AND (o.status IN ('pending', 'expired') OR (o.status = 'failed' AND o.failure_reason = 'checkout_failed'))
+             RETURNING o.public_id AS order_id, (SELECT public_id FROM identity.users WHERE id = o.user_id) AS user_id`,
+            [paymentId]
+        );
+    },
+
+    /** A refund flag or checkout failure from before the order completed no longer applies (never touches already_owned). */
+    clearStaleFailure: async ({ orderId }) => {
+        return sql(
+            `UPDATE commerce.orders SET failure_reason = NULL, failed_at = NULL, updated_at = now()
+             WHERE public_id = $1 AND status = 'completed' AND failure_reason IN ('underpaid_refund_required', 'checkout_failed')`,
+            [orderId]
+        );
+    },
+
     applyPaymentEvent: async ({ provider, eventId, type, providerRef, paymentId, amountMinor, currency, payloadSha256 }) => {
         return sql(
             `SELECT * FROM public.apply_payment_event($1, $2, $3, $4, $5, $6, $7, $8)`,

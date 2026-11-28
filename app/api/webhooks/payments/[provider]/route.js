@@ -24,7 +24,8 @@ export async function POST(req, { params }) {
         const rawBody = await req.text();
         if (rawBody.length > MAX_BODY) throw new ApiError("Payload too large", 413);
 
-        const event = provider.parseWebhook(rawBody, req.headers);
+        const event = await provider.parseWebhook(rawBody, req.headers);
+        if (!event) return NextResponse.json({ received: true, result: "ignored" }, { headers: { "Cache-Control": "no-store" } });
         const result = await commerceService.applyPaymentEvent({ provider: provider.name, event, rawBody });
 
         return NextResponse.json({ received: true, result: result.result }, { headers: { "Cache-Control": "no-store" } });

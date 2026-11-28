@@ -23,11 +23,12 @@ const MIN_REASON = 10;   // same as adminReason in lib/validation/premium.js
  * audit entries) and keeps the dialog open with an inline error instead of ignoring a short answer.
  * `confirmPhrase` makes the admin type a word (the username) first, for actions that lock someone out.
  * `children` adds fields (a date); `validate()` returns an error message or null before confirming.
+ * `confirmDisabled` greys the confirm button (data it needs is still loading).
  * `onCancel` runs when the dialog closes without confirming (Cancel or Escape).
  */
 export function ConfirmDialog({
     open, onOpenChange, title, description, confirmLabel, destructive = true, reasonLabel, onConfirm,
-    minReason = MIN_REASON, confirmPhrase, children, validate, onCancel,
+    minReason = MIN_REASON, confirmPhrase, children, validate, onCancel, confirmDisabled = false,
 }) {
     const id = useId();
     const [reason, setReason] = useState("");
@@ -107,7 +108,7 @@ export function ConfirmDialog({
                 {error && !reasonLabel && <FieldError>{error}</FieldError>}
                 <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction variant={destructive ? "destructive" : "default"} onClick={confirm}>{confirmLabel}</AlertDialogAction>
+                    <AlertDialogAction variant={destructive ? "destructive" : "default"} onClick={confirm} disabled={confirmDisabled}>{confirmLabel}</AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>

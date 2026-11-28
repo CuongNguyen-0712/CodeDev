@@ -11,6 +11,7 @@ import { publishToUser } from "@/lib/pusher";
 import { events, progressReasons } from "@/lib/realtime";
 import { maskEmail } from "@/services/adminUser.service";
 import { notificationService } from "@/services/notification.service";
+import { getWebhookProvider } from "@/services/payments";
 
 /**
  * Admin / course manager operations. The caller has already passed `requirePermission`
@@ -33,6 +34,14 @@ function notifyAdjustment(input, unit, link) {
         dedupeKey: `${unit}:${input.idempotencyKey}`,
     });
 }
+
+const REFUND_REQUIRED_REASONS = ["already_owned_refund_required", "underpaid_refund_required"];
+const STRIPE_REFUND_STATUSES = ["pending", "requires_action", "succeeded", "failed", "canceled"];
+
+const isRefundable = (order) =>
+    order.status === "completed" || (order.status !== "refunded" && REFUND_REQUIRED_REASONS.includes(order.failure_reason));
+
+const providerDown = () => new ApiError("The payment provider is unavailable, please try again.", 502, { code: "PROVIDER_UNAVAILABLE" });
 
 function mapCourse(row) {
     return {
@@ -245,9 +254,161 @@ export const adminService = {
         return result;
     },
 
+    /** Points orders go to refundPointsOrder, money orders (they have a payment) to refundMoneyOrder. */
+    refundOrder: async (args) => {
+        const payment = await adminDb.getOrderPayment(args.orderId);
+        return payment ? adminService.refundMoneyOrder({ ...args, payment }) : adminService.refundPointsOrder(args);
+    },
+
+    /** What the admin must hand back (manual: the money the provider received, read before any transfer) or what Stripe will refund. */
+    getRefundQuote: async ({ orderId }) => {
+        const payment = await adminDb.getOrderPayment(orderId);
+        if (!payment) {
+            if (!(await adminDb.getOrder({ orderId }))) throw new ApiError("Order not found", 404);
+            return { provider: "points", method: "points", amountReceived: null, currency: null };
+        }
+        const base = { provider: payment.provider, method: payment.provider === "stripe" ? "stripe" : "manual", currency: payment.currency };
+        if (payment.provider !== "payos") return { ...base, amountReceived: toNumber(payment.amount_minor) };
+        const provider = getWebhookProvider("payos");
+        if (!provider) throw providerDown();
+        try {
+            return { ...base, amountReceived: (await provider.fetchStatus(payment.provider_ref)).amountPaid };
+        } catch (error) {
+            console.error("[admin] payos status failed:", orderId, error?.message);
+            throw providerDown();
+        }
+    },
+
+    /**
+     * Refunds a money order. payOS and mock: the admin already transferred the money and records the
+     * bank transfer reference. Stripe: the Refunds API. Provider calls happen before the transaction.
+     * Access is revoked here (Stripe 'pending': when charge.refunded arrives).
+     */
+    refundMoneyOrder: async ({ actor, orderId, reason, transferReference, ip, payment }) => {
+        const first = await withTransaction((client) => adminDb.lockOrder(client, orderId));
+        if (!first) throw new ApiError("Order not found", 404);
+        if (!isRefundable(first)) {
+            throw new ApiError(`This order cannot be refunded (it is ${first.status}).`, 409, { code: "ORDER_NOT_REFUNDABLE" });
+        }
+
+        const isStripe = payment.provider === "stripe";
+        let amountRefunded;
+        let evidence; // what the audit row records about the money going back
+        if (isStripe) {
+            const provider = getWebhookProvider("stripe");
+            if (!provider) throw providerDown();
+            let refund;
+            try {
+                refund = await provider.refund({ providerRef: payment.provider_ref, orderId });
+            } catch (error) {
+                console.error("[admin] stripe refund failed:", orderId, error?.message);
+                throw providerDown();
+            }
+            if (!STRIPE_REFUND_STATUSES.includes(refund?.status) || !Number.isSafeInteger(refund?.amount) || typeof refund?.id !== "string") {
+                console.error("[admin] stripe refund answered an unexpected body:", orderId);
+                throw new ApiError("The refund could not be completed, try again or use the Stripe Dashboard.", 502, { code: "REFUND_FAILED" });
+            }
+            if (refund.status === "failed" || refund.status === "canceled") {
+                throw new ApiError("Stripe did not complete the refund, try again or use the Stripe Dashboard.", 502, { code: "REFUND_FAILED" });
+            }
+            if (refund.status !== "succeeded") {
+                await withTransaction(async (client) => {
+                    const order = await adminDb.lockOrder(client, orderId);
+                    await adminDb.audit(client, {
+                        actorId: actor.id,
+                        action: "order.refund_requested",
+                        targetType: "order",
+                        targetId: orderId,
+                        reason,
+                        before: { status: order.status },
+                        after: { stripeRefundId: refund.id, amountRequested: refund.amount, currency: order.currency },
+                        ip,
+                    });
+                });
+                return { orderId, status: "pending", amountRefunded: null };
+            }
+            amountRefunded = refund.amount;
+            evidence = { stripeRefundId: refund.id };
+        } else {
+            if (!transferReference) {
+                throw new ApiError("Enter the bank transfer reference.", 422, { code: "TRANSFER_REFERENCE_REQUIRED" });
+            }
+            if (payment.provider === "payos") {
+                const provider = getWebhookProvider("payos");
+                if (!provider) throw providerDown();
+                let status;
+                try {
+                    status = await provider.fetchStatus(payment.provider_ref);
+                } catch (error) {
+                    console.error("[admin] payos status failed:", orderId, error?.message);
+                    throw providerDown();
+                }
+                amountRefunded = status.amountPaid;
+                if (!(amountRefunded > 0)) {
+                    throw new ApiError("The provider has no money received for this order.", 409, { code: "NOTHING_RECEIVED" });
+                }
+            } else {
+                amountRefunded = toNumber(first.amount_minor);
+            }
+            evidence = { transferReference };
+        }
+
+        const result = await withTransaction(async (client) => {
+            const order = await adminDb.lockOrder(client, orderId);
+            if (order.status === "refunded" && evidence.stripeRefundId) {
+                // Stripe moved the money and its charge.refunded webhook committed first: record who asked.
+                await adminDb.audit(client, {
+                    actorId: actor.id,
+                    action: "order.refund",
+                    targetType: "order",
+                    targetId: order.public_id,
+                    reason,
+                    before: { status: order.status },
+                    after: { status: "refunded", amountRefunded, currency: order.currency, ...evidence, revoked: 0, via: "webhook" },
+                    ip,
+                });
+                return { userId: order.user_public_id, revoked: 0 };
+            }
+            if (!isRefundable(order)) {
+                throw new ApiError(`This order cannot be refunded (it is ${order.status}).`, 409, { code: "ORDER_NOT_REFUNDABLE" });
+            }
+            // The amount was read for the order as it was; a late payment or sync may have changed it since.
+            if (order.status !== first.status || order.failure_reason !== first.failure_reason) {
+                throw new ApiError("The order changed while the refund was running. Reload and try again.", 409, { code: "ORDER_CHANGED" });
+            }
+            await adminDb.markPaymentRefunded(client, payment.id);
+            await adminDb.markOrderRefunded(client, order.id);
+            const revoked = await adminDb.revokeEntitlementsOfOrder(client, order.id, "refund");
+            await adminDb.audit(client, {
+                actorId: actor.id,
+                action: "order.refund",
+                targetType: "order",
+                targetId: order.public_id,
+                reason,
+                before: { status: order.status },
+                after: { status: "refunded", amountRefunded, currency: order.currency, ...evidence, revoked: revoked.rowCount },
+                ip,
+            });
+            return { userId: order.user_public_id, revoked: revoked.rowCount };
+        });
+
+        if (result.revoked > 0) {
+            await invalidateUserCache(result.userId);
+            await publishToUser(result.userId, events.PROGRESS_UPDATED, { courseId: null, reason: progressReasons.OWNERSHIP_CHANGED });
+            await notificationService.notify(result.userId, {
+                kind: "access_revoked",
+                title: "Order refunded",
+                message: "Your course access was removed and the order refunded.",
+                link: `/orders/${orderId}`,
+                dedupeKey: orderId,
+            });
+        }
+        return { orderId, status: "refunded", amountRefunded };
+    },
+
     /**
      * Refunds a points order: points back (ledger 'refunded'), order refunded, entitlement
-     * revoked. Money orders are refunded at the provider; its webhook revokes access.
+     * revoked. Money orders go through refundOrder / refundMoneyOrder.
      */
     refundPointsOrder: async ({ actor, orderId, reason, ip }) => {
         const result = await withTransaction(async (client) => {

@@ -51,6 +51,7 @@
     "enrolling": "Enrolling...",
     "buy": "Buy for {price}",
     "openingCheckout": "Opening checkout...",
+    "payBy": { "vietqr": "Pay by VietQR transfer", "card": "Pay by card" },
     "redeem": "Redeem for {points}",
     "noLongerListed": "This course is no longer listed. You keep access.",
     "notForPurchase": "This course is not available for purchase right now.",
@@ -191,7 +192,8 @@
     "reason": "Reason: {reason}",
     "failure": {
       "checkout_failed": "Checkout failed",
-      "already_owned_refund_required": "Already owned refund required"
+      "already_owned_refund_required": "Already owned refund required",
+      "underpaid_refund_required": "The transfer was less than the price. We will refund the amount received."
     },
     "course": "Course",
     "courseFallback": "Course",
