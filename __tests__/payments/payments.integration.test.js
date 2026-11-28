@@ -73,10 +73,10 @@ function stubFetch(routes) {
 }
 
 const payosCheckoutRoute = () => ({
-    "POST /v2/payment-requests": () => ({ code: "00", desc: "success", data: { paymentLinkId: next(), checkoutUrl: `https://pay.payos.vn/web/${next()}` } }),
+    "POST /v2/payment-requests": () => ({ code: "00", desc: "success", data: { paymentLinkId: next(), checkoutUrl: `https://pay.payos.vn/web/${next()}`, qrCode: "00020101021238570010A000000727" } }),
 });
 const stripeCheckoutRoute = () => ({
-    "POST /checkout/sessions": () => ({ id: `cs_test_${next()}`, url: `https://checkout.stripe.com/c/pay/${next()}` }),
+    "POST /payment_intents": () => ({ id: `pi_test_${next()}`, client_secret: `pi_secret_${next()}`, status: "requires_payment_method" }),
 });
 
 async function post(provider, rawBody, headers = {}) {
@@ -126,8 +126,8 @@ const payosPaid = (payment, over = {}) => ({
     transactionDateTime: "2026-11-27 10:00:00", currency: "VND", paymentLinkId: payment.provider_ref, code: "00", desc: "success", ...over,
 });
 const stripeCompleted = (payment, over = {}) => ({
-    id: `evt_${next()}`, type: "checkout.session.completed",
-    data: { object: { id: payment.provider_ref, client_reference_id: payment.public_id, payment_status: "paid", amount_total: Number(payment.amount_minor), currency: "vnd", ...over } },
+    id: `evt_${next()}`, type: "payment_intent.succeeded",
+    data: { object: { id: payment.provider_ref, metadata: { paymentId: payment.public_id }, amount_received: Number(payment.amount_minor), currency: "vnd", ...over } },
 });
 
 /** Sets env vars for one test; afterEach restores the baseline. */
@@ -211,9 +211,9 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
 
         const viaStripe = await checkoutAs(users.b, courses.main, "card");
         expect((await paymentOf(viaStripe.orderId)).provider).toBe("stripe");
-        expect(viaStripe.checkoutUrl).toContain("checkout.stripe.com");
+        expect(viaStripe.checkoutUrl).toBeNull();
         // The course title reaches Stripe as the product name.
-        const stripeCall = calls.find((c) => c.url.includes("/checkout/sessions"));
+        const stripeCall = calls.find((c) => c.url.endsWith("/payment_intents"));
         expect(decodeURIComponent(stripeCall.init.body)).toContain(`Test main ${TAG}`);
 
         setEnv({ PAYMENT_PROVIDER: "mock" });
@@ -260,7 +260,7 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
         expect(await activeEntitlementCount(order.orderId)).toBe(1);
     });
 
-    it("a signed Stripe checkout.session.completed grants once; a repeat is duplicate", async () => {
+    it("a signed Stripe payment_intent.succeeded grants once; a repeat is duplicate", async () => {
         setEnv(providerEnv());
         stubFetch(stripeCheckoutRoute());
         const order = await checkoutAs(users.g, courses.main, "card");
@@ -379,13 +379,13 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
                     if (state.status instanceof Error) throw state.status;
                     return { code: "00", desc: "success", data: state.status };
                 },
-                "GET /checkout/sessions/": () => state.status,
+                "GET /payment_intents/": () => state.status,
             });
             const order = await checkoutAs(user, courses.main, provider === "payos" ? "vietqr" : "card");
             return { user, orderId: order.orderId, payment: await paymentOf(order.orderId), state };
         }
         const payosStatus = (status, amountPaid) => ({ status, amountPaid });
-        const stripeStatus = (payment, over) => ({ id: payment.provider_ref, status: "complete", payment_status: "paid", amount_total: Number(payment.amount_minor), ...over });
+        const stripeStatus = (payment, over) => ({ id: payment.provider_ref, status: "succeeded", amount_received: Number(payment.amount_minor), ...over });
         const paidStatus = (provider, payment) => (provider === "payos" ? payosStatus("PAID", Number(payment.amount_minor)) : stripeStatus(payment));
         const webhookPaid = (provider, payment) => (provider === "payos" ? payosWebhook(payosPaid(payment)) : stripeWebhook(stripeCompleted(payment)));
         const sync = (user, orderId) => commerceService.syncOrder({ userId: user.publicId, orderId });
@@ -418,7 +418,7 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
 
             it("closed with amountPaid 0 cancels the order", async () => {
                 const { user, orderId, payment, state } = await setup(provider);
-                state.status = provider === "payos" ? payosStatus("EXPIRED", 0) : stripeStatus(payment, { status: "expired", payment_status: "unpaid" });
+                state.status = provider === "payos" ? payosStatus("EXPIRED", 0) : stripeStatus(payment, { status: "canceled", amount_received: 0 });
                 expect((await sync(user, orderId)).status).toBe("cancelled");
                 expect(await activeEntitlementCount(orderId)).toBe(0);
             });
@@ -427,7 +427,7 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
                 const { user, orderId, payment, state } = await setup(provider);
                 const statuses = provider === "payos"
                     ? [payosStatus("PENDING", 0), payosStatus("SOMETHING_NEW", 0)]
-                    : [stripeStatus(payment, { status: "open", payment_status: "unpaid" }), stripeStatus(payment, { status: "weird", payment_status: "weird" })];
+                    : [stripeStatus(payment, { status: "requires_payment_method", amount_received: 0 }), stripeStatus(payment, { status: "weird", amount_received: 0 })];
                 for (const status of statuses) {
                     state.status = status;
                     expect((await sync(user, orderId)).status).toBe("pending");
@@ -570,7 +570,7 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
     describe("hourly reconcile", () => {
         let recUser = 0;
         const freshUser = () => users[REC_USERS[recUser++]];
-        const stripePaid = (payment) => ({ id: payment.provider_ref, status: "complete", payment_status: "paid", amount_total: Number(payment.amount_minor) });
+        const stripePaid = (payment) => ({ id: payment.provider_ref, status: "succeeded", amount_received: Number(payment.amount_minor) });
         const payosPaidStatus = (payment) => ({ status: "PAID", amountPaid: Number(payment.amount_minor) });
 
         /** Pending order for a fresh user; `statuses` maps provider_ref -> provider status body (Error is thrown). */
@@ -588,7 +588,7 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
                     if (body instanceof Error) throw body;
                     return { code: "00", desc: "success", data: body ?? { status: "PENDING", amountPaid: 0 } };
                 },
-                "GET /checkout/sessions/": (url) => statuses[url.split("/").pop()] ?? { status: "open", payment_status: "unpaid" },
+                "GET /payment_intents/": (url) => statuses[url.split("/").pop()] ?? { status: "requires_payment_method" },
             });
         }
         // The shared test DB may hold other pending payments; only count ours via the returned totals being >= ours.
@@ -682,7 +682,6 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
             const payment = await paymentOf(orderId);
             await stripeWebhook(stripeCompleted(payment));
             const calls = stubFetch({
-                "GET /checkout/sessions/": { id: payment.provider_ref, payment_intent: "pi_refund" },
                 "POST /refunds": refundBody,
             });
             return { user, orderId, payment, calls };
@@ -830,7 +829,7 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
             await stripeWebhook(stripeCompleted(await paymentOf(viaStripe.orderId)));
             expect((await orderRow(viaStripe.orderId)).failure_reason).toBe("already_owned_refund_required");
 
-            stubFetch({ "GET /checkout/sessions/": { payment_intent: "pi_dup" }, "POST /refunds": { id: "re_dup", status: "succeeded", amount: 50000 } });
+            stubFetch({ "POST /refunds": { id: "re_dup", status: "succeeded", amount: 50000 } });
             expect(await refund(viaStripe.orderId)).toMatchObject({ status: "refunded" });
             expect((await orderRow(viaStripe.orderId)).status).toBe("refunded");
             expect(await activeEntitlementCount(viaPayos.orderId)).toBe(1);
@@ -863,7 +862,6 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
         it("Stripe: refund succeeded after charge.refunded already refunded the order is a success audited via webhook", async () => {
             const { orderId, payment } = await paidStripe({ id: "re_race", status: "succeeded", amount: 50000 });
             stubFetch({
-                "GET /checkout/sessions/": { payment_intent: "pi_refund" },
                 "POST /refunds": async () => {
                     stubFetch({ "GET /payment_intents/": { id: "pi_refund", metadata: { paymentId: payment.public_id } } });
                     await stripeWebhook({ id: `evt_${next()}`, type: "charge.refunded", data: { object: { payment_intent: "pi_refund", refunded: true } } });

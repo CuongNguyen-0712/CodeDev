@@ -11,7 +11,7 @@ export { ORDER_TTL_MINUTES, orderUrl };
  * Payment provider adapters. A provider implements:
  *   name                         lower-case id stored in commerce.payment.provider
  *   isEnabled()                  configured for this environment
- *   createCheckout(payment)      -> { providerRef, checkoutUrl }
+ *   createCheckout(payment)      -> { providerRef, checkoutUrl, ... }  (card: clientSecret; vietqr: qrCode)
  *   parseWebhook(rawBody, headers) -> normalised event, or throws ApiError 401 on a bad signature
  *
  * Normalised event: { eventId, type: payment.succeeded|failed|cancelled|refunded|disputed,

@@ -1,6 +1,5 @@
 import { isProductionEnv } from "@/lib/appEnv.mjs";
 import { ApiError } from "@/lib/error/apiError";
-import { ORDER_TTL_MINUTES, orderUrl } from "@/services/payments/config";
 import { verifySignatureHeader } from "@/services/payments/signature";
 
 const BASE_URL = "https://api.stripe.com/v1";
@@ -63,12 +62,7 @@ async function paymentIdOf(event, object) {
     return paymentId;
 }
 
-const SESSION_TYPES = {
-    "checkout.session.completed": "payment.succeeded",
-    "checkout.session.async_payment_succeeded": "payment.succeeded",
-    "checkout.session.async_payment_failed": "payment.failed",
-    "checkout.session.expired": "payment.cancelled",
-};
+const INTENT_TYPES = { "payment_intent.succeeded": "payment.succeeded", "payment_intent.canceled": "payment.cancelled" };
 
 export const stripeProvider = {
     name: "stripe",
@@ -77,26 +71,18 @@ export const stripeProvider = {
         return Boolean(webhookSecret() && prefixes.some((prefix) => secretKey().startsWith(prefix)));
     },
     async createCheckout({ orderId, paymentId, amountMinor, currency, courseTitle }) {
-        const session = await call("/checkout/sessions", {
+        const intent = await call("/payment_intents", {
             idempotencyKey: `checkout:${paymentId}`,
             form: {
-                mode: "payment",
-                line_items: [{
-                    price_data: { currency: currency.toLowerCase(), unit_amount: amountMinor, product_data: { name: courseTitle || "CodeDev course" } },
-                    quantity: 1,
-                }],
-                client_reference_id: paymentId,
-                metadata: { orderId, paymentId },
-                payment_intent_data: { metadata: { paymentId } },
+                amount: amountMinor,
+                currency: currency.toLowerCase(),
                 payment_method_types: ["card"],
-                success_url: orderUrl(orderId),
-                cancel_url: orderUrl(orderId),
-                // Stripe requires at least 30 minutes; one extra minute covers the clock gap.
-                expires_at: Math.floor(Date.now() / 1000) + (ORDER_TTL_MINUTES + 1) * 60,
+                description: courseTitle || "CodeDev course",
+                metadata: { orderId, paymentId },
             },
         });
-        if (!isId(session.id) || !isId(session.url)) throw new Error("Stripe answer has no checkout link");
-        return { providerRef: session.id, checkoutUrl: session.url };
+        if (!isId(intent.id) || !isId(intent.client_secret) || !isId(intent.status)) throw new Error("Stripe answer has no PaymentIntent");
+        return { providerRef: intent.id, checkoutUrl: null, clientSecret: intent.client_secret, status: intent.status };
     },
     async parseWebhook(rawBody, headers) {
         // The signature check never touches parsed data.
@@ -113,24 +99,28 @@ export const stripeProvider = {
         if (!isPlainObject(event) || typeof event.type !== "string" || !isPlainObject(object)) throw new ApiError("Invalid payload", 400);
         if (typeof event.id !== "string" || !/^[A-Za-z0-9_.:-]{1,200}$/.test(event.id)) throw new ApiError("Invalid event", 400);
 
-        const sessionType = SESSION_TYPES[event.type];
-        if (sessionType) {
+        const intentType = INTENT_TYPES[event.type];
+        if (intentType || event.type === "payment_intent.payment_failed") {
             if (!isId(object.id)) throw new ApiError("Invalid event", 400);
-            if (object.client_reference_id == null) {
-                console.warn(`[stripe] event ${event.id} session ${object.id} has no client_reference_id, ignored`);
+            const paymentId = object.metadata?.paymentId;
+            if (!isId(paymentId)) {
+                console.warn(`[stripe] event ${event.id} payment_intent ${object.id} has no paymentId, ignored`);
                 return null;
             }
-            if (!isId(object.client_reference_id)) throw new ApiError("Invalid event", 400);
-            if (event.type === "checkout.session.completed" && object.payment_status !== "paid") return null; // wait for the async event
-            const succeeded = sessionType === "payment.succeeded";
-            if (succeeded && (!Number.isSafeInteger(object.amount_total) || typeof object.currency !== "string")) throw new ApiError("Invalid event", 400);
+            if (!intentType) {
+                // The buyer may retry another card on the same PaymentIntent.
+                console.warn(`[stripe] event ${event.id} payment_intent ${object.id} payment failed`);
+                return null;
+            }
+            const succeeded = intentType === "payment.succeeded";
+            if (succeeded && (!Number.isSafeInteger(object.amount_received) || typeof object.currency !== "string")) throw new ApiError("Invalid event", 400);
             return {
                 eventId: event.id,
-                type: sessionType,
+                type: intentType,
                 providerRef: object.id,
-                paymentId: object.client_reference_id,
-                amountMinor: Number.isSafeInteger(object.amount_total) ? object.amount_total : null,
-                currency: typeof object.currency === "string" ? object.currency.toUpperCase() : null,
+                paymentId,
+                amountMinor: succeeded ? object.amount_received : null,
+                currency: succeeded ? object.currency.toUpperCase() : null,
             };
         }
 
@@ -155,20 +145,34 @@ export const stripeProvider = {
         }
         return null;
     },
-    async fetchStatus(sessionId) {
-        const session = await call(`/checkout/sessions/${encodeURIComponent(sessionId)}`);
-        if (session.status === "complete" && session.payment_status === "paid") {
-            return { state: "paid", amountPaid: Number.isSafeInteger(session.amount_total) ? session.amount_total : 0 };
+    async fetchStatus(piId) {
+        const intent = await call(`/payment_intents/${encodeURIComponent(piId)}`);
+        if (intent.status === "succeeded") {
+            return { state: "paid", amountPaid: Number.isSafeInteger(intent.amount_received) ? intent.amount_received : 0 };
         }
-        return { state: session.status === "expired" ? "closed" : "pending", amountPaid: 0 };
+        return { state: intent.status === "canceled" ? "closed" : "pending", amountPaid: 0 };
     },
     async refund({ providerRef, orderId }) {
-        const session = await call(`/checkout/sessions/${encodeURIComponent(providerRef)}`);
-        if (!isId(session.payment_intent)) throw new Error("Stripe session has no payment_intent");
         const refund = await call("/refunds", {
             idempotencyKey: `refund:${orderId}`,
-            form: { payment_intent: session.payment_intent, reason: "requested_by_customer", metadata: { orderId } },
+            form: { payment_intent: providerRef, reason: "requested_by_customer", metadata: { orderId } },
         });
         return { id: refund.id, status: refund.status, amount: refund.amount };
+    },
+    /** Throws on any failure, including a PaymentIntent that already succeeded. */
+    async cancel(piId) {
+        const response = await fetch(`${BASE_URL}/payment_intents/${encodeURIComponent(piId)}/cancel`, {
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${secretKey()}`,
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Idempotency-Key": `cancel:${piId}`,
+            },
+            signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+        if (!response.ok) {
+            const body = await response.json().catch(() => null);
+            throw new Error(`Stripe cancel ${response.status} ${String(body?.error?.code ?? "unknown")}`);
+        }
     },
 };
