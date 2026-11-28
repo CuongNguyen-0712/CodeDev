@@ -112,7 +112,9 @@ describe("Stripe createCheckout", () => {
         const form = new URLSearchParams(init.body);
         expect(form.get("amount")).toBe("50000");
         expect(form.get("currency")).toBe("vnd");
-        expect(form.get("payment_method_types[0]")).toBe("card");
+        expect(form.get("automatic_payment_methods[enabled]")).toBe("true");
+        expect(form.get("automatic_payment_methods[allow_redirects]")).toBe("never");
+        expect(form.has("payment_method_types[0]")).toBe(false);
         expect(form.get("description")).toBe("Redis");
         expect(form.get("metadata[paymentId]")).toBe(PAYMENT_ID);
         expect(form.get("metadata[orderId]")).toBe(ORDER_ID);

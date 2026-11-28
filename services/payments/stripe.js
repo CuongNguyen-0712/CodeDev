@@ -76,7 +76,7 @@ export const stripeProvider = {
             form: {
                 amount: amountMinor,
                 currency: currency.toLowerCase(),
-                payment_method_types: ["card"],
+                automatic_payment_methods: { enabled: true, allow_redirects: "never" },
                 description: courseTitle || "CodeDev course",
                 metadata: { orderId, paymentId },
             },

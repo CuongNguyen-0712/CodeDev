@@ -121,7 +121,7 @@ Kiểm thử: đổi VietQR → thẻ huỷ link payOS và đóng đơn cũ; hu�
 
 ### 6.4 Stripe phía server: Checkout Session → PaymentIntent
 
-- `createCheckout`: `POST /v1/payment_intents` với `amount`, `currency`, `payment_method_types[0]=card`, `metadata[orderId]`, `metadata[paymentId]`, `description` = tên khoá; `Idempotency-Key: checkout:{paymentId}` (không còn `expires_at`, nên lỗi idempotency do `expires_at` đổi của spec thanh toán biến mất). Trả `{ providerRef: pi.id, checkoutUrl: null, clientSecret: pi.client_secret }`.
+- `createCheckout`: `POST /v1/payment_intents` với `amount`, `currency`, `automatic_payment_methods[enabled]=true` và `automatic_payment_methods[allow_redirects]=never` (phương thức do Dashboard quản lý, không chuyển hướng; chỉ-thẻ do form Elements tách ô đảm bảo), `metadata[orderId]`, `metadata[paymentId]`, `description` = tên khoá; `Idempotency-Key: checkout:{paymentId}` (không còn `expires_at`, nên lỗi idempotency do `expires_at` đổi của spec thanh toán biến mất). Trả `{ providerRef: pi.id, checkoutUrl: null, clientSecret: pi.client_secret }`.
 - Webhook (thay các sự kiện `checkout.session.*`):
 
   | Sự kiện | Sự kiện chuẩn |
