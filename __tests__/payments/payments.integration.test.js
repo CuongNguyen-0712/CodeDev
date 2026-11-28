@@ -429,6 +429,13 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
             expect(result.checkoutUrl).toContain("pay.payos.vn");
         });
 
+        it("a payOS answer without qrCode returns kind redirect with the payOS url", async () => {
+            setEnv(providerEnv());
+            stubFetch({ "POST /v2/payment-requests": () => ({ code: "00", desc: "success", data: { paymentLinkId: next(), checkoutUrl: "https://pay.payos.vn/web/no_qr" } }) });
+            const result = await checkoutAs(users.m, courses.main, "vietqr");
+            expect(result).toEqual({ orderId: expect.any(String), kind: "redirect", checkoutUrl: "https://pay.payos.vn/web/no_qr", amountMinor: 50000, currency: "VND" });
+        });
+
         it("reusing a pending payOS order returns kind redirect with the payOS url", async () => {
             setEnv(providerEnv());
             const calls = stubFetch(payosCheckoutRoute());

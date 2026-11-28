@@ -90,7 +90,7 @@ function CardForm({ courseId, money, onProblem, style }) {
         try {
             const res = await checkout.mutateAsync({ courseId, idempotencyKey: idempotencyKey.current, method: 'card' });
             onProblem(null);
-            if (res.kind === 'order') return open(res.orderId);
+            if (res.kind === 'order' || res.kind === 'redirect') return open(res.orderId);
             if (Number(res.amountMinor) !== Number(money.amountMinor) || res.currency !== money.currency) {
                 idempotencyKey.current = null; // the offer changed: the next attempt is a new intent at the new price
                 queryClient.invalidateQueries({ queryKey: courseKeys.details(courseId) });
@@ -103,7 +103,9 @@ function CardForm({ courseId, money, onProblem, style }) {
             // Never log `error`: it can carry card metadata.
             onProblem({ code: 'CARD_DECLINED', title: t("cardFailedTitle"), message: error?.message || t("cardFailedMessage") }, pay);
         } catch (err) {
-            if (['IDEMPOTENCY_CONFLICT', 'PROVIDER_UNAVAILABLE', 'ORDER_CHANGED'].includes(errorCode(err))) idempotencyKey.current = null;
+            const code = errorCode(err);
+            if (['IDEMPOTENCY_CONFLICT', 'PROVIDER_UNAVAILABLE', 'ORDER_CHANGED'].includes(code)) idempotencyKey.current = null;
+            if (code === 'ORDER_CHANGED') queryClient.invalidateQueries({ queryKey: courseKeys.details(courseId) }); // the shown price is stale
             onProblem(err, pay);
         } finally {
             if (!leaving) {

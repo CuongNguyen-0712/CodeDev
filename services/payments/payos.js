@@ -85,8 +85,7 @@ export const payosProvider = {
         if (typeof data.paymentLinkId !== "string" || typeof data.checkoutUrl !== "string" || !data.paymentLinkId || !data.checkoutUrl) {
             throw new Error("payOS answer has no checkout link");
         }
-        if (typeof data.qrCode !== "string" || !data.qrCode) throw new Error("payOS answer has no QR code");
-        return { providerRef: data.paymentLinkId, checkoutUrl: data.checkoutUrl, qrCode: data.qrCode, description: typeof data.description === "string" && data.description ? data.description : fields.description };
+        return { providerRef: data.paymentLinkId, checkoutUrl: data.checkoutUrl, qrCode: typeof data.qrCode === "string" && data.qrCode ? data.qrCode : null, description: typeof data.description === "string" && data.description ? data.description : fields.description };
     },
     parseWebhook(rawBody) {
         let body;

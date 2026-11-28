@@ -108,10 +108,10 @@ describe("payosProvider.createCheckout", () => {
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply(200, { code: "00", data: { paymentLinkId: "pl_1" } })));
         await expect(payosProvider.createCheckout(PAY)).rejects.toThrow("no checkout link");
     });
-    it("throws when the answer has no qrCode", async () => {
+    it("returns qrCode null when the answer has no qrCode (the service falls back to the link)", async () => {
         for (const qrCode of [undefined, "", 5]) {
             vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply(200, { code: "00", data: { ...ok.data, qrCode } })));
-            await expect(payosProvider.createCheckout(PAY)).rejects.toThrow("no QR code");
+            await expect(payosProvider.createCheckout(PAY)).resolves.toMatchObject({ providerRef: "pl_1", checkoutUrl: ok.data.checkoutUrl, qrCode: null });
         }
     });
     it("throws on 429, 500 and timeout", async () => {

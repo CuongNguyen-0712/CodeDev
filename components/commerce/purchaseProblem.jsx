@@ -12,7 +12,7 @@ import { Button } from "@/components/shadcn/button";
 // The next step for a problem code: open what is owned, reload a changed price, see the open order, or retry.
 export function actionFor(code, handlers, t) {
     if (code === 'ALREADY_OWNED') return { label: t('openCourse'), onClick: handlers.openLearning };
-    if (code === 'OFFER_UNAVAILABLE' || code === 'COURSE_UNAVAILABLE') return { label: t('refreshPrice'), onClick: handlers.refresh };
+    if (code === 'OFFER_UNAVAILABLE' || code === 'COURSE_UNAVAILABLE' || code === 'ORDER_CHANGED') return { label: t('refreshPrice'), onClick: handlers.refresh };
     if (code === 'IDEMPOTENCY_CONFLICT') return { label: t('viewOrders'), onClick: handlers.viewOrders };
     if (code === 'RATE_LIMITED') return null;
     return { label: t('tryAgain'), onClick: handlers.retry };

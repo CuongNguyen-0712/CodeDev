@@ -4,8 +4,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const push = vi.fn();
+const search = { value: "" };
 vi.mock("next/navigation", () => ({
-    useSearchParams: () => new URLSearchParams(),
+    useSearchParams: () => new URLSearchParams(search.value),
     useRouter: () => ({ push, replace: vi.fn() }),
     usePathname: () => "/checkout/c1",
 }));
@@ -20,6 +21,12 @@ const state = { course: null };
 const refetchCourse = vi.fn();
 vi.mock("@/hooks/useCourseDetails", () => ({
     useCourseDetails: () => ({ data: state.course, isLoading: false, error: null, refetch: refetchCourse, viewerPending: false }),
+}));
+
+const invalidateOwnership = vi.fn();
+vi.mock("@/mutations/premium.mutation", async (importOriginal) => ({
+    ...(await importOriginal()),
+    invalidateOwnership: (...a) => invalidateOwnership(...a),
 }));
 
 const checkout = vi.fn();
@@ -56,7 +63,8 @@ const tick = (ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms); })
 
 beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    for (const m of [push, checkout, getOrder, syncOrder, refetchCourse]) m.mockReset();
+    for (const m of [push, checkout, getOrder, syncOrder, refetchCourse, invalidateOwnership]) m.mockReset();
+    search.value = "";
     getOrder.mockResolvedValue({ id: "o1", method: "gateway", status: "pending" });
     syncOrder.mockResolvedValue(null);
     state.course = course(["vietqr"]);
@@ -96,6 +104,53 @@ describe("CheckoutPage", () => {
         await renderPage();
         expect(screen.getByText("Payments are not open yet.")).toBeTruthy();
         expect(screen.queryByRole("button", { name: /Create QR code/ })).toBeNull();
+    });
+
+    it("?method=card opens the card method; an unknown or disabled method falls back to the first", async () => {
+        state.course = course(["vietqr", "card"]);
+        search.value = "method=card";
+        await renderPage();
+        expect(screen.getByRole("radio", { name: /International card/ }).getAttribute("aria-checked")).toBe("true");
+        expect(screen.queryByRole("button", { name: /Create QR code/ })).toBeNull();
+        cleanup();
+        search.value = "method=bogus";
+        await renderPage();
+        expect(createButton()).toBeTruthy();
+        cleanup();
+        state.course = course(["vietqr"]);
+        search.value = "method=card";
+        await renderPage();
+        expect(createButton()).toBeTruthy();
+    });
+
+    it("a free or points-only course says it is not for sale and links back; 'not open' stays for premium", async () => {
+        for (const extra of [{ access_model: "free", offers: undefined }, { access_model: "points", offers: { points: { amount: 500 } } }]) {
+            state.course = course(null, extra);
+            await renderPage();
+            expect(screen.getByText(/not sold separately/)).toBeTruthy();
+            expect(screen.queryByText("Payments are not open yet.")).toBeNull();
+            expect(screen.getAllByRole("link", { name: /Back to course/ }).some((a) => a.getAttribute("href") === "/course/c1")).toBe(true);
+            cleanup();
+        }
+    });
+
+    it("ORDER_CHANGED shows the price-changed problem with a price refresh action", async () => {
+        checkout.mockRejectedValueOnce(Object.assign(new Error("changed"), { status: 409, data: { code: "ORDER_CHANGED" } }));
+        await renderPage();
+        fireEvent.click(createButton());
+        const alert = await screen.findByRole("alert");
+        expect(alert.textContent).toContain("The price has changed");
+        expect(alert.textContent).toContain("Refresh the price and try again");
+        fireEvent.click(screen.getByRole("button", { name: "Refresh price" }));
+        expect(refetchCourse).toHaveBeenCalled();
+    });
+
+    it("ALREADY_OWNED refreshes the cached ownership", async () => {
+        checkout.mockRejectedValueOnce(Object.assign(new Error("owned"), { status: 409, data: { code: "ALREADY_OWNED" } }));
+        await renderPage();
+        fireEvent.click(createButton());
+        await screen.findByRole("alert");
+        expect(invalidateOwnership).toHaveBeenCalledWith(expect.anything(), "c1");
     });
 
     it("QR: one call even on double click; renders the QR with label, amount, description and countdown", async () => {
@@ -185,7 +240,7 @@ describe("CheckoutPage", () => {
         await renderPage();
         fireEvent.click(createButton());
         expect(await screen.findByRole("alert")).toBeTruthy();
-        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+        fireEvent.click(createButton()); // the alert offers a price refresh; the learner pays again from the button
         await screen.findByRole("img", { name: /VietQR code to pay/ });
         expect(checkout.mock.calls[1][0].idempotencyKey).not.toBe(checkout.mock.calls[0][0].idempotencyKey);
     });

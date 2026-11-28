@@ -85,6 +85,17 @@ describe("payment settings in the start-up check", () => {
         expect(text([...live.fatal, ...live.errors])).not.toMatch(/STRIPE|card is in/);
     });
 
+    it("deployed with card: a missing or other-mode publishable key is a warning that names the variable, never a value", () => {
+        const card = { ...base, PAYMENT_METHODS: "vietqr,card", STRIPE_SECRET_KEY: "rk_live_x", STRIPE_WEBHOOK_SECRET: "whsec_x" };
+        expect(text(messages(card).warnings)).toContain("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY is missing");
+        const wrong = messages({ ...card, NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_SECRETVALUE" });
+        expect(text(wrong.warnings)).toContain("different modes");
+        expect(text([...wrong.fatal, ...wrong.errors, ...wrong.warnings])).not.toContain("SECRETVALUE");
+        const ok = messages({ ...card, NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_live_x" });
+        expect(text(ok.warnings)).not.toContain("STRIPE_PUBLISHABLE");
+        expect(text(messages(base).warnings)).not.toContain("STRIPE_PUBLISHABLE");
+    });
+
     it("a stripe key without webhook secret while card is off is only a warning", () => {
         const r = messages({ ...base, STRIPE_SECRET_KEY: "rk_live_x" });
         expect(text(r.warnings)).toContain("card payments off");

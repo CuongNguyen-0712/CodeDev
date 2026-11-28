@@ -92,7 +92,7 @@ export function VietqrPanel({ courseId, money, onProblem }) {
 
     const orderId = result?.orderId;
     const { data: order, dataUpdatedAt } = useQuery(commerceQueries.order(status, orderId));
-    useOrderSync(orderId, Boolean(orderId) && order?.method === 'gateway' && SYNC_STATUSES.includes(order.status), dataUpdatedAt);
+    useOrderSync(orderId, Boolean(orderId) && order?.method === 'gateway' && SYNC_STATUSES.includes(order.status), dataUpdatedAt, { minIntervalMs: 20000 });
     useEffect(() => {
         if (order?.status === 'completed') router.push(`/orders/${orderId}`);
     }, [order?.status]); // eslint-disable-line react-hooks/exhaustive-deps -- navigate once per status change

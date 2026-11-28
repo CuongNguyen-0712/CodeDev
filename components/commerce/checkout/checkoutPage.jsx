@@ -1,13 +1,15 @@
 'use client'
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { commerceQueries } from "@/queries/premium.query";
 import { errorCode } from "@/clients/premium.client";
+import { invalidateOwnership } from "@/mutations/premium.mutation";
 import { useCourseDetails } from "@/hooks/useCourseDetails";
 import { imageSource } from "@/lib/media/imageSource";
 
@@ -59,9 +61,11 @@ export default function CheckoutPage({ courseId }) {
     const tp = useTranslations("commerce.purchase");
     const { money: formatMoney, errorMessage } = useCommerceFormat();
     const { status } = useSession();
+    const searchParams = useSearchParams();
     const { data: course, isLoading, error, refetch, viewerPending } = useCourseDetails(courseId);
 
-    const [chosen, setChosen] = useState(null);
+    const queryClient = useQueryClient();
+    const [chosen, setChosen] = useState(() => searchParams.get('method')); // the order page links ?method=card to resume a card payment
     const [problem, setProblem] = useState(null);
     const [disabled, setDisabled] = useState(false); // the server answered PAYMENTS_DISABLED
 
@@ -99,6 +103,7 @@ export default function CheckoutPage({ courseId }) {
         };
         const onProblem = (err, retry) => {
             if (!err) return setProblem(null);
+            if (errorCode(err) === 'ALREADY_OWNED') invalidateOwnership(queryClient, courseId);
             if (errorCode(err) === 'PAYMENTS_DISABLED') {
                 setProblem(null);
                 return setDisabled(true);
@@ -119,6 +124,11 @@ export default function CheckoutPage({ courseId }) {
             </div>
         ) : !listed ? (
             <Note>{tp("notForPurchase")}</Note>
+        ) : !isPremium(course) ? (
+            <div className="flex flex-col items-start gap-3">
+                <Note>{t("notForSale")}</Note>
+                <Button asChild variant="outline"><Link href={`/course/${courseId}`}>{t("backToCourse")}</Link></Button>
+            </div>
         ) : !money ? (
             <Note>{t("notOpen")}</Note>
         ) : (

@@ -55,6 +55,7 @@ describe("PurchaseProblem", () => {
         expect(label("ALREADY_OWNED")).toBe("openCourse");
         expect(label("OFFER_UNAVAILABLE")).toBe("refreshPrice");
         expect(label("COURSE_UNAVAILABLE")).toBe("refreshPrice");
+        expect(label("ORDER_CHANGED")).toBe("refreshPrice");
         expect(label("IDEMPOTENCY_CONFLICT")).toBe("viewOrders");
         expect(label("RATE_LIMITED")).toBeNull();
         expect(label("OTHER")).toBe("tryAgain");

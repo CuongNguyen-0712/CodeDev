@@ -174,6 +174,25 @@ describe("CardPanel", () => {
         expect(screen.getByRole("button", { name: /Create QR code/ })).toBeTruthy();
     });
 
+    it("kind redirect opens the order page without confirming", async () => {
+        checkout.mockResolvedValue({ orderId: "o8", kind: "redirect", checkoutUrl: "https://pay.example/x", amountMinor: 249000, currency: "VND" });
+        await renderPanel();
+        await fillCard();
+        fireEvent.click(await payButton());
+        await waitFor(() => expect(push).toHaveBeenCalledWith("/orders/o8"));
+        expect(confirmCardPayment).not.toHaveBeenCalled();
+    });
+
+    it("ORDER_CHANGED refetches the course details", async () => {
+        checkout.mockRejectedValue(Object.assign(new Error("changed"), { status: 409, data: { code: "ORDER_CHANGED" } }));
+        const invalidate = vi.spyOn(client, "invalidateQueries");
+        const onProblem = await renderPanel();
+        await fillCard();
+        fireEvent.click(await payButton());
+        await waitFor(() => expect(onProblem).toHaveBeenCalled());
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: expect.arrayContaining(["details", "c1"]) });
+    });
+
     it("kind order navigates to /orders/<id> without confirming", async () => {
         checkout.mockResolvedValue({ orderId: "o9", kind: "order" });
         await renderPanel();

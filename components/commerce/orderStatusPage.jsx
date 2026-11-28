@@ -212,7 +212,7 @@ export default function OrderStatusPage({ orderId }) {
                         {/* No provider link to resume (Stripe card): the checkout page opens the same pending order. */}
                         {order.status === 'pending' && order.method === 'gateway' && !isSafeCheckoutUrl(order.checkoutUrl) && courseId && (
                             <Button asChild>
-                                <Link href={`/checkout/${courseId}`}>
+                                <Link href={`/checkout/${courseId}${order.payment?.provider === 'stripe' ? '?method=card' : ''}`}>
                                     <LuCreditCard aria-hidden="true" />
                                     {t("continueToPayment")}
                                 </Link>

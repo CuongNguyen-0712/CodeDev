@@ -200,7 +200,7 @@ export const commerceService = {
         try {
             rows = (await commerceDb.listOpenOrdersForSwitch({ userId, courseId, excludeProvider: provider })).rows;
         } catch (error) {
-            console.warn(`[payments] switch lookup failed ${error?.name}`);
+            console.warn(`[payments] switch lookup failed ${error?.name} ${error?.code}`);
             return { ...result, failed: 1 };
         }
 

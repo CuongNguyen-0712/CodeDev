@@ -154,6 +154,12 @@ describe("OrderStatusPage continue to payment", () => {
         expect(link.getAttribute("href")).toMatch(/\/checkout\/c1$/);
     });
 
+    it("a pending Stripe order resumes on the card method, not the first method", async () => {
+        await renderOrder({ ...base, checkoutUrl: null, payment: { id: "p1", status: "pending", provider: "stripe" } });
+        const link = await screen.findByRole("link", { name: "Continue to payment" });
+        expect(link.getAttribute("href")).toMatch(/\/checkout\/c1\?method=card$/);
+    });
+
     it("a pending order with a provider link keeps the provider button, not the checkout link", async () => {
         await renderOrder({ ...base, checkoutUrl: "https://pay.payos.vn/web/x" });
         await screen.findByRole("button", { name: /Continue to payment/ });

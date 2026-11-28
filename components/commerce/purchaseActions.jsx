@@ -62,7 +62,7 @@ function Note({ children, tone = "muted", role = "note" }) {
 export function describeProblem(err, kind, t, errorMessage) {
     const code = errorCode(err);
     if (code === 'ALREADY_OWNED') return { code, title: t('alreadyOwnedTitle'), message: t('alreadyOwnedMessage') };
-    if (code === 'OFFER_UNAVAILABLE' || code === 'COURSE_UNAVAILABLE') return { code, title: t('priceChangedTitle'), message: errorMessage(err) };
+    if (code === 'OFFER_UNAVAILABLE' || code === 'COURSE_UNAVAILABLE' || code === 'ORDER_CHANGED') return { code, title: t('priceChangedTitle'), message: errorMessage(err) };
     if (code === 'IDEMPOTENCY_CONFLICT') return { code, title: t('openCheckoutTitle'), message: t('openCheckoutMessage') };
     if (code === 'PROVIDER_UNAVAILABLE') return { code, title: t('providerTitle'), message: t('providerMessage') };
     if (err?.status === 429) return { code: 'RATE_LIMITED', title: t('rateLimitedTitle'), message: t('rateLimitedMessage') };
