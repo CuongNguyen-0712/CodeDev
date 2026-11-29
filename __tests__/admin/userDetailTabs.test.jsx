@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const perms = new Set();
 const adminClient = { listRuns: vi.fn(), listEnrollments: vi.fn(), getOrders: vi.fn(), getUserActivity: vi.fn() };
@@ -43,6 +43,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
+const sections = () => within(screen.getByRole("navigation", { name: "User sections" }));
 const mount = () => render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <UserDetail userId="pub-1" />
@@ -52,8 +53,8 @@ const mount = () => render(
 describe("UserDetail tabs", () => {
     it("hides Runs, Access and Orders without their permission", async () => {
         mount();
-        await screen.findByRole("tab", { name: "Activity" });
-        for (const name of ["Runs", "Access", "Orders"]) expect(screen.queryByRole("tab", { name })).toBeNull();
+        await screen.findByRole("button", { name: "Activity" });
+        for (const name of ["Runs", "Access", "Orders"]) expect(sections().queryByRole("button", { name })).toBeNull();
     });
 
     it.each([
@@ -63,7 +64,8 @@ describe("UserDetail tabs", () => {
     ])("%s tab asks for this user only", async (name, perm, method, expected) => {
         perms.add(perm);
         mount();
-        fireEvent.click(await screen.findByRole("tab", { name }));
+        await screen.findByRole("navigation", { name: "User sections" });
+        fireEvent.click(sections().getByRole("button", { name }));
         await waitFor(() => expect(adminClient[method]).toHaveBeenCalledWith(expect.objectContaining(expected)));
         expect(screen.getByRole("link", { name: /Open all/ }).getAttribute("href")).toMatch(/user=pub-1/);
     });
@@ -71,15 +73,15 @@ describe("UserDetail tabs", () => {
     it("keeps the tab in the URL, and ignores a tab the admin may not open", async () => {
         url.search = "tab=orders";
         mount();
-        expect((await screen.findByRole("tab", { name: "Activity" })).getAttribute("aria-selected")).toBe("true");
-        fireEvent.click(screen.getByRole("tab", { name: "Roles" }));
+        expect((await screen.findByRole("button", { name: "Activity" })).getAttribute("aria-current")).toBe("page");
+        fireEvent.click(screen.getByRole("button", { name: "Roles" }));
         expect(url.search).toBe("tab=roles");
-        expect(screen.getByRole("tab", { name: "Roles" }).getAttribute("aria-selected")).toBe("true");
+        expect(screen.getByRole("button", { name: "Roles" }).getAttribute("aria-current")).toBe("page");
     });
 
     it("links learning course titles to the course", async () => {
         mount();
-        fireEvent.click(await screen.findByRole("tab", { name: "Learning" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Learning" }));
         expect(screen.getByRole("link", { name: "Rust 101" }).getAttribute("href")).toBe("/admin/courses/c1");
     });
 });

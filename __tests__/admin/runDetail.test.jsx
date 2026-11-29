@@ -57,10 +57,10 @@ describe("RunDetail", () => {
     it("keeps the tab in the URL, and falls back to Tests for an unknown one", async () => {
         url.search = "tab=bogus";
         mount();
-        expect((await screen.findByRole("tab", { name: "Tests" })).getAttribute("aria-selected")).toBe("true");
-        fireEvent.click(screen.getByRole("tab", { name: "Timeline" }));
+        expect((await screen.findByRole("button", { name: "Tests" })).getAttribute("aria-current")).toBe("page");
+        fireEvent.click(screen.getByRole("button", { name: "Timeline" }));
         expect(url.search).toBe("tab=timeline");
-        expect(screen.getByRole("tab", { name: "Timeline" }).getAttribute("aria-selected")).toBe("true");
+        expect(screen.getByRole("button", { name: "Timeline" }).getAttribute("aria-current")).toBe("page");
     });
 
     it("titles the error page with the route id", async () => {

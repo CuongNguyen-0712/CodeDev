@@ -42,7 +42,7 @@ const mount = () => render(
 describe("CourseDetail edits", () => {
     it("writes the tab to the URL", async () => {
         mount();
-        fireEvent.click(await screen.findByRole("tab", { name: "Settings" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
         expect(replace).toHaveBeenCalledWith("/admin/courses/c1?tab=settings", { scroll: false });
     });
 
@@ -51,7 +51,7 @@ describe("CourseDetail edits", () => {
         perms.add("course.update");
         mount();
         expect(await screen.findByRole("button", { name: "Save metadata" })).toBeTruthy();
-        expect(screen.queryByRole("tab", { name: "Pricing" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Pricing" })).toBeNull();
     });
 
     it("shows the offers on ?tab=pricing", async () => {

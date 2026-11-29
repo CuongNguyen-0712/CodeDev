@@ -18,7 +18,7 @@ const identity = (text) => text;
  * field types freely and `onChange` runs once typing pauses, as the Users search does for the URL.
  * `children` (filter selects) sit next to the field; without `total` the count is left out.
  * `normalize` (trim, lower-case) shapes what `onChange` gets, never what is shown in the box.
- * `className` replaces the wrapper's bottom margin; `inputClassName` the field's width.
+ * `className` replaces the wrapper's (empty) default classes; `inputClassName` the field's width.
  */
 export default function ListSearch({ value, onChange, label, shown, total, noun = "rows", delay = 0, placeholder, maxLength = 100, normalize = identity, className, inputClassName = "w-full max-w-sm", children }) {
     const [draft, setDraft] = useState(value);
@@ -38,7 +38,7 @@ export default function ListSearch({ value, onChange, label, shown, total, noun 
     }, [draft, delay, onChange, normalize]);
 
     return (
-        <div className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 ${className ?? "mb-3"}`}>
+        <div className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 ${className ?? ""}`}>
             <SearchInput className={inputClassName} value={draft} onChange={(event) => setDraft(event.target.value)} onClear={() => setDraft("")} label={label} placeholder={placeholder} maxLength={maxLength} />
             {children}
             {total != null && (
