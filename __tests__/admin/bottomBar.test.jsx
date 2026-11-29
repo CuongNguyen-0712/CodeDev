@@ -30,6 +30,16 @@ describe("BottomBar", () => {
         expect(screen.getByText("3 waiting")).toBeTruthy();
     });
 
+    it("More shows a dot when a hidden section has a pending count", () => {
+        render(<BottomBar permissions={["admin.read", "user.read", "submission.read", "blog.moderate", "order.list"]} activeKey="overview" counts={{ orders: 2 }} />);
+        expect(screen.getByRole("button", { name: /More/ }).textContent).toMatch(/2 waiting in other sections/);
+    });
+
+    it("More has no waiting text when only visible sections have counts", () => {
+        render(<BottomBar permissions={["admin.read", "user.read"]} activeKey="overview" counts={{ users: 3 }} />);
+        expect(screen.getByRole("button", { name: /More/ }).textContent).not.toMatch(/waiting/);
+    });
+
     it("More opens the mobile sidebar", () => {
         render(<BottomBar permissions={["admin.read"]} activeKey="overview" />);
         fireEvent.click(screen.getByRole("button", { name: "More" }));

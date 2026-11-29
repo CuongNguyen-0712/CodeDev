@@ -9,11 +9,14 @@ import { useApp } from "@/contexts/appContext";
 import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import PageHeader from "@/components/admin/shell/pageHeader";
+import Panel from "@/components/admin/ui/panel";
+import Hint from "@/components/admin/ui/hint";
+import RelTime from "@/components/admin/ui/relTime";
 import RowAction from "@/components/admin/ui/rowAction";
 import TabBar from "@/components/admin/ui/tabBar";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import FileIcon from "@/components/chat/fileIcon";
-import { formatDate, formatRelative } from "@/components/admin/ui/format";
+import { formatDateTime, formatRelative } from "@/components/admin/ui/format";
 import BatchBar, { RowCheckbox, SelectAll, useSelection } from "@/components/admin/ui/batchBar";
 import { useAdminBulkChatReports, useAdminChatReportAction } from "@/mutations/premium.mutation";
 import { Badge } from "@/components/shadcn/badge";
@@ -61,7 +64,13 @@ export default function ChatReports() {
         <>
             <PageHeader title="Chat reports" description="Review messages members reported, then hide them or dismiss the reports." />
             <TabBar tabs={TABS} value={state} onChange={(key) => update({ state: key })} label="Chat report queues" />
-            <div className="overflow-hidden rounded-lg border border-border bg-card" aria-busy={query.isPending}>
+            <Panel bare label="Reports" busy={query.isPending} className="overflow-hidden" footer={query.hasNextPage && (
+                <div className="flex justify-center">
+                    <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
+                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
+                    </Button>
+                </div>
+            )}>
                 {query.isPending ? (
                     <ul className="divide-y divide-border">
                         {Array.from({ length: 4 }, (_, index) => <li key={index} className="px-4 py-3"><Skeleton className="h-14 w-full" /></li>)}
@@ -80,8 +89,8 @@ export default function ChatReports() {
                                 <div className="min-w-0 flex-1 space-y-1">
                                     <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                                         <span className="font-medium text-foreground">{message.sender.nickname || message.sender.username}</span>
-                                        <span title={formatDate(message.firstReportedAt)}>{formatRelative(message.firstReportedAt)}</span>
-                                        {handled && <span title={formatDate(message.resolvedAt)}>Handled {formatRelative(message.resolvedAt)} by {message.resolvedBy || "a removed admin"}</span>}
+                                        <RelTime value={message.firstReportedAt} />
+                                        {handled && <Hint content={formatDateTime(message.resolvedAt)}><span>Handled {formatRelative(message.resolvedAt)} by {message.resolvedBy || "a removed admin"}</span></Hint>}
                                         <Badge variant="muted">{message.conversationKind === "team" ? "Team chat" : "Direct chat"}</Badge>
                                         <Badge variant="warning">{message.reports} {message.reports === 1 ? "report" : "reports"}</Badge>
                                     </p>
@@ -94,10 +103,12 @@ export default function ChatReports() {
                                                 if (attachment.kind === "file") {
                                                     return (
                                                         <li key={attachment.id} className="w-full">
-                                                            <a href={src} className="inline-flex max-w-full items-center gap-2 rounded-md border border-border bg-muted px-3 py-2 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-                                                                <FileIcon name={attachment.name} className="size-4 shrink-0 text-muted-foreground" />
-                                                                <span className="truncate" title={attachment.name}>{attachment.name}</span>
-                                                            </a>
+                                                            <Hint content={attachment.name}>
+                                                                <a href={src} className="inline-flex max-w-full items-center gap-2 rounded-md border border-border bg-muted px-3 py-2 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                                                                    <FileIcon name={attachment.name} className="size-4 shrink-0 text-muted-foreground" />
+                                                                    <span className="truncate">{attachment.name}</span>
+                                                                </a>
+                                                            </Hint>
                                                         </li>
                                                     );
                                                 }
@@ -130,16 +141,8 @@ export default function ChatReports() {
                     </ul>
                     </>
                 )}
-            </div>
+            </Panel>
             <BatchBar selection={selection} actions={handled ? [] : BATCH} run={(action, ids, reason) => bulk.mutateAsync({ ids, action, reason })} />
-
-            {query.hasNextPage && (
-                <div className="mt-3 flex justify-center">
-                    <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
-                    </Button>
-                </div>
-            )}
 
             <ConfirmDialog
                 open={Boolean(target)}

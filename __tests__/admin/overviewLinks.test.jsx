@@ -42,4 +42,25 @@ describe("Overview needs-attention links", () => {
         const row = (await screen.findByText("Draft courses")).closest("li");
         expect(row.querySelector("a").getAttribute("href")).toBe("/admin/courses?status=draft");
     });
+
+    it("names the target in the Review link", async () => {
+        render(
+            <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+                <AdminOverview />
+            </QueryClientProvider>
+        );
+        const link = await screen.findByRole("link", { name: "Review Draft courses" });
+        expect(link.getAttribute("href")).toBe("/admin/courses?status=draft");
+    });
+
+    it("leads with the open-work count", async () => {
+        render(
+            <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+                <AdminOverview />
+            </QueryClientProvider>
+        );
+        const term = await screen.findByText("Open work");
+        // Only draft courses wait in the mock counts (2).
+        expect(term.parentElement.querySelector("dd").textContent).toBe("2");
+    });
 });

@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { TooltipProvider } from "@/components/shadcn/tooltip";
 
 const letter = { id: "dl-1", kind: "mail.send", source: "outbox", ref: "ref-1", attempts: 3, created_at: "2026-11-10T08:00:00Z", resolved_at: null };
 const resolved = { ...letter, id: "dl-2", kind: "mail.bounce", resolved_at: "2026-11-11T08:00:00Z" };
@@ -30,7 +31,7 @@ const { default: SystemPage } = await import("@/components/admin/system/systemPa
 
 afterEach(cleanup);
 const mount = () => render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><SystemPage /></QueryClientProvider>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><TooltipProvider><SystemPage /></TooltipProvider></QueryClientProvider>
 );
 
 describe("System dead letters", () => {

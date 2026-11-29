@@ -186,7 +186,8 @@
      muted-foreground on background       6.02:1
      muted-foreground on sidebar-accent   5.57:1
      primary-soft-foreground on soft      8.89:1
-     input / ring on background           3.35:1 / 6.88:1
+     input on background 4.27, on card 3.81, on popover 3.54
+     ring on background                   6.88:1
    ========================================================== */
 .dark {
     /* Native controls, autofill and scrollbars follow the dark theme too. */
@@ -689,30 +690,31 @@
 
 @layer components {
     [data-admin-view] {
-        animation: admin-fade 180ms ease-out both;
+        animation: admin-fade var(--duration-fast) var(--curve-enter) both;
     }
 
-    #admin-main :is(tbody > tr, ul.divide-y > li) {
-        animation: admin-row 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    /* Rows arrive only on first load: the shell sets data-settled on the view once it has settled. */
+    [data-admin-view]:not([data-settled]) :is(tbody > tr, ul.divide-y > li) {
+        animation: admin-row var(--duration-normal) var(--curve-enter) both;
     }
 
-    #admin-main :is(tbody > tr, ul.divide-y > li):nth-child(2) { animation-delay: 20ms; }
-    #admin-main :is(tbody > tr, ul.divide-y > li):nth-child(3) { animation-delay: 40ms; }
-    #admin-main :is(tbody > tr, ul.divide-y > li):nth-child(4) { animation-delay: 60ms; }
-    #admin-main :is(tbody > tr, ul.divide-y > li):nth-child(5) { animation-delay: 80ms; }
-    #admin-main :is(tbody > tr, ul.divide-y > li):nth-child(6) { animation-delay: 100ms; }
-    #admin-main :is(tbody > tr, ul.divide-y > li):nth-child(n + 7) { animation-delay: 120ms; }
+    [data-admin-view]:not([data-settled]) :is(tbody > tr, ul.divide-y > li):nth-child(2) { animation-delay: 20ms; }
+    [data-admin-view]:not([data-settled]) :is(tbody > tr, ul.divide-y > li):nth-child(3) { animation-delay: 40ms; }
+    [data-admin-view]:not([data-settled]) :is(tbody > tr, ul.divide-y > li):nth-child(4) { animation-delay: 60ms; }
+    [data-admin-view]:not([data-settled]) :is(tbody > tr, ul.divide-y > li):nth-child(5) { animation-delay: 80ms; }
+    [data-admin-view]:not([data-settled]) :is(tbody > tr, ul.divide-y > li):nth-child(6) { animation-delay: 100ms; }
+    [data-admin-view]:not([data-settled]) :is(tbody > tr, ul.divide-y > li):nth-child(n + 7) { animation-delay: 120ms; }
 
     [data-bar] {
         transform-box: fill-box;
         transform-origin: bottom;
-        animation: admin-bar 480ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+        animation: admin-bar var(--duration-slow) var(--curve-enter) both;
         animation-delay: calc(var(--i, 0) * 25ms);
     }
 
-    #admin-main :is(a, button, tr) {
+    #admin-main tr {
         transition-property: color, background-color, border-color, opacity, transform;
-        transition-duration: 150ms;
+        transition-duration: var(--duration-fast);
     }
 
     #admin-main button:not(:disabled):active {
@@ -738,17 +740,9 @@
     --sidebar-border: var(--border);
 }
 
-/* A table that sits straight on the admin page gets the frame every other panel has. Unlayered so
-   it wins over the table container's rounded-[inherit] utility. */
-#admin-main :not(.bg-card) > [data-slot="table-container"] {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--card);
-}
-
-/* On the white page, panels lift with a soft resting shadow so each frame stands apart. Dark mode
+/* Learner home cards lift with a soft resting shadow (admin panels carry theirs in Panel). Dark mode
    needs none: cards there are a lighter step than the ground. */
-:root:not(.dark) :is(#admin-main, #overview) :is(.bg-card.border, :not(.bg-card) > [data-slot="table-container"]) {
+:root:not(.dark) #overview :is(.bg-card.border, :not(.bg-card) > [data-slot="table-container"]) {
     box-shadow: var(--shadow-sm);
 }
 

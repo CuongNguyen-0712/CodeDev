@@ -13,7 +13,7 @@ const SECTIONS = [
     { title: "Two-factor step-up", text: "A sensitive action may ask you to confirm again with your two-factor code. Enter it and the action continues." },
 ];
 
-const Key = ({ children }) => <kbd className="rounded border border-border bg-muted px-1 font-sans text-[11px] text-muted-foreground">{children}</kbd>;
+const Key = ({ children }) => <kbd className="rounded border border-border bg-muted px-1 font-sans text-xs text-muted-foreground">{children}</kbd>;
 
 /** "?" button in the top bar: shortcuts, what the badges and reasons mean, and the Admin guide link. */
 export default function HelpMenu() {

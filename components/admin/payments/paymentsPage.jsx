@@ -6,6 +6,8 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { adminClient } from "@/clients/premium.client";
 import DateRange, { urlDay } from "@/components/admin/ui/dateRange";
 import { formatDateTime, formatMoney, formatNumber } from "@/components/admin/ui/format";
+import Panel from "@/components/admin/ui/panel";
+import Toolbar from "@/components/admin/ui/toolbar";
 import StatusDot from "@/components/admin/ui/statusDot";
 import ListSearch from "@/components/admin/ui/listSearch";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
@@ -94,7 +96,9 @@ export default function PaymentsPage() {
         <>
             <TabBar tabs={TABS} value={tab} onChange={(key) => update({ tab: key, status: "" })} label="Payments view" />
 
-            <ListSearch value={provider} normalize={providerKey} onChange={(value) => update({ provider: value })} label="Filter by provider" placeholder="Provider" maxLength={30} inputClassName="w-40" className="mb-4" delay={300}>
+            <Toolbar
+                search={<ListSearch className="" value={provider} normalize={providerKey} onChange={(value) => update({ provider: value })} label="Filter by provider" placeholder="Provider" maxLength={30} inputClassName="w-40" delay={300} />}
+                filters={<>
                 <Select value={effectiveStatus || "any"} onValueChange={(value) => update({ status: value === "any" ? "" : value })}>
                     <SelectTrigger className="w-44 capitalize" aria-label="Filter by status"><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -103,9 +107,10 @@ export default function PaymentsPage() {
                     </SelectContent>
                 </Select>
                 <DateRange id="payments-range" label={webhooks ? "Received" : "Created"} from={filters.from} to={filters.to} onChange={update} />
-            </ListSearch>
+                </>}
+            />
 
-            <section className="overflow-hidden rounded-lg border border-border bg-card" aria-label={webhooks ? "Webhook events" : "Payments"} aria-busy={query.isPending}>
+            <Panel bare label={webhooks ? "Webhook events" : "Payments"} busy={query.isPending}>
                 {query.isPending ? (
                     <ul className="divide-y divide-border"><ListSkeleton /></ul>
                 ) : query.isError ? (
@@ -117,7 +122,7 @@ export default function PaymentsPage() {
                         {items.map((item) => (webhooks ? <EventRow key={item.id} event={item} /> : <PaymentRow key={item.public_id} payment={item} />))}
                     </ul>
                 )}
-            </section>
+            </Panel>
 
             {query.hasNextPage && (
                 <div className="mt-4 flex items-center justify-center gap-3">

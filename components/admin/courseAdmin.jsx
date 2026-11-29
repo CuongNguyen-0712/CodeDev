@@ -10,6 +10,8 @@ import ListErrorLine from "@/components/admin/ui/listErrorLine";
 import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
 import ListSearch, { matches } from "@/components/admin/ui/listSearch";
 import StatusDot from "@/components/admin/ui/statusDot";
+import Panel from "@/components/admin/ui/panel";
+import Toolbar from "@/components/admin/ui/toolbar";
 import { formatMoney, formatNumber } from "@/components/admin/ui/format";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 
@@ -55,7 +57,7 @@ export default function CourseAdmin() {
     return (
         <>
             {courses.length > 0 && (
-                <ListSearch value={q} onChange={(value) => update({ q: value })} label="Search courses by title, slug or status" shown={shown.length} total={courses.length} noun="courses" delay={300}>
+                <Toolbar search={<ListSearch className="" value={q} onChange={(value) => update({ q: value })} label="Search courses by title, slug or status" shown={shown.length} total={courses.length} noun="courses" delay={300}>
                     <Select value={status || "any"} onValueChange={(value) => update({ status: value === "any" ? "" : value })}>
                         <SelectTrigger className="w-40" aria-label="Filter by status"><SelectValue /></SelectTrigger>
                         <SelectContent>
@@ -70,10 +72,10 @@ export default function CourseAdmin() {
                             {ACCESS_MODELS.map((value) => <SelectItem key={value} value={value} className="capitalize">{value}</SelectItem>)}
                         </SelectContent>
                     </Select>
-                </ListSearch>
+                </ListSearch>} />
             )}
 
-            <section className="overflow-hidden rounded-lg border border-border bg-card" aria-label="Courses" aria-busy={isPending}>
+            <Panel bare label="Courses" busy={isPending} className="overflow-hidden">
                 {isPending ? (
                     <ul className="divide-y divide-border"><ListSkeleton /></ul>
                 ) : isError ? (
@@ -85,7 +87,7 @@ export default function CourseAdmin() {
                         {shown.map((course) => <CourseRow key={course.id} course={course} />)}
                     </ul>
                 )}
-            </section>
+            </Panel>
         </>
     );
 }

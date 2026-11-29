@@ -8,8 +8,11 @@ import { useApp } from "@/contexts/appContext";
 import { useAdmin } from "@/components/admin/adminContext";
 import { adminQueries } from "@/queries/premium.query";
 import PageHeader from "@/components/admin/shell/pageHeader";
+import Panel from "@/components/admin/ui/panel";
+import Toolbar from "@/components/admin/ui/toolbar";
+import RelTime from "@/components/admin/ui/relTime";
 import { OrdersFinding } from "@/components/admin/ui/pageFindings";
-import { formatDateTime, formatMoney, formatNumber, formatRelative } from "@/components/admin/ui/format";
+import { formatDateTime, formatMoney, formatNumber } from "@/components/admin/ui/format";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { useAdminRefund } from "@/mutations/premium.mutation";
@@ -143,7 +146,9 @@ export default function OrdersAdmin() {
     const [opened, setOpened] = useState(null);
 
     const filterBar = (
-        <ListSearch value={q} onChange={(value) => update({ q: value })} label="Order id or buyer username" delay={300}>
+        <Toolbar
+            search={<ListSearch className="" value={q} onChange={(value) => update({ q: value })} label="Order id or buyer username" delay={300} />}
+            filters={<>
             {user && <ScopeChip kind="Buyer" label={data[0]?.username ?? user} onClear={() => update({ user: "" })} />}
             <Select value={status || "any"} onValueChange={(value) => update({ status: value === "any" ? "" : value })}>
                 <SelectTrigger className="w-40" aria-label="Filter by status"><SelectValue /></SelectTrigger>
@@ -154,7 +159,8 @@ export default function OrdersAdmin() {
             </Select>
             <DateRange id="orders-date" label="Order date" from={filters.from} to={filters.to} onChange={update} />
             {filtered && <Button variant="ghost" size="sm" onClick={() => update({ q: "", status: "", from: "", to: "", user: "" })}>Clear filters</Button>}
-        </ListSearch>
+            </>}
+        />
     );
 
     const isStripe = refunding?.provider === "stripe";
@@ -177,7 +183,7 @@ export default function OrdersAdmin() {
         <>
         <PageHeader title="Orders" description={<OrdersFinding fallback="Course purchases with points and online payment." />} actions={<ExportLink kind="orders" filters={filters} />} />
         {filterBar}
-        <section className="overflow-hidden rounded-lg border border-border bg-card" aria-label="Orders" aria-busy={isPending}>
+        <Panel bare label="Orders" busy={isPending}>
             {isPending ? (
                 <ul className="divide-y divide-border"><ListSkeleton /></ul>
             ) : isError ? (
@@ -210,7 +216,7 @@ export default function OrdersAdmin() {
                                     <span className="block tabular-nums text-foreground">
                                         {order.payment_method === "points" ? `${order.points_total} pts` : formatMoney(order.amount_minor, order.currency)}
                                     </span>
-                                    <span className="block text-xs" title={formatDateTime(order.created_at)}>{formatRelative(order.created_at)}</span>
+                                    <RelTime plain value={order.created_at} className="block text-xs" />
                                 </span>
                             </button>
                             {can("order.refund") && canRefund(order) && (
@@ -220,7 +226,7 @@ export default function OrdersAdmin() {
                     ))}
                 </ul>
             )}
-        </section>
+        </Panel>
 
         {!isPending && !isError && data.length > 0 && (
             <div className="mt-4 flex items-center justify-center gap-3">

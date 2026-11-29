@@ -124,7 +124,7 @@ export default function BarChart({ data, label, height = 180, className, formatL
                 {ticks.map((tick) => (
                     <g key={tick}>
                         <line x1={pad.left} x2={width - pad.right} y1={y(tick)} y2={y(tick)} className="stroke-border" strokeWidth={tick === 0 ? 1.5 : 1} />
-                        <text x={pad.left - 6} y={y(tick)} dy="0.32em" textAnchor="end" className="fill-muted-foreground text-[11px] tabular-nums">
+                        <text x={pad.left - 6} y={y(tick)} dy="0.32em" textAnchor="end" className="fill-muted-foreground text-xs tabular-nums">
                             {formatNumber(tick)}
                         </text>
                     </g>
@@ -158,7 +158,7 @@ export default function BarChart({ data, label, height = 180, className, formatL
                                     x={anchor === "start" ? pad.left : anchor === "end" ? width - pad.right : x + barW / 2}
                                     y={height - 6}
                                     textAnchor={anchor}
-                                    className="fill-muted-foreground text-[11px]"
+                                    className="fill-muted-foreground text-xs"
                                 >
                                     {formatLabel(point.label)}
                                 </text>

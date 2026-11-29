@@ -14,6 +14,8 @@ import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import PageHeader from "@/components/admin/shell/pageHeader";
 import { useCrumbName } from "@/components/admin/shell/crumbName";
 import Finding from "@/components/admin/ui/finding";
+import Hint from "@/components/admin/ui/hint";
+import Panel from "@/components/admin/ui/panel";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
 import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
@@ -21,6 +23,7 @@ import StatusDot from "@/components/admin/ui/statusDot";
 import TabBar from "@/components/admin/ui/tabBar";
 import { formatDateTime, formatDuration, formatNumber } from "@/components/admin/ui/format";
 import { Button } from "@/components/shadcn/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import { LuCheck, LuCopy } from "react-icons/lu";
 
 const TABS = [
@@ -34,7 +37,7 @@ const seconds = (from, to) => (from && to ? (new Date(to) - new Date(from)) / 10
 function Fact({ label, children }) {
     return (
         <div className="min-w-0 space-y-1 p-4">
-            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dt className="text-sm text-muted-foreground">{label}</dt>
             <dd className="truncate text-sm">{children}</dd>
         </div>
     );
@@ -51,28 +54,28 @@ function runFinding(run, passed) {
 }
 
 function Tests({ tests }) {
-    if (tests.length === 0) return <div className="rounded-lg border border-border bg-card"><EmptyLine>No graded test on this run.</EmptyLine></div>;
+    if (tests.length === 0) return <Panel label="Tests"><EmptyLine>No graded test on this run.</EmptyLine></Panel>;
     return (
-        <div className="overflow-hidden rounded-lg border border-border bg-card">
-            <table className="w-full text-sm">
-                <thead>
-                    <tr className="text-left text-xs text-muted-foreground">
-                        <th scope="col" className="px-4 py-2 font-normal">Test</th>
-                        <th scope="col" className="px-4 py-2 font-normal">Result</th>
-                        <th scope="col" className="px-4 py-2 text-right font-normal">Time</th>
-                    </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+        <Panel label="Tests" bare>
+            <Table variant="admin">
+                <TableHeader>
+                    <TableRow>
+                        <TableHead className="px-4">Test</TableHead>
+                        <TableHead className="px-4">Result</TableHead>
+                        <TableHead className="px-4 text-right">Time</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
                     {tests.map((test, index) => (
-                        <tr key={test.id ?? index}>
-                            <td className="px-4 py-2.5">{test.name || `Test ${index + 1}`}{test.hidden && <span className="ml-2 text-xs text-muted-foreground">hidden</span>}</td>
-                            <td className="px-4 py-2.5"><StatusDot status={test.status === "passed" ? "completed" : "failed"} label={test.status === "passed" ? "Passed" : "Failed"} /></td>
-                            <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">{test.timeMs != null ? `${formatNumber(test.timeMs)} ms` : "—"}</td>
-                        </tr>
+                        <TableRow key={test.id ?? index}>
+                            <TableCell className="px-4 py-2.5">{test.name || `Test ${index + 1}`}{test.hidden && <span className="ml-2 text-sm text-muted-foreground">hidden</span>}</TableCell>
+                            <TableCell className="px-4 py-2.5"><StatusDot status={test.status === "passed" ? "completed" : "failed"} label={test.status === "passed" ? "Passed" : "Failed"} /></TableCell>
+                            <TableCell className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">{test.timeMs != null ? `${formatNumber(test.timeMs)} ms` : "—"}</TableCell>
+                        </TableRow>
                     ))}
-                </tbody>
-            </table>
-        </div>
+                </TableBody>
+            </Table>
+        </Panel>
     );
 }
 
@@ -91,16 +94,18 @@ function Source({ runId, hasSource }) {
 
     if (!show) {
         return (
-            <div className="space-y-3 rounded-lg border border-border bg-card p-5">
-                <p className="text-sm text-muted-foreground">
-                    {hasSource ? "The learner's code and the test outputs. Opening them is written to the audit log." : "The code of this run was removed by retention."}
-                </p>
-                {hasSource && <Button variant="outline" size="sm" onClick={() => setShow(true)}>Show source (audited)</Button>}
-            </div>
+            <Panel label="Source">
+                <div className="space-y-3">
+                    <p className="text-sm text-muted-foreground">
+                        {hasSource ? "The learner's code and the test outputs. Opening them is written to the audit log." : "The code of this run was removed by retention."}
+                    </p>
+                    {hasSource && <Button variant="outline" size="sm" onClick={() => setShow(true)}>Show source (audited)</Button>}
+                </div>
+            </Panel>
         );
     }
-    if (query.isPending) return <section className="rounded-lg border border-border bg-card" aria-busy="true" aria-label="Loading source"><ul><ListSkeleton rows={3} /></ul></section>;
-    if (query.isError) return <div className="rounded-lg border border-border bg-card"><ListErrorLine noun="source" onRetry={() => query.refetch()} /></div>;
+    if (query.isPending) return <Panel label="Loading source" busy bare><ul><ListSkeleton rows={3} /></ul></Panel>;
+    if (query.isError) return <Panel label="Source" bare><ListErrorLine noun="source" onRetry={() => query.refetch()} /></Panel>;
 
     // Keep each test's number from the Tests list ("Test 3" stays "Test 3" here).
     const failed = query.data.tests.map((test, index) => ({ ...test, number: index + 1 })).filter((test) => test.status !== "passed");
@@ -108,30 +113,32 @@ function Source({ runId, hasSource }) {
         <div className="space-y-4">
             <pre className="max-h-[28rem] overflow-auto rounded-lg bg-editor p-4 font-mono text-sm text-editor-foreground"><code>{query.data.code ?? "Removed by retention."}</code></pre>
             {(query.data.error || query.data.rejected?.message || query.data.outputs?.length > 0) && (
-                <div className="space-y-3">
-                    <h3 className="text-sm font-semibold">Output</h3>
-                    {(query.data.error || query.data.rejected?.message) && <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-card p-3 font-mono text-xs">{query.data.error || query.data.rejected.message}</pre>}
-                    {query.data.outputs.map((out, index) => (
-                        <div key={index} className="rounded-lg border border-border bg-card p-3">
-                            <p className="text-xs text-muted-foreground">{out.name || `Test ${index + 1}`}</p>
-                            <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap font-mono text-xs">{out.error || out.actual || "—"}</pre>
-                        </div>
-                    ))}
-                </div>
+                <Panel title="Output">
+                    <div className="space-y-3">
+                        {(query.data.error || query.data.rejected?.message) && <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-3 font-mono text-xs">{query.data.error || query.data.rejected.message}</pre>}
+                        {query.data.outputs.map((out, index) => (
+                            <div key={index}>
+                                <p className="text-sm text-muted-foreground">{out.name || `Test ${index + 1}`}</p>
+                                <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-3 font-mono text-xs">{out.error || out.actual || "—"}</pre>
+                            </div>
+                        ))}
+                    </div>
+                </Panel>
             )}
             {failed.length > 0 && (
-                <div className="space-y-3">
-                    <h3 className="text-sm font-semibold">Failed tests</h3>
-                    {failed.map((test, index) => (
-                        <div key={test.id ?? index} className="overflow-hidden rounded-lg border border-border">
-                            <p className="border-b border-border px-4 py-2 text-sm">{test.name || `Test ${test.number}`}</p>
-                            <dl className="grid gap-px bg-border text-sm @xl:grid-cols-2">
-                                <div className="bg-card p-3"><dt className="text-xs text-muted-foreground">Expected</dt><dd><pre className="mt-1 whitespace-pre-wrap font-mono text-xs">{String(test.expected ?? "—")}</pre></dd></div>
-                                <div className="bg-card p-3"><dt className="text-xs text-muted-foreground">Actual</dt><dd><pre className="mt-1 whitespace-pre-wrap font-mono text-xs">{String(test.actual ?? test.error ?? "—")}</pre></dd></div>
-                            </dl>
-                        </div>
-                    ))}
-                </div>
+                <Panel title="Failed tests">
+                    <ul className="divide-y divide-border">
+                        {failed.map((test, index) => (
+                            <li key={test.id ?? index} className="space-y-2 py-3 first:pt-0 last:pb-0">
+                                <h3 className="text-sm font-medium">{test.name || `Test ${test.number}`}</h3>
+                                <dl className="grid gap-3 text-sm @xl:grid-cols-2">
+                                    <div><dt className="text-sm text-muted-foreground">Expected</dt><dd><pre className="mt-1 whitespace-pre-wrap rounded-md bg-muted p-3 font-mono text-xs">{String(test.expected ?? "—")}</pre></dd></div>
+                                    <div><dt className="text-sm text-muted-foreground">Actual</dt><dd><pre className="mt-1 whitespace-pre-wrap rounded-md bg-muted p-3 font-mono text-xs">{String(test.actual ?? test.error ?? "—")}</pre></dd></div>
+                                </dl>
+                            </li>
+                        ))}
+                    </ul>
+                </Panel>
             )}
         </div>
     );
@@ -143,7 +150,7 @@ function CopyId({ id }) {
     const copy = () => navigator.clipboard?.writeText(id).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => {});
     return (
         <span className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate font-mono text-xs" title={id}>{id}</span>
+            <Hint content={id}><span className="truncate font-mono text-xs">{id}</span></Hint>
             <button type="button" onClick={copy} aria-label={copied ? "Run id copied" : "Copy run id"} className="shrink-0 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                 {copied ? <LuCheck aria-hidden="true" className="size-3.5" /> : <LuCopy aria-hidden="true" className="size-3.5" />}
             </button>
@@ -159,7 +166,8 @@ function Timeline({ run }) {
         { label: run.status === "completed" ? "Completed" : run.finished_at ? `Ended (${run.status})` : "Not finished", at: run.finished_at },
     ];
     return (
-        <ol className="overflow-hidden rounded-lg border border-border bg-card">
+        <Panel label="Timeline" bare>
+        <ol>
             {steps.map((step) => (
                 <li key={step.label} className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5 text-sm last:border-b-0">
                     <span>{step.label}</span>
@@ -171,6 +179,7 @@ function Timeline({ run }) {
                 <span className="text-muted-foreground tabular-nums">{formatDateTime(run.deadline_at)}</span>
             </li>
         </ol>
+        </Panel>
     );
 }
 
@@ -190,10 +199,10 @@ export default function RunDetail({ runId }) {
     });
     useCrumbName(run && `Run · ${run.challenge_title}`);
 
-    if (isPending) return <section className="rounded-lg border border-border bg-card" aria-busy="true" aria-label="Loading run"><ul><ListSkeleton /></ul></section>;
+    if (isPending) return <Panel label="Loading run" busy bare><ul><ListSkeleton /></ul></Panel>;
     if (isError || !run) {
         // The route id keeps an h1 for screen readers until the run is known.
-        return <><PageHeader title={runId} /><section className="rounded-lg border border-border bg-card"><ListErrorLine noun="run" onRetry={() => refetch()} /></section></>;
+        return <><PageHeader title={runId} /><Panel label="Run" bare><ListErrorLine noun="run" onRetry={() => refetch()} /></Panel></>;
     }
 
     const active = run.status === "queued" || run.status === "running";
@@ -210,7 +219,8 @@ export default function RunDetail({ runId }) {
                 <span className="text-sm text-muted-foreground">{run.username}</span>
             </PageHeader>
 
-            <dl className="mb-6 grid grid-cols-2 overflow-hidden rounded-lg border border-border bg-card @xl:grid-cols-4 [&>div]:border-border [&>div:nth-child(even)]:border-l [&>div:nth-child(n+3)]:border-t @xl:[&>div:nth-child(n+3)]:border-t-0 @xl:[&>div:nth-child(n+5)]:border-t @xl:[&>div:not(:nth-child(4n+1))]:border-l">
+            <Panel label="Run facts" bare className="mb-4">
+            <dl className="grid grid-cols-2 @xl:grid-cols-4 [&>div]:border-border [&>div:nth-child(even)]:border-l [&>div:nth-child(n+3)]:border-t @xl:[&>div:nth-child(n+3)]:border-t-0 @xl:[&>div:nth-child(n+5)]:border-t @xl:[&>div:not(:nth-child(4n+1))]:border-l">
                 <Fact label="Learner">{can("user.read")
                     ? <Link href={`/admin/users/${encodeURIComponent(run.user_id)}`} className="text-primary-ink hover:underline">{run.username}</Link>
                     : run.username}</Fact>
@@ -222,6 +232,7 @@ export default function RunDetail({ runId }) {
                 <Fact label="Course">{run.course_title || "—"}</Fact>
                 <Fact label="Kind">{run.run_type === "submit" ? "Submission" : "Run"}</Fact>
             </dl>
+            </Panel>
 
             <TabBar tabs={TABS} value={tab} onChange={(key) => updateUrl({ tab: key })} label="Run sections" />
             {tab === "tests" && <Tests tests={run.tests} />}

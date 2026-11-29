@@ -10,6 +10,8 @@ import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import { useAdmin } from "@/components/admin/adminContext";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import PageHeader from "@/components/admin/shell/pageHeader";
+import Panel from "@/components/admin/ui/panel";
+import Toolbar from "@/components/admin/ui/toolbar";
 import Finding, { plural } from "@/components/admin/ui/finding";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
 import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
@@ -22,6 +24,7 @@ import { Button } from "@/components/shadcn/button";
 import { Field, FieldLabel } from "@/components/shadcn/field";
 import { Input } from "@/components/shadcn/input";
 import { Textarea } from "@/components/shadcn/textarea";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import RowAction from "@/components/admin/ui/rowAction";
 
 import { LuEye, LuEyeOff, LuPencil, LuTrash2 } from "react-icons/lu";
@@ -77,10 +80,10 @@ export default function CatalogPage() {
             />
             <TabBar tabs={KINDS} value={kind} onChange={(key) => update({ kind: key, q: "" })} label="Catalog lists" />
             {query.data?.items.length > 0 && (
-                <ListSearch value={q} onChange={(value) => update({ q: value })} label={`Search ${meta.label.toLowerCase()}`} shown={items.length} total={query.data.items.length} noun={meta.label.toLowerCase()} delay={300} />
+                <Toolbar search={<ListSearch className="" value={q} onChange={(value) => update({ q: value })} label={`Search ${meta.label.toLowerCase()}`} shown={items.length} total={query.data.items.length} noun={meta.label.toLowerCase()} delay={300} />} />
             )}
 
-            <section tabIndex={0} className="overflow-x-auto rounded-lg border border-border bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" aria-label={meta.label} aria-busy={query.isPending}>
+            <Panel bare label={meta.label} busy={query.isPending}>
                 {query.isPending ? (
                     <ul className="divide-y divide-border"><ListSkeleton height="h-7" /></ul>
                 ) : query.isError ? (
@@ -90,36 +93,36 @@ export default function CatalogPage() {
                 ) : items.length === 0 ? (
                     <EmptyLine>No {meta.singular} matches “{q.trim()}”.</EmptyLine>
                 ) : (
-                    <table className="w-full text-sm">
-                        <thead className="border-b border-border">
-                            <tr className="text-left text-xs text-muted-foreground">
-                                <th scope="col" className="px-4 py-2 font-normal">Name</th>
-                                {coded && <th scope="col" className="px-4 py-2 font-normal @max-2xl:hidden">Code</th>}
-                                {coded && <th scope="col" className="px-4 py-2 font-normal @max-2xl:hidden">State</th>}
-                                <th scope="col" className="px-4 py-2 text-right font-normal">Courses</th>
-                                {editable && <th scope="col" className="px-4 py-2"><span className="sr-only">Actions</span></th>}
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
+                    <Table variant="admin" stickyHead>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead scope="col" className="px-4">Name</TableHead>
+                                {coded && <TableHead scope="col" className="px-4 @max-2xl:hidden">Code</TableHead>}
+                                {coded && <TableHead scope="col" className="px-4 @max-2xl:hidden">State</TableHead>}
+                                <TableHead scope="col" className="px-4 text-right">Courses</TableHead>
+                                {editable && <TableHead scope="col" className="px-4"><span className="sr-only">Actions</span></TableHead>}
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {items.map((item) => (
-                                <tr key={item.id}>
-                                    <td className="max-w-0 truncate px-3 py-2 @xl:px-4">{item.name}</td>
-                                    {coded && <td className="px-4 py-2 font-mono text-xs @max-2xl:hidden">{item.code}</td>}
-                                    {coded && <td className="px-4 py-2 text-muted-foreground @max-2xl:hidden">{item.is_active ? "Active" : "Inactive"}</td>}
-                                    <td className="px-4 py-2 text-right tabular-nums">{item.courses === 0 ? <Badge variant="warning">Unused</Badge> : formatNumber(item.courses)}</td>
+                                <TableRow key={item.id}>
+                                    <TableCell className="max-w-0 truncate px-3 @xl:px-4">{item.name}</TableCell>
+                                    {coded && <TableCell className="px-4 font-mono text-xs @max-2xl:hidden">{item.code}</TableCell>}
+                                    {coded && <TableCell className="px-4 text-muted-foreground @max-2xl:hidden">{item.is_active ? "Active" : "Inactive"}</TableCell>}
+                                    <TableCell className="px-4 text-right tabular-nums">{item.courses === 0 ? <Badge variant="warning">Unused</Badge> : formatNumber(item.courses)}</TableCell>
                                     {editable && (
-                                        <td className="px-4 py-2 text-right whitespace-nowrap">
+                                        <TableCell className="px-4 text-right">
                                             <RowAction icon={LuPencil} label="Rename" target={item.name} onClick={() => open({ action: "rename", item })} />
                                             {coded && <RowAction icon={item.is_active ? LuEyeOff : LuEye} label={item.is_active ? "Deactivate" : "Activate"} target={item.name} tone={item.is_active ? "warning" : "primary"} onClick={() => open({ action: item.is_active ? "deactivate" : "activate", item })} />}
                                             {item.courses === 0 && <RowAction icon={LuTrash2} label="Delete" target={item.name} tone="danger" onClick={() => open({ action: "delete", item })} />}
-                                        </td>
+                                        </TableCell>
                                     )}
-                                </tr>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 )}
-            </section>
+            </Panel>
 
             <ConfirmDialog
                 open={Boolean(dialog)}

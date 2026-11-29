@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  */
 export function TableSkeleton({ rows = 6, columns = 4, label = "Loading", className }) {
     return (
-        <div role="status" aria-label={label} className={cn("overflow-hidden rounded-lg border border-border bg-card", className)}>
+        <div role="status" aria-label={label} className={cn("overflow-hidden rounded-lg border border-border bg-card shadow-sm dark:shadow-none", className)}>
             <div className="flex gap-4 border-b border-border px-4 py-2.5">
                 {Array.from({ length: columns }, (_, index) => (
                     <Skeleton key={index} className={cn("h-3", index === 0 ? "w-32" : "w-16", index >= 2 && "@max-2xl:hidden", index === columns - 1 && index > 0 && "ml-auto")} />
@@ -46,7 +46,7 @@ export function HeaderSkeleton({ withAction = false }) {
 /** A strip of figures in one divided card, as the overview and system screens draw them. */
 export function StripSkeleton({ cells = 4 }) {
     return (
-        <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-border bg-card @3xl:grid-cols-4" aria-hidden="true">
+        <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-border bg-card shadow-sm dark:shadow-none @3xl:grid-cols-4" aria-hidden="true">
             {Array.from({ length: cells }, (_, index) => (
                 <div key={index} className={cn("space-y-2 px-4 py-3.5", index % 2 === 1 && "border-l border-border", index > 1 && "border-t border-border @3xl:border-t-0", index === 2 && "@3xl:border-l")}>
                     <Skeleton className="h-3 w-24" />

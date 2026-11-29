@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { TooltipProvider } from "@/components/shadcn/tooltip";
 
 const RUN_ID = "0b1f6c1e-aaaa-4bbb-8ccc-123456789abc";
 const run = {
@@ -30,7 +31,7 @@ const { default: RunDetail } = await import("@/components/admin/runs/runDetail")
 
 const mount = () => render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <RunDetail runId="r1" />
+        <TooltipProvider><RunDetail runId="r1" /></TooltipProvider>
     </QueryClientProvider>
 );
 
@@ -57,10 +58,10 @@ describe("RunDetail", () => {
     it("keeps the tab in the URL, and falls back to Tests for an unknown one", async () => {
         url.search = "tab=bogus";
         mount();
-        expect((await screen.findByRole("tab", { name: "Tests" })).getAttribute("aria-selected")).toBe("true");
-        fireEvent.click(screen.getByRole("tab", { name: "Timeline" }));
+        expect((await screen.findByRole("button", { name: "Tests" })).getAttribute("aria-current")).toBe("page");
+        fireEvent.click(screen.getByRole("button", { name: "Timeline" }));
         expect(url.search).toBe("tab=timeline");
-        expect(screen.getByRole("tab", { name: "Timeline" }).getAttribute("aria-selected")).toBe("true");
+        expect(screen.getByRole("button", { name: "Timeline" }).getAttribute("aria-current")).toBe("page");
     });
 
     it("titles the error page with the route id", async () => {

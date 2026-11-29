@@ -15,6 +15,8 @@ import { Button } from "@/components/shadcn/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
 import { cn } from "@/lib/utils";
 import { plural } from "@/components/admin/ui/finding";
+import Panel from "@/components/admin/ui/panel";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
 import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
 import ListSearch from "@/components/admin/ui/listSearch";
@@ -30,6 +32,9 @@ const TARGET_LINKS = {
     post: () => "/admin/blog",
     challenge: (id) => `/admin/challenges?q=${encodeURIComponent(id)}`,
 };
+
+// A row header inside an admin table: undo the column-header look (muted ground, sticky) the variant gives every th.
+const ROW_HEAD = "h-auto py-1.5 align-top font-mono text-xs font-normal whitespace-normal group-data-[variant=admin]/table:bg-transparent group-data-[variant=admin]/table:text-foreground group-data-[sticky=true]/table:md:static";
 
 const show = (value) => (value === undefined ? "—" : typeof value === "object" ? JSON.stringify(value) : String(value));
 
@@ -47,7 +52,7 @@ function FilterGroup({ title, items, value, onChange }) {
     if (!items?.length) return null;
     return (
         <div className="space-y-1">
-            <h2 className="px-2 text-xs text-muted-foreground">{title}</h2>
+            <h3 className="px-2 text-sm font-medium text-muted-foreground">{title}</h3>
             <ul className="list-none">
                 {items.map((item) => (
                     <li key={item.value}>
@@ -75,21 +80,23 @@ function Diff({ before, after }) {
     const keys = [...new Set([...Object.keys(before || {}), ...Object.keys(after || {})])];
     if (keys.length === 0) return <p className="text-sm text-muted-foreground">No values recorded for this entry.</p>;
     return (
-        <table className="w-full table-fixed text-sm">
-            <thead><tr className="text-left text-xs text-muted-foreground"><th className="w-1/4 py-1 font-normal">Field</th><th className="py-1 font-normal">Before</th><th className="py-1 font-normal">After</th></tr></thead>
-            <tbody className="divide-y divide-border">
+        <Table variant="admin" stickyHead className="table-fixed">
+            <TableHeader>
+                <TableRow className="hover:bg-transparent"><TableHead className="w-1/4">Field</TableHead><TableHead>Before</TableHead><TableHead>After</TableHead></TableRow>
+            </TableHeader>
+            <TableBody>
                 {keys.map((key) => {
                     const changed = show(before?.[key]) !== show(after?.[key]);
                     return (
-                        <tr key={key} className={changed ? "bg-warning-soft/40" : ""}>
-                            <th scope="row" className="py-1.5 pr-2 text-left font-mono text-xs font-normal">{key}{changed && <span className="sr-only"> (changed)</span>}</th>
-                            <td className="break-words py-1.5 pr-2 font-mono text-xs">{show(before?.[key])}</td>
-                            <td className="break-words py-1.5 font-mono text-xs">{show(after?.[key])}</td>
-                        </tr>
+                        <TableRow key={key} className={changed ? "bg-warning-soft/40" : ""}>
+                            <TableHead scope="row" className={ROW_HEAD}>{key}{changed && <span className="sr-only"> (changed)</span>}</TableHead>
+                            <TableCell className="py-1.5 font-mono text-xs break-words whitespace-normal">{show(before?.[key])}</TableCell>
+                            <TableCell className="py-1.5 font-mono text-xs break-words whitespace-normal">{show(after?.[key])}</TableCell>
+                        </TableRow>
                     );
                 })}
-            </tbody>
-        </table>
+            </TableBody>
+        </Table>
     );
 }
 
@@ -130,7 +137,7 @@ export default function AuditPage() {
                 <aside className="space-y-5" aria-label="Filters">
                     <ListSearch value={filters.q} onChange={(value) => update({ q: value })} label="Action, target id or actor" delay={300} />
                     <div className="space-y-1">
-                        <h2 className="px-2 text-xs text-muted-foreground">Time</h2>
+                        <h3 className="px-2 text-sm font-medium text-muted-foreground">Time</h3>
                         <div className="flex flex-wrap gap-1 px-1">
                             {RANGES.map((range) => (
                                 <button
@@ -146,7 +153,7 @@ export default function AuditPage() {
                         </div>
                         {/* Choosing a date drops the preset from the URL; the server ignores range when from / to are set. */}
                         <div className="px-1 pt-1">
-                            <DateRange id="audit-date" label="Custom dates" from={filters.from} to={filters.to} onChange={(patch) => update({ ...patch, range: "" })} />
+                            <DateRange id="audit-date" label="Custom dates" stacked from={filters.from} to={filters.to} onChange={(patch) => update({ ...patch, range: "" })} />
                         </div>
                     </div>
                     {/* Below lg the facet lists fold away so the log itself is on the first screen. */}
@@ -160,7 +167,17 @@ export default function AuditPage() {
                     {filters.targetId && <p className="px-2 text-xs text-muted-foreground">Only <span className="font-mono">{filters.targetId}</span></p>}
                 </aside>
 
-                <section className="min-w-0 overflow-hidden rounded-lg border border-border bg-card" aria-label="Audit entries" aria-busy={query.isPending}>
+                <Panel
+                    bare
+                    label="Audit entries"
+                    busy={query.isPending}
+                    className="min-w-0 overflow-hidden"
+                    footer={query.hasNextPage && (
+                        <div className="text-center">
+                            <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>{query.isFetchingNextPage ? "Loading…" : "Load older"}</Button>
+                        </div>
+                    )}
+                >
                     {query.isPending ? (
                         <ul className="divide-y divide-border"><ListSkeleton rows={8} height="h-6" /></ul>
                     ) : query.isError ? (
@@ -186,12 +203,7 @@ export default function AuditPage() {
                             ))}
                         </ul>
                     )}
-                    {query.hasNextPage && (
-                        <div className="border-t border-border p-3 text-center">
-                            <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>{query.isFetchingNextPage ? "Loading…" : "Load older"}</Button>
-                        </div>
-                    )}
-                </section>
+                </Panel>
             </div>
 
             <Sheet open={Boolean(open)} onOpenChange={(value) => !value && setOpen(null)}>

@@ -11,11 +11,15 @@ import { useApp } from "@/contexts/appContext";
 import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import PageHeader from "@/components/admin/shell/pageHeader";
+import Panel from "@/components/admin/ui/panel";
+import Toolbar from "@/components/admin/ui/toolbar";
+import Hint from "@/components/admin/ui/hint";
+import RelTime from "@/components/admin/ui/relTime";
 import RowAction from "@/components/admin/ui/rowAction";
 import TabBar from "@/components/admin/ui/tabBar";
 import ListSearch, { trim } from "@/components/admin/ui/listSearch";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
-import { formatDate, formatRelative } from "@/components/admin/ui/format";
+import { formatDate } from "@/components/admin/ui/format";
 import BatchBar, { RowCheckbox, SelectAll, useSelection } from "@/components/admin/ui/batchBar";
 import { useAdminBlogAction, useAdminBulkBlog, useAdminSetBlogCommentHidden } from "@/mutations/premium.mutation";
 import { Badge } from "@/components/shadcn/badge";
@@ -89,6 +93,14 @@ function PreviewDialog({ post, onClose }) {
     );
 }
 
+const loadMore = (query) => query.hasNextPage && (
+    <div className="flex justify-center">
+        <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
+            {query.isFetchingNextPage ? "Loading…" : "Load more"}
+        </Button>
+    </div>
+);
+
 // Blog comments for moderators: hide takes a comment off the post with a reason (as in the course comment list).
 function CommentsPanel() {
     const { showAlert } = useApp();
@@ -106,7 +118,7 @@ function CommentsPanel() {
 
     return (
         <>
-            <div className="overflow-hidden rounded-lg border border-border bg-card" aria-busy={query.isPending}>
+            <Panel bare label="Comments" busy={query.isPending} className="overflow-hidden" footer={loadMore(query)}>
                 {query.isPending ? (
                     <ul className="divide-y divide-border">
                         {Array.from({ length: 4 }, (_, index) => <li key={index} className="px-4 py-3"><Skeleton className="h-12 w-full" /></li>)}
@@ -122,7 +134,7 @@ function CommentsPanel() {
                                 <div className="min-w-0 flex-1 space-y-1">
                                     <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                                         <span className="font-medium text-foreground">{comment.author.username}</span>
-                                        <span title={formatDate(comment.createdAt)}>{formatRelative(comment.createdAt)}</span>
+                                        <RelTime value={comment.createdAt} />
                                         {comment.hidden && <Badge variant="muted">Hidden</Badge>}
                                     </p>
                                     <p className={comment.hidden ? "line-clamp-3 text-sm break-words whitespace-pre-line text-muted-foreground" : "line-clamp-3 text-sm break-words whitespace-pre-line"}>{comment.body}</p>
@@ -148,15 +160,7 @@ function CommentsPanel() {
                         ))}
                     </ul>
                 )}
-            </div>
-
-            {query.hasNextPage && (
-                <div className="mt-3 flex justify-center">
-                    <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
-                    </Button>
-                </div>
-            )}
+            </Panel>
 
             <ConfirmDialog
                 open={Boolean(target)}
@@ -222,10 +226,10 @@ export default function BlogQueue() {
         <>
             <PageHeader title="Blog" description="Review first posts, decide appeals, and see when hidden posts are deleted." />
             <TabBar tabs={TABS} value={status} onChange={(key) => update({ status: key, q: "" })} counts={counts} label="Blog queues" />
-            {status !== "comments" && <ListSearch value={q} normalize={trim} onChange={(value) => update({ q: value })} label="Search posts by title or author" delay={300} />}
+            {status !== "comments" && <Toolbar search={<ListSearch className="" value={q} normalize={trim} onChange={(value) => update({ q: value })} label="Search posts by title or author" delay={300} />} />}
 
             {status === "comments" ? <CommentsPanel /> : <>
-            <div className="overflow-hidden rounded-lg border border-border bg-card" aria-busy={query.isPending}>
+            <Panel bare label="Posts" busy={query.isPending} className="overflow-hidden" footer={loadMore(query)}>
                 {query.isPending ? (
                     <ul className="divide-y divide-border">
                         {Array.from({ length: 4 }, (_, index) => <li key={index} className="px-4 py-3"><Skeleton className="h-14 w-full" /></li>)}
@@ -247,10 +251,10 @@ export default function BlogQueue() {
                                     <div className="min-w-0 flex-1 space-y-1">
                                         <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                                             <span className="font-medium text-foreground">{post.author.username}</span>
-                                            <span>{formatRelative(post.updatedAt)}</span>
+                                            <RelTime value={post.updatedAt} />
                                             <Badge variant={appeal ? "primary" : STATUS[post.status]?.variant || "muted"}>{appeal ? "Appeal" : STATUS[post.status]?.label || post.status}</Badge>
                                             {status === "reported" && <Badge variant="warning">{post.reportCount} {post.reportCount === 1 ? "report" : "reports"}</Badge>}
-                                            {purge && <Badge variant="warning" title={`Deleted on ${formatDate(post.purgeAt)}`}>{purge}</Badge>}
+                                            {purge && <Hint content={`Deleted on ${formatDate(post.purgeAt)}`}><Badge variant="warning">{purge}</Badge></Hint>}
                                         </p>
                                         <p className="text-sm font-medium break-words">{post.title}</p>
                                         <p className="text-sm break-words text-muted-foreground">{post.excerpt}</p>
@@ -300,17 +304,9 @@ export default function BlogQueue() {
                     </ul>
                     </>
                 )}
-            </div>
+            </Panel>
 
             <BatchBar selection={selection} actions={batchActions} run={(action, ids, reason) => bulk.mutateAsync({ ids, action, reason })} />
-
-            {query.hasNextPage && (
-                <div className="mt-3 flex justify-center">
-                    <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
-                    </Button>
-                </div>
-            )}
             </>}
 
             <PreviewDialog post={preview} onClose={() => setPreview(null)} />

@@ -9,6 +9,7 @@ import { adminKeys } from "@/keys/admin.keys";
 import { LOW_RATING } from "@/lib/ratingRules";
 import { useAdmin } from "@/components/admin/adminContext";
 import PageHeader from "@/components/admin/shell/pageHeader";
+import Panel from "@/components/admin/ui/panel";
 import BarChart from "@/components/admin/ui/barChart";
 import HBar from "@/components/admin/ui/hBar";
 import TabBar from "@/components/admin/ui/tabBar";
@@ -39,20 +40,6 @@ function finding(counts, health) {
     return parts.length ? <Finding tone="attention">{`${parts.join(" · ")}.`}</Finding> : <Finding tone="good">Nothing needs attention right now.</Finding>;
 }
 
-function Panel({ title, badge, action, footer, className, children }) {
-    return (
-        <section className={cn("flex flex-col rounded-lg border border-border bg-card", className)} aria-label={title}>
-            <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
-                <div className="flex min-w-0 items-center gap-2"><h2 className="text-sm font-semibold">{title}</h2>{badge}</div>
-                {action}
-            </header>
-            <div className="flex-1 p-4">{children}</div>
-            {/* Pinned to the bottom, so a short list stretched to its neighbour ends on an action, not a gap. */}
-            {footer && <div className="border-t border-border px-4 py-2.5 text-sm">{footer}</div>}
-        </section>
-    );
-}
-
 function DeploymentCard({ deployment, health }) {
     const services = [
         { key: "database", label: "Database", status: health?.database?.status, detail: health?.database?.status === "healthy" ? "Answering" : "Not answering" },
@@ -66,7 +53,7 @@ function DeploymentCard({ deployment, health }) {
     const copySha = () => deployment.sha && navigator.clipboard?.writeText(deployment.sha).catch(() => {});
 
     return (
-        <section className="grid overflow-hidden rounded-lg border border-border bg-card @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]" aria-label="Deployment and health">
+        <section className="grid overflow-hidden rounded-lg border border-border bg-card shadow-sm dark:shadow-none @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]" aria-label="Deployment and health">
             <div className="space-y-1 border-b border-border px-4 py-3 @3xl:border-r @3xl:border-b-0">
                 <p className="text-sm text-muted-foreground capitalize">{deployment.environment}</p>
                 {deployment.message ? (
@@ -98,7 +85,7 @@ function DeploymentCard({ deployment, health }) {
     );
 }
 
-function Kpis({ counts }) {
+function Kpis({ counts, open }) {
     const failRate = counts.runs_today ? Math.round((counts.runs_failed_today / counts.runs_today) * 1000) / 10 : null;
     const items = [
         { label: "Active learners (24 h)", value: counts.active_24h, change: formatChange(counts.active_24h, counts.active_prev_24h, "vs previous 24 h") },
@@ -107,15 +94,25 @@ function Kpis({ counts }) {
         { label: "New sign-ups (7 days)", value: counts.signups_7d, change: formatChange(counts.signups_7d, counts.signups_prev_7d, "vs previous 7 days") },
     ];
     return (
-        <dl className="grid grid-cols-2 overflow-hidden rounded-lg border border-border bg-card @3xl:grid-cols-4" aria-label="Key figures">
-            {items.map((item, index) => (
-                <div key={item.label} className={cn("space-y-0.5 px-4 py-3.5",index % 2 === 1 && "border-l border-border", index > 1 && "border-t border-border @3xl:border-t-0", index === 2 && "@3xl:border-l")}>
-                    <dt className="text-sm text-muted-foreground">{item.label}</dt>
-                    <dd className="text-2xl font-semibold tabular-nums">{formatNumber(item.value)}</dd>
-                    <dd className={cn("text-xs", item.bad ? "text-destructive" : "text-muted-foreground")}>{item.change || "—"}</dd>
-                </div>
-            ))}
-        </dl>
+        <Panel label="Key figures" bare>
+            <div className="grid @3xl:grid-cols-[minmax(0,1fr)_minmax(0,2.5fr)]">
+                {/* The one figure that leads: how many queued items wait on someone. */}
+                <dl className="space-y-1 border-b border-border px-4 py-4 @3xl:border-r @3xl:border-b-0">
+                    <dt className="text-sm text-muted-foreground">Open work</dt>
+                    <dd className="text-4xl font-semibold tabular-nums">{formatNumber(open)}</dd>
+                    <dd className="text-sm text-muted-foreground">Items waiting in the queues</dd>
+                </dl>
+                <dl className="grid grid-cols-2 @3xl:grid-cols-4">
+                    {items.map((item, index) => (
+                        <div key={item.label} className={cn("space-y-0.5 px-4 py-3.5", index % 2 === 1 && "border-l border-border", index > 1 && "border-t border-border @3xl:border-t-0", index === 2 && "@3xl:border-l")}>
+                            <dt className="text-sm text-muted-foreground">{item.label}</dt>
+                            <dd className="text-2xl font-semibold tabular-nums">{formatNumber(item.value)}</dd>
+                            <dd className={cn("text-xs", item.bad ? "text-destructive" : "text-muted-foreground")}>{item.change || "—"}</dd>
+                        </div>
+                    ))}
+                </dl>
+            </div>
+        </Panel>
     );
 }
 
@@ -125,8 +122,9 @@ function AttentionBadge({ counts }) {
     return waiting ? <Badge variant="warning">{waiting} to review</Badge> : <Badge variant="success">Clear</Badge>;
 }
 
-function NeedsAttention({ counts, can }) {
-    const rows = [
+/** The queues that hold work, in the order Needs attention lists them; only those with something waiting. */
+function attentionRows(counts) {
+    return [
         { key: "dead", count: counts.dead_letters_open, label: "Dead letters open", href: "/admin/system", permission: "ops.read" },
         { key: "expired", count: counts.runs_expired, label: "Code runs stuck past the deadline", href: "/admin/runs?tab=active", permission: "submission.read" },
         { key: "purge", count: counts.purge_soon, label: "Unverified accounts removed within a day", href: "/admin/users?tab=unverified", permission: "user.read" },
@@ -134,7 +132,9 @@ function NeedsAttention({ counts, can }) {
         { key: "rating", count: counts.courses_low_rated || 0, label: `Courses rated below ${LOW_RATING.below} (${LOW_RATING.minRatings}+ ratings)`, href: "/admin/courses", permission: "comment.moderate" },
         { key: "feedback", count: counts.feedback_open || 0, label: "Feedback waiting for a reply", href: "/admin/feedback", permission: "feedback.read" },
     ].filter((row) => row.count > 0);
+}
 
+function NeedsAttention({ rows, can }) {
     if (rows.length === 0) return <p className="text-sm text-muted-foreground">Nothing is waiting. Queues are empty and no job failed for good.</p>;
 
     return (
@@ -144,7 +144,7 @@ function NeedsAttention({ counts, can }) {
                     <span className="text-sm">{row.label}</span>
                     <span className="flex items-center gap-3">
                         <span className="text-sm font-semibold tabular-nums">{formatNumber(row.count)}</span>
-                        {can(row.permission) && <Link href={row.href} className="text-sm text-primary-ink hover:underline">Review</Link>}
+                        {can(row.permission) && <Link href={row.href} aria-label={`Review ${row.label}`} className="text-sm text-primary-ink hover:underline">Review</Link>}
                     </span>
                 </li>
             ))}
@@ -192,7 +192,7 @@ function ActivityPanel() {
     return (
         <Panel
             title="Activity"
-            className="min-w-0 @4xl:col-span-2"
+            className="min-w-0"
             action={
                 <ToggleGroup type="single" variant="outline" size="sm" value={range} onValueChange={(value) => value && update({ range: value })} aria-label="Days shown">
                     {RANGES.map((value) => <ToggleGroupItem key={value} value={value} className="px-2.5 text-xs">{value} days</ToggleGroupItem>)}
@@ -240,7 +240,7 @@ function TopCourses({ courses, can }) {
                 rows={courses.map((course) => ({
                     key: course.id,
                     label: can("admin.read")
-                        ? <Link href={`/admin/courses/${encodeURIComponent(course.id)}`} title={course.title} className="hover:underline">{course.title}</Link>
+                        ? <Link href={`/admin/courses/${encodeURIComponent(course.id)}`} className="hover:underline">{course.title}</Link>
                         : course.title,
                     value: course.registrations,
                     detail: `${Math.round((course.registrations / Math.max(1, total)) * 100)}% · ${formatNumber(course.completed)} finished`,
@@ -250,15 +250,28 @@ function TopCourses({ courses, can }) {
     );
 }
 
+/** One row of Catalog and people: a link to the filtered list when the viewer may open it, plain text when not. */
+function Stat({ label, value, href }) {
+    return (
+        <div className="flex items-center justify-between gap-3">
+            <dt className="text-muted-foreground">{href ? <Link href={href} className="hover:underline">{label}</Link> : label}</dt>
+            <dd className="tabular-nums">{formatNumber(value)}</dd>
+        </div>
+    );
+}
+
 function OverviewSkeleton() {
     return (
         <div className="space-y-4" aria-busy="true" aria-label="Loading overview">
+            <TableSkeleton rows={3} columns={2} label="Loading what needs attention" />
             <StripSkeleton />
-            <StripSkeleton />
-            <div className="grid gap-4 @4xl:grid-cols-3">
-                <Skeleton className="h-60 rounded-lg border border-border @4xl:col-span-2" />
-                <TableSkeleton rows={3} columns={2} label="Loading what needs attention" />
+            <Skeleton className="h-60 w-full rounded-lg border border-border shadow-sm dark:shadow-none" />
+            <div className="grid gap-4 @3xl:grid-cols-2 @6xl:grid-cols-3">
+                <Skeleton className="h-40 rounded-lg border border-border shadow-sm dark:shadow-none" />
+                <Skeleton className="h-40 rounded-lg border border-border shadow-sm dark:shadow-none" />
+                <Skeleton className="h-40 rounded-lg border border-border shadow-sm dark:shadow-none" />
             </div>
+            <StripSkeleton />
         </div>
     );
 }
@@ -305,6 +318,8 @@ export default function AdminOverview() {
 
     const { counts, topCourses, audit, health, deployment } = data;
     const staff = counts.staff || {};
+    const rows = attentionRows(counts);
+    const open = rows.reduce((sum, row) => sum + row.count, 0);
 
     return (
         <>
@@ -313,46 +328,42 @@ export default function AdminOverview() {
             </PageHeader>
 
             <div className="space-y-4">
-                <DeploymentCard deployment={deployment} health={health} />
-                <Kpis counts={counts} />
-
-                <div className="grid gap-4 @4xl:grid-cols-3">
-                    <ActivityPanel />
-                    <Panel
-                        title="Needs attention"
-                        badge={<AttentionBadge counts={counts} />}
-                        footer={can("ops.read") && (
-                            <Link href="/admin/system" className="inline-flex items-center gap-1 font-medium text-primary-ink hover:underline">
-                                Open System<LuArrowRight aria-hidden="true" className="size-3.5" />
-                            </Link>
-                        )}
-                    >
-                        <NeedsAttention counts={counts} can={can} />
-                    </Panel>
-                </div>
+                <Panel
+                    title="Needs attention"
+                    badge={<AttentionBadge counts={counts} />}
+                    footer={can("ops.read") && (
+                        <Link href="/admin/system" className="inline-flex items-center gap-1 font-medium text-primary-ink hover:underline">
+                            Open System<LuArrowRight aria-hidden="true" className="size-3.5" />
+                        </Link>
+                    )}
+                >
+                    <NeedsAttention rows={rows} can={can} />
+                </Panel>
+                <Kpis counts={counts} open={open} />
+                <ActivityPanel />
 
                 <div className="grid gap-4 @3xl:grid-cols-2 @6xl:grid-cols-3">
-                    <Panel title="Top courses, last 30 days" action={<span className="text-xs text-muted-foreground">New registrations</span>}>
+                    <Panel title="Top courses, last 30 days" action={<span className="text-sm text-muted-foreground">New registrations</span>}>
                         <TopCourses courses={topCourses} can={can} />
                     </Panel>
                     <Panel title="Catalog and people" action={can("admin.read") && <Link href="/admin/courses" className="text-sm text-primary-ink hover:underline">Courses</Link>}>
                         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
                             {PUBLISH_ORDER.map((status) => (
                                 <div key={status} className="flex items-center justify-between gap-3">
-                                    <dt><StatusDot status={status} /></dt>
+                                    <dt>{can("admin.read") ? <Link href={`/admin/courses?status=${status}`} className="hover:underline"><StatusDot status={status} /></Link> : <StatusDot status={status} />}</dt>
                                     <dd className="tabular-nums">{formatNumber(counts.courses?.[status] || 0)}</dd>
                                 </div>
                             ))}
-                            <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">Open challenges</dt><dd className="tabular-nums">{formatNumber(counts.challenges_open)}</dd></div>
-                            <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">Premium courses</dt><dd className="tabular-nums">{formatNumber(counts.courses_premium)}</dd></div>
-                            <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">Users</dt><dd className="tabular-nums">{formatNumber(counts.users_total)}</dd></div>
-                            <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">Unverified</dt><dd className="tabular-nums">{formatNumber(counts.unverified)}</dd></div>
-                            <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">Admins</dt><dd className="tabular-nums">{formatNumber(staff.admins || 0)}</dd></div>
-                            <div className="flex items-center justify-between gap-3"><dt className="text-muted-foreground">Course managers</dt><dd className="tabular-nums">{formatNumber(staff.course_manager || 0)}</dd></div>
+                            <Stat label="Open challenges" value={counts.challenges_open} href={can("admin.read") && "/admin/challenges"} />
+                            <Stat label="Premium courses" value={counts.courses_premium} href={can("admin.read") && "/admin/courses?access=premium"} />
+                            <Stat label="Users" value={counts.users_total} href={can("user.read") && "/admin/users"} />
+                            <Stat label="Unverified" value={counts.unverified} href={can("user.read") && "/admin/users?tab=unverified"} />
+                            <Stat label="Admins" value={staff.admins || 0} />
+                            <Stat label="Course managers" value={staff.course_manager || 0} href={can("user.read") && "/admin/users?role=course_manager"} />
                         </dl>
                     </Panel>
                     {can("audit.read") && (
-                        <Panel title="Recent admin activity" action={<Link href="/admin/audit" className="text-sm text-primary-ink hover:underline">View all</Link>}>
+                        <Panel title="Recent admin activity" action={<Link href="/admin/audit" aria-label="View all recent admin activity" className="text-sm text-primary-ink hover:underline">View all</Link>}>
                             {audit.length === 0 ? (
                                 <p className="text-sm text-muted-foreground">No admin changes yet.</p>
                             ) : (
@@ -368,6 +379,8 @@ export default function AdminOverview() {
                         </Panel>
                     )}
                 </div>
+
+                <DeploymentCard deployment={deployment} health={health} />
             </div>
         </>
     );

@@ -16,6 +16,8 @@ import PageHeader from "@/components/admin/shell/pageHeader";
 import { useCrumbName } from "@/components/admin/shell/crumbName";
 import DangerZone from "@/components/admin/ui/dangerZone";
 import Finding from "@/components/admin/ui/finding";
+import Panel from "@/components/admin/ui/panel";
+import RelTime from "@/components/admin/ui/relTime";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
 import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
 import TabBar from "@/components/admin/ui/tabBar";
@@ -25,6 +27,7 @@ import { DateField } from "@/components/admin/ui/dateField";
 import { formatDate, formatDateTime, formatMoney, formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Button } from "@/components/shadcn/button";
 import { Field, FieldLabel } from "@/components/shadcn/field";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import { cn } from "@/lib/utils";
 
 // A tab with a `permission` needs the permission of the screen it summarises.
@@ -50,7 +53,7 @@ const REASON_MIN = 10;
 function Fact({ label, children }) {
     return (
         <div className="min-w-0 space-y-1 p-4">
-            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dt className="text-sm text-muted-foreground">{label}</dt>
             <dd className="truncate text-sm">{children}</dd>
         </div>
     );
@@ -87,7 +90,7 @@ function Activity({ userId }) {
                     </button>
                 ))}
             </div>
-            <div className="overflow-hidden rounded-lg border border-border bg-card">
+            <Panel label="Activity" bare busy={query.isPending}>
                 {query.isPending ? (
                     <ul><ListSkeleton rows={5} height="h-8" /></ul>
                 ) : query.isError ? (
@@ -103,12 +106,12 @@ function Activity({ userId }) {
                                     <span className={item.kind === "admin" ? "font-mono text-xs" : ""}>{item.title}</span>
                                     {item.detail && <span className="text-muted-foreground"> · {item.detail}</span>}
                                 </span>
-                                <time dateTime={item.at} title={formatDateTime(item.at)} className="text-xs text-muted-foreground">{formatRelative(item.at)}</time>
+                                <RelTime value={item.at} className="text-sm text-muted-foreground" />
                             </li>
                         ))}
                     </ul>
                 )}
-            </div>
+            </Panel>
             {query.hasNextPage && (
                 <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
                     {query.isFetchingNextPage ? "Loading…" : "Load more"}
@@ -121,32 +124,32 @@ function Activity({ userId }) {
 function Learning({ user, can }) {
     return (
         <div className="space-y-3">
-            <div className="overflow-hidden rounded-lg border border-border bg-card">
+            <Panel label="Courses" bare>
                 {user.enrollments.length === 0 ? (
                     <EmptyLine>Not enrolled in any course.</EmptyLine>
                 ) : (
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="text-left text-xs text-muted-foreground">
-                                <th scope="col" className="px-4 py-2 font-normal">Course</th>
-                                <th scope="col" className="px-4 py-2 font-normal">Status</th>
-                                <th scope="col" className="px-4 py-2 text-right font-normal">Progress</th>
-                                <th scope="col" className="px-4 py-2 text-right font-normal">Last seen</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
+                    <Table variant="admin">
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className="px-4">Course</TableHead>
+                                <TableHead className="px-4">Status</TableHead>
+                                <TableHead className="px-4 text-right">Progress</TableHead>
+                                <TableHead className="px-4 text-right">Last seen</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {user.enrollments.map((row) => (
-                                <tr key={row.course_id}>
-                                    <td className="max-w-0 truncate px-4 py-2.5"><Link href={`/admin/courses/${encodeURIComponent(row.course_id)}`} className="text-primary-ink hover:underline">{row.title}</Link></td>
-                                    <td className="px-4 py-2.5 capitalize text-muted-foreground">{String(row.status || "").replace("_", " ")}</td>
-                                    <td className="px-4 py-2.5 text-right tabular-nums">{formatNumber(row.progress)}%</td>
-                                    <td className="px-4 py-2.5 text-right text-muted-foreground">{row.last_seen ? formatRelative(row.last_seen) : "—"}</td>
-                                </tr>
+                                <TableRow key={row.course_id}>
+                                    <TableCell className="max-w-0 truncate px-4 py-2.5"><Link href={`/admin/courses/${encodeURIComponent(row.course_id)}`} className="text-primary-ink hover:underline">{row.title}</Link></TableCell>
+                                    <TableCell className="px-4 py-2.5 capitalize text-muted-foreground">{String(row.status || "").replace("_", " ")}</TableCell>
+                                    <TableCell className="px-4 py-2.5 text-right tabular-nums">{formatNumber(row.progress)}%</TableCell>
+                                    <TableCell className="px-4 py-2.5 text-right text-muted-foreground">{row.last_seen ? formatRelative(row.last_seen) : "—"}</TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 )}
-            </div>
+            </Panel>
             {(can("entitlement.grant") || can("points.adjust")) && (
                 <p className="text-sm text-muted-foreground">
                     Course access, points and EXP are changed on <Link href="/admin/access" className="text-primary-ink hover:underline">Access</Link>.
@@ -168,7 +171,7 @@ function UserList({ label, queryKey, fetchPage, row, fullHref, empty }) {
     const items = (query.data?.pages || []).flatMap((page) => page.items);
     return (
         <div className="space-y-3">
-            <div className="overflow-hidden rounded-lg border border-border bg-card">
+            <Panel label={label} bare busy={query.isPending}>
                 {query.isPending ? (
                     <ul><ListSkeleton rows={4} height="h-8" /></ul>
                 ) : query.isError ? (
@@ -178,7 +181,7 @@ function UserList({ label, queryKey, fetchPage, row, fullHref, empty }) {
                 ) : (
                     <ul className="divide-y divide-border">{items.map((item) => <li key={item.id ?? item.course?.id} className="px-4 py-2.5 text-sm">{row(item)}</li>)}</ul>
                 )}
-            </div>
+            </Panel>
             <div className="flex items-center gap-3">
                 {query.hasNextPage && (
                     <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
@@ -258,7 +261,7 @@ function Orders({ userId }) {
 function Sessions({ user, can, onRevoke }) {
     return (
         <div className="space-y-3">
-            <div className="overflow-hidden rounded-lg border border-border bg-card">
+            <Panel label="Sessions" bare>
                 {user.sessions.length === 0 ? (
                     <EmptyLine>No active session.</EmptyLine>
                 ) : (
@@ -274,7 +277,7 @@ function Sessions({ user, can, onRevoke }) {
                         ))}
                     </ul>
                 )}
-            </div>
+            </Panel>
             {can("session.revoke") && (
                 user.permissions.canRevokeSessions ? (
                     <Button variant="outline" size="sm" onClick={onRevoke} disabled={user.sessions.length === 0}>Sign out everywhere</Button>
@@ -289,7 +292,7 @@ function Sessions({ user, can, onRevoke }) {
 function Roles({ user, can, onChange }) {
     const held = new Set(user.roles.map((role) => role.code));
     return (
-        <div className="overflow-hidden rounded-lg border border-border bg-card">
+        <Panel label="Roles" bare>
             <ul className="divide-y divide-border">
                 {user.assignableRoles.map((role) => {
                     const has = held.has(role.code);
@@ -310,7 +313,7 @@ function Roles({ user, can, onChange }) {
                     );
                 })}
             </ul>
-        </div>
+        </Panel>
     );
 }
 
@@ -334,10 +337,10 @@ export default function UserDetail({ userId }) {
     const fail = (error) => showAlert(error?.status || 500, error?.message || "The change was not saved");
     const done = (message) => () => { showAlert(200, message); refetch(); };
 
-    if (isPending) return <section className="rounded-lg border border-border bg-card" aria-busy="true" aria-label="Loading user"><ul><ListSkeleton /></ul></section>;
+    if (isPending) return <Panel label="Loading user" busy bare><ul><ListSkeleton /></ul></Panel>;
     if (isError || !user) {
         // The route id keeps an h1 for screen readers until the name is known.
-        return <><PageHeader title={userId} /><section className="rounded-lg border border-border bg-card"><ListErrorLine noun="user" onRetry={() => refetch()} /></section></>;
+        return <><PageHeader title={userId} /><Panel label="User" bare><ListErrorLine noun="user" onRetry={() => refetch()} /></Panel></>;
     }
 
     const tabs = TABS.filter((item) => !item.permission || can(item.permission));
@@ -368,7 +371,8 @@ export default function UserDetail({ userId }) {
                 {staff.map((role) => <span key={role.code} className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{role.name}</span>)}
             </PageHeader>
 
-            <dl className="mb-6 grid grid-cols-2 divide-border overflow-hidden rounded-lg border border-border bg-card @xl:grid-cols-4 [&>div]:border-border [&>div:nth-child(n+3)]:border-t @xl:[&>div:nth-child(n+3)]:border-t-0 @xl:[&>div:nth-child(n+5)]:border-t @xl:[&>div:not(:nth-child(4n+1))]:border-l [&>div:nth-child(even)]:border-l">
+            <Panel label="Account facts" bare className="mb-4">
+            <dl className="grid grid-cols-2 divide-border @xl:grid-cols-4 [&>div]:border-border [&>div:nth-child(n+3)]:border-t @xl:[&>div:nth-child(n+3)]:border-t-0 @xl:[&>div:nth-child(n+5)]:border-t @xl:[&>div:not(:nth-child(4n+1))]:border-l [&>div:nth-child(even)]:border-l">
                 <Fact label="Email">{user.email}</Fact>
                 <Fact label="Sign-in methods">{user.providers.length ? user.providers.join(", ") : "—"}</Fact>
                 <Fact label="Points"><span className="tabular-nums">{formatNumber(user.points)}</span></Fact>
@@ -378,10 +382,11 @@ export default function UserDetail({ userId }) {
                 <Fact label="Courses"><span className="tabular-nums">{formatNumber(user.enrollments.length)}</span></Fact>
                 <Fact label="Status note">{user.status_reason || "—"}</Fact>
             </dl>
+            </Panel>
 
             <TabBar tabs={tabs} value={tab} onChange={(key) => updateUrl({ tab: key })} label="User sections" />
 
-            <div role="tabpanel">
+            <div>
                 {tab === "activity" && <Activity userId={userId} />}
                 {tab === "learning" && <Learning user={user} can={can} />}
                 {tab === "runs" && <Runs userId={userId} />}

@@ -7,6 +7,8 @@ import { adminClient } from "@/clients/premium.client";
 import { adminKeys } from "@/keys/admin.keys";
 import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import PageHeader from "@/components/admin/shell/pageHeader";
+import Panel from "@/components/admin/ui/panel";
+import Toolbar from "@/components/admin/ui/toolbar";
 import Finding, { plural } from "@/components/admin/ui/finding";
 import StatusDot from "@/components/admin/ui/statusDot";
 import TabBar from "@/components/admin/ui/tabBar";
@@ -103,7 +105,9 @@ export default function UserList() {
 
             <TabBar tabs={TABS} value={tab} onChange={(key) => update({ tab: key })} counts={counts} label="Account state" />
 
-            <ListSearch value={q} normalize={trim} onChange={(value) => update({ q: value })} label="Search users" placeholder="Username, email or id" delay={300}>
+            <Toolbar
+                search={<ListSearch className="" value={q} normalize={trim} onChange={(value) => update({ q: value })} label="Search users" placeholder="Username, email or id" delay={300} />}
+                filters={<>
                 <Select value={role || "any"} onValueChange={(value) => update({ role: value === "any" ? "" : value })}>
                     <SelectTrigger className="w-44" aria-label="Filter by role"><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -118,10 +122,11 @@ export default function UserList() {
                         {SORTS.map((item) => <SelectItem key={item.key} value={item.key}>{item.label}</SelectItem>)}
                     </SelectContent>
                 </Select>
-                {total != null && <span className="ml-auto text-sm text-muted-foreground">{formatNumber(total)} {total === 1 ? "user" : "users"}</span>}
-            </ListSearch>
+                </>}
+                count={total != null && <span className="text-sm text-muted-foreground">{formatNumber(total)} {total === 1 ? "user" : "users"}</span>}
+            />
 
-            <section className="overflow-hidden rounded-lg border border-border bg-card" aria-label="Users" aria-busy={query.isPending}>
+            <Panel bare label="Users" busy={query.isPending}>
                 {query.isPending ? (
                     <ul className="divide-y divide-border"><ListSkeleton /></ul>
                 ) : query.isError ? (
@@ -133,7 +138,7 @@ export default function UserList() {
                         {users.map((user) => <UserRow key={user.id} user={user} />)}
                     </ul>
                 )}
-            </section>
+            </Panel>
 
             {query.hasNextPage && (
                 <div className="mt-4 flex items-center justify-center gap-3">

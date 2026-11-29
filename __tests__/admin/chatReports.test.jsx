@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { TooltipProvider } from "@/components/shadcn/tooltip";
 
 const ULID = "0123456789abcdefghjkmnpqrs";
 let items = [];
@@ -24,7 +25,7 @@ const row = (attachments, body = "") => ({
 });
 const renderIt = () => render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <ChatReports />
+        <TooltipProvider><ChatReports /></TooltipProvider>
     </QueryClientProvider>
 );
 

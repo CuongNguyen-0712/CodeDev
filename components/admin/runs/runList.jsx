@@ -13,6 +13,8 @@ import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import { useAdmin } from "@/components/admin/adminContext";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import PageHeader from "@/components/admin/shell/pageHeader";
+import Panel from "@/components/admin/ui/panel";
+import Toolbar from "@/components/admin/ui/toolbar";
 import Finding, { plural } from "@/components/admin/ui/finding";
 import StatusDot from "@/components/admin/ui/statusDot";
 import { ScopeChip } from "@/components/admin/ui/scopeChip";
@@ -42,11 +44,11 @@ const SLOW_WAIT_SEC = 60;
 /** Queue per sandbox (the screen's signature element, docs/admin-panel-plan.md 5.5). */
 export function QueueStrip({ queue }) {
     if (!queue?.length) {
-        return <p className="mb-6 rounded-lg border border-border bg-card px-5 py-4 text-sm text-muted-foreground">No run is waiting or running. The queue is clear.</p>;
+        return <Panel label="Queue per sandbox" className="mb-6"><p className="text-sm text-muted-foreground">No run is waiting or running. The queue is clear.</p></Panel>;
     }
     return (
-        <section aria-label="Queue per sandbox" className="mb-6 overflow-hidden rounded-lg border border-border bg-card">
-            <ul className="divide-y divide-border">
+        <Panel bare label="Queue per sandbox" className="mb-6">
+            <ul aria-label="Queue per sandbox" className="divide-y divide-border">
                 {queue.map((lane) => {
                     const slow = lane.oldest_wait_sec > SLOW_WAIT_SEC;
                     return (
@@ -63,7 +65,7 @@ export function QueueStrip({ queue }) {
                     );
                 })}
             </ul>
-        </section>
+        </Panel>
     );
 }
 
@@ -155,7 +157,9 @@ export default function RunList() {
 
             <TabBar tabs={TABS} value={tab} onChange={(key) => update({ tab: key })} counts={first?.counts} label="Run state" />
 
-            <ListSearch value={q} normalize={trim} onChange={(value) => update({ q: value })} label="Search by run id" delay={300}>
+            <Toolbar
+                search={<ListSearch className="" value={q} normalize={trim} onChange={(value) => update({ q: value })} label="Search by run id" delay={300} />}
+                filters={<>
                 {user && <ScopeChip kind="Learner" label={runs[0]?.username ?? user} onClear={() => update({ user: "" })} />}
                 {challenge && <ScopeChip kind="Challenge" label={runs[0]?.challenge_title ?? challenge} onClear={() => update({ challenge: "" })} />}
                 <Select value={language || "any"} onValueChange={(value) => update({ language: value === "any" ? "" : value })}>
@@ -174,9 +178,10 @@ export default function RunList() {
                     </SelectContent>
                 </Select>
                 {windowed && <DateRange id="runs-queued" label="Queued" from={filters.from} to={filters.to} onChange={update} />}
-            </ListSearch>
+                </>}
+            />
 
-            <section className="overflow-hidden rounded-lg border border-border bg-card" aria-label="Runs" aria-busy={query.isPending}>
+            <Panel bare label="Runs" busy={query.isPending}>
                 {query.isPending ? (
                     <ul className="divide-y divide-border">{Array.from({ length: 5 }, (_, index) => <li key={index} className="px-4 py-3"><Skeleton className="h-10 w-full" /></li>)}</ul>
                 ) : query.isError ? (
@@ -191,7 +196,7 @@ export default function RunList() {
                     </ul>
                     </>
                 )}
-            </section>
+            </Panel>
 
             <BatchBar
                 selection={selection}

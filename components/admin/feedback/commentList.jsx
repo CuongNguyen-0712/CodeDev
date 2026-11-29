@@ -13,7 +13,10 @@ import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import { useAdminSetCommentHidden } from "@/mutations/premium.mutation";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import RowAction from "@/components/admin/ui/rowAction";
-import { formatNumber, formatRelative } from "@/components/admin/ui/format";
+import Panel from "@/components/admin/ui/panel";
+import Hint from "@/components/admin/ui/hint";
+import RelTime from "@/components/admin/ui/relTime";
+import { formatNumber } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
@@ -54,23 +57,32 @@ export default function CommentList({ courseId = null }) {
     const total = counts?.[state];
 
     return (
-        <section className="space-y-3" aria-labelledby={`comments-heading-${courseId || "all"}`}>
-            <div className="flex flex-wrap items-center gap-2">
-                <h2 id={`comments-heading-${courseId || "all"}`} className="mr-auto text-sm font-semibold">
-                    Comments
-                    {counts && <span className="ml-2 font-normal text-muted-foreground">{formatNumber(counts.last_7_days)} in the last 7 days</span>}
-                </h2>
-                <Select value={state} onValueChange={(value) => update({ cstate: value })}>
-                    <SelectTrigger className="w-44" aria-label="Filter comments"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                        {STATES.map((item) => (
-                            <SelectItem key={item.value} value={item.value}>{item.label}{counts ? ` (${formatNumber(counts[item.value])})` : ""}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </div>
-
-            <div className="overflow-hidden rounded-lg border border-border bg-card" aria-busy={query.isPending}>
+        <>
+            <Panel
+                bare
+                title="Comments"
+                description={counts && `${formatNumber(counts.last_7_days)} in the last 7 days`}
+                busy={query.isPending}
+                className="overflow-hidden"
+                action={(
+                    <Select value={state} onValueChange={(value) => update({ cstate: value })}>
+                        <SelectTrigger className="w-44" aria-label="Filter comments"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            {STATES.map((item) => (
+                                <SelectItem key={item.value} value={item.value}>{item.label}{counts ? ` (${formatNumber(counts[item.value])})` : ""}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                )}
+                footer={query.hasNextPage && (
+                    <div className="flex items-center justify-center gap-3">
+                        {total != null && <span className="text-sm text-muted-foreground">{formatNumber(comments.length)} of {formatNumber(total)}</span>}
+                        <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
+                            {query.isFetchingNextPage ? "Loading…" : "Load more"}
+                        </Button>
+                    </div>
+                )}
+            >
                 {query.isPending ? (
                     <ul className="divide-y divide-border">
                         {Array.from({ length: 4 }, (_, index) => <li key={index} className="px-4 py-3"><Skeleton className="h-12 w-full" /></li>)}
@@ -89,12 +101,14 @@ export default function CommentList({ courseId = null }) {
                                             ? <Link href={`/admin/users/${encodeURIComponent(comment.user_id)}`} className="font-medium text-foreground hover:underline">{comment.username}</Link>
                                             : <span className="font-medium text-foreground">{comment.username}</span>}
                                         {comment.rating && (
-                                            <span className="flex items-center gap-0.5 tabular-nums" title={`Rated this course ${comment.rating} out of 5`}>
-                                                <LuStar className="size-3.5 text-xp fill-xp/20" aria-hidden="true" />{comment.rating}<span className="sr-only"> out of 5</span>
-                                            </span>
+                                            <Hint content={`Rated this course ${comment.rating} out of 5`}>
+                                                <span className="flex items-center gap-0.5 tabular-nums">
+                                                    <LuStar className="size-3.5 text-xp fill-xp/20" aria-hidden="true" />{comment.rating}<span className="sr-only"> out of 5</span>
+                                                </span>
+                                            </Hint>
                                         )}
                                         {!courseId && <Link href={`/admin/courses/${encodeURIComponent(comment.course_id)}`} className="truncate hover:underline">{comment.course_title}</Link>}
-                                        <span>{formatRelative(comment.created_at)}</span>
+                                        <RelTime value={comment.created_at} />
                                         {comment.hidden && <Badge variant="muted">Hidden</Badge>}
                                     </p>
                                     <p className={comment.hidden ? "text-sm break-words whitespace-pre-line text-muted-foreground" : "text-sm break-words whitespace-pre-line"}>{comment.content}</p>
@@ -115,16 +129,7 @@ export default function CommentList({ courseId = null }) {
                         ))}
                     </ul>
                 )}
-            </div>
-
-            {query.hasNextPage && (
-                <div className="flex items-center justify-center gap-3">
-                    {total != null && <span className="text-sm text-muted-foreground">{formatNumber(comments.length)} of {formatNumber(total)}</span>}
-                    <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
-                    </Button>
-                </div>
-            )}
+            </Panel>
 
             <ConfirmDialog
                 open={Boolean(target)}
@@ -144,6 +149,6 @@ export default function CommentList({ courseId = null }) {
                     }
                 )}
             />
-        </section>
+        </>
     );
 }
