@@ -153,7 +153,7 @@ export default function AuditPage() {
                         </div>
                         {/* Choosing a date drops the preset from the URL; the server ignores range when from / to are set. */}
                         <div className="px-1 pt-1">
-                            <DateRange id="audit-date" label="Custom dates" from={filters.from} to={filters.to} onChange={(patch) => update({ ...patch, range: "" })} />
+                            <DateRange id="audit-date" label="Custom dates" stacked from={filters.from} to={filters.to} onChange={(patch) => update({ ...patch, range: "" })} />
                         </div>
                     </div>
                     {/* Below lg the facet lists fold away so the log itself is on the first screen. */}

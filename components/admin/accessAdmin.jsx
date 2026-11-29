@@ -44,7 +44,7 @@ function UserPicker({ query, onQuery, users, selected, onSelect }) {
             className="overflow-hidden"
             footer={results.length >= 20 && <span className="text-muted-foreground">Showing the first 20. Type more to narrow it down.</span>}
         >
-            <div className="px-4 pb-3">
+            <div className="px-4 py-3">
                 <ListSearch className="" value={query} onChange={onQuery} label="Username, email or user id" placeholder="Username, email or user id" delay={300} />
             </div>
             <div aria-live="polite" aria-busy={users.isFetching}>
