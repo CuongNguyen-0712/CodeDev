@@ -5,7 +5,7 @@ const TONES = {
     success: "bg-success",
     warning: "bg-warning",
     danger: "bg-destructive",
-    neutral: "bg-muted-foreground/60",
+    neutral: "bg-muted-foreground",
 };
 
 export const STATUS_TONE = {
