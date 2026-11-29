@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { TooltipProvider } from "@/components/shadcn/tooltip";
 
 const showAlert = vi.fn();
 const challenge = (id, title) => ({ id, title, course_title: "Angular", lesson_title: "Intro", type: "coding", difficulty: "easy", status: "open", is_published: true, points: 10 });
@@ -19,7 +20,7 @@ const { default: ChallengeManager } = await import("@/components/admin/challenge
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 const mount = () => render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ChallengeManager onSearch={() => {}} q="" /></QueryClientProvider>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><TooltipProvider><ChallengeManager onSearch={() => {}} q="" /></TooltipProvider></QueryClientProvider>
 );
 
 describe("ChallengeManager list", () => {

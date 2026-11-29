@@ -16,6 +16,7 @@ import { Input } from "@/components/shadcn/input";
 import { Label } from "@/components/shadcn/label";
 import { formatNumber } from "@/components/admin/ui/format";
 import ListSearch from "@/components/admin/ui/listSearch";
+import Panel from "@/components/admin/ui/panel";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
 import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
 
@@ -37,10 +38,14 @@ function UserPicker({ query, onQuery, users, selected, onSelect }) {
     const term = query.trim();
     const results = users.data || [];
     return (
-        <section className="overflow-hidden rounded-lg border border-border bg-card" aria-labelledby="user-search-heading">
-            <div className="border-b border-border p-3 pb-0">
-                <h2 id="user-search-heading" className="mb-2 text-sm font-semibold">Find a user</h2>
-                <ListSearch value={query} onChange={onQuery} label="Username, email or user id" placeholder="Username, email or user id" delay={300} />
+        <Panel
+            bare
+            title="Find a user"
+            className="overflow-hidden"
+            footer={results.length >= 20 && <span className="text-muted-foreground">Showing the first 20. Type more to narrow it down.</span>}
+        >
+            <div className="px-4 pb-3">
+                <ListSearch className="" value={query} onChange={onQuery} label="Username, email or user id" placeholder="Username, email or user id" delay={300} />
             </div>
             <div aria-live="polite" aria-busy={users.isFetching}>
                 {term.length < 2 ? (
@@ -80,8 +85,7 @@ function UserPicker({ query, onQuery, users, selected, onSelect }) {
                     </ul>
                 )}
             </div>
-            {results.length >= 20 && <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">Showing the first 20. Type more to narrow it down.</p>}
-        </section>
+        </Panel>
     );
 }
 
@@ -104,7 +108,7 @@ export default function AccessAdmin() {
                     <header className="flex min-w-0 items-center gap-3 rounded-lg border border-border bg-card p-4">
                         <Initial name={selected.username} className="size-10 text-base" />
                         <div className="min-w-0 flex-1">
-                            <h2 className="truncate text-lg font-semibold">{selected.username}</h2>
+                            <h2 className="truncate text-base font-semibold">{selected.username}</h2>
                             <p className="truncate text-sm text-muted-foreground">{selected.email || "No email shown"}</p>
                         </div>
                         <p className="shrink-0 text-sm text-muted-foreground tabular-nums max-sm:hidden">{levelAndPoints(selected)}</p>
@@ -175,7 +179,7 @@ export function AdjustBalance({ kind, user, onAdjusted }) {
 
     return (
         <section className="space-y-3 rounded-lg border border-border p-4" aria-labelledby={`${id}-heading`}>
-            <h3 id={`${id}-heading`} className="text-sm font-semibold">{config.title}</h3>
+            <h3 id={`${id}-heading`} className="text-sm font-medium">{config.title}</h3>
             <p className="text-sm">Current: <span className="font-medium tabular-nums">{formatNumber(current)} {config.unit}</span></p>
             <form onSubmit={submit} className="space-y-3">
                 <div className="space-y-1.5">

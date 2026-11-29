@@ -13,6 +13,8 @@ import { adminQueries } from "@/queries/premium.query";
 import { useAdminUpdateAnnouncement } from "@/mutations/premium.mutation";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import PageHeader from "@/components/admin/shell/pageHeader";
+import Panel from "@/components/admin/ui/panel";
+import RelTime from "@/components/admin/ui/relTime";
 import RowAction from "@/components/admin/ui/rowAction";
 import { formatDateTime, formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
@@ -94,7 +96,13 @@ export default function AnnouncementsPage() {
                 )}
             />
 
-            <div className="overflow-hidden rounded-lg border border-border bg-card" aria-busy={query.isPending}>
+            <Panel bare label="Announcements" busy={query.isPending} className="overflow-hidden" footer={query.hasNextPage && (
+                <div className="flex justify-center">
+                    <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
+                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
+                    </Button>
+                </div>
+            )}>
                 {query.isPending ? (
                     <ul className="divide-y divide-border">
                         {Array.from({ length: 4 }, (_, index) => <li key={index} className="px-4 py-3"><Skeleton className="h-12 w-full" /></li>)}
@@ -113,7 +121,7 @@ export default function AnnouncementsPage() {
                                         <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                                             <Badge variant={status.variant}>{status.label}</Badge>
                                             <span className="font-medium text-foreground">{describeAudience(item.audience, courses)}</span>
-                                            <span>{formatRelative(item.createdAt)}{item.createdBy ? ` by ${item.createdBy}` : ""}</span>
+                                            <span><RelTime value={item.createdAt} />{item.createdBy ? ` by ${item.createdBy}` : ""}</span>
                                         </p>
                                         <p className="text-sm font-medium break-words">{item.title}</p>
                                         <p className="line-clamp-2 text-sm break-words whitespace-pre-line text-muted-foreground">{item.body}</p>
@@ -139,15 +147,7 @@ export default function AnnouncementsPage() {
                         })}
                     </ul>
                 )}
-            </div>
-
-            {query.hasNextPage && (
-                <div className="mt-3 flex justify-center">
-                    <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
-                    </Button>
-                </div>
-            )}
+            </Panel>
 
             <ConfirmDialog
                 open={dialog?.kind === "retry"}

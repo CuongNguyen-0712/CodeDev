@@ -11,6 +11,8 @@ import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import { useAdmin } from "@/components/admin/adminContext";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import StatusDot from "@/components/admin/ui/statusDot";
+import Panel from "@/components/admin/ui/panel";
+import Toolbar from "@/components/admin/ui/toolbar";
 import { formatNumber } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
@@ -112,8 +114,14 @@ export default function ChallengeManager({ courseId, type = "", status = "", dif
     const canAct = can("challenge.update") || can("submission.read");
     return (
         <>
-            <ListSearch value={search} onChange={setSearch} label="Search challenges by title or id" delay={300} />
-            <section className="overflow-hidden rounded-lg border border-border bg-card" aria-label="Challenges" aria-busy={query.isPending}>
+            <Toolbar search={<ListSearch className="" value={search} onChange={setSearch} label="Search challenges by title or id" delay={300} />} />
+            <Panel bare label="Challenges" busy={query.isPending} className="overflow-hidden" footer={query.hasNextPage && !query.isPlaceholderData && (
+                <div className="flex items-center justify-center gap-3">
+                    <Button variant="outline" size="sm" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>
+                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
+                    </Button>
+                </div>
+            )}>
                 {query.isPending ? (
                     <ul className="divide-y divide-border"><ListSkeleton /></ul>
                 ) : query.isError ? (
@@ -152,14 +160,7 @@ export default function ChallengeManager({ courseId, type = "", status = "", dif
                         })}
                     </ul>
                 )}
-            </section>
-            {query.hasNextPage && !query.isPlaceholderData && (
-                <div className="mt-4 flex items-center justify-center gap-3">
-                    <Button variant="outline" size="sm" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>
-                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
-                    </Button>
-                </div>
-            )}
+            </Panel>
             <TestCases challenge={viewing} onClose={() => setViewing(null)} />
 
             <ConfirmDialog
