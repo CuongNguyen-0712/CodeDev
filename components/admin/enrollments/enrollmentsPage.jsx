@@ -8,6 +8,8 @@ import { adminClient } from "@/clients/premium.client";
 import { useApp } from "@/contexts/appContext";
 import { useAdmin } from "@/components/admin/adminContext";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
+import Panel from "@/components/admin/ui/panel";
+import Toolbar from "@/components/admin/ui/toolbar";
 import RowAction from "@/components/admin/ui/rowAction";
 import StatusDot from "@/components/admin/ui/statusDot";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
@@ -43,7 +45,7 @@ function UserFilter({ userId, username, onPick }) {
     }
     return (
         <div className="relative">
-            <ListSearch value={term} normalize={trim} onChange={setTerm} label="Find a user" placeholder="Find a user" delay={250} className="mb-0" />
+            <ListSearch value={term} normalize={trim} onChange={setTerm} label="Find a user" placeholder="Find a user" delay={250} className="" />
             {term.length >= 2 && (
                 <ul className="absolute left-0 top-full z-20 mt-1 max-h-72 w-full min-w-64 list-none divide-y divide-border overflow-y-auto rounded-md border border-border bg-popover shadow-md" aria-label="Matching users">
                     {found.isError ? <li className="px-3 py-2 text-sm">Search failed.</li> : items.length === 0 ? (
@@ -164,7 +166,7 @@ export default function EnrollmentsPage() {
 
     return (
         <>
-            <div className="mb-4 flex flex-wrap items-center gap-2">
+            <Toolbar filters={<>
                 <Select value={course || "any"} onValueChange={(value) => update({ course: value === "any" ? "" : value })}>
                     <SelectTrigger className="w-64" aria-label="Filter by course"><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -173,11 +175,11 @@ export default function EnrollmentsPage() {
                     </SelectContent>
                 </Select>
                 <UserFilter userId={user} username={username} onPick={(id, name) => { setPickedName(name || ""); update({ user: id }); }} />
-            </div>
+            </>} />
 
             {canGrant && user && <GrantForm user={{ publicId: user, username: username || user }} courses={courseList} />}
 
-            <section className="overflow-hidden rounded-lg border border-border bg-card" aria-label="Enrollments" aria-busy={query.isPending && query.fetchStatus !== "idle"}>
+            <Panel bare busy={query.isPending && query.fetchStatus !== "idle"}>
                 {!course && !user ? (
                     <EmptyLine>Pick a course or a user to see who is enrolled or has access.</EmptyLine>
                 ) : query.isPending ? (
@@ -191,7 +193,7 @@ export default function EnrollmentsPage() {
                         {items.map((item) => <EnrollmentRow key={`${item.user.publicId}:${item.course.id}`} item={item} canGrant={canGrant} onRevoke={setRevoking} />)}
                     </ul>
                 )}
-            </section>
+            </Panel>
 
             {query.hasNextPage && (
                 <div className="mt-4 flex items-center justify-center gap-3">

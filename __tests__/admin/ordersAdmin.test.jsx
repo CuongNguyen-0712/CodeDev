@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { TooltipProvider } from "@/components/shadcn/tooltip";
 
 let ordersFn;
 let quoteFn;
@@ -34,7 +35,7 @@ const { default: OrdersAdmin } = await import("@/components/admin/ordersAdmin");
 afterEach(() => { canPerm = () => true; cleanup(); vi.clearAllMocks(); });
 const mount = () => render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <OrdersAdmin />
+        <TooltipProvider><OrdersAdmin /></TooltipProvider>
     </QueryClientProvider>
 );
 

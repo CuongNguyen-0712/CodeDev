@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { TooltipProvider } from "@/components/shadcn/tooltip";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 
 const showAlert = vi.fn();
@@ -26,7 +27,7 @@ const { useSelection } = await import("@/components/admin/ui/batchBar");
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 const mount = () => render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ChatReports /></QueryClientProvider>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><TooltipProvider><ChatReports /></TooltipProvider></QueryClientProvider>
 );
 
 describe("batch bar", () => {
