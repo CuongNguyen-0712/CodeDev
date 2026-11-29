@@ -60,6 +60,7 @@ describe("Overview needs-attention links", () => {
             </QueryClientProvider>
         );
         const term = await screen.findByText("Open work");
-        expect(term.parentElement.textContent).toContain("2");
+        // Only draft courses wait in the mock counts (2).
+        expect(term.parentElement.querySelector("dd").textContent).toBe("2");
     });
 });

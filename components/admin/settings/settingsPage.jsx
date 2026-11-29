@@ -108,13 +108,13 @@ function Matrix({ roles }) {
                 </TableHeader>
                 <TableBody>
                     {Object.entries(byResource).map(([resource, permissions]) => [
-                        <TableRow key={`h-${resource}`}><TableCell colSpan={roles.roles.length + 1} role="rowheader" className="bg-muted/50 px-4 py-1.5 text-sm font-medium capitalize">{resource}</TableCell></TableRow>,
+                        <TableRow key={`h-${resource}`}><th colSpan={roles.roles.length + 1} scope="colgroup" className="bg-muted/50 px-4 py-1.5 text-left text-sm font-medium capitalize">{resource}</th></TableRow>,
                         ...permissions.map((permission) => (
                             <TableRow key={permission.code}>
-                                <TableCell role="rowheader" className="sticky left-0 bg-card px-4 py-2 text-left">
+                                <th scope="row" className="sticky left-0 bg-card px-4 py-2 text-left font-normal">
                                     <span className="font-mono text-xs">{permission.code}</span>
                                     {permission.description && <span className="block text-sm text-muted-foreground">{permission.description}</span>}
-                                </TableCell>
+                                </th>
                                 {roles.roles.map((role) => {
                                     const has = granted.has(`${role.code}:${permission.code}`);
                                     return <TableCell key={role.code} className="px-3 py-2 text-center">{has

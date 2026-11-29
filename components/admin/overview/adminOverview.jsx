@@ -264,12 +264,15 @@ function Stat({ label, value, href }) {
 function OverviewSkeleton() {
     return (
         <div className="space-y-4" aria-busy="true" aria-label="Loading overview">
+            <TableSkeleton rows={3} columns={2} label="Loading what needs attention" />
             <StripSkeleton />
-            <StripSkeleton />
-            <div className="grid gap-4 @4xl:grid-cols-3">
-                <Skeleton className="h-60 rounded-lg border border-border @4xl:col-span-2" />
-                <TableSkeleton rows={3} columns={2} label="Loading what needs attention" />
+            <Skeleton className="h-60 w-full rounded-lg border border-border" />
+            <div className="grid gap-4 @3xl:grid-cols-2 @6xl:grid-cols-3">
+                <Skeleton className="h-40 rounded-lg border border-border" />
+                <Skeleton className="h-40 rounded-lg border border-border" />
+                <Skeleton className="h-40 rounded-lg border border-border" />
             </div>
+            <StripSkeleton />
         </div>
     );
 }
@@ -356,7 +359,7 @@ export default function AdminOverview() {
                             <Stat label="Premium courses" value={counts.courses_premium} href={can("admin.read") && "/admin/courses?access=premium"} />
                             <Stat label="Users" value={counts.users_total} href={can("user.read") && "/admin/users"} />
                             <Stat label="Unverified" value={counts.unverified} href={can("user.read") && "/admin/users?tab=unverified"} />
-                            <Stat label="Admins" value={staff.admins || 0} href={can("user.read") && "/admin/users?role=admin"} />
+                            <Stat label="Admins" value={staff.admins || 0} />
                             <Stat label="Course managers" value={staff.course_manager || 0} href={can("user.read") && "/admin/users?role=course_manager"} />
                         </dl>
                     </Panel>
