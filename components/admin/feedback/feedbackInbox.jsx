@@ -11,7 +11,9 @@ import { useAdmin } from "@/components/admin/adminContext";
 import { useAdminSetFeedbackHandled } from "@/mutations/premium.mutation";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import RowAction from "@/components/admin/ui/rowAction";
-import { formatNumber, formatRelative } from "@/components/admin/ui/format";
+import Panel from "@/components/admin/ui/panel";
+import RelTime from "@/components/admin/ui/relTime";
+import { formatNumber } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
@@ -54,9 +56,12 @@ export default function FeedbackInbox() {
     );
 
     return (
-        <section className="space-y-3" aria-labelledby="feedback-heading">
-            <div className="flex flex-wrap items-center gap-2">
-                <h2 id="feedback-heading" className="mr-auto text-sm font-semibold">Feedback about CodeDev</h2>
+        <Panel
+            bare
+            title="Feedback about CodeDev"
+            busy={query.isPending}
+            className="overflow-hidden"
+            action={(
                 <Select value={state} onValueChange={(value) => update({ fstate: value })}>
                     <SelectTrigger className="w-44" aria-label="Filter feedback"><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -65,9 +70,16 @@ export default function FeedbackInbox() {
                         ))}
                     </SelectContent>
                 </Select>
-            </div>
-
-            <div className="overflow-hidden rounded-lg border border-border bg-card" aria-busy={query.isPending}>
+            )}
+            footer={query.hasNextPage && (
+                <div className="flex items-center justify-center gap-3">
+                    {total != null && <span className="text-sm text-muted-foreground">{formatNumber(items.length)} of {formatNumber(total)}</span>}
+                    <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
+                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
+                    </Button>
+                </div>
+            )}
+        >
                 {query.isPending ? (
                     <ul className="divide-y divide-border">
                         {Array.from({ length: 4 }, (_, index) => <li key={index} className="px-4 py-3"><Skeleton className="h-12 w-full" /></li>)}
@@ -87,7 +99,7 @@ export default function FeedbackInbox() {
                                                 ? <Link href={`/admin/users/${encodeURIComponent(item.user_id)}`} className="font-medium text-foreground hover:underline">{item.username}</Link>
                                                 : <span className="font-medium text-foreground">{item.username}</span>)
                                             : <span>Anonymous</span>}
-                                        <span>{formatRelative(item.created_at)}</span>
+                                        <RelTime value={item.created_at} />
                                         {item.handled_at && <Badge variant="success">Handled{item.handled_by ? ` by ${item.handled_by}` : ""}</Badge>}
                                     </p>
                                     <p className="text-sm font-medium break-words">{item.title}</p>
@@ -105,16 +117,6 @@ export default function FeedbackInbox() {
                         ))}
                     </ul>
                 )}
-            </div>
-
-            {query.hasNextPage && (
-                <div className="flex items-center justify-center gap-3">
-                    {total != null && <span className="text-sm text-muted-foreground">{formatNumber(items.length)} of {formatNumber(total)}</span>}
-                    <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
-                    </Button>
-                </div>
-            )}
-        </section>
+        </Panel>
     );
 }

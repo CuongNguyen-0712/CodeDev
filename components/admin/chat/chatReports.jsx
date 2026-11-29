@@ -103,10 +103,12 @@ export default function ChatReports() {
                                                 if (attachment.kind === "file") {
                                                     return (
                                                         <li key={attachment.id} className="w-full">
-                                                            <a href={src} className="inline-flex max-w-full items-center gap-2 rounded-md border border-border bg-muted px-3 py-2 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-                                                                <FileIcon name={attachment.name} className="size-4 shrink-0 text-muted-foreground" />
-                                                                <Hint content={attachment.name}><span className="truncate">{attachment.name}</span></Hint>
-                                                            </a>
+                                                            <Hint content={attachment.name}>
+                                                                <a href={src} className="inline-flex max-w-full items-center gap-2 rounded-md border border-border bg-muted px-3 py-2 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                                                                    <FileIcon name={attachment.name} className="size-4 shrink-0 text-muted-foreground" />
+                                                                    <span className="truncate">{attachment.name}</span>
+                                                                </a>
+                                                            </Hint>
                                                         </li>
                                                     );
                                                 }
