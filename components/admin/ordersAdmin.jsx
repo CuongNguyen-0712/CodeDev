@@ -183,7 +183,7 @@ export default function OrdersAdmin() {
         <>
         <PageHeader title="Orders" description={<OrdersFinding fallback="Course purchases with points and online payment." />} actions={<ExportLink kind="orders" filters={filters} />} />
         {filterBar}
-        <Panel bare busy={isPending}>
+        <Panel bare label="Orders" busy={isPending}>
             {isPending ? (
                 <ul className="divide-y divide-border"><ListSkeleton /></ul>
             ) : isError ? (

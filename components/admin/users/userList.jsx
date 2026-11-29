@@ -126,7 +126,7 @@ export default function UserList() {
                 count={total != null && <span className="text-sm text-muted-foreground">{formatNumber(total)} {total === 1 ? "user" : "users"}</span>}
             />
 
-            <Panel bare busy={query.isPending}>
+            <Panel bare label="Users" busy={query.isPending}>
                 {query.isPending ? (
                     <ul className="divide-y divide-border"><ListSkeleton /></ul>
                 ) : query.isError ? (

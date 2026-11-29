@@ -4,10 +4,10 @@ import { cn } from "@/lib/utils";
  * A titled card. `bare` drops the body padding and the header rule so a table can sit flush;
  * `busy` marks it as refreshing. The footer is pinned to the bottom of a stretched card.
  */
-export default function Panel({ title, description, badge, action, footer, bare = false, busy = false, className, children }) {
+export default function Panel({ title, label, description, badge, action, footer, bare = false, busy = false, className, children }) {
     const hasHeader = title || badge || action;
     return (
-        <section className={cn("flex flex-col rounded-lg border border-border bg-card", className)} aria-label={title} aria-busy={busy || undefined}>
+        <section className={cn("flex flex-col rounded-lg border border-border bg-card", className)} aria-label={label ?? title} aria-busy={busy || undefined}>
             {hasHeader && (
                 <header className={cn("flex items-center justify-between gap-3 px-4 py-3", !bare && "border-b border-border")}>
                     <div className="min-w-0">

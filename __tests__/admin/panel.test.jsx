@@ -30,6 +30,11 @@ describe("Panel", () => {
         expect(screen.getByRole("region").getAttribute("aria-busy")).toBe("true");
     });
 
+    it("label names the region when there is no title", () => {
+        render(<Panel label="Users" bare>body</Panel>);
+        expect(screen.getByRole("region", { name: "Users" })).toBeTruthy();
+    });
+
     it("renders the footer", () => {
         render(<Panel title="Queues" footer="See all">body</Panel>);
         expect(screen.getByText("See all")).toBeTruthy();

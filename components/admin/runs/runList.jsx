@@ -181,7 +181,7 @@ export default function RunList() {
                 </>}
             />
 
-            <Panel bare busy={query.isPending}>
+            <Panel bare label="Runs" busy={query.isPending}>
                 {query.isPending ? (
                     <ul className="divide-y divide-border">{Array.from({ length: 5 }, (_, index) => <li key={index} className="px-4 py-3"><Skeleton className="h-10 w-full" /></li>)}</ul>
                 ) : query.isError ? (

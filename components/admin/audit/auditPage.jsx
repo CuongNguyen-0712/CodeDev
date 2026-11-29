@@ -169,6 +169,7 @@ export default function AuditPage() {
 
                 <Panel
                     bare
+                    label="Audit entries"
                     busy={query.isPending}
                     className="min-w-0 overflow-hidden"
                     footer={query.hasNextPage && (

@@ -110,7 +110,7 @@ export default function PaymentsPage() {
                 </>}
             />
 
-            <Panel bare busy={query.isPending}>
+            <Panel bare label="Payments" busy={query.isPending}>
                 {query.isPending ? (
                     <ul className="divide-y divide-border"><ListSkeleton /></ul>
                 ) : query.isError ? (

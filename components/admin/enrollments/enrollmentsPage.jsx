@@ -179,7 +179,7 @@ export default function EnrollmentsPage() {
 
             {canGrant && user && <GrantForm user={{ publicId: user, username: username || user }} courses={courseList} />}
 
-            <Panel bare busy={query.isPending && query.fetchStatus !== "idle"}>
+            <Panel bare label="Enrollments" busy={query.isPending && query.fetchStatus !== "idle"}>
                 {!course && !user ? (
                     <EmptyLine>Pick a course or a user to see who is enrolled or has access.</EmptyLine>
                 ) : query.isPending ? (
