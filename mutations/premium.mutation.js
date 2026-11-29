@@ -54,6 +54,15 @@ export const useCheckout = () => {
     });
 };
 
+/** The buyer abandons a pending gateway order; the answer is the order as it now stands (cancelled, or completed if already paid). */
+export const useCancelOrder = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (orderId) => commerceClient.cancelOrder(orderId),
+        onSettled: () => invalidateOwnership(queryClient),
+    });
+};
+
 /** Asks the provider where a gateway order stands; the page writes the answer into the order cache. */
 export const useSyncOrder = () => useMutation({ mutationFn: (orderId) => commerceClient.syncOrder(orderId) });
 

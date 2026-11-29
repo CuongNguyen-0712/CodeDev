@@ -206,49 +206,79 @@ export const commerceService = {
 
         for (const row of rows) {
             try {
-                const adapter = getWebhookProvider(row.provider);
-                if (!adapter) throw new Error("provider disabled");
-
-                // No ref yet means another request's createCheckout may still attach a live link: leave it to reconcile/expiry.
-                if (adapter.cancel && !row.provider_ref) {
-                    result.failed++;
-                    continue;
-                }
-
-                let closed = true;
-                if (adapter.cancel) {
-                    try {
-                        await adapter.cancel(row.provider_ref);
-                    } catch (error) {
-                        closed = false;
-                        console.warn(`[payments] switch cancel failed ${row.payment_id} ${row.provider} ${error?.name}`);
-                    }
-                }
-
-                if (closed) {
-                    await commerceService.applyPaymentEvent({
-                        provider: row.provider,
-                        event: {
-                            eventId: `${row.provider_ref || row.payment_id}:switch:cancelled`,
-                            type: "payment.cancelled",
-                            providerRef: row.provider_ref,
-                            paymentId: row.payment_id,
-                            amountMinor: null,
-                            currency: null,
-                        },
-                        rawBody: JSON.stringify({ source: "switch", providerRef: row.provider_ref, paymentId: row.payment_id }),
-                    });
-                    result.cancelled++;
-                } else {
-                    await commerceService.syncPayment(row);
-                    result.synced++;
-                }
+                result[await commerceService.closeOpenPayment(row, "switch")]++;
             } catch (error) {
                 result.failed++;
                 console.warn(`[payments] switch failed ${row.payment_id} ${row.provider} ${error?.name}`);
             }
         }
         return result;
+    },
+
+    /**
+     * Closes one pending payment: cancels at the provider, then records `payment.cancelled`. If the provider
+     * refuses (already paid, or down) it syncs instead, so money that arrived is never closed away.
+     * Answers "cancelled" | "synced" | "failed" (no ref yet: a createCheckout may still attach a live link).
+     */
+    closeOpenPayment: async (row, source) => {
+        const adapter = getWebhookProvider(row.provider);
+        if (!adapter) throw new Error("provider disabled");
+        if (adapter.cancel && !row.provider_ref) return "failed";
+
+        let closed = true;
+        if (adapter.cancel) {
+            try {
+                await adapter.cancel(row.provider_ref);
+            } catch (error) {
+                closed = false;
+                console.warn(`[payments] ${source} cancel failed ${row.payment_id} ${row.provider} ${error?.name}`);
+            }
+        }
+
+        if (!closed) {
+            await commerceService.syncPayment(row);
+            return "synced";
+        }
+        await commerceService.applyPaymentEvent({
+            provider: row.provider,
+            event: {
+                eventId: `${row.provider_ref || row.payment_id}:${source}:cancelled`,
+                type: "payment.cancelled",
+                providerRef: row.provider_ref,
+                paymentId: row.payment_id,
+                amountMinor: null,
+                currency: null,
+            },
+            rawBody: JSON.stringify({ source, providerRef: row.provider_ref, paymentId: row.payment_id }),
+        });
+        return "cancelled";
+    },
+
+    /**
+     * The buyer abandons their own pending gateway order. Answers the order as it now stands; when the
+     * provider refused because money already arrived, that is the synced (completed) order, never a 409.
+     */
+    cancelOrder: async ({ userId, orderId }) => {
+        const row = (await commerceDb.getPaymentForSync({ userId, orderId })).rows[0];
+        if (!row) return commerceService.getOrder({ userId, orderId }); // 404, or a points order (not cancellable)
+        // Already settled (another tab, a retried request): answer it as it stands, so the call is idempotent.
+        if (row.order_status !== "pending") return commerceService.getOrder({ userId, orderId });
+        if (row.payment_status !== "pending") {
+            throw new ApiError("This order can no longer be cancelled.", 409, { code: "ORDER_NOT_CANCELLABLE", expose: true });
+        }
+        let outcome;
+        try {
+            outcome = await commerceService.closeOpenPayment(row, "user");
+        } catch (error) {
+            console.warn(`[payments] user cancel failed ${row.payment_id} ${row.provider} ${error?.name}`);
+            outcome = "failed";
+        }
+        const order = outcome === "failed" ? null : await commerceService.getOrder({ userId, orderId });
+        // Provider refused the cancel yet still reports the payment open: nothing changed, let the buyer retry.
+        if (!order || order.status === "pending") {
+            throw new ApiError("The payment provider is unavailable, please try again.", 502, { code: "PROVIDER_UNAVAILABLE", expose: true });
+        }
+        return order;
     },
 
     /**

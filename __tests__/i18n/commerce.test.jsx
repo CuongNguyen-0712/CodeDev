@@ -36,6 +36,7 @@ vi.mock("@/mutations/premium.mutation", () => {
         useRedeemCourse: mutation,
         useMockPayment: mutation,
         useSyncOrder: mutation,
+        useCancelOrder: mutation,
     };
 });
 vi.mock("@/mutations/course.mutation", () => ({ useCourseRegister: () => ({ isPending: false, mutateAsync: vi.fn() }) }));
@@ -77,6 +78,7 @@ describe("commerce strings in vi", () => {
         render(<OrderStatusPage orderId="o1" />);
         expect(screen.getByRole("heading", { level: 1, name: "Đang chờ xác nhận thanh toán" })).toBeTruthy();
         expect(screen.getByText("Thẻ/Ngân hàng")).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Hủy giao dịch" })).toBeTruthy();
     });
 
     it("commerceErrorMessage translates by error code", async () => {

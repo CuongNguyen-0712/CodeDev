@@ -19,6 +19,7 @@ const SYNC_USERS = Array.from({ length: 30 }, (_, i) => `s${i}`);
 const REC_USERS = Array.from({ length: 10 }, (_, i) => `r${i}`);
 const REF_USERS = Array.from({ length: 24 }, (_, i) => `x${i}`);
 const SW_USERS = Array.from({ length: 18 }, (_, i) => `w${i}`);
+const CAN_USERS = Array.from({ length: 6 }, (_, i) => `u${i}`);
 const courses = {};
 const originalFetch = globalThis.fetch;
 let seq = 0;
@@ -161,7 +162,7 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
         const ready = await one(`SELECT to_regclass('commerce.entitlement') AS t`);
         if (!ready.t) throw new Error("Run `npm run db:migrate` first");
 
-        for (const name of ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", ...SYNC_USERS, ...REC_USERS, ...REF_USERS, ...SW_USERS, "adm"]) await makeUser(name);
+        for (const name of ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", ...SYNC_USERS, ...REC_USERS, ...REF_USERS, ...SW_USERS, ...CAN_USERS, "adm"]) await makeUser(name);
         await makeCourse("main");
         await makeCourse("retitle");
         await makeCourse("cheap", { money: 10000 });
@@ -622,6 +623,78 @@ describe.skipIf(!hasDb)("payments: checkout by method and provider webhooks (Pos
             const first = await checkoutAs(users.w11, courses.main, "card");
             status = "canceled";
             expect(await checkoutAs(users.w11, courses.main, "card")).toEqual({ orderId: first.orderId, kind: "order" });
+        });
+    });
+
+    describe("buyer cancels a pending order", () => {
+        let canUser = 0;
+        const freshUser = () => users[CAN_USERS[canUser++]];
+        const cancel = (user, orderId) => commerceService.cancelOrder({ userId: user.publicId, orderId });
+        const payosOk = { code: "00", desc: "success", data: {} };
+
+        it("payOS: cancels the link, closes the order, and a new checkout makes a new order", async () => {
+            setEnv(providerEnv());
+            const user = freshUser();
+            stubFetch(payosCheckoutRoute());
+            const { orderId } = await checkoutAs(user, courses.main, "vietqr");
+            const ref = (await paymentOf(orderId)).provider_ref;
+
+            const calls = stubFetch({ "POST /cancel": payosOk, ...payosCheckoutRoute() });
+            expect(await cancel(user, orderId)).toMatchObject({ id: orderId, status: "cancelled" });
+            expect(calls.filter((c) => c.url.endsWith(`/v2/payment-requests/${ref}/cancel`))).toHaveLength(1);
+            expect(await eventCount(`${ref}:user:cancelled`)).toBe(1);
+
+            const again = await checkoutAs(user, courses.main, "vietqr");
+            expect(again.orderId).not.toBe(orderId);
+        });
+
+        it("Stripe: cancels the PaymentIntent and closes the order", async () => {
+            setEnv(providerEnv());
+            const user = freshUser();
+            stubFetch(stripeCheckoutRoute());
+            const { orderId } = await checkoutAs(user, courses.main, "card");
+            const calls = stubFetch({ "POST /payment_intents/": { status: "canceled" } });
+            expect(await cancel(user, orderId)).toMatchObject({ status: "cancelled" });
+            expect(calls.filter((c) => c.url.endsWith("/cancel"))).toHaveLength(1);
+        });
+
+        it("money already arrived: the refused cancel syncs and answers the completed order", async () => {
+            setEnv(providerEnv());
+            const user = freshUser();
+            stubFetch(payosCheckoutRoute());
+            const { orderId } = await checkoutAs(user, courses.main, "vietqr");
+            stubFetch({
+                "POST /cancel": () => { throw new Error("already paid"); },
+                "GET /v2/payment-requests/": { code: "00", desc: "success", data: { status: "PAID", amountPaid: 50000 } },
+            });
+            expect(await cancel(user, orderId)).toMatchObject({ status: "completed" });
+            expect(await activeEntitlementCount(orderId)).toBe(1);
+        });
+
+        it("provider down: 502 PROVIDER_UNAVAILABLE and the order stays pending", async () => {
+            setEnv(providerEnv());
+            const user = freshUser();
+            stubFetch(payosCheckoutRoute());
+            const { orderId } = await checkoutAs(user, courses.main, "vietqr");
+            stubFetch({
+                "POST /cancel": () => { throw new Error("down"); },
+                "GET /v2/payment-requests/": () => { throw new Error("down"); },
+            });
+            await expect(cancel(user, orderId)).rejects.toMatchObject({ status: 502, errorCode: "PROVIDER_UNAVAILABLE" });
+            expect((await orderRow(orderId)).status).toBe("pending");
+        });
+
+        it("another user's order is 404; cancelling twice answers the cancelled order", async () => {
+            setEnv(providerEnv());
+            const user = freshUser();
+            stubFetch(payosCheckoutRoute());
+            const { orderId } = await checkoutAs(user, courses.main, "vietqr");
+            const calls = stubFetch({ "POST /cancel": payosOk });
+            await expect(cancel(freshUser(), orderId)).rejects.toMatchObject({ status: 404 });
+            expect(calls).toHaveLength(0);
+            await cancel(user, orderId);
+            expect(await cancel(user, orderId)).toMatchObject({ status: "cancelled" }); // idempotent, no second provider call
+            expect(calls).toHaveLength(1);
         });
     });
 

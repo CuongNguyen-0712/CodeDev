@@ -32,6 +32,7 @@ import {
 import { ORDER_METHODS, ORDER_STATUS, humanize, isSafeCheckoutUrl } from "./format";
 import { useCommerceFormat } from "./useCommerceFormat";
 import { StartLearningButton } from "./startLearningButton";
+import { CancelOrderButton } from "./cancelOrderButton";
 import { SYNC_STATUSES, useOrderSync } from "./useOrderSync";
 
 // The title and text of each state are commerce.order.state.<status>.title / .text.
@@ -218,6 +219,7 @@ export default function OrderStatusPage({ orderId }) {
                                 </Link>
                             </Button>
                         )}
+                        {order.status === 'pending' && order.method === 'gateway' && <CancelOrderButton orderId={order.id} />}
                         {order.status === 'completed' && courseId && (
                             <>
                                 <StartLearningButton courseId={courseId} />

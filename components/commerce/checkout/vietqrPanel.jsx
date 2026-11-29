@@ -18,6 +18,7 @@ import { LuExternalLink, LuLoaderCircle, LuQrCode } from "react-icons/lu";
 import { SYNC_STATUSES, useOrderSync } from "../useOrderSync";
 import { isSafeCheckoutUrl } from "../format";
 import { useCommerceFormat } from "../useCommerceFormat";
+import { CancelOrderButton } from "../cancelOrderButton";
 
 const MOCK_PREFIX = '/checkout/mock/';
 
@@ -90,6 +91,14 @@ export function VietqrPanel({ courseId, money, onProblem }) {
         create();
     };
 
+    // The cancelled order must not be replayed: the next "Tạo mã QR" takes a new key.
+    const cancelled = (order) => {
+        if (order?.status !== 'cancelled') return router.push(`/orders/${order.id}`); // paid, or flagged for refund
+        setResult(null);
+        setQrImage(null);
+        idempotencyKey.current = null;
+    };
+
     const orderId = result?.orderId;
     const { data: order, dataUpdatedAt } = useQuery(commerceQueries.order(status, orderId));
     useOrderSync(orderId, Boolean(orderId) && order?.method === 'gateway' && SYNC_STATUSES.includes(order.status), dataUpdatedAt, { minIntervalMs: 20000 });
@@ -146,7 +155,10 @@ export function VietqrPanel({ courseId, money, onProblem }) {
             <div className="flex flex-col items-start gap-4">
                 <p className="text-sm font-medium">{t("earlierCode")}</p>
                 {waiting}
-                {payosLink}
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+                    {payosLink}
+                    <CancelOrderButton orderId={orderId} onDone={cancelled} className="w-full sm:w-auto" />
+                </div>
             </div>
         );
     }
@@ -182,7 +194,12 @@ export function VietqrPanel({ courseId, money, onProblem }) {
                 <Row label={t("amount")}>{amount}</Row>
                 {result.description && <Row label={t("description")}>{result.description}</Row>}
             </dl>
-            {!expired && payosLink}
+            {!expired && (
+                <div className="flex flex-col gap-2 sm:flex-row">
+                    {payosLink}
+                    <CancelOrderButton orderId={orderId} onDone={cancelled} className="w-full sm:w-auto" />
+                </div>
+            )}
         </div>
     );
 }
