@@ -12,8 +12,11 @@ import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import { QueueStrip } from "@/components/admin/runs/runList";
 import PageHeader from "@/components/admin/shell/pageHeader";
 import Finding, { plural } from "@/components/admin/ui/finding";
+import Hint from "@/components/admin/ui/hint";
+import Panel from "@/components/admin/ui/panel";
+import RelTime from "@/components/admin/ui/relTime";
 import StatusDot from "@/components/admin/ui/statusDot";
-import { formatDateTime, formatNumber, formatRelative, formatTime } from "@/components/admin/ui/format";
+import { formatNumber, formatRelative, formatTime } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
@@ -34,18 +37,6 @@ const bytes = (value) => {
     return `${(value / 1024 ** index).toFixed(index ? 1 : 0)} ${units[index]}`;
 };
 
-function Panel({ title, badge, action, bare, busy, children }) {
-    return (
-        <section className="rounded-lg border border-border bg-card" aria-label={title} aria-busy={busy}>
-            <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
-                <div className="flex min-w-0 items-center gap-2"><h2 className="text-sm font-semibold">{title}</h2>{badge}</div>
-                {action}
-            </header>
-            {bare ? children : <div className="p-5">{children}</div>}
-        </section>
-    );
-}
-
 function GrafanaLink({ url, path, label = "Open in Grafana" }) {
     if (!url) return null;
     return (
@@ -63,15 +54,17 @@ function Services({ health }) {
         { label: "Jobs", status: health.jobs?.status, detail: health.jobs?.inngest === false ? "Inline (Inngest off)" : `${formatNumber(health.jobs?.deadLettersLastHour ?? 0)} dead letters in the last hour` },
     ];
     return (
-        <dl className="mb-6 grid grid-cols-2 overflow-hidden rounded-lg border border-border bg-card @3xl:grid-cols-4">
-            {items.map((item, index) => (
-                <div key={item.label} className={cn("space-y-1 p-4", index % 2 === 1 && "border-l border-border", index > 1 && "border-t border-border @3xl:border-t-0", index === 2 && "@3xl:border-l")}>
-                    <dt className="text-xs text-muted-foreground">{item.label}</dt>
-                    <dd><StatusDot status={item.status || "unknown"} /></dd>
-                    <dd className="truncate text-xs text-muted-foreground">{item.detail}</dd>
-                </div>
-            ))}
-        </dl>
+        <Panel label="Services" bare className="mb-6">
+            <dl className="grid grid-cols-2 @3xl:grid-cols-4">
+                {items.map((item, index) => (
+                    <div key={item.label} className={cn("space-y-1 p-4", index % 2 === 1 && "border-l border-border", index > 1 && "border-t border-border @3xl:border-t-0", index === 2 && "@3xl:border-l")}>
+                        <dt className="text-sm text-muted-foreground">{item.label}</dt>
+                        <dd><StatusDot status={item.status || "unknown"} /></dd>
+                        <dd className="truncate text-sm text-muted-foreground">{item.detail}</dd>
+                    </div>
+                ))}
+            </dl>
+        </Panel>
     );
 }
 
@@ -126,7 +119,7 @@ function DeadLetters({ openCount, grafanaUrl, canResolve, onAct }) {
 
     return (
         <Panel bare busy={query.isPending} title="Dead letters" badge={openCount > 0 && <Badge variant="destructive">{formatNumber(openCount)} open</Badge>} action={<GrafanaLink url={grafanaUrl} path="/d/codedev-jobs" />}>
-            <div className="flex flex-wrap gap-2 px-5 py-3">
+            <div className="flex flex-wrap gap-2 px-4 pb-3">
                 <Select value={state} onValueChange={(value) => update({ state: value })}>
                     <SelectTrigger className="w-32" aria-label="Filter by state"><SelectValue /></SelectTrigger>
                     <SelectContent><SelectItem value="open">Open</SelectItem><SelectItem value="resolved">Resolved</SelectItem></SelectContent>
@@ -164,7 +157,7 @@ function DeadLetters({ openCount, grafanaUrl, canResolve, onAct }) {
                                         <span className="text-right text-sm text-muted-foreground">
                                             <span className="block @xl:hidden">{stateLabel}</span>
                                             <span className="block tabular-nums">{plural(letter.attempts ?? 0, "attempt")}</span>
-                                            <span className="block text-xs" title={formatDateTime(letter.created_at)}>{formatRelative(letter.created_at)}</span>
+                                            <RelTime value={letter.created_at} className="block text-sm" />
                                         </span>
                                     </button>
                                     {canResolve && open && !String(letter.kind).includes("code-run") && <RowAction icon={LuRotateCw} label="Retry" target={letter.kind} tone="primary" onClick={() => onAct({ kind: "retry", letter })} />}
@@ -247,7 +240,7 @@ export default function SystemPage() {
         <>
             <PageHeader title="System" description={finding} actions={actions}><StatusDot status={health.status} /></PageHeader>
             <Services health={health} />
-            <h2 className="mb-2 text-sm font-semibold">Code-run queue</h2>
+            <h2 className="mb-2 text-base font-semibold">Code-run queue</h2>
             <QueueStrip queue={queue} />
 
             <div className="space-y-4">
@@ -290,7 +283,7 @@ export default function SystemPage() {
                             <ul className="divide-y divide-border text-sm">
                                 {database.statements.map((statement, index) => (
                                     <li key={index} className="space-y-0.5 py-2 first:pt-0 last:pb-0">
-                                        <code className="block truncate font-mono text-xs" title={statement.query}>{statement.query}</code>
+                                        <Hint content={statement.query}><code className="block truncate font-mono text-xs">{statement.query}</code></Hint>
                                         <span className="block text-xs text-muted-foreground tabular-nums">{formatNumber(statement.calls)} calls · {statement.mean_ms} ms mean · {formatNumber(statement.total_ms)} ms total</span>
                                     </li>
                                 ))}

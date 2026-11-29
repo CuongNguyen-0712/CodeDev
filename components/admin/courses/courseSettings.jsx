@@ -6,6 +6,7 @@ import { useApp } from "@/contexts/appContext";
 import { useAdminPublish, useAdminUpdateCourse } from "@/mutations/premium.mutation";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import DangerZone from "@/components/admin/ui/dangerZone";
+import Panel from "@/components/admin/ui/panel";
 import { Button } from "@/components/shadcn/button";
 import { Checkbox } from "@/components/shadcn/checkbox";
 import { Label } from "@/components/shadcn/label";
@@ -104,8 +105,8 @@ export function CoursePublishing({ course }) {
     const { status, setStatus, request, dialog, busy } = useCourseStatus(course);
     const options = [...new Set(["draft", "published", course.publishStatus])];
     return (
-        <section className="space-y-2 rounded-lg border border-border bg-card p-4" aria-labelledby="publish-heading">
-            <h2 id="publish-heading" className="text-sm font-semibold">Publishing</h2>
+        <Panel title="Publishing">
+            <div className="space-y-2">
             <div className="flex flex-wrap items-end gap-3">
                 <div className="w-48">
                     <SimpleSelect id="publish-status" label="Status" value={status} onChange={setStatus} disabled={busy}
@@ -113,9 +114,10 @@ export function CoursePublishing({ course }) {
                 </div>
                 <Button onClick={() => request(status)} disabled={busy || status === course.publishStatus}>Apply</Button>
             </div>
-            <p className="text-xs text-muted-foreground">Unpublish or archive from the danger zone below.</p>
+            <p className="text-sm text-muted-foreground">Unpublish or archive from the danger zone below.</p>
+            </div>
             {dialog}
-        </section>
+        </Panel>
     );
 }
 
@@ -199,11 +201,8 @@ export function CourseSettings({ course, courses, taxonomy, can }) {
     return (
         <div className="space-y-4">
             {can("course.publish") && <CoursePublishing course={course} />}
-            <section className="space-y-4 rounded-lg border border-border bg-card p-4" aria-labelledby="meta-heading">
-                <div>
-                    <h2 id="meta-heading" className="text-sm font-semibold">Metadata</h2>
-                    <p className="text-xs text-muted-foreground">Metadata drives recommendations and catalog filters.</p>
-                </div>
+            <Panel title="Metadata" description="Metadata drives recommendations and catalog filters.">
+                <div className="space-y-4">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <SimpleSelect id="meta-access" label="Access model" value={form.accessModel} disabled={disabled}
                         onChange={(v) => set({ accessModel: v })} options={[{ value: "free", label: "Free" }, { value: "premium", label: "Premium" }]} />
@@ -243,7 +242,8 @@ export function CourseSettings({ course, courses, taxonomy, can }) {
                     </div>
                 </fieldset>
                 {canEdit && <div className="flex justify-end"><Button onClick={saveMetadata} disabled={update.isPending}>{update.isPending ? "Saving..." : "Save metadata"}</Button></div>}
-            </section>
+                </div>
+            </Panel>
         </div>
     );
 }

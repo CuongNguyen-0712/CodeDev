@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { TooltipProvider } from "@/components/shadcn/tooltip";
 
 const RUN_ID = "0b1f6c1e-aaaa-4bbb-8ccc-123456789abc";
 const run = {
@@ -30,7 +31,7 @@ const { default: RunDetail } = await import("@/components/admin/runs/runDetail")
 
 const mount = () => render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <RunDetail runId="r1" />
+        <TooltipProvider><RunDetail runId="r1" /></TooltipProvider>
     </QueryClientProvider>
 );
 

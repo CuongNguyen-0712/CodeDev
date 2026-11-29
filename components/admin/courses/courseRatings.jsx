@@ -15,10 +15,12 @@ import { useAdminSetRatingHidden } from "@/mutations/premium.mutation";
 import BarChart from "@/components/admin/ui/barChart";
 import HBar from "@/components/admin/ui/hBar";
 import Finding from "@/components/admin/ui/finding";
+import Panel from "@/components/admin/ui/panel";
 import RowAction from "@/components/admin/ui/rowAction";
 import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
 import { formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 
 import { LuEye, LuEyeOff, LuStar } from "react-icons/lu";
 
@@ -57,14 +59,10 @@ export default function CourseRatings({ courseId }) {
     const data = query.data;
     return (
         <div className="space-y-4">
-            <section className="rounded-lg border border-border bg-card" aria-labelledby="course-ratings-heading">
-                <header className="border-b border-border px-5 py-3">
-                    <h2 id="course-ratings-heading" className="text-sm font-semibold">Ratings</h2>
-                    <p className="text-xs text-muted-foreground">{ratingFinding(data)}</p>
-                </header>
-                <div className="grid gap-6 p-5 @3xl:grid-cols-2">
+            <Panel title="Ratings" description={ratingFinding(data)}>
+                <div className="grid gap-6 @3xl:grid-cols-2">
                     <div className="min-w-0">
-                        <h3 className="mb-3 text-xs text-muted-foreground">Visible ratings by stars</h3>
+                        <h3 className="mb-3 text-sm font-medium">Visible ratings by stars</h3>
                         <HBar
                             rows={[...data.histogram].reverse().map((row) => ({
                                 key: row.stars,
@@ -76,7 +74,7 @@ export default function CourseRatings({ courseId }) {
                         />
                     </div>
                     <div className="min-w-0">
-                        <h3 className="mb-1 text-xs text-muted-foreground">Ratings given or changed per week, last 12 weeks</h3>
+                        <h3 className="mb-1 text-sm font-medium">Ratings given or changed per week, last 12 weeks</h3>
                         <BarChart
                             data={(data.weekly || []).map((row) => ({ label: row.week, value: row.count }))}
                             label="Visible ratings given or changed per week, last 12 weeks"
@@ -86,46 +84,45 @@ export default function CourseRatings({ courseId }) {
                         />
                     </div>
                 </div>
-            </section>
+            </Panel>
 
-            <div tabIndex={data.items.length ? 0 : undefined} className="overflow-x-auto rounded-lg border border-border bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+            <Panel label="Individual ratings" bare>
                 {data.items.length === 0 ? (
                     <p className="p-4 text-sm text-muted-foreground">No ratings yet. Learners are asked at 20% and 50% of the course and when they finish it.</p>
                 ) : (
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="text-left text-xs text-muted-foreground">
-                                <th scope="col" className="px-4 py-2 font-normal">Learner</th>
-                                <th scope="col" className="px-4 py-2 font-normal">Stars</th>
-                                <th scope="col" className="px-4 py-2 font-normal @max-2xl:hidden">Updated</th>
-                                <th scope="col" className="w-0 px-4 py-2"><span className="sr-only">Actions</span></th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
+                    <Table variant="admin">
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className="px-4">Learner</TableHead>
+                                <TableHead className="px-4">Stars</TableHead>
+                                <TableHead className="px-4 @max-2xl:hidden">Updated</TableHead>
+                                <TableHead className="w-0 px-4"><span className="sr-only">Actions</span></TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {data.items.map((item) => (
-                                <tr key={item.user_id}>
-                                    <td className="max-w-0 px-4 py-2.5">
+                                <TableRow key={item.user_id}>
+                                    <TableCell className="max-w-0 px-4 py-2.5">
                                         {can("user.read")
                                             ? <Link href={`/admin/users/${encodeURIComponent(item.user_id)}`} className="block truncate hover:underline">{item.username}</Link>
                                             : <span className="block truncate">{item.username}</span>}
-                                        {item.hidden && <span className="text-xs text-muted-foreground">Hidden: not in the average</span>}
-                                    </td>
-                                    <td className="px-4 py-2.5">
+                                        {item.hidden && <span className="text-sm text-muted-foreground">Hidden: not in the average</span>}
+                                    </TableCell>
+                                    <TableCell className="px-4 py-2.5">
                                         {/* Each milestone the learner rated, the latest (the one in the average) last. */}
                                         <span className="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
                                             {(item.milestones || [{ milestone: null, stars: item.stars }]).map((m) => (
-                                                <span key={m.milestone ?? "stars"} className="flex items-center gap-1" title={`${m.milestone ? `${MILESTONE_LABEL[m.milestone]}: ` : ""}${starsLabel(m.stars)} out of 5`}>
-                                                    {m.milestone && <span className="text-xs text-muted-foreground">{MILESTONE_LABEL[m.milestone]}</span>}
+                                                <span key={m.milestone ?? "stars"} className="flex items-center gap-1">
+                                                    {m.milestone && <span className="text-sm text-muted-foreground">{MILESTONE_LABEL[m.milestone]}</span>}
                                                     <LuStar className="size-3.5 text-xp fill-xp/20" aria-hidden="true" />
-                                                    {m.stars}
-                                                    <span className="sr-only">out of 5</span>
+                                                    {m.stars} of 5
                                                 </span>
                                             ))}
                                             {item.hidden && <Badge variant="muted">Hidden</Badge>}
                                         </span>
-                                    </td>
-                                    <td className="px-4 py-2.5 text-muted-foreground @max-2xl:hidden">{formatRelative(item.updated_at)}</td>
-                                    <td className="px-4 py-2.5 text-right">
+                                    </TableCell>
+                                    <TableCell className="px-4 py-2.5 text-muted-foreground @max-2xl:hidden">{formatRelative(item.updated_at)}</TableCell>
+                                    <TableCell className="px-4 py-2.5 text-right">
                                         <RowAction
                                             icon={item.hidden ? LuEye : LuEyeOff}
                                             label={item.hidden ? "Show" : "Hide"}
@@ -133,13 +130,13 @@ export default function CourseRatings({ courseId }) {
                                             tone={item.hidden ? "primary" : "danger"}
                                             onClick={() => setTarget(item)}
                                         />
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 )}
-            </div>
+            </Panel>
 
             <ConfirmDialog
                 open={Boolean(target)}

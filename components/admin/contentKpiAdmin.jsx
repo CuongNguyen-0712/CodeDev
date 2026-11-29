@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { formatDateTime } from "@/components/admin/ui/format";
 import Finding from "@/components/admin/ui/finding";
+import Panel from "@/components/admin/ui/panel";
 import ChallengeManager from "@/components/admin/challenges/challengeManager";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
@@ -27,18 +28,6 @@ const number = (value) => (value === null || value === undefined ? "-" : String(
 
 function Loading() {
     return <TableSkeleton rows={4} columns={5} label="Loading course figures" />;
-}
-
-function Section({ title, description, children }) {
-    return (
-        <section className="space-y-3">
-            <header className="space-y-0.5">
-                <h2 className="text-base font-semibold">{title}</h2>
-                {description && <p className="text-sm text-muted-foreground">{description}</p>}
-            </header>
-            {children}
-        </section>
-    );
 }
 
 function EmptyRow({ colSpan, children }) {
@@ -102,10 +91,11 @@ function ExpAudit() {
     const { data, isFetching, isError, refetch } = useQuery(adminQueries.expAudit(requested));
 
     return (
-        <Section
+        <Panel
             title="EXP audit"
             description="Ledger reconciliation and the last 24 hours' anomalies. Runs daily (cron); this only reports, it never changes EXP."
         >
+            <div className="space-y-3">
             <Button size="sm" variant="outline" disabled={isFetching} onClick={() => (requested ? refetch() : setRequested(true))}>
                 {isFetching ? "Running..." : data ? "Run again" : "Run audit"}
             </Button>
@@ -180,21 +170,24 @@ function ExpAudit() {
                     </div>
                 </div>
             )}
-        </Section>
+            </div>
+        </Panel>
     );
 }
 
 /** The course's finding: the tried challenge with the lowest pass rate. */
 function HardestChallenge({ challenges }) {
     const hardest = challenges.filter((c) => c.tried > 0 && c.passRate != null).sort((a, b) => a.passRate - b.passRate)[0];
-    if (!hardest) return <p className="text-sm text-muted-foreground">No learner has tried a challenge of this course yet.</p>;
+    if (!hardest) return <Panel label="Hardest challenge"><p className="text-sm text-muted-foreground">No learner has tried a challenge of this course yet.</p></Panel>;
     return (
-        <p className="rounded-lg border border-border bg-card px-4 py-3 text-sm">
-            <Finding tone={hardest.passRate < 0.5 ? "attention" : "good"}>
-                Hardest challenge: <span className="font-medium">{hardest.title}</span>, {percent(hardest.passRate)} of {hardest.tried} learners passed
-                {hardest.avgAttemptsToPass != null && <>, after {number(hardest.avgAttemptsToPass)} attempts on average</>}.
-            </Finding>
-        </p>
+        <Panel label="Hardest challenge">
+            <p className="text-sm">
+                <Finding tone={hardest.passRate < 0.5 ? "attention" : "good"}>
+                    Hardest challenge: <span className="font-medium">{hardest.title}</span>, {percent(hardest.passRate)} of {hardest.tried} learners passed
+                    {hardest.avgAttemptsToPass != null && <>, after {number(hardest.avgAttemptsToPass)} attempts on average</>}.
+                </Finding>
+            </p>
+        </Panel>
     );
 }
 
@@ -214,7 +207,7 @@ export default function ContentKpiAdmin() {
     const data = kpis.data;
 
     return (
-        <div className="space-y-8">
+        <div className="space-y-4">
             <div className="flex flex-wrap gap-4">
                 <div className="w-full max-w-md space-y-1.5">
                     <Label htmlFor="kpi-course">Course</Label>
@@ -262,30 +255,34 @@ export default function ContentKpiAdmin() {
 
             {data && <HardestChallenge challenges={data.challenges} />}
 
-            <Section
-                title="Challenges"
-                description={courseId
-                    ? "Every challenge of the course, published or not. Attempts to pass counts the passing attempt (1 = passed first try); KPIs cover published quiz and coding challenges."
-                    : "Every challenge of every course. Pick a course to see pass rate and attempts to pass."}
-            >
+            {/* ChallengeManager draws its own panel, so only the heading and its explanation sit above it. */}
+            <div className="space-y-3">
+                <div className="space-y-0.5">
+                    <h2 className="text-base font-semibold">Challenges</h2>
+                    <p className="text-sm text-muted-foreground">{courseId
+                        ? "Every challenge of the course, published or not. Attempts to pass counts the passing attempt (1 = passed first try); KPIs cover published quiz and coding challenges."
+                        : "Every challenge of every course. Pick a course to see pass rate and attempts to pass."}</p>
+                </div>
                 <ChallengeManager courseId={courseId} type={filters.type} status={filters.status} difficulty={filters.difficulty} q={filters.q} onSearch={(q) => setFilters({ q })} kpis={kpiById} />
-            </Section>
+            </div>
 
             {kpis.isPending && courseId && <Loading />}
             {kpis.isError && <ErrorReload refetch={kpis.refetch} />}
             {data && (
                 <>
-                    <Section title="Completion by tier" description="Every course that is not deleted; unenrolled learners excluded.">
-                        <TierSummary tiers={data.tiers} />
-                        <p className="text-sm">
-                            This course ({data.course.level || "no level"}): {data.completion.completed} of {data.completion.enrolled} enrolled
-                            learners completed ({percent(data.completion.completionRate)}).
-                        </p>
-                    </Section>
+                    <Panel title="Completion by tier" description="Every course that is not deleted; unenrolled learners excluded.">
+                        <div className="space-y-3">
+                            <TierSummary tiers={data.tiers} />
+                            <p className="text-sm">
+                                This course ({data.course.level || "no level"}): {data.completion.completed} of {data.completion.enrolled} enrolled
+                                learners completed ({percent(data.completion.completionRate)}).
+                            </p>
+                        </div>
+                    </Panel>
 
-                    <Section title="True/False statements most learners get wrong" description="First answer of each learner only.">
+                    <Panel title="True/False statements most learners get wrong" description="First answer of each learner only.">
                         <HardStatements statements={data.hardStatements} thresholds={data.thresholds} />
-                    </Section>
+                    </Panel>
                 </>
             )}
 

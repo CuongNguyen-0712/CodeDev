@@ -6,6 +6,7 @@ import { useApp } from "@/contexts/appContext";
 import { useAdminRemoveOffer, useAdminSetOffer } from "@/mutations/premium.mutation";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import { SimpleSelect } from "@/components/admin/courses/courseSettings";
+import Panel from "@/components/admin/ui/panel";
 import { formatMoney, formatNumber } from "@/components/admin/ui/format";
 import { Button } from "@/components/shadcn/button";
 import { Input } from "@/components/shadcn/input";
@@ -56,8 +57,8 @@ export default function CoursePricing({ course }) {
     };
 
     return (
-        <section className="space-y-3 rounded-lg border border-border bg-card p-4" aria-labelledby="price-heading">
-            <h2 id="price-heading" className="text-sm font-semibold">Prices</h2>
+        <Panel title="Prices">
+            <div className="space-y-3">
             {course.accessModel !== "premium" ? (
                 <p className="text-sm text-muted-foreground">Free course: switch the access model to premium in Settings to set prices.</p>
             ) : (
@@ -85,6 +86,7 @@ export default function CoursePricing({ course }) {
                     </div>
                 </>
             )}
+            </div>
             <ConfirmDialog
                 open={Boolean(pendingConfirm)}
                 onOpenChange={(open) => { if (!open) setPendingConfirm(null); }}
@@ -95,6 +97,6 @@ export default function CoursePricing({ course }) {
                 reasonLabel="Reason"
                 onConfirm={(reason) => pendingConfirm?.run(reason)}
             />
-        </section>
+        </Panel>
     );
 }
