@@ -44,10 +44,10 @@ const SLOW_WAIT_SEC = 60;
 /** Queue per sandbox (the screen's signature element, docs/admin-panel-plan.md 5.5). */
 export function QueueStrip({ queue }) {
     if (!queue?.length) {
-        return <Panel className="mb-6"><p className="text-sm text-muted-foreground">No run is waiting or running. The queue is clear.</p></Panel>;
+        return <Panel label="Queue per sandbox" className="mb-6"><p className="text-sm text-muted-foreground">No run is waiting or running. The queue is clear.</p></Panel>;
     }
     return (
-        <Panel bare className="mb-6">
+        <Panel bare label="Queue per sandbox" className="mb-6">
             <ul aria-label="Queue per sandbox" className="divide-y divide-border">
                 {queue.map((lane) => {
                     const slow = lane.oldest_wait_sec > SLOW_WAIT_SEC;

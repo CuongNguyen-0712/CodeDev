@@ -386,7 +386,7 @@ export default function UserDetail({ userId }) {
 
             <TabBar tabs={tabs} value={tab} onChange={(key) => updateUrl({ tab: key })} label="User sections" />
 
-            <div role="tabpanel">
+            <div>
                 {tab === "activity" && <Activity userId={userId} />}
                 {tab === "learning" && <Learning user={user} can={can} />}
                 {tab === "runs" && <Runs userId={userId} />}

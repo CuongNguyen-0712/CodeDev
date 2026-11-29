@@ -119,7 +119,7 @@ function DeadLetters({ openCount, grafanaUrl, canResolve, onAct }) {
 
     return (
         <Panel bare busy={query.isPending} title="Dead letters" badge={openCount > 0 && <Badge variant="destructive">{formatNumber(openCount)} open</Badge>} action={<GrafanaLink url={grafanaUrl} path="/d/codedev-jobs" />}>
-            <div className="flex flex-wrap gap-2 px-4 pb-3">
+            <div className="flex flex-wrap gap-2 px-4 py-3">
                 <Select value={state} onValueChange={(value) => update({ state: value })}>
                     <SelectTrigger className="w-32" aria-label="Filter by state"><SelectValue /></SelectTrigger>
                     <SelectContent><SelectItem value="open">Open</SelectItem><SelectItem value="resolved">Resolved</SelectItem></SelectContent>
@@ -129,7 +129,7 @@ function DeadLetters({ openCount, grafanaUrl, canResolve, onAct }) {
                     <SelectContent><SelectItem value="any">Any source</SelectItem><SelectItem value="inngest">Inngest</SelectItem><SelectItem value="outbox">Outbox</SelectItem></SelectContent>
                 </Select>
             </div>
-            <div className="border-t border-border">
+            <div>
                 {query.isPending ? (
                     <ul className="divide-y divide-border"><ListSkeleton /></ul>
                 ) : query.isError ? (
@@ -157,7 +157,7 @@ function DeadLetters({ openCount, grafanaUrl, canResolve, onAct }) {
                                         <span className="text-right text-sm text-muted-foreground">
                                             <span className="block @xl:hidden">{stateLabel}</span>
                                             <span className="block tabular-nums">{plural(letter.attempts ?? 0, "attempt")}</span>
-                                            <RelTime value={letter.created_at} className="block text-sm" />
+                                            <RelTime plain value={letter.created_at} className="block text-sm" />
                                         </span>
                                     </button>
                                     {canResolve && open && !String(letter.kind).includes("code-run") && <RowAction icon={LuRotateCw} label="Retry" target={letter.kind} tone="primary" onClick={() => onAct({ kind: "retry", letter })} />}

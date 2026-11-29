@@ -216,7 +216,7 @@ export default function OrdersAdmin() {
                                     <span className="block tabular-nums text-foreground">
                                         {order.payment_method === "points" ? `${order.points_total} pts` : formatMoney(order.amount_minor, order.currency)}
                                     </span>
-                                    <RelTime value={order.created_at} className="block text-xs" />
+                                    <RelTime plain value={order.created_at} className="block text-xs" />
                                 </span>
                             </button>
                             {can("order.refund") && canRefund(order) && (

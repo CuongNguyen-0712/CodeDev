@@ -19,7 +19,7 @@ function Table({
       tabIndex={0}
       className={cn(
         "relative w-full overflow-x-auto rounded-[inherit] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-        admin && "group/table",
+        (admin || stickyHead) && "group/table",
         stickyHead && "md:max-h-[70dvh] md:overflow-y-auto"
       )}
     >
@@ -98,7 +98,7 @@ function TableHead({
     <th
       data-slot="table-head"
       className={cn(
-        "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px] group-data-[variant=admin]/table:bg-muted group-data-[variant=admin]/table:text-xs group-data-[variant=admin]/table:text-muted-foreground group-data-[sticky=true]/table:md:sticky group-data-[sticky=true]/table:md:top-0 group-data-[sticky=true]/table:md:z-10",
+        "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px] group-data-[variant=admin]/table:bg-muted group-data-[variant=admin]/table:text-xs group-data-[variant=admin]/table:text-muted-foreground group-data-[sticky=true]/table:md:sticky group-data-[sticky=true]/table:md:top-0 group-data-[sticky=true]/table:md:z-10 group-data-[sticky=true]/table:md:shadow-[inset_0_-1px_0_var(--border)]",
         className
       )}
       {...props}

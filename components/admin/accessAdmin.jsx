@@ -105,14 +105,16 @@ export default function AccessAdmin() {
 
             {selected ? (
                 <div className="min-w-0 space-y-6">
-                    <header className="flex min-w-0 items-center gap-3 rounded-lg border border-border bg-card shadow-sm dark:shadow-none p-4">
+                    <Panel label={`${selected.username} profile`}>
+                    <div className="flex min-w-0 items-center gap-3">
                         <Initial name={selected.username} className="size-10 text-base" />
                         <div className="min-w-0 flex-1">
                             <h2 className="truncate text-base font-semibold">{selected.username}</h2>
                             <p className="truncate text-sm text-muted-foreground">{selected.email || "No email shown"}</p>
                         </div>
                         <p className="shrink-0 text-sm text-muted-foreground tabular-nums max-sm:hidden">{levelAndPoints(selected)}</p>
-                    </header>
+                    </div>
+                    </Panel>
                     {can("points.adjust") && <AdjustBalance key={selected.id} kind="points" user={selected} onAdjusted={(points) => setSelected({ ...selected, points })} />}
                     {can("points.adjust") && <AdjustBalance key={`x-${selected.id}`} kind="exp" user={selected} onAdjusted={(exp) => setSelected({ ...selected, exp })} />}
                     {can("user.read") && (
@@ -178,8 +180,8 @@ export function AdjustBalance({ kind, user, onAdjusted }) {
     };
 
     return (
-        <section className="space-y-3 rounded-lg border border-border p-4" aria-labelledby={`${id}-heading`}>
-            <h3 id={`${id}-heading`} className="text-sm font-medium">{config.title}</h3>
+        <Panel title={config.title}>
+            <div className="space-y-3">
             <p className="text-sm">Current: <span className="font-medium tabular-nums">{formatNumber(current)} {config.unit}</span></p>
             <form onSubmit={submit} className="space-y-3">
                 <div className="space-y-1.5">
@@ -207,6 +209,7 @@ export function AdjustBalance({ kind, user, onAdjusted }) {
                 reasonLabel="Reason"
                 onConfirm={apply}
             />
-        </section>
+            </div>
+        </Panel>
     );
 }

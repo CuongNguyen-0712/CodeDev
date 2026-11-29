@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -79,6 +79,7 @@ function NavItems({ items, activeKey, counts = {} }) {
 
 function Crumbs({ pathname }) {
     const crumbName = useRegisteredCrumbName();
+    const lastRef = useRef(null);
     const segments = pathname.split("/").filter(Boolean).slice(1);
     const section = [...ADMIN_NAV, ...ADMIN_FOOTER_NAV].find((item) => item.href === `/admin/${segments[0]}`);
 
@@ -100,7 +101,7 @@ function Crumbs({ pathname }) {
                         <BreadcrumbSeparator key={`s-${href}`} className="shrink-0" />,
                         <BreadcrumbItem key={href} className={last ? "min-w-0" : "shrink-0"}>
                             {last
-                                ? <Hint content={label}><BreadcrumbPage className="truncate">{label}</BreadcrumbPage></Hint>
+                                ? <Hint content={label} when={() => lastRef.current && lastRef.current.scrollWidth > lastRef.current.clientWidth}><BreadcrumbPage ref={lastRef} className="truncate">{label}</BreadcrumbPage></Hint>
                                 : <BreadcrumbLink asChild><Link href={href}>{label}</Link></BreadcrumbLink>}
                         </BreadcrumbItem>,
                     ];
@@ -195,7 +196,7 @@ export default function AdminShell({ permissions, environment, user, children })
     // The viewer's time zone is read after mount (the server renders UTC); dates re-render when it changes.
     const zone = useAdminTimeZoneStore((s) => s.zone);
     useEffect(() => useAdminTimeZoneStore.getState().hydrate(), []);
-    const settled = useSettled(`${pathname}|${zone}`);
+    const settled = useSettled(`${pathname}|${zone}`, 1500);
 
     return (
         <AdminProvider permissions={permissions} environment={environment}>

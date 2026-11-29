@@ -47,4 +47,11 @@ describe("RelTime", () => {
         fireEvent.focus(time);
         expect((await screen.findByRole("tooltip")).textContent).toContain(formatDateTime("2026-11-29T08:00:00Z"));
     });
+
+    it("plain renders a bare time with no tab stop", () => {
+        const { container } = wrap(<RelTime plain value="2026-11-29T08:00:00Z" />);
+        const time = container.querySelector("time");
+        expect(time).toBeTruthy();
+        expect(time.hasAttribute("tabindex")).toBe(false);
+    });
 });

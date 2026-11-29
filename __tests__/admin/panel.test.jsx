@@ -27,6 +27,15 @@ describe("Panel", () => {
         expect(screen.getByText("body").className).not.toContain("p-4");
     });
 
+    it("keeps the header rule when bare, and rounds the body to the card", () => {
+        render(<Panel title="Queues" bare>body</Panel>);
+        expect(document.querySelector("header").className).toContain("border-b");
+        expect(screen.getByText("body").className).toContain("rounded-b-[inherit]");
+        cleanup();
+        render(<Panel label="Users" bare>body</Panel>);
+        expect(screen.getByText("body").className).toContain("rounded-[inherit]");
+    });
+
     it("renders no header without title, badge or action", () => {
         render(<Panel>body</Panel>);
         expect(document.querySelector("header")).toBeNull();

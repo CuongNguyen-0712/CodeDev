@@ -9,7 +9,6 @@ import { adminKeys } from "@/keys/admin.keys";
 import { LOW_RATING } from "@/lib/ratingRules";
 import { useAdmin } from "@/components/admin/adminContext";
 import PageHeader from "@/components/admin/shell/pageHeader";
-import Hint from "@/components/admin/ui/hint";
 import Panel from "@/components/admin/ui/panel";
 import BarChart from "@/components/admin/ui/barChart";
 import HBar from "@/components/admin/ui/hBar";
@@ -241,7 +240,7 @@ function TopCourses({ courses, can }) {
                 rows={courses.map((course) => ({
                     key: course.id,
                     label: can("admin.read")
-                        ? <Hint content={course.title}><Link href={`/admin/courses/${encodeURIComponent(course.id)}`} className="hover:underline">{course.title}</Link></Hint>
+                        ? <Link href={`/admin/courses/${encodeURIComponent(course.id)}`} className="hover:underline">{course.title}</Link>
                         : course.title,
                     value: course.registrations,
                     detail: `${Math.round((course.registrations / Math.max(1, total)) * 100)}% · ${formatNumber(course.completed)} finished`,
@@ -266,11 +265,11 @@ function OverviewSkeleton() {
         <div className="space-y-4" aria-busy="true" aria-label="Loading overview">
             <TableSkeleton rows={3} columns={2} label="Loading what needs attention" />
             <StripSkeleton />
-            <Skeleton className="h-60 w-full rounded-lg border border-border" />
+            <Skeleton className="h-60 w-full rounded-lg border border-border shadow-sm dark:shadow-none" />
             <div className="grid gap-4 @3xl:grid-cols-2 @6xl:grid-cols-3">
-                <Skeleton className="h-40 rounded-lg border border-border" />
-                <Skeleton className="h-40 rounded-lg border border-border" />
-                <Skeleton className="h-40 rounded-lg border border-border" />
+                <Skeleton className="h-40 rounded-lg border border-border shadow-sm dark:shadow-none" />
+                <Skeleton className="h-40 rounded-lg border border-border shadow-sm dark:shadow-none" />
+                <Skeleton className="h-40 rounded-lg border border-border shadow-sm dark:shadow-none" />
             </div>
             <StripSkeleton />
         </div>

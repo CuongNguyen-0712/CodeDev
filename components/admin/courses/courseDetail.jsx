@@ -216,7 +216,7 @@ export default function CourseDetail({ courseId }) {
                                         </span>
                                     )}
                                 >
-                                    <ol className="divide-y divide-border border-t border-border">
+                                    <ol className="divide-y divide-border">
                                         {module.lessons.map((lesson, lessonIndex) => (
                                             <li key={lesson.id} className="flex flex-col gap-1 px-4 py-2 @xl:flex-row @xl:items-center @xl:justify-between @xl:gap-3">
                                                 <span className="min-w-0">
