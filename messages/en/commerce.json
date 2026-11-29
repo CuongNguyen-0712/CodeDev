@@ -33,7 +33,8 @@
     "COURSE_ACCESS_REQUIRED": "You need to buy or redeem this course before you can start it.",
     "tooManyRequests": "Too many requests. Please wait a moment and try again.",
     "generic": "Something went wrong. Please try again.",
-    "paymentPageFailed": "The payment page could not be opened."
+    "paymentPageFailed": "The payment page could not be opened.",
+    "ORDER_NOT_CANCELLABLE": "This order can no longer be cancelled."
   },
   "startLearning": {
     "label": "Start learning",
@@ -287,5 +288,17 @@
     "cardFailedTitle": "Card payment failed",
     "cardFailedMessage": "The card could not be charged. Check the details or try another card.",
     "priceChangedMessage": "The price of this course changed. Nothing was charged. Review the new price and try again."
+  },
+  "cancelOrder": {
+    "label": "Cancel transaction",
+    "cancelling": "Cancelling...",
+    "title": "Cancel this transaction?",
+    "description": "The QR code will stop working. If you already transferred the money, the order is confirmed instead of cancelled.",
+    "keep": "Keep it",
+    "confirm": "Cancel transaction",
+    "done": "Transaction cancelled.",
+    "alreadyPaid": "Your payment already arrived, so the order was not cancelled.",
+    "failed": "Could not cancel the transaction. Please try again.",
+    "changed": "The order changed meanwhile and was not cancelled. See the order for details."
   }
 }

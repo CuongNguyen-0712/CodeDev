@@ -33,7 +33,8 @@
     "COURSE_ACCESS_REQUIRED": "Bạn cần mua hoặc đổi điểm cho khóa học này trước khi bắt đầu học.",
     "tooManyRequests": "Quá nhiều yêu cầu. Vui lòng chờ một lát rồi thử lại.",
     "generic": "Đã xảy ra lỗi. Vui lòng thử lại.",
-    "paymentPageFailed": "Không mở được trang thanh toán."
+    "paymentPageFailed": "Không mở được trang thanh toán.",
+    "ORDER_NOT_CANCELLABLE": "Đơn hàng này không thể hủy nữa."
   },
   "startLearning": {
     "label": "Bắt đầu học",
@@ -287,5 +288,17 @@
     "cardFailedTitle": "Thanh toán thẻ không thành công",
     "cardFailedMessage": "Không thể trừ tiền từ thẻ này. Hãy kiểm tra thông tin hoặc dùng thẻ khác.",
     "priceChangedMessage": "Giá khóa học đã thay đổi. Chưa có khoản nào bị trừ. Hãy xem giá mới rồi thử lại."
+  },
+  "cancelOrder": {
+    "label": "Hủy giao dịch",
+    "cancelling": "Đang hủy...",
+    "title": "Hủy giao dịch này?",
+    "description": "Mã QR sẽ không dùng được nữa. Nếu bạn đã chuyển khoản, đơn hàng sẽ được xác nhận thay vì bị hủy.",
+    "keep": "Giữ lại",
+    "confirm": "Hủy giao dịch",
+    "done": "Đã hủy giao dịch.",
+    "alreadyPaid": "Thanh toán đã nhận được, đơn hàng không bị hủy.",
+    "failed": "Không hủy được giao dịch. Vui lòng thử lại.",
+    "changed": "Đơn hàng đã thay đổi trạng thái, không bị hủy. Xem chi tiết trong đơn hàng."
   }
 }

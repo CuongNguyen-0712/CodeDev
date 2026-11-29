@@ -9,6 +9,7 @@ Learners buy premium courses with VietQR (payOS) or a card (Stripe PaymentIntent
 - Card: the form uses Stripe Elements (three separate fields). `@stripe/stripe-js/pure` loads lazily, only when the card method is chosen. The PaymentIntent is created only when the buyer presses pay. A declined card keeps the same PaymentIntent, so the buyer can try another card without a new order. 3-D Secure runs through Stripe's own challenge.
 - The checkout call answers one of four kinds: `redirect` (mock provider), `qr` (VietQR), `card` (PaymentIntent client secret) and `order` (nothing left to pay, go to `/orders/<orderId>`).
 - Method switch: creating a checkout with one method cancels the buyer's open order of the other method for that course (payOS cancels the payment link, Stripe cancels the PaymentIntent) and closes it as cancelled. If the other provider cannot cancel it, the app syncs the order instead, so a payment that already arrived is not lost.
+- Cancel: while the QR is shown (and on the order page of a pending gateway order) the buyer can press "Hủy giao dịch" and confirm. `POST /api/commerce/orders/<orderId>/cancel` cancels at the provider first, then closes the order as cancelled (event `<providerRef>:user:cancelled`). If the provider refuses because the money already arrived, the order is synced and comes back `completed`. If the provider is down the answer is 502 `PROVIDER_UNAVAILABLE` and the order stays pending. An order that is no longer pending is answered as it stands (cancelling twice is safe); a pending order whose payment is no longer pending answers 409 `ORDER_NOT_CANCELLABLE`. Any answer other than `cancelled` (paid, or flagged for refund after a partial transfer) opens the order page. After a cancel the panel takes a new idempotency key, so the next QR is a new order.
 - Reprice: a reused open order whose price changed is cancelled at the provider and a fresh order is made at the new price. If that cancel fails and no payment arrived, checkout answers 409 `ORDER_CHANGED`; the panel drops its idempotency key and the buyer tries again.
 - Errors show as a toast below `md` and as an inline alert from `md`.
 
@@ -18,11 +19,12 @@ Access is granted only from a verified webhook or from the provider's status API
 
 | | production | staging (Vercel Preview) | local |
 |---|---|---|---|
-| `PAYMENT_METHODS` | `vietqr` | `vietqr` | `vietqr,card` |
+| `PAYMENT_METHODS` | `vietqr,card` | `vietqr` | `vietqr,card` |
 | `PAYMENT_PROVIDER` | `payos` | `mock` | `mock`, or `payos` with its own channel |
 | Stripe keys | `rk_live_` / `sk_live_`, only in Vercel Production | none | `sk_test_` / `rk_test_` in `.env.local` |
-| `STRIPE_WEBHOOK_SECRET` | not set yet (card off) | none | from `stripe listen` |
+| `STRIPE_WEBHOOK_SECRET` | live endpoint `whsec_` | none | from `stripe listen` |
 
+- `PAYMENT_PROVIDER` is one name, never a list. It picks the VietQR provider only; card always uses Stripe. `payos,stripe` matches nothing and turns VietQR off; `envCheck` reports it in production.
 - `PAYMENT_METHODS` (comma list of `vietqr`, `card`; default `vietqr`) gates new checkouts only. Webhooks and the hourly reconcile follow each provider's keys, so old orders still settle after a method is turned off.
 - The Stripe key mode must match the environment: production accepts only `_live_` keys, every other environment only `_test_` keys. A mismatch disables Stripe, and `lib/envCheck.mjs` reports it.
 - `mock` is never enabled in production.
@@ -62,9 +64,9 @@ payOS has no sandbox. Every test is a real bank transfer.
 4. Copy the endpoint's `whsec_` value into `STRIPE_WEBHOOK_SECRET` in Vercel. Copy the live publishable key (`pk_live_`) into `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` in Vercel Production and redeploy: the card form needs it.
 5. Test keys belong in `.env.local`, not `.env`, so they never reach production.
 
-### Turning card on in production later
+### Turning card on in production
 
-Until then production ships `PAYMENT_METHODS=vietqr` and no `STRIPE_WEBHOOK_SECRET`. Without the secret the Stripe provider is fully off, webhook included. `envCheck` only warns ("card payments off") while `card` is not in `PAYMENT_METHODS`.
+Without `STRIPE_WEBHOOK_SECRET` the Stripe provider is fully off, webhook included. `envCheck` only warns ("card payments off") while `card` is not in `PAYMENT_METHODS`.
 
 1. Create the live endpoint and set `STRIPE_WEBHOOK_SECRET` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (steps above).
 2. Add `card` to `PAYMENT_METHODS`.
