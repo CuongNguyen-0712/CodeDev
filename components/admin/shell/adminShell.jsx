@@ -11,7 +11,11 @@ import {
     SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger,
 } from "@/components/shadcn/sidebar";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/shadcn/breadcrumb";
+import { Button } from "@/components/shadcn/button";
+import { Kbd } from "@/components/shadcn/kbd";
 import { LogoMark } from "@/components/ui/logo";
+import Hint from "@/components/admin/ui/hint";
+import useSettled from "@/components/admin/ui/useSettled";
 import { AdminProvider } from "@/components/admin/adminContext";
 import StepUpDialog from "@/components/admin/mfa/stepUpDialog";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
@@ -34,15 +38,14 @@ const roleName = (rank) => (rank >= 100 ? "Super admin" : rank >= 80 ? "Admin" :
 
 // Quiet rows with muted icons; the open screen is the one violet-tinted row (its icon in the brand ink).
 // Same treatment as the learner sidebar (components/ui/dashboard.jsx): dark item text with grey icons,
-// the current page a violet pill with a 3px bar on its left edge.
+// the current page a violet pill.
 const NAV_BUTTON = [
     "relative h-8 gap-2.5 px-2.5 text-foreground/85 hover:text-foreground [&>svg]:text-muted-foreground hover:[&>svg]:text-foreground",
     "data-[active=true]:bg-primary-soft data-[active=true]:font-semibold data-[active=true]:text-primary-soft-foreground data-[active=true]:[&>svg]:text-primary-ink",
-    "data-[active=true]:before:absolute data-[active=true]:before:inset-y-1.5 data-[active=true]:before:left-0 data-[active=true]:before:w-[3px] data-[active=true]:before:rounded-r-full data-[active=true]:before:bg-primary",
 ].join(" ");
 
 const ENVIRONMENTS = {
-    production: { label: "Production", chip: "border-warning/30 bg-warning-soft text-warning", dot: "bg-warning" },
+    production: { label: "Production", chip: "border-border bg-muted text-foreground", dot: "bg-foreground" },
     staging: { label: "Staging", chip: "border-info/30 bg-info-soft text-info", dot: "bg-info" },
     development: { label: "Development", chip: "border-success/30 bg-success-soft text-success", dot: "bg-success" },
 };
@@ -97,7 +100,7 @@ function Crumbs({ pathname }) {
                         <BreadcrumbSeparator key={`s-${href}`} className="shrink-0" />,
                         <BreadcrumbItem key={href} className={last ? "min-w-0" : "shrink-0"}>
                             {last
-                                ? <BreadcrumbPage className="truncate" title={label}>{label}</BreadcrumbPage>
+                                ? <Hint content={label}><BreadcrumbPage className="truncate">{label}</BreadcrumbPage></Hint>
                                 : <BreadcrumbLink asChild><Link href={href}>{label}</Link></BreadcrumbLink>}
                         </BreadcrumbItem>,
                     ];
@@ -117,7 +120,7 @@ function NavGroups({ items, activeKey, counts }) {
     }
     return groups.map((group) => (
         <SidebarGroup key={group.label || "main"} className="py-1">
-            {group.label && <SidebarGroupLabel className="h-7 px-2.5 text-[0.6875rem] font-semibold tracking-wider text-muted-foreground uppercase">{group.label}</SidebarGroupLabel>}
+            {group.label && <SidebarGroupLabel className="h-7 px-2.5 text-xs font-medium text-muted-foreground">{group.label}</SidebarGroupLabel>}
             <SidebarGroupContent>
                 <NavItems items={group.items} activeKey={activeKey} counts={counts} />
             </SidebarGroupContent>
@@ -148,16 +151,19 @@ function Account({ username, rank }) {
                     <span className="block truncate text-xs text-muted-foreground">{roleName(rank)}</span>
                 </span>
             </span>
-            <button
-                type="button"
-                onClick={() => setConfirming(true)}
-                disabled={signingOut}
-                title={signingOut ? "Signing out..." : "Log out"}
-                aria-label={signingOut ? "Signing out" : "Log out"}
-                className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive-soft hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60"
-            >
-                <LogoutIcon className={cn("size-4", signingOut && "animate-spin")} aria-hidden="true" />
-            </button>
+            <Hint content={signingOut ? "Signing out" : "Log out"}>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setConfirming(true)}
+                    disabled={signingOut}
+                    aria-label={signingOut ? "Signing out" : "Log out"}
+                    className="shrink-0 text-muted-foreground hover:bg-destructive-soft hover:text-destructive"
+                >
+                    <LogoutIcon className={cn("size-4", signingOut && "animate-spin")} aria-hidden="true" />
+                </Button>
+            </Hint>
             <ConfirmDialog
                 open={confirming}
                 onOpenChange={setConfirming}
@@ -189,6 +195,7 @@ export default function AdminShell({ permissions, environment, user, children })
     // The viewer's time zone is read after mount (the server renders UTC); dates re-render when it changes.
     const zone = useAdminTimeZoneStore((s) => s.zone);
     useEffect(() => useAdminTimeZoneStore.getState().hydrate(), []);
+    const settled = useSettled(`${pathname}|${zone}`);
 
     return (
         <AdminProvider permissions={permissions} environment={environment}>
@@ -214,7 +221,7 @@ export default function AdminShell({ permissions, environment, user, children })
                             <Link href="/admin" className="flex items-center gap-2 rounded-md px-1.5 py-1 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                                 <LogoMark size={22} />
                                 <span>CodeDev</span>
-                                <span className="rounded border border-border px-1.5 py-px text-[11px] font-medium text-muted-foreground">Admin</span>
+                                <span className="rounded border border-border px-1.5 py-px text-xs font-medium text-muted-foreground">Admin</span>
                             </Link>
                         </SidebarHeader>
                         <SidebarContent className="gap-0 px-1 py-2">
@@ -236,33 +243,40 @@ export default function AdminShell({ permissions, environment, user, children })
                             </div>
                             <div className="flex items-center gap-1 rounded-lg border border-sidebar-border bg-background p-2">
                                 {!logout && <Account username={user?.username} rank={user?.rank} />}
-                                <button
-                                    type="button"
-                                    onClick={toggleTheme}
-                                    className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                    aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"}
-                                >
-                                    {theme === "dark" ? <LuSun aria-hidden="true" /> : <LuMoon aria-hidden="true" />}
-                                </button>
+                                <Hint content={theme === "dark" ? "Use light theme" : "Use dark theme"}>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={toggleTheme}
+                                        className="shrink-0 text-muted-foreground"
+                                        aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"}
+                                    >
+                                        {theme === "dark" ? <LuSun aria-hidden="true" /> : <LuMoon aria-hidden="true" />}
+                                    </Button>
+                                </Hint>
                             </div>
                         </SidebarFooter>
                     </Sidebar>
 
                     <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
                         <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
-                            <SidebarTrigger aria-label="Toggle navigation" className="-ml-1" />
+                            <Hint content="Toggle navigation"><SidebarTrigger aria-label="Toggle navigation" className="-ml-1" /></Hint>
                             <Crumbs pathname={pathname} />
-                            <button
-                                type="button"
-                                onClick={() => setPaletteOpen(true)}
-                                aria-label="Go to a screen or find a user"
-                                aria-keyshortcuts="Control+K Meta+K"
-                                className="ml-auto flex h-8 shrink-0 items-center gap-2 rounded-md border border-input px-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-sm:w-8 max-sm:justify-center max-sm:px-0"
-                            >
-                                <LuSearch aria-hidden="true" className="size-4" />
-                                <span className="max-sm:hidden">Search</span>
-                                <kbd className="rounded border border-border bg-muted px-1 font-sans text-[11px] text-muted-foreground max-sm:hidden">Ctrl K</kbd>
-                            </button>
+                            <Hint content="Go to a screen or find a user">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setPaletteOpen(true)}
+                                    aria-label="Go to a screen or find a user"
+                                    aria-keyshortcuts="Control+K Meta+K"
+                                    className="ml-auto shrink-0 text-muted-foreground max-sm:w-8 max-sm:px-0"
+                                >
+                                    <LuSearch aria-hidden="true" className="size-4" />
+                                    <span className="max-sm:hidden">Search</span>
+                                    <Kbd className="max-sm:hidden">Ctrl K</Kbd>
+                                </Button>
+                            </Hint>
                             <HelpMenu />
                             <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold", env.chip)}>
                                 <span aria-hidden="true" className={cn("size-1.5 rounded-full", env.dot)} />
@@ -270,8 +284,8 @@ export default function AdminShell({ permissions, environment, user, children })
                             </span>
                         </header>
                         {/* SidebarInset is already the page's <main>; this is the skip link's scroll target. */}
-                        <div id="admin-main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto pb-[calc(3.5rem+env(safe-area-inset-bottom))] outline-none md:pb-0">
-                            {logout ? <div className="flex min-h-full"><LogoutStatus centered /></div> : <div key={`${pathname}|${zone}`} data-admin-view className="@container mx-auto w-full max-w-[1280px] px-4 py-6 md:px-6">{children}</div>}
+                        <div id="admin-main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto bg-canvas pb-[calc(3.5rem+env(safe-area-inset-bottom))] outline-none md:pb-0">
+                            {logout ? <div className="flex min-h-full"><LogoutStatus centered /></div> : <div key={`${pathname}|${zone}`} data-admin-view data-settled={settled ? "" : undefined} className="@container mx-auto w-full max-w-7xl px-4 py-6 md:px-6">{children}</div>}
                         </div>
                         {!logout && <BottomBar permissions={permissions} activeKey={activeKey} counts={counts} />}
                     </SidebarInset>
