@@ -284,7 +284,7 @@ export default function AdminShell({ permissions, environment, user, children })
                             </span>
                         </header>
                         {/* SidebarInset is already the page's <main>; this is the skip link's scroll target. */}
-                        <div id="admin-main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto bg-canvas pb-[calc(3.5rem+env(safe-area-inset-bottom))] outline-none md:pb-0">
+                        <div id="admin-main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto pb-[calc(3.5rem+env(safe-area-inset-bottom))] outline-none md:pb-0">
                             {logout ? <div className="flex min-h-full"><LogoutStatus centered /></div> : <div key={`${pathname}|${zone}`} data-admin-view data-settled={settled ? "" : undefined} className="@container mx-auto w-full max-w-7xl px-4 py-6 md:px-6">{children}</div>}
                         </div>
                         {!logout && <BottomBar permissions={permissions} activeKey={activeKey} counts={counts} />}
