@@ -36,7 +36,7 @@ function EmptyRow({ colSpan, children }) {
 
 function TierSummary({ tiers }) {
     return (
-        <Table>
+        <Table variant="admin">
             <TableHeader>
                 <TableRow>
                     <TableHead>Tier</TableHead>
@@ -107,7 +107,7 @@ function ExpAudit() {
                     <div className="space-y-1">
                         <h3 className="font-medium">Cached EXP / level vs ledger: {data.reconciliation.total} user(s)</h3>
                         {data.reconciliation.users.length > 0 && (
-                            <Table>
+                            <Table variant="admin">
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead>User</TableHead>

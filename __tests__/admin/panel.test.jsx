@@ -13,6 +13,13 @@ describe("Panel", () => {
         expect(screen.getByRole("heading", { level: 2 }).className).toContain("text-base");
     });
 
+    it("lifts with a light-mode shadow only", () => {
+        render(<Panel title="Queues">body</Panel>);
+        const cls = screen.getByRole("region", { name: "Queues" }).className;
+        expect(cls).toContain("shadow-sm");
+        expect(cls).toContain("dark:shadow-none");
+    });
+
     it("pads the body, and bare drops the padding", () => {
         const { rerender } = render(<Panel title="Queues">body</Panel>);
         expect(screen.getByText("body").className).toContain("p-4");

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export default function Panel({ title, label, description, badge, action, footer, bare = false, busy = false, className, children }) {
     const hasHeader = title || badge || action;
     return (
-        <section className={cn("flex flex-col rounded-lg border border-border bg-card", className)} aria-label={label ?? title} aria-busy={busy || undefined}>
+        <section className={cn("flex flex-col rounded-lg border border-border bg-card shadow-sm dark:shadow-none", className)} aria-label={label ?? title} aria-busy={busy || undefined}>
             {hasHeader && (
                 <header className={cn("flex items-center justify-between gap-3 px-4 py-3", !bare && "border-b border-border")}>
                     <div className="min-w-0">

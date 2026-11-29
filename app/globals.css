@@ -712,7 +712,7 @@
         animation-delay: calc(var(--i, 0) * 25ms);
     }
 
-    #admin-main :is(a, button, tr) {
+    #admin-main tr {
         transition-property: color, background-color, border-color, opacity, transform;
         transition-duration: var(--duration-fast);
     }
@@ -740,17 +740,9 @@
     --sidebar-border: var(--border);
 }
 
-/* A table that sits straight on the admin page gets the frame every other panel has. Unlayered so
-   it wins over the table container's rounded-[inherit] utility. */
-#admin-main :not(.bg-card) > [data-slot="table-container"] {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--card);
-}
-
-/* On the white page, panels lift with a soft resting shadow so each frame stands apart. Dark mode
+/* Learner home cards lift with a soft resting shadow (admin panels carry theirs in Panel). Dark mode
    needs none: cards there are a lighter step than the ground. */
-:root:not(.dark) :is(#admin-main, #overview) :is(.bg-card.border, :not(.bg-card) > [data-slot="table-container"]) {
+:root:not(.dark) #overview :is(.bg-card.border, :not(.bg-card) > [data-slot="table-container"]) {
     box-shadow: var(--shadow-sm);
 }
 
