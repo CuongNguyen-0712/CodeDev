@@ -61,7 +61,7 @@ Made by the owner (the skills disagreed):
 | Topic | Decision |
 |---|---|
 | Page title | h1 stays `text-2xl` (24 px) semibold |
-| Panel separation | Admin content ground uses `--canvas`; panels are `bg-card` with a border and no resting shadow, in both themes |
+| Panel separation | Admin page stays white (`--background`), changed by the owner on 2026-11-29. Panels are `bg-card` with a border plus `shadow-sm` in light mode (`dark:shadow-none`; dark cards are already a lighter step than the ground). The shadow moves from the `#admin-main` selector rule into `Panel` itself |
 | Table header | Sticky while scrolling |
 | Row arrival animation | Plays on the first load of a screen only; not on filter, page change or refetch |
 
@@ -78,7 +78,6 @@ Made by the orchestrator (majority of the audits; change them if wrong):
 | Active tab | Stays `border-foreground`; tabs are neutral chrome | 1 for violet, 1 against |
 | Critical finding dot | Static; the endless `animate-ping` is removed | 2 of 6, none against |
 | Radius | Unchanged: `rounded-lg` panels, `rounded-md` controls | 6 of 6 |
-| Where the canvas goes | On `#admin-main` (the content scroller, `adminShell.jsx:273`) only. The sidebar stays `--card` and the top bar (`adminShell.jsx:237`) stays `bg-background`, each with its existing border | Orchestrator's call after the builder check; nothing uses `bg-canvas` in admin today |
 | TabBar keyboard model | Drop `role="tablist"` / `role="tab"`; render a `<nav aria-label>` of buttons with `aria-current`. Same props for all eleven callers | Every caller is URL-driven (`update` / `updateUrl`) and none renders a tabpanel |
 | "First load" for row arrival | Each mount of the `data-admin-view` wrapper, which is keyed on `pathname|zone`. A tab or filter change on the same route does not replay it | Orchestrator's call |
 | Sticky fallback | If page-level sticky fails the spike, the container fallback is taken, at 768 px and wider only. Phones get the restyled header without sticky | Avoids a nested scroll box at 375 px |
@@ -156,7 +155,7 @@ No text pair fails in either theme (computed from the hex values by two audits).
 |---|---|---|
 | Neutral status dot on card, light | `#A09DA8` on `#FFFFFF`, 2.66:1 | Solid `--muted-foreground`, `#605B6E`, 6.52:1 |
 | Table row hover and expanded | `bg-muted/50`: 1.07:1 light, 1.03:1 dark | `bg-accent` in admin tables |
-| Dark panel edge | `--border` on card, 1.88:1, no ground step | Solved by the `--canvas` ground |
+| Light panel edge | `--border` on white, 1.50:1 (decorative) | Kept as the hairline; `shadow-sm` on `Panel` gives the separation, as today |
 | Comment at `globals.css:189` | Records 3.35 for dark `--input` | Correct to the measured 4.27 / 3.81 / 3.54 |
 
 To re-measure, not yet a finding: light status text on its soft surface sits at 4.60 to 4.65, so it is
@@ -181,7 +180,7 @@ but `.admin-shell` overrides `--sidebar-accent` to `--muted`, so it likely does 
 
 | Phase | Content | Done when |
 |---|---|---|
-| 1. Tokens and CSS | Canvas ground, hover, dot, motion tokens, first-load rows, comment fix | Admin renders with no shadow rule in use |
+| 1. Tokens and CSS | Hover, dot, motion tokens, first-load rows, comment fix | Tests pass |
 | 2. Primitives | Section 6.2, with the sticky-header spike first | Each primitive has its states; `Hint` is reachable by keyboard |
 | 3. Shell | Section 6.3 | No `title` and no 11 px text in `shell/` |
 | 4. Lists | Skeleton on every list screen | No hand-written panel frame or raw `<th>` in list screens |

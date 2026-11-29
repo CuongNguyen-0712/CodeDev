@@ -279,7 +279,7 @@ it("More shows a dot when a hidden section has a pending count", () => {
 - Sidebar trigger and the phone-width Search button: inside `Hint`.
 - Search kbd (`:264`): `<Kbd className="max-sm:hidden">Ctrl K</Kbd>`.
 - "Admin" tag (`:217`) and env chip: 12 px. `ENVIRONMENTS.production` becomes `{ label: "Production", chip: "border-border bg-muted text-foreground", dot: "bg-foreground" }`.
-- `#admin-main` (`:273`): add `bg-canvas`. View wrapper (`:274`): `max-w-7xl` instead of `max-w-[1280px]`; `data-settled={settled ? "" : undefined}` where `const settled = useSettled(\`${pathname}|${zone}\`)`.
+- `#admin-main` (`:273`): background unchanged (white; no `bg-canvas`). View wrapper (`:274`): `max-w-7xl` instead of `max-w-[1280px]`; `data-settled={settled ? "" : undefined}` where `const settled = useSettled(\`${pathname}|${zone}\`)`.
 - `bottomBar.jsx`: `ITEM` `text-xs`; count pill `text-xs`; "More" shows a dot and sr-only text `{n} waiting in other sections` when the sum of `counts` for sections not in `items` is above 0.
 - `helpMenu.jsx:16`, `barChart.jsx:127,161`: `text-[10px]`/`text-[11px]` become `text-xs`.
 
@@ -293,7 +293,7 @@ Expected: PASS.
 Run: `grep -rnE 'title=|text-\[(10px|11px|0\.6875rem)\]|before:w-' components/admin/shell` — Expected: only `BreadcrumbPage ... title={label}` on truncated crumb text, which moves into `Hint` in this step too, so: no output.
 ```bash
 git add components/admin/shell components/admin/ui/barChart.jsx __tests__/admin/bottomBar.test.jsx
-git commit -m "feat(admin): shell hints, canvas ground, neutral production chip, 12px floor"
+git commit -m "feat(admin): shell hints, neutral production chip, 12px floor"
 ```
 
 ---
@@ -397,6 +397,7 @@ Run: `grep -rn 'data-slot="table-container"' components/admin; grep -rnE '<Table
 Expected: no output (every admin table is a variant inside a Panel).
 - [ ] **Step 2: Edit**
   - Delete `#admin-main :not(.bg-card) > [data-slot="table-container"] { ... }`.
+  - `components/admin/ui/panel.jsx`: add `shadow-sm dark:shadow-none` to the section class (the page stays white, so panels keep their lift).
   - Shadow rule: change `:is(#admin-main, #overview)` to `#overview` only. `#overview` is the learner home (`components/home/homePage.jsx:10,81`) and must keep its shadow.
   - Narrow the blanket transition to `#admin-main tr`; shadcn `Button` and links already transition. Keep the `button:not(:disabled):active` 1 px press.
 - [ ] **Step 3: Check the learner home is unchanged**
@@ -406,7 +407,7 @@ With the preview server, open `/home` signed in, light theme; in devtools the ca
 
 ```bash
 git add app/globals.css
-git commit -m "refactor(admin): drop selector-based table frame and admin panel shadow"
+git commit -m "refactor(admin): move the admin panel shadow into Panel, drop selector-based table frame"
 ```
 
 ---
