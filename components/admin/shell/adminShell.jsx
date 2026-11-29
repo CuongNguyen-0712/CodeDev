@@ -159,7 +159,7 @@ function Account({ username, rank }) {
                     onClick={() => setConfirming(true)}
                     disabled={signingOut}
                     aria-label={signingOut ? "Signing out" : "Log out"}
-                    className="shrink-0 text-muted-foreground hover:bg-destructive-soft hover:text-destructive"
+                    className="size-8 shrink-0 text-muted-foreground hover:bg-destructive-soft hover:text-destructive"
                 >
                     <LogoutIcon className={cn("size-4", signingOut && "animate-spin")} aria-hidden="true" />
                 </Button>
@@ -249,7 +249,7 @@ export default function AdminShell({ permissions, environment, user, children })
                                         variant="ghost"
                                         size="icon"
                                         onClick={toggleTheme}
-                                        className="shrink-0 text-muted-foreground"
+                                        className="size-8 shrink-0 text-muted-foreground"
                                         aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"}
                                     >
                                         {theme === "dark" ? <LuSun aria-hidden="true" /> : <LuMoon aria-hidden="true" />}
@@ -267,10 +267,11 @@ export default function AdminShell({ permissions, environment, user, children })
                                 <Button
                                     type="button"
                                     variant="outline"
+                                    size="sm"
                                     onClick={() => setPaletteOpen(true)}
                                     aria-label="Go to a screen or find a user"
                                     aria-keyshortcuts="Control+K Meta+K"
-                                    className="ml-auto shrink-0 text-muted-foreground max-sm:w-8 max-sm:px-0"
+                                    className="ml-auto shrink-0 text-muted-foreground max-sm:size-8 max-sm:px-0 max-sm:has-[>svg]:px-0"
                                 >
                                     <LuSearch aria-hidden="true" className="size-4" />
                                     <span className="max-sm:hidden">Search</span>
