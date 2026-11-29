@@ -25,7 +25,8 @@ function Table({
     >
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
+        // Admin tables collapse borders: no preflight here, so the browser's default border-spacing would show between tinted header cells.
+        className={cn("w-full caption-bottom text-sm", admin && "border-collapse", className)}
         {...props}
       />
     </div>
