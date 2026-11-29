@@ -105,7 +105,7 @@ export default function AccessAdmin() {
 
             {selected ? (
                 <div className="min-w-0 space-y-6">
-                    <header className="flex min-w-0 items-center gap-3 rounded-lg border border-border bg-card p-4">
+                    <header className="flex min-w-0 items-center gap-3 rounded-lg border border-border bg-card shadow-sm dark:shadow-none p-4">
                         <Initial name={selected.username} className="size-10 text-base" />
                         <div className="min-w-0 flex-1">
                             <h2 className="truncate text-base font-semibold">{selected.username}</h2>

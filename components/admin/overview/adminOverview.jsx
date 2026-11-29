@@ -54,7 +54,7 @@ function DeploymentCard({ deployment, health }) {
     const copySha = () => deployment.sha && navigator.clipboard?.writeText(deployment.sha).catch(() => {});
 
     return (
-        <section className="grid overflow-hidden rounded-lg border border-border bg-card @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]" aria-label="Deployment and health">
+        <section className="grid overflow-hidden rounded-lg border border-border bg-card shadow-sm dark:shadow-none @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]" aria-label="Deployment and health">
             <div className="space-y-1 border-b border-border px-4 py-3 @3xl:border-r @3xl:border-b-0">
                 <p className="text-sm text-muted-foreground capitalize">{deployment.environment}</p>
                 {deployment.message ? (
