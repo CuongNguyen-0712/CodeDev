@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Blog | CodeDev",
-    "description": "Articles about programming, learning to code and updates to CodeDev.",
+    "title": "Community programming blog | CodeDev",
+    "description": "Read posts by CodeDev learners and explore programming topics from the community.",
     "myPosts": "My posts | CodeDev",
     "write": "Write a post | CodeDev",
     "edit": "Edit post | CodeDev",
@@ -17,7 +17,7 @@
     "titleTag": "Posts about {tag}",
     "title": "Blog",
     "write": "Write",
-    "intro": "Knowledge and learning experience shared by CodeDev learners.",
+    "intro": "Explore what other learners have been working on. Choose a topic to find related posts.",
     "noPostsTag": "No posts about {tag}",
     "noPosts": "No posts yet",
     "emptyTag": "Nobody has written about this topic yet.",
@@ -28,7 +28,7 @@
     "featured": "Featured this week",
     "likes": "likes",
     "comments": "comments",
-    "heading": "Knowledge from learners",
+    "heading": "CodeDev community blog",
     "search": "Search",
     "searchPlaceholder": "Search posts",
     "clearSearch": "Clear search",

@@ -63,7 +63,7 @@ describe("roadmap, help strings in vi", () => {
         const { default: AboutPage } = await import("@/components/about/aboutPage");
         render(<AboutPage stats={{ courses: 1200, free_courses: 5, lessons: 30, quizzes: 4 }} courses={[]} />);
 
-        expect(screen.getByText("Giới thiệu CodeDev")).toBeTruthy();
+        expect(screen.getByText("Cách bạn học lập trình trên CodeDev")).toBeTruthy();
         expect(screen.getByText(/Hiện danh mục có 1\.200 khóa học \(5 khóa miễn phí\) với 30 bài học, 4 bài trắc nghiệm\./)).toBeTruthy();
     });
 });

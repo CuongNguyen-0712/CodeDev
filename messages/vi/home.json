@@ -1,14 +1,14 @@
 {
-  "metaTitle": "Trang chủ",
-  "metaDescription": "Cấp của bạn, bài học tiếp theo, các khóa học đang học và khóa học gợi ý cho bạn.",
+  "metaTitle": "Tổng quan học tập",
+  "metaDescription": "Mở bài học tiếp theo, xem tiến độ các khóa đang học hoặc chọn khóa học đầu tiên trên CodeDev.",
   "overview": {
     "loading": "Đang tải hồ sơ của bạn",
     "loadFailed": "Không tải được hồ sơ người dùng",
     "defaultName": "Người dùng",
     "overallRank": "Hạng tổng hợp",
     "leaderboard": "Bảng xếp hạng",
-    "guestTitle": "Chào mừng đến với CodeDev",
-    "guestText": "Theo lộ trình lập trình, học các khóa học tương tác và luyện tập với bài tập lập trình.",
+    "guestTitle": "Bạn muốn học lập trình từ đâu?",
+    "guestText": "Khám phá các khóa học theo ngôn ngữ bạn muốn luyện. Nếu đã có tài khoản, hãy đăng nhập để mở lại bài đang học.",
     "signIn": "Đăng nhập",
     "browse": "Xem khóa học",
     "bioFallback": "Chào mừng trở lại. Hãy học tiếp từ chỗ bạn đã dừng, hoặc tìm khóa học tiếp theo.",
@@ -25,7 +25,7 @@
   },
   "next": {
     "pickTitle": "Chọn khóa học đầu tiên",
-    "pickText": "Chọn một khóa trong danh mục, hoặc theo lộ trình cho vị trí bạn muốn.",
+    "pickText": "Xem danh mục để chọn môn bạn muốn học, hoặc chọn lộ trình theo vai trò bạn đang hướng tới.",
     "browse": "Xem khóa học",
     "roadmaps": "Xem lộ trình",
     "lessonsPassed": "{meta}, đã qua {completed}/{total} bài học",

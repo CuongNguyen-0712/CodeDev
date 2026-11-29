@@ -1,12 +1,12 @@
 {
   "meta": {
     "title": "Danh bạ | CodeDev",
-    "description": "Tìm những người học CodeDev khác, kết bạn và trả lời lời mời kết bạn."
+    "description": "Tìm người học trên CodeDev theo tên đăng nhập và quản lý danh sách bạn bè, lời mời đã gửi và đã nhận."
   },
   "somethingWrong": "Đã xảy ra lỗi. Vui lòng thử lại.",
   "page": {
     "title": "Danh bạ",
-    "intro": "Tìm những người học CodeDev khác, kết bạn và trả lời các lời mời bạn nhận được.",
+    "intro": "Tìm bạn học theo tên đăng nhập, gửi lời mời kết bạn hoặc xem ai đã gửi lời mời cho bạn.",
     "close": "Đóng danh bạ",
     "tabFind": "Tìm người",
     "tabFriends": "Bạn bè",

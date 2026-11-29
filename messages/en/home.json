@@ -1,14 +1,14 @@
 {
-  "metaTitle": "Home",
-  "metaDescription": "Your level, the next lesson to open, the courses you are taking and courses picked for you.",
+  "metaTitle": "Learning overview",
+  "metaDescription": "Open your next lesson, check progress in your current courses or choose your first CodeDev course.",
   "overview": {
     "loading": "Loading your profile",
     "loadFailed": "Could not load user profile",
     "defaultName": "User",
     "overallRank": "Overall rank",
     "leaderboard": "Leaderboard",
-    "guestTitle": "Welcome to CodeDev",
-    "guestText": "Follow programming roadmaps, take interactive courses and practise with coding challenges.",
+    "guestTitle": "Where would you like to start?",
+    "guestText": "Explore courses in the language you want to practice. If you already have an account, sign in to pick up your current lesson.",
     "signIn": "Sign in",
     "browse": "Browse courses",
     "bioFallback": "Welcome back. Pick up where you stopped, or find the next course.",
@@ -25,7 +25,7 @@
   },
   "next": {
     "pickTitle": "Pick your first course",
-    "pickText": "Choose one from the catalog, or follow a roadmap for the role you want.",
+    "pickText": "Browse courses by subject or follow a learning path for the role you’re working toward.",
     "browse": "Browse courses",
     "roadmaps": "View roadmaps",
     "lessonsPassed": "{meta}, {completed} of {total} lessons passed",

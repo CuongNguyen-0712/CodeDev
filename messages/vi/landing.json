@@ -1,11 +1,11 @@
 {
   "meta": {
-    "title": "Học lập trình bằng cách viết code",
-    "description": "Bài học viết ngắn gọn, mỗi bài kết thúc bằng một bài tập lập trình bạn chạy với các ca kiểm thử, kèm lộ trình cho các vai trò frontend, backend, DevOps và dữ liệu."
+    "title": "Học lập trình qua từng bài tập",
+    "description": "Luyện lập trình ngay trên trình duyệt với các bài tập có kiểm thử. Chạy thử ví dụ JavaScript, rồi chọn khóa học hoặc lộ trình phù hợp với mục tiêu của bạn."
   },
   "hero": {
-    "title": "Học lập trình bằng cách viết code",
-    "lead": "Bài học viết ngắn gọn, mỗi bài kết thúc bằng một thử thách bạn tự viết và chạy với các ca kiểm thử. Thử ngay bài ở đây: các ca kiểm thử mẫu chạy ngay trên trang này.",
+    "title": "Học lập trình qua từng bài tập",
+    "lead": "Viết code ngay trên trình duyệt, chạy kiểm thử và xem trường hợp nào cần sửa. Bạn có thể bắt đầu với bài mẫu ngay bên dưới.",
     "cta": "Tạo tài khoản miễn phí",
     "browse": "Xem các khóa học trước"
   },
@@ -22,17 +22,17 @@
     "hidden": "Các ca kiểm thử ẩn sẽ chạy khi bạn nộp bài."
   },
   "shelf": {
-    "title": "Bắt đầu với một khóa học thật",
-    "lead": "Mỗi bài học mở đầu bằng một lỗi có người đã thực sự gặp, rồi dẫn bạn đến cách sửa.",
+    "title": "Chọn khóa học để bắt đầu",
+    "lead": "Mở một khóa để xem nội dung và bài học đầu tiên.",
     "all": "Xem toàn bộ danh mục",
     "lessons": "{count} bài học"
   },
   "loop": {
-    "title": "Mỗi bài học kết thúc bằng code bạn chạy",
-    "lead": "Cùng một vòng lặp ở mọi khóa học, để bạn tập trung vào nội dung chứ không phải công cụ.",
+    "title": "Cách giải một bài tập lập trình",
+    "lead": "Từ lần chạy thử đầu tiên đến khi nộp bài, bạn có thể kiểm tra và sửa lời giải ngay trong trình duyệt.",
     "read": {
       "term": "Đọc một ý",
-      "detail": "Mỗi bài học giải thích một ý duy nhất bằng văn bản, bắt đầu từ một lỗi thật, kèm code bạn có thể sao chép ngay bên cạnh."
+      "detail": "Đọc ví dụ và xác định kết quả cần trả về trước khi viết lời giải."
     },
     "run": {
       "term": "Chạy các ca kiểm thử mẫu",
@@ -67,6 +67,6 @@
     }
   },
   "cta": {
-    "title": "Viết bài kiểm thử đầu tiên chạy qua"
+    "title": "Bắt đầu với bài tập đầu tiên"
   }
 }

@@ -1,12 +1,12 @@
 {
   "meta": {
     "title": "Contacts | CodeDev",
-    "description": "Find other CodeDev learners, add them as friends and answer friend requests."
+    "description": "Find CodeDev learners by username and manage your friends, incoming invitations and sent requests."
   },
   "somethingWrong": "Something went wrong. Please try again.",
   "page": {
     "title": "Contacts",
-    "intro": "Find other CodeDev learners, add them as friends and answer the requests you receive.",
+    "intro": "Search for learners by username, send a friend request or see who has invited you to connect.",
     "close": "Close contacts",
     "tabFind": "Find people",
     "tabFriends": "Friends",

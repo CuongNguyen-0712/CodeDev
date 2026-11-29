@@ -43,7 +43,7 @@ describe("course area strings in vi", () => {
                 <TooltipProvider><CoursePage /></TooltipProvider>
             </QueryClientProvider>
         );
-        expect(screen.getByRole("heading", { name: "Danh mục khóa học" })).toBeTruthy();
+        expect(screen.getByRole("heading", { name: "Khóa học lập trình" })).toBeTruthy();
         expect(await screen.findByText("36 khóa học")).toBeTruthy();
         // The level label on a card comes from the shared catalog namespace.
         expect((await screen.findAllByText("Nâng cao")).length).toBeGreaterThan(0);
@@ -52,7 +52,7 @@ describe("course area strings in vi", () => {
     it("builds the landing catalog sentence from one ICU message", async () => {
         const { default: IndexPage } = await import("@/components/index");
         render(<IndexPage stats={{ courses: 41, languages: 13, free_courses: 22, lessons: 452, coding_challenges: 365 }} courses={[]} />);
-        expect(screen.getByText("Học lập trình bằng cách viết code")).toBeTruthy();
+        expect(screen.getByText("Học lập trình qua từng bài tập")).toBeTruthy();
         expect(screen.getByText(/41 khóa học bằng 13 ngôn ngữ, trong đó 22 khóa miễn phí: 452 bài học và 365 bài tập lập trình\./)).toBeTruthy();
     });
 
@@ -109,6 +109,6 @@ describe("course page metadata", () => {
     it("titles /course in Vietnamese", async () => {
         const { generateMetadata } = await import("@/app/[locale]/(shell)/course/page");
         const meta = await generateMetadata({ params: Promise.resolve({ locale: "vi" }) });
-        expect(meta.title).toBe("Danh mục khóa học | CodeDev");
+        expect(meta.title).toBe("Khóa học lập trình theo ngôn ngữ và trình độ | CodeDev");
     });
 });

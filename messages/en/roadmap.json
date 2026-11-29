@@ -1,14 +1,14 @@
 {
   "meta": {
-    "title": "Roadmap",
-    "description": "Paths for developer roles. Each step links to the courses that cover it.",
+    "title": "Programming roadmaps by role",
+    "description": "Choose a developer role, see which skills to learn first and find courses for each step of the roadmap.",
     "notFoundTitle": "Roadmap Not Found",
     "detailDescription": "Step-by-step developer roadmap and learning milestones.",
     "detailFallback": "Interactive visual developer learning roadmap."
   },
   "list": {
-    "title": "Roadmaps",
-    "intro": "{count, plural, =0 {} other {# paths for developer roles. }}Each step links to the courses that cover it.",
+    "title": "Learning paths by developer role",
+    "intro": "{count, plural, =0 {} one {Explore one learning path. } other {Explore # learning paths. }}Choose a role to see what to learn first and which courses cover each step.",
     "recommended": "Recommended for you",
     "popularFallback": "Popular courses for now.",
     "personalise": "Personalise your recommendations",

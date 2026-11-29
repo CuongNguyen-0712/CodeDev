@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Blog | CodeDev",
-    "description": "Bài viết về lập trình, cách học code và tin cập nhật của CodeDev.",
+    "title": "Blog lập trình của cộng đồng | CodeDev",
+    "description": "Đọc bài viết của người học CodeDev và tìm kinh nghiệm lập trình theo chủ đề bạn quan tâm.",
     "myPosts": "Bài viết của tôi | CodeDev",
     "write": "Viết bài | CodeDev",
     "edit": "Sửa bài viết | CodeDev",
@@ -17,7 +17,7 @@
     "titleTag": "Bài viết về {tag}",
     "title": "Blog",
     "write": "Viết",
-    "intro": "Kiến thức và kinh nghiệm học tập do người học CodeDev chia sẻ.",
+    "intro": "Khám phá kinh nghiệm lập trình của người học khác. Chọn một chủ đề để tìm các bài viết liên quan.",
     "noPostsTag": "Chưa có bài viết về {tag}",
     "noPosts": "Chưa có bài viết nào",
     "emptyTag": "Chưa ai viết về chủ đề này.",
@@ -28,7 +28,7 @@
     "featured": "Nổi bật tuần này",
     "likes": "lượt thích",
     "comments": "bình luận",
-    "heading": "Kiến thức từ người học",
+    "heading": "Blog cộng đồng CodeDev",
     "search": "Tìm kiếm",
     "searchPlaceholder": "Tìm bài viết",
     "clearSearch": "Xoá tìm kiếm",

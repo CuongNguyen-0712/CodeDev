@@ -1,14 +1,14 @@
 {
   "meta": {
-    "title": "Lộ trình",
-    "description": "Lộ trình cho từng vai trò lập trình viên. Mỗi bước dẫn đến các khóa học thuộc bước đó.",
+    "title": "Lộ trình học lập trình theo vai trò",
+    "description": "Chọn vai trò bạn muốn theo đuổi, xem các kỹ năng cần học theo thứ tự và mở khóa học tương ứng ở từng bước.",
     "notFoundTitle": "Không tìm thấy lộ trình",
     "detailDescription": "Lộ trình từng bước và các cột mốc học tập cho lập trình viên.",
     "detailFallback": "Lộ trình học lập trình trực quan, có thể tương tác."
   },
   "list": {
-    "title": "Lộ trình",
-    "intro": "{count, plural, =0 {} other {{count} lộ trình cho các vai trò lập trình viên. }}Mỗi bước dẫn đến các khóa học thuộc bước đó.",
+    "title": "Lộ trình học lập trình theo vai trò",
+    "intro": "{count, plural, =0 {} other {Có {count} lộ trình để khám phá. }}Chọn vai trò bạn hướng tới để xem nên học gì trước và khóa học nào phù hợp ở từng bước.",
     "recommended": "Gợi ý cho bạn",
     "popularFallback": "Tạm thời là các khóa học phổ biến.",
     "personalise": "Cá nhân hóa gợi ý của bạn",

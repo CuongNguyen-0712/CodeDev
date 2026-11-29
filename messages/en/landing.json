@@ -1,11 +1,11 @@
 {
   "meta": {
-    "title": "Learn to code by writing code",
-    "description": "Short written lessons, each ending in a coding challenge you run against tests, with roadmaps for frontend, backend, DevOps and data roles."
+    "title": "Learn to code one exercise at a time",
+    "description": "Practice programming in your browser with coding exercises and tests. Run the JavaScript example, then choose a course or a learning path that fits your goals."
   },
   "hero": {
-    "title": "Learn to code by writing code",
-    "lead": "Short written lessons, each ending in a challenge you write and run against tests. Try the one here: its sample tests run right in this page.",
+    "title": "Learn to code one exercise at a time",
+    "lead": "Write code in your browser and run tests to see which cases need another look. Start by running the sample tests here.",
     "cta": "Create a free account",
     "browse": "Browse courses first"
   },
@@ -22,17 +22,17 @@
     "hidden": "Hidden tests run when you submit."
   },
   "shelf": {
-    "title": "Start with a real course",
-    "lead": "Every lesson opens with a bug someone actually shipped, then walks you to the fix.",
+    "title": "Choose a course to start with",
+    "lead": "Open a course to see its syllabus and first lesson.",
     "all": "See the whole catalog",
     "lessons": "{count, plural, one {# lesson} other {# lessons}}"
   },
   "loop": {
-    "title": "Every lesson ends in code you run",
-    "lead": "The same loop in every course, so your attention goes to the material and not to the tool.",
+    "title": "How to work through a coding exercise",
+    "lead": "From your first test run to your final submission, you can check and revise your solution in the browser.",
     "read": {
       "term": "Read one idea",
-      "detail": "Each lesson explains a single idea in writing, starting from a real bug, with code you can copy next to it."
+      "detail": "Read the example and work out what your function should return before writing your solution."
     },
     "run": {
       "term": "Run the sample tests",
@@ -67,6 +67,6 @@
     }
   },
   "cta": {
-    "title": "Write your first passing test"
+    "title": "Start your first coding exercise"
   }
 }

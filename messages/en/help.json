@@ -1,10 +1,10 @@
 {
   "meta": {
-    "title": "Help",
-    "description": "Answers to common questions about courses, challenges, points and your account."
+    "title": "Course and account help",
+    "description": "Find answers about course enrollment, coding exercise grading, points and editing your CodeDev profile."
   },
   "title": "Help center",
-  "lead": "Answers to common questions about courses, challenges, points and your account.",
+  "lead": "Find out how to enroll in a course, how coding exercises are graded and how to use your points.",
   "searchSection": "Search help",
   "searchLabel": "Search questions",
   "searchPlaceholder": "Search by keyword, for example challenge",

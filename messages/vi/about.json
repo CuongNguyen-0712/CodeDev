@@ -1,14 +1,14 @@
 {
   "meta": {
-    "title": "Giới thiệu",
-    "description": "CodeDev dạy lập trình thế nào: bài học viết ngắn gọn, bài tập lập trình chạy với các ca kiểm thử trong môi trường cô lập, gợi ý, bài trắc nghiệm và lộ trình cho các vai trò lập trình viên."
+    "title": "Phương pháp học lập trình",
+    "description": "Tìm hiểu cách học trên CodeDev qua bài học ngắn, bài tập có kiểm thử và gợi ý từng bước. Xem cách chọn khóa học hoặc theo lộ trình cho vai trò bạn muốn."
   },
-  "title": "Giới thiệu CodeDev",
-  "lead": "CodeDev dạy lập trình bằng cách để bạn tự viết code. Mỗi khóa học gồm nhiều bài học viết ngắn gọn, và hầu hết bài học kết thúc bằng một thử thách hoặc bài trắc nghiệm để kiểm tra bài làm của bạn.",
+  "title": "Cách bạn học lập trình trên CodeDev",
+  "lead": "Bạn đọc một ví dụ ngắn, rồi tự viết lời giải trong trình duyệt. Với mỗi ca kiểm thử, bạn có thể đối chiếu kết quả để biết nên sửa phần nào.",
   "why": {
-    "title": "Vì sao chúng tôi làm CodeDev",
-    "p1": "Hầu hết người học lập trình đều gặp cùng một vấn đề: họ làm theo được một ví dụ, nhưng lúng túng trước trình soạn thảo trống. Cách khắc phục là luyện tập và nhận phản hồi nhanh. CodeDev được xây dựng quanh điều đó.",
-    "p2": "Bạn viết code ngay trên trình duyệt và code chạy trong môi trường cô lập ở phía chúng tôi, nên không cần cài đặt gì. Bạn có thể chạy các ca kiểm thử mẫu bao nhiêu lần tùy ý. Khi nộp bài, các ca kiểm thử ẩn sẽ kiểm tra code của bạn có xử lý được nhiều trường hợp hơn những trường hợp hiển nhiên hay không."
+    "title": "Khi một ca kiểm thử chưa đạt",
+    "p1": "Giả sử hàm của bạn chạy đúng với hai số khác nhau nhưng cho kết quả sai khi hai số bằng nhau. Hãy thử lại với cặp số đó và xem hàm trả về gì. Nếu còn vướng, bạn có thể mở gợi ý của bài tập.",
+    "p2": "Bạn có thể sửa code và chạy lại các ca mẫu nhiều lần. Khi bạn nộp bài, hệ thống chạy thêm các ca kiểm thử ẩn để kiểm tra lời giải với dữ liệu khác."
   },
   "catalog": "Hiện danh mục có {courses} khóa học{hasFree, select, true { ({free} khóa miễn phí)} other {}} với {work}{hasLanguages, select, true { trên {languages} ngôn ngữ lập trình} other {}}{hasRoadmaps, select, true {, sắp xếp thành {roadmaps} lộ trình theo vai trò} other {}}.",
   "work": {
@@ -43,7 +43,7 @@
     "title": "Điều định hướng sản phẩm",
     "practice": {
       "title": "Thực hành thay vì chỉ xem",
-      "description": "Đọc về vòng lặp không giống với viết một vòng lặp. Hầu hết bài học kết thúc bằng một thử thách hoặc bài trắc nghiệm, và các ca kiểm thử cho bạn biết ngay code có chạy đúng không."
+      "description": "Thử viết một vòng lặp, dự đoán kết quả rồi chạy thử. Bài tập lập trình và câu hỏi trắc nghiệm giúp bạn kiểm tra phần vừa học."
     },
     "nextStep": {
       "title": "Luôn có bước tiếp theo rõ ràng",

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "title": "Trợ giúp",
-    "description": "Giải đáp các câu hỏi thường gặp về khóa học, thử thách, điểm và tài khoản của bạn."
+    "title": "Trợ giúp về khóa học và tài khoản",
+    "description": "Tra cứu hướng dẫn đăng ký khóa học, chấm bài lập trình, sử dụng điểm và cập nhật hồ sơ trên CodeDev."
   },
   "title": "Trung tâm trợ giúp",
-  "lead": "Giải đáp các câu hỏi thường gặp về khóa học, thử thách, điểm và tài khoản của bạn.",
+  "lead": "Tìm cách đăng ký khóa học, xem bài tập được chấm thế nào hoặc tra cứu cách dùng điểm.",
   "searchSection": "Tìm trong trợ giúp",
   "searchLabel": "Tìm câu hỏi",
   "searchPlaceholder": "Tìm theo từ khóa, ví dụ: thử thách",

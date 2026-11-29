@@ -1,14 +1,14 @@
 {
   "meta": {
-    "title": "About",
-    "description": "How CodeDev teaches programming: short written lessons, coding challenges run against tests in a sandbox, hints, quizzes and roadmaps for developer roles."
+    "title": "Our approach to teaching programming",
+    "description": "See how short lessons, coding exercises, tests and hints fit together on CodeDev. Explore individual courses or follow a learning path for your chosen role."
   },
-  "title": "About CodeDev",
-  "lead": "CodeDev teaches programming by having you write it. Each course is a run of short written lessons, and almost every lesson ends in a challenge or a quiz that checks your work.",
+  "title": "How you learn to code on CodeDev",
+  "lead": "Read a short example, then write your own solution in the browser. Each test gives you an expected result to compare with your output.",
   "why": {
-    "title": "Why we built it",
-    "p1": "Most people who learn to program get stuck in the same place: they can follow along with an example, but freeze in front of an empty editor. The fix is practice with fast feedback, and CodeDev is organised around it.",
-    "p2": "You write code in the browser and it runs in an isolated sandbox on our side, so there is nothing to install. Run the sample tests as often as you like; when you submit, hidden tests check that your code handles more than the obvious cases."
+    "title": "When a test fails",
+    "p1": "Suppose your function works for two different numbers but gives the wrong result when the numbers match. Try that pair again and inspect the output. If you’re stuck, open a hint for the exercise.",
+    "p2": "Edit your code and rerun the sample cases as often as you like. When you submit, hidden tests check how your solution handles other inputs."
   },
   "catalog": "Today the catalog holds {courses} courses{hasFree, select, true { ({free} of them free)} other {}} with {work}{hasLanguages, select, true { across {languages} languages} other {}}{hasRoadmaps, select, true {, ordered into {roadmaps} role roadmaps} other {}}.",
   "work": {
@@ -43,7 +43,7 @@
     "title": "What guides the product",
     "practice": {
       "title": "Practice over watching",
-      "description": "Reading about a loop is not the same as writing one. Almost every lesson ends in a challenge or a quiz, and its tests tell you right away whether your code works."
+      "description": "Write a loop, predict its output and run it. Coding exercises and quizzes give you a way to check what you just learned."
     },
     "nextStep": {
       "title": "Always a clear next step",
