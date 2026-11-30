@@ -5,6 +5,7 @@ import { getAuthSession } from "@/lib/session";
 import { ApiError, errorResponse } from "@/lib/error/apiError";
 import { assertSameOrigin } from "@/lib/requestGuard";
 import { clearRefreshCookie, clearSessionCookie } from "@/lib/authCookies";
+import { logoutReason } from "@/constants/auth";
 
 import { authService } from "@/services/auth.service";
 
@@ -31,7 +32,7 @@ async function handlePOST(req) {
         }
         if (userId && sessionId) {
             stage = "postgres";
-            await authService.logout({ userId, sessionId }, after);
+            await authService.logout({ userId, sessionId, detail: logoutReason(req.headers.get("x-logout-reason")) }, after);
         }
 
         stage = "cookies";

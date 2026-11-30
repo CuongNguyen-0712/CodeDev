@@ -298,7 +298,8 @@ export const sessionDb = {
     revokeSessions: async (args) => withTransaction((client) => sessionDb.revokeSessionsTx(client, args)),
 
     /** revokeSessions inside the caller's transaction (e.g. a link confirmed by email). */
-    revokeSessionsTx: async (client, { userPublicId, sessionIds = null, exceptSessionId = null, reason }) => {
+    // `detail` only refines the stored revoke_reason (`logout:<code>`); the outbox keeps `reason`.
+    revokeSessionsTx: async (client, { userPublicId, sessionIds = null, exceptSessionId = null, reason, detail = null }) => {
         const res = await client.query(
             `UPDATE identity.sessions s
              SET revoked_at = now(), is_revoked = TRUE, revoke_reason = $4, updated_at = now()
@@ -307,7 +308,7 @@ export const sessionDb = {
                AND ($2::bigint[] IS NULL OR s.id = ANY($2::bigint[]))
                AND ($3::bigint IS NULL OR s.id <> $3::bigint)
              RETURNING s.id::text AS session_id;`,
-            [userPublicId, sessionIds, exceptSessionId, reason]
+            [userPublicId, sessionIds, exceptSessionId, detail ? `${reason}:${detail}` : reason]
         );
         const revoked = res.rows.map((row) => row.session_id);
         if (revoked.length === 0) return { sessionIds: [], outboxId: null };

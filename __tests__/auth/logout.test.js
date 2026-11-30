@@ -21,6 +21,14 @@ describe("logout", () => {
         expect(dispatchAuthOutbox).toHaveBeenCalledWith(["event"]);
     });
 
+    it("stores the cause of a client-forced sign-out and keeps a plain logout untagged", async () => {
+        sessionDb.revokeSessions.mockResolvedValue({ sessionIds: ["session"], outboxId: null });
+        await authService.logout({ userId: "user", sessionId: "session", detail: "REFRESH_RECOVERY_EXPIRED" });
+        expect(sessionDb.revokeSessions).toHaveBeenLastCalledWith(expect.objectContaining({ reason: "logout", detail: "REFRESH_RECOVERY_EXPIRED" }));
+        await authService.logout({ userId: "user", sessionId: "session" });
+        expect(sessionDb.revokeSessions).toHaveBeenLastCalledWith(expect.objectContaining({ reason: "logout", detail: null }));
+    });
+
     it("shares one attempt and keeps a retry bound to its original session", async () => {
         resetLogout();
         const revoke = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce();

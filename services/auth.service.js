@@ -242,9 +242,10 @@ export const authService = {
         return { ok: false, status: result.status, ...(FAILURE[result.status] || FAILURE[TOKEN.INVALID]) };
     },
 
-    logout: async ({ userId, sessionId }, afterResponse) => {
-        const result = await sessionDb.revokeSessions({ userPublicId: userId, sessionIds: [String(sessionId)], reason: "logout" });
-        auditAuth("session.logout", { userId, sessionId, count: result.sessionIds.length });
+    /** `detail`: why the client ended the session itself (constants/auth logoutReason), null for a user's own sign-out. */
+    logout: async ({ userId, sessionId, detail = null }, afterResponse) => {
+        const result = await sessionDb.revokeSessions({ userPublicId: userId, sessionIds: [String(sessionId)], reason: "logout", detail });
+        auditAuth("session.logout", { userId, sessionId, count: result.sessionIds.length, ...(detail && { reason: detail }) });
         if (result.outboxId && afterResponse) {
             // The outbox row is already durable. Protected reads consult PostgreSQL immediately.
             afterResponse(() => dispatchOutbox(result.outboxId));

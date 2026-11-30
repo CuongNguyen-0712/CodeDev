@@ -46,3 +46,15 @@ export const SESSION_ERROR = {
 export const FATAL_SESSION_ERRORS = Object.values(SESSION_ERROR);
 
 export const isFatalSessionError = (error) => FATAL_SESSION_ERRORS.includes(error);
+
+// Why the client ended a session itself (X-Logout-Reason on POST /api/auth/logout), stored as
+// revoke_reason `logout:<code>`. Anything outside this list is ignored.
+const LOGOUT_REASONS = new Set([
+    ...TERMINAL_REFRESH_ERRORS,
+    "REFRESH_RECOVERY_EXPIRED",
+    "REFRESH_STORAGE_UNAVAILABLE",
+    "REFRESH_COORDINATION_UNAVAILABLE",
+    ...FATAL_SESSION_ERRORS,
+]);
+
+export const logoutReason = (value) => (LOGOUT_REASONS.has(value) ? value : null);
