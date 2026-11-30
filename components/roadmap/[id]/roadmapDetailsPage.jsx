@@ -155,18 +155,16 @@ function NodeDetailsPanel({ node, stepNumber, onClose = null }) {
                     </p>
                 </div>
 
-                {progress.totalLessons > 0 && (
-                    // Violet-tinted so the step's own progress reads first; the track is a primary tint, not
-                    // bg-muted, which matched the panel and hid the bar.
-                    <div className="space-y-2.5 rounded-lg border border-primary/20 bg-primary-soft/60 px-3.5 py-3">
-                        <div className="flex items-baseline justify-between gap-2">
-                            <span className="text-xs font-medium text-primary-soft-foreground">{t('coreLessonsCompleted')}</span>
-                            <span className="text-xs text-foreground tabular">
-                                {progress.completedLessons}/{progress.totalLessons}
-                                <span className="ml-1.5 font-semibold text-primary-ink">{progress.percent}%</span>
-                            </span>
-                        </div>
-                        <Progress value={progress.percent} className="h-2 bg-primary/15" aria-label={t('progressOf', { title: node.title })} />
+                {progress.totalCourses > 0 && (
+                    // Violet-tinted so the step's own progress reads first; a percentage only, no bar.
+                    <div
+                        className="flex items-baseline justify-between gap-2 rounded-lg border border-primary/20 bg-primary-soft/60 px-3.5 py-3"
+                        aria-label={t('progressOf', { title: node.title })}
+                    >
+                        <span className="text-xs font-medium text-primary-soft-foreground">
+                            {t(progress.hasCore ? 'coreCoursesCompleted' : 'coursesCompleted')}
+                        </span>
+                        <span className="text-sm font-semibold text-primary-ink tabular">{progress.percent}%</span>
                     </div>
                 )}
 

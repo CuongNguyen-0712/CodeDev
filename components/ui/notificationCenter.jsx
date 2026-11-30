@@ -177,7 +177,13 @@ export default function NotificationCenter() {
                 <TooltipContent side="bottom">{t("title")}</TooltipContent>
             </Tooltip>
 
-            <PopoverContent align="end" className="w-80 p-0 sm:w-96">
+            {/* Capped to the viewport and kept off its edges; the header and footer stay put while the list scrolls. */}
+            <PopoverContent
+                align="end"
+                sideOffset={10}
+                collisionPadding={12}
+                className="flex max-h-(--radix-popover-content-available-height) w-[min(24rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl p-0"
+            >
                 <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
                     <p className="flex items-baseline gap-2">
                         <span className="text-sm font-semibold">{t("title")}</span>
@@ -196,7 +202,7 @@ export default function NotificationCenter() {
                     </Button>
                 </div>
 
-                <div className="max-h-96 divide-y overflow-y-auto" aria-busy={query.isLoading}>
+                <div className="max-h-96 min-h-0 flex-1 divide-y overflow-y-auto overscroll-contain" aria-busy={query.isLoading}>
                     {query.isLoading ? (
                         <NotificationSkeleton compact />
                     ) : query.isError && items.length === 0 ? (

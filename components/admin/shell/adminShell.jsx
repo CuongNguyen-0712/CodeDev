@@ -280,9 +280,10 @@ export default function AdminShell({ permissions, environment, user, children })
                                 </Button>
                             </Hint>
                             <HelpMenu />
-                            <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold", env.chip)}>
+                            <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold max-sm:px-2 max-sm:py-2", env.chip)} title={env.label}>
                                 <span aria-hidden="true" className={cn("size-1.5 rounded-full", env.dot)} />
-                                {env.label}
+                                {/* Narrow screens keep the dot only, so the breadcrumb keeps its room. */}
+                                <span className="max-sm:sr-only">{env.label}</span>
                             </span>
                         </header>
                         {/* SidebarInset is already the page's <main>; this is the skip link's scroll target. */}

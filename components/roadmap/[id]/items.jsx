@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { Badge } from '@/components/shadcn/badge';
 import { Progress } from '@/components/shadcn/progress';
 
-import { LuBookOpen, LuCheck, LuChevronRight } from 'react-icons/lu';
+import { LuCheck, LuChevronRight } from 'react-icons/lu';
 
 // Status is always shown as a tinted badge with a text label, never colour alone.
 export const NODE_STATUS = {
@@ -41,29 +41,31 @@ export function getCourseProgress(course) {
     };
 }
 
-// A step is tracked against its core courses (priority 0). When a step only
-// lists recommended courses, all of them count.
+// A step is tracked against its core courses (priority 0), counted by course, not by lesson. When a
+// step only lists recommended courses, all of them count.
 export function getNodeProgress(node) {
     const courses = Array.isArray(node?.courses) ? node.courses : [];
     const core = courses.filter((course) => course?.priority === 0);
-    const tracked = core.length > 0 ? core : courses;
+    const hasCore = core.length > 0;
+    const tracked = hasCore ? core : courses;
 
-    const totals = tracked.reduce((acc, course) => {
-        const { lessons, completed } = getCourseProgress(course);
-        return { lessons: acc.lessons + lessons, completed: acc.completed + completed };
-    }, { lessons: 0, completed: 0 });
+    const completedCourses = tracked.filter((course) => getCourseProgress(course).isComplete).length;
+    const started = tracked.some((course) => getCourseProgress(course).completed > 0);
 
     let status = 'not_started';
     if (courses.length === 0) status = 'empty';
-    else if (totals.lessons > 0 && totals.completed >= totals.lessons) status = 'completed';
-    else if (totals.completed > 0) status = 'in_progress';
+    else if (tracked.length > 0 && completedCourses === tracked.length) status = 'completed';
+    else if (started) status = 'in_progress';
 
     return {
         courses,
+        tracked,
+        hasCore,
         status,
-        totalLessons: totals.lessons,
-        completedLessons: totals.completed,
-        percent: totals.lessons > 0 ? Math.round((totals.completed / totals.lessons) * 100) : 0,
+        totalCourses: tracked.length,
+        completedCourses,
+        recommendedCount: hasCore ? courses.length - core.length : 0,
+        percent: tracked.length > 0 ? Math.round((completedCourses / tracked.length) * 100) : 0,
     };
 }
 
@@ -91,7 +93,6 @@ export default function Node({ data, handleNodeClick, isSelected = false, ...pro
     const { title, description } = data;
     const progress = getNodeProgress(data);
     const status = NODE_STATUS[progress.status];
-    const courseCount = progress.courses.length;
 
     return (
         <button
@@ -121,24 +122,14 @@ export default function Node({ data, handleNodeClick, isSelected = false, ...pro
                 </span>
             )}
 
-            <span className="flex w-full items-center gap-3 text-xs text-muted-foreground tabular">
-                <span className="flex shrink-0 items-center gap-1.5">
-                    <LuBookOpen className="size-3.5" aria-hidden="true" />
-                    {t('node.coursesCount', { count: courseCount })}
+            {progress.courses.length > 0 && (
+                // How many courses the step holds, then the share of the tracked ones finished.
+                <span className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground tabular">
+                    <span className="font-medium text-foreground">{t('node.coursesCount', { count: progress.courses.length })}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{t(progress.hasCore ? 'node.coreProgress' : 'node.coursesProgress', { percent: progress.percent })}</span>
                 </span>
-                {progress.totalLessons > 0 && (
-                    <>
-                        <Progress
-                            value={progress.percent}
-                            className="h-1 max-w-40 flex-1 bg-muted"
-                            aria-hidden="true"
-                        />
-                        <span className="shrink-0">
-                            {t('node.lessonsProgress', { completed: progress.completedLessons, total: progress.totalLessons })}
-                        </span>
-                    </>
-                )}
-            </span>
+            )}
         </button>
     );
 }

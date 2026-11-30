@@ -66,6 +66,13 @@ describe("LocaleSwitcher", () => {
         expect(trigger.disabled).toBe(false);
     });
 
+    // Narrow screens show a one-tap toggle (CSS hides it from sm up; jsdom renders both).
+    it("flips to the other locale from the compact toggle without opening a menu", async () => {
+        render(<LocaleSwitcher />);
+        fireEvent.click(await screen.findByRole("button", { name: "Tiếng Việt" }));
+        expect(assign).toHaveBeenCalledWith("/vi/course?level=beginner#syllabus");
+    });
+
     it("does nothing when choosing the current locale", async () => {
         render(<LocaleSwitcher />);
         await open();

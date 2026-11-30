@@ -44,24 +44,41 @@ export default function LocaleSwitcher({ variant = "outline", size = "sm", class
     };
 
     const current = LOCALE_LABELS[locale]?.nativeName ?? locale.toUpperCase();
+    const other = SUPPORTED_LOCALES.find((code) => code !== locale) ?? locale;
 
     return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <Button variant={variant} size={size} className={`gap-1.5 font-medium ${className}`} aria-label={`${t("language")}: ${current}`} aria-busy={pending} disabled={pending}>
-                    <LuLanguages className={`size-4 opacity-70 ${pending ? "animate-pulse" : ""}`} />
-                    <span className="hidden sm:inline">{current}</span>
-                </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-40">
-                <DropdownMenuRadioGroup value={locale} onValueChange={select}>
-                    {SUPPORTED_LOCALES.map((code) => (
-                        <DropdownMenuRadioItem key={code} value={code} lang={code} className="cursor-pointer">
-                            {LOCALE_LABELS[code].nativeName}
-                        </DropdownMenuRadioItem>
-                    ))}
-                </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <>
+            {/* Narrow screens: the code of the current language; one tap flips to the other, no menu. */}
+            <Button
+                variant={variant}
+                size={size}
+                className={`gap-1.5 font-medium sm:hidden ${className}`}
+                lang={other}
+                aria-label={LOCALE_LABELS[other]?.nativeName ?? other}
+                aria-busy={pending}
+                disabled={pending}
+                onClick={() => select(other)}
+            >
+                <span aria-hidden="true" className={pending ? "animate-pulse" : ""}>{locale.toUpperCase()}</span>
+            </Button>
+
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant={variant} size={size} className={`gap-1.5 font-medium max-sm:hidden ${className}`} aria-label={`${t("language")}: ${current}`} aria-busy={pending} disabled={pending}>
+                        <LuLanguages className={`size-4 opacity-70 ${pending ? "animate-pulse" : ""}`} />
+                        <span>{current}</span>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-40">
+                    <DropdownMenuRadioGroup value={locale} onValueChange={select}>
+                        {SUPPORTED_LOCALES.map((code) => (
+                            <DropdownMenuRadioItem key={code} value={code} lang={code} className="cursor-pointer">
+                                {LOCALE_LABELS[code].nativeName}
+                            </DropdownMenuRadioItem>
+                        ))}
+                    </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </>
     );
 }

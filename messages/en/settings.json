@@ -20,7 +20,7 @@
     "account": { "title": "Account", "description": "Your username and the email address used to sign in." },
     "preferences": { "title": "Learning preferences", "description": "Your role, industries, level, goals and preferred language. Used to personalise course recommendations." },
     "notifications": { "title": "Browser notifications", "description": "Notifications from your browser for what lands in your inbox. Set on each device." },
-    "orders": { "title": "Orders & points", "description": "Your course purchases, point redemptions and point history.", "action": "View orders and points" },
+    "orders": { "title": "Orders & points", "description": "Your course purchases, point redemptions and point history.", "purchases": { "title": "Orders", "hint": "Courses you bought and their payment status" }, "points": { "title": "Points", "hint": "Your balance, redemptions and history" } },
     "privacy": { "title": "Privacy", "description": "Who can see your profile, your courses and your place on the leaderboard." },
     "blocked": { "title": "Blocked people", "description": "People you blocked cannot message you. Unblock someone to let them write to you again." },
     "signIn": { "title": "Sign-in methods", "description": "Ways you can sign in to this account. Keep at least one." },

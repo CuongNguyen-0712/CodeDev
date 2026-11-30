@@ -16,6 +16,8 @@ import { CoverImage } from "@/components/ui/coverImage";
 import { PAGE_COVER_SIZES } from "../courseMeta";
 import { cn } from "@/lib/utils";
 import { PurchaseActions } from "@/components/commerce/purchaseActions";
+import { OwnershipBadge } from "@/components/commerce/ownershipBadge";
+import { isPremium } from "@/components/commerce/format";
 
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
@@ -75,7 +77,14 @@ export function EnrollmentBadge({ courseId }) {
     const t = useTranslations("catalog.status");
     const { data } = useCourseDetails(courseId);
     const enrollment = ENROLLMENT_STATUS[data?.status];
-    return enrollment ? <Badge variant={enrollment.variant}>{t(enrollment.key)}</Badge> : null;
+    // Ownership sits with the other tags, not beside the action buttons.
+    const owned = data?.owned === true && isPremium(data);
+    return (
+        <>
+            {owned && <OwnershipBadge />}
+            {enrollment && <Badge variant={enrollment.variant}>{t(enrollment.key)}</Badge>}
+        </>
+    );
 }
 
 export function CourseActions({ courseId }) {

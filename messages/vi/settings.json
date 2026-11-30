@@ -20,7 +20,7 @@
     "account": { "title": "Tài khoản", "description": "Tên đăng nhập và địa chỉ email dùng để đăng nhập." },
     "preferences": { "title": "Tùy chọn học tập", "description": "Vai trò, ngành nghề, trình độ, mục tiêu và ngôn ngữ ưa thích của bạn. Dùng để gợi ý khóa học phù hợp hơn." },
     "notifications": { "title": "Thông báo trình duyệt", "description": "Thông báo từ trình duyệt cho những gì đến hộp thư của bạn. Đặt riêng cho từng thiết bị." },
-    "orders": { "title": "Đơn hàng và điểm", "description": "Các khóa học đã mua, điểm đã đổi và lịch sử điểm của bạn.", "action": "Xem đơn hàng và điểm" },
+    "orders": { "title": "Đơn hàng và điểm", "description": "Các khóa học đã mua, điểm đã đổi và lịch sử điểm của bạn.", "purchases": { "title": "Đơn hàng", "hint": "Các khóa học đã mua và trạng thái thanh toán" }, "points": { "title": "Điểm", "hint": "Số dư, lượt đổi và lịch sử điểm" } },
     "privacy": { "title": "Quyền riêng tư", "description": "Ai có thể xem hồ sơ, khóa học và thứ hạng của bạn trên bảng xếp hạng." },
     "blocked": { "title": "Người đã chặn", "description": "Người bạn chặn không thể nhắn tin cho bạn. Bỏ chặn để họ nhắn tin lại." },
     "signIn": { "title": "Cách đăng nhập", "description": "Các cách bạn có thể đăng nhập vào tài khoản này. Hãy giữ ít nhất một cách." },

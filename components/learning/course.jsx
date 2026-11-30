@@ -144,7 +144,7 @@ export default function LearningCourse({ item, index = 0 }) {
                             <button
                                 type="button"
                                 onClick={() => navigate({ path: `/course/${item.id}` })}
-                                className="min-h-6 truncate rounded-sm text-left text-sm font-semibold text-foreground hover:text-primary-ink hover:underline hover:underline-offset-4"
+                                className="min-h-6 truncate rounded-sm text-left text-sm font-semibold text-foreground hover:text-primary-ink"
                                 title={item.title}
                             >
                                 {item.title}
