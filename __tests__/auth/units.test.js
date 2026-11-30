@@ -8,6 +8,7 @@ import { encodeAuthJwt, decodeAuthJwt } from "@/lib/authJwt";
 import { assertSameOrigin } from "@/lib/requestGuard";
 import { refreshCookieOptions } from "@/lib/authCookies";
 import { refreshCookieName, sessionCookieName } from "@/lib/authConfig";
+import { logoutReason } from "@/constants/auth";
 
 const secret = process.env.NEXTAUTH_SECRET;
 
@@ -93,6 +94,16 @@ describe("Origin / CSRF guard", () => {
     });
 });
 
+describe("logoutReason", () => {
+    it("keeps known sign-out causes and drops anything else", () => {
+        expect(logoutReason("REFRESH_RECOVERY_EXPIRED")).toBe("REFRESH_RECOVERY_EXPIRED");
+        expect(logoutReason("REFRESH_TOKEN_REUSED")).toBe("REFRESH_TOKEN_REUSED");
+        expect(logoutReason("SessionRevoked")).toBe("SessionRevoked");
+        expect(logoutReason("<script>")).toBeNull();
+        expect(logoutReason(null)).toBeNull();
+    });
+});
+
 describe("refresh cookie", () => {
     afterEach(() => vi.unstubAllEnvs());
 
@@ -172,11 +183,40 @@ describe("client refresh (lib/authRefresh)", () => {
         expect(new Set(fetchMock.mock.calls.map(([, init]) => init.headers["Idempotency-Key"])).size).toBe(1);
     });
 
-    it("does not send a new rotation after recovery expires", async () => {
+    it("starts over with a new key after recovery expires", async () => {
         localStorage.setItem("cd:pending-refresh", JSON.stringify({ sessionId: "s1", idempotencyKey: "old-pending-key-001",
             startedAt: Date.now() - 121000, accessExpiresAt: 1 }));
-        await expect(mod.refreshSession()).rejects.toMatchObject({ terminal: true, code: "REFRESH_RECOVERY_EXPIRED" });
-        expect(fetchMock).not.toHaveBeenCalled();
+        fetchMock.mockResolvedValue(ok(Date.now() + 900000));
+        await expect(mod.refreshSession()).resolves.toMatchObject({ refreshed: true });
+        expect(fetchMock.mock.calls[0][1].headers["Idempotency-Key"]).not.toBe("old-pending-key-001");
+        expect(localStorage.getItem("cd:pending-refresh")).toBeNull();
+    });
+
+    it("keeps the advanced-cookie recovery ahead of the staleness rule", async () => {
+        // The status stub reports accessExpiresAt: 1, later than the pending's 0: the old rotation landed.
+        localStorage.setItem("cd:pending-refresh", JSON.stringify({ sessionId: "s1", idempotencyKey: "old-pending-key-002",
+            startedAt: Date.now() - 121000, accessExpiresAt: 0 }));
+        fetchMock.mockResolvedValue(ok(Date.now() + 900000));
+        await mod.refreshSession();
+        expect(fetchMock.mock.calls[0][1].headers["Idempotency-Key"]).not.toBe("old-pending-key-002");
+        expect(localStorage.getItem("cd:pending-refresh")).toBeNull();
+    });
+
+    it("treats overrunning the window mid-operation as transient", async () => {
+        let now = Date.now();
+        const realNow = Date.now;
+        Date.now = () => now;
+        try {
+            fetchMock.mockImplementation(async () => {
+                now += 121000;
+                throw new TypeError("network down");
+            });
+            const error = await mod.refreshSession({ force: true }).catch((e) => e);
+            expect(error.terminal).toBe(false);
+            expect(JSON.parse(localStorage.getItem("cd:pending-refresh"))).toMatchObject({ sessionId: "s1" });
+        } finally {
+            Date.now = realNow;
+        }
     });
 
     it("refuses uncoordinated rotation when storage is unavailable", async () => {

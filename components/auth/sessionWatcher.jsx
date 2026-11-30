@@ -61,12 +61,13 @@ export function SessionWatcher() {
     }, [queryClient, session?.user?.id]);
 
     // The server ended the session: clear the cookies, then leave for the error page.
-    const endSession = useCallback((error) => {
+    // `cause`: the refresh code (or session error) recorded server-side with the sign-out.
+    const endSession = useCallback((error, cause = error) => {
         if (handlingRef.current || isSigningOut()) return;
 
         markSigningOut();
         const target = `/auth/error?error=${encodeURIComponent(error)}&next=${encodeURIComponent(safeNextPath(currentPagePath()))}`;
-        authClient.clearEndedSession(previousSessionId.current)
+        authClient.clearEndedSession(previousSessionId.current, cause)
             .then(result => result === "changed" ? window.location.reload() : leave(target));
     }, [leave]);
 
@@ -100,7 +101,7 @@ export function SessionWatcher() {
 
     useEffect(() => onAuthEvent((message, { local } = {}) => {
         if (message?.type === "refreshed") setRefreshCount((n) => n + 1);
-        if (message?.type === "signed-out") endSession(SESSION_ERROR.EXPIRED);
+        if (message?.type === "signed-out") endSession(SESSION_ERROR.EXPIRED, message.code);
         // The user logged out in another tab: this tab follows to the landing page.
         if (message?.type === "logged-out" && !local && message.sessionId && message.sessionId === previousSessionId.current) {
             if (logoutState()?.sessionId === message.sessionId) retryLogout();

@@ -58,15 +58,20 @@ export const authClient = {
     },
 
     // The expected session id prevents a delayed revocation from clearing a new login.
-    clearEndedSession: async (sessionId) => {
+    // `reason`: why the client ends the session (stored server-side as revoke_reason logout:<reason>).
+    clearEndedSession: async (sessionId, reason) => {
         if (!sessionId) return;
-        try { await authClient.logout(sessionId); }
+        try { await authClient.logout(sessionId, reason); }
         catch (error) {
             if (error.response?.data?.code === "SESSION_CHANGED") return "changed";
         }
     },
 
-    logout: async (sessionId) => {
-        return await apiClient.post('/auth/logout', {}, { headers: sessionId ? { 'X-Session-Id': sessionId } : {} });
+    logout: async (sessionId, reason) => {
+        const headers = {
+            ...(sessionId && { 'X-Session-Id': sessionId }),
+            ...(reason && { 'X-Logout-Reason': reason }),
+        };
+        return await apiClient.post('/auth/logout', {}, { headers });
     }
 };
