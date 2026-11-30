@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { cn } from "@/lib/utils"
-import { LuCheck, LuChevronRight, LuCircle } from "react-icons/lu"
+import { LuCheck, LuChevronRight } from "react-icons/lu"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
 
 function DropdownMenu({
@@ -96,7 +96,7 @@ function DropdownMenuCheckboxItem({
     >
       <span className="pointer-events-none absolute left-2 flex size-3.5 items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>
-          <LuCheck className="size-4" />
+          <LuCheck className="size-4 text-primary-ink" />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}
@@ -131,7 +131,7 @@ function DropdownMenuRadioItem({
     >
       <span className="pointer-events-none absolute left-2 flex size-3.5 items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>
-          <LuCircle className="size-2 fill-current" />
+          <LuCheck className="size-4 text-primary-ink" />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}

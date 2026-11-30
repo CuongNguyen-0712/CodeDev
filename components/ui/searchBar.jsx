@@ -57,7 +57,8 @@ function FilterFormBody({
     const t = useTranslations('shell.search');
     const tc = useTranslations('common');
     return (
-        <div className="flex h-full min-h-0 flex-col">
+        // flex-1 + min-h-0: when the popover is capped to the viewport the field list scrolls and the footer stays whole.
+        <div className="flex min-h-0 flex-1 flex-col">
             <div className="flex shrink-0 items-center justify-between gap-2 px-4 py-3">
                 <p className="flex items-center gap-2 text-sm font-semibold">
                     {t('filters')}
@@ -386,7 +387,16 @@ export default function SearchBar({
                                             )}
                                         </InputGroupButton>
                                     </PopoverTrigger>
-                                    <PopoverContent align="end" className="w-[min(22rem,calc(100vw-2rem))] p-0">
+                                    {/* The trigger sits inside the input, so the offset clears the input's bottom edge. */}
+                                    <PopoverContent
+                                        align="end"
+                                        sideOffset={14}
+                                        alignOffset={-8}
+                                        // Top padding = the sticky page header's height (h-12), so it stops flush under it; it hides once its trigger scrolls away.
+                                        collisionPadding={{ top: 48, right: 12, bottom: 12, left: 12 }}
+                                        hideWhenDetached
+                                        className="flex max-h-(--radix-popover-content-available-height) w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl p-0"
+                                    >
                                         <FilterFormBody
                                             totalDraftFilters={totalDraftFilters}
                                             handleResetDraftFilter={handleResetDraftFilter}

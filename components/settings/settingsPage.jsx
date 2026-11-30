@@ -51,6 +51,9 @@ import {
     LuSave,
     LuUser,
     LuX,
+    LuChevronRight,
+    LuCoins,
+    LuReceipt,
 } from "react-icons/lu";
 
 const PERSONAL_FIELDS = ['surname', 'name', 'nickname', 'phone', 'bio'];
@@ -658,11 +661,28 @@ export default function SettingsPage({ viewerId }) {
                         title={tSections("orders.title")}
                         description={tSections("orders.description")}
                     >
-                        <div>
-                            <Button asChild variant="outline">
-                                <Link href="/orders">{tSections("orders.action")}</Link>
-                            </Button>
-                        </div>
+                        <ul className="divide-y">
+                            {[
+                                { key: "purchases", href: "/orders", Icon: LuReceipt },
+                                { key: "points", href: "/orders?tab=points", Icon: LuCoins },
+                            ].map(({ key, href, Icon }) => (
+                                <li key={key}>
+                                    <Link
+                                        href={href}
+                                        className="group flex items-center gap-3 px-4 py-3.5 outline-none transition-colors first:rounded-t-lg last:rounded-b-lg hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                                    >
+                                        <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-ink">
+                                            <Icon className="size-4" aria-hidden="true" />
+                                        </span>
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block text-sm font-medium text-foreground">{tSections(`orders.${key}.title`)}</span>
+                                            <span className="block text-xs text-muted-foreground">{tSections(`orders.${key}.hint`)}</span>
+                                        </span>
+                                        <LuChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
                     </SettingsSection>
 
                     <SettingsSection

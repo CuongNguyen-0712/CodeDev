@@ -225,7 +225,8 @@ export function PurchaseActions({ courseId, course, isLoading = false, error = n
     if (!premium || owned) {
         return wrap(
             <>
-                {premium && owned && <OwnershipBadge />}
+                {/* Details already confirmed ownership: the header's tag row shows it. */}
+                {premium && owned && ownedFromDetails !== true && <OwnershipBadge />}
                 {enrolment ? (
                     <Button type="button" onClick={openLearning} disabled={busy} className="min-w-40">
                         {busy ? <LuLoaderCircle className="animate-spin" aria-hidden="true" /> : <enrolment.Icon aria-hidden="true" />}

@@ -65,7 +65,8 @@
     "closeStepDetails": "Close step details",
     "selectStep": "Select a step to see its courses.",
     "noDescription": "No description has been written for this step yet.",
-    "coreLessonsCompleted": "Core lessons completed",
+    "coreCoursesCompleted": "Core courses completed",
+    "coursesCompleted": "Courses completed",
     "progressOf": "{title} progress",
     "review": "Review {title}",
     "open": "Open {title}",
@@ -73,8 +74,9 @@
     "openNextCourse": "Open the next course"
   },
   "node": {
+    "coreProgress": "{percent}% core done",
+    "coursesProgress": "{percent}% done",
     "coursesCount": "{count, plural, one {# course} other {# courses}}",
-    "lessonsProgress": "{completed}/{total} lessons",
     "noLessons": "No lessons published yet",
     "noCourses": "No courses are linked to this step yet.",
     "coreCourses": "Core courses",

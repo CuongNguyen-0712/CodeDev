@@ -65,7 +65,8 @@
     "closeStepDetails": "Đóng chi tiết bước",
     "selectStep": "Chọn một bước để xem các khóa học của bước đó.",
     "noDescription": "Bước này chưa có mô tả.",
-    "coreLessonsCompleted": "Bài học chính đã hoàn thành",
+    "coreCoursesCompleted": "Khóa học chính đã hoàn thành",
+    "coursesCompleted": "Khóa học đã hoàn thành",
     "progressOf": "Tiến độ {title}",
     "review": "Ôn lại {title}",
     "open": "Mở {title}",
@@ -73,8 +74,9 @@
     "openNextCourse": "Mở khóa học tiếp theo"
   },
   "node": {
+    "coreProgress": "{percent}% khóa chính hoàn thành",
+    "coursesProgress": "{percent}% hoàn thành",
     "coursesCount": "{count} khóa học",
-    "lessonsProgress": "{completed}/{total} bài học",
     "noLessons": "Chưa có bài học nào được đăng",
     "noCourses": "Bước này chưa có khóa học nào.",
     "coreCourses": "Khóa học chính",
