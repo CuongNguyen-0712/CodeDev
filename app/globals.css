@@ -597,6 +597,15 @@
         mix-blend-mode: normal;
     }
 
+    /* Full page loads (the language switch): the old page stays until the new one paints, then fades into it,
+       instead of a blank frame. Same-document transitions (the theme switch) carry no type, so keep the rule above. */
+    :root:active-view-transition-type(page)::view-transition-old(root) {
+        animation: 160ms ease-out both cd-fade-out;
+    }
+    :root:active-view-transition-type(page)::view-transition-new(root) {
+        animation: 200ms ease-out both cd-fade-in;
+    }
+
     .theme-switching,
     .theme-switching * {
         transition: none !important;
@@ -613,6 +622,19 @@
             scroll-behavior: auto !important;
         }
     }
+}
+
+@view-transition {
+    navigation: auto;
+    types: page;
+}
+
+@keyframes cd-fade-out {
+    to { opacity: 0; }
+}
+
+@keyframes cd-fade-in {
+    from { opacity: 0; }
 }
 
 @keyframes cd-enter {

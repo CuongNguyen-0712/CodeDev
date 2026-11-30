@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 const assign = vi.fn();
 let currentLocale = "en";
@@ -44,13 +44,26 @@ describe("LocaleSwitcher", () => {
         expect(assign).toHaveBeenCalledWith("/vi/course?level=beginner#syllabus");
     });
 
-    // A bare /course would be detected back to vi by the NEXT_LOCALE cookie; /en/course redirects and resets it.
-    it("switches to English through the /en prefix", async () => {
+    // The cookie goes first, so the bare /course is not detected back to vi and needs no /en redirect.
+    it("switches to English on the bare URL after rewriting NEXT_LOCALE", async () => {
         currentLocale = "vi";
+        document.cookie = "NEXT_LOCALE=vi; path=/";
         render(<LocaleSwitcher />);
         await open();
         fireEvent.click(await screen.findByRole("menuitemradio", { name: /English/ }));
-        expect(assign).toHaveBeenCalledWith("/en/course?level=beginner#syllabus");
+        expect(document.cookie).toContain("NEXT_LOCALE=en");
+        expect(assign).toHaveBeenCalledWith("/course?level=beginner#syllabus");
+    });
+
+    it("disables the trigger while the other locale loads, until the page comes back from the bfcache", async () => {
+        render(<LocaleSwitcher />);
+        await open();
+        fireEvent.click(await screen.findByRole("menuitemradio", { name: /Tiếng Việt/ }));
+        const trigger = await screen.findByRole("button", { name: /^language:/ });
+        expect(trigger.disabled).toBe(true);
+        expect(trigger.getAttribute("aria-busy")).toBe("true");
+        await act(async () => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+        expect(trigger.disabled).toBe(false);
     });
 
     it("does nothing when choosing the current locale", async () => {
