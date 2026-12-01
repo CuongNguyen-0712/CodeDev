@@ -24,6 +24,9 @@ const INACTIVE_CACHE_TTL_SEC = 60;
 
 ensureAuthOutboxWorker();
 
+// bcrypt hash of a random throwaway secret, same cost as new password hashes; nothing ever matches it.
+const DUMMY_HASH = "$2b$12$tuN4lG1Bq1jo1kkiDPFpMe1schw7qm5VSik1vXJacWFKGiyiL8dXq";
+
 const toMs = (value) => (value ? new Date(value).getTime() : 0);
 
 async function cacheInactiveSession(sessionId) {
@@ -70,14 +73,11 @@ export const authService = {
         const { username, password, userAgent = null, ip = null } = data;
 
         const response = await userDb.login({ username });
+        const user = response?.rows?.[0] ?? null;
 
-        if (!response || response.rowCount === 0) {
-            throw new ApiError("Invalid credentials, try again", 401);
-        }
-
-        const user = response.rows[0];
-
-        const isValid = await bycrypt.compare(password, user.password);
+        // Unknown user or no password hash: compare against a dummy so timing does not reveal which.
+        const hash = user?.password || DUMMY_HASH;
+        const isValid = (await bycrypt.compare(password, hash)) && Boolean(user?.password);
 
         if (!isValid) {
             throw new ApiError("Invalid credentials, try again", 401);
