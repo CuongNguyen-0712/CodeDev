@@ -10,6 +10,12 @@ describe("EMAIL_PATTERN", () => {
         }
     });
 
+    it("rejects < and > anywhere (display-name forms like x<attacker@evil.com>)", () => {
+        for (const bad of ["x<attacker@evil.com>", "<a@b.co>", "a<b@c.co", "a@b.co>", "a@b>.co", "a@b.c<o"]) {
+            expect(EMAIL_PATTERN.test(bad), bad).toBe(false);
+        }
+    });
+
     it("rejects a huge input in linear time (the old pattern backtracked quadratically)", () => {
         const started = Date.now();
         expect(EMAIL_PATTERN.test(`a@${".".repeat(1_000_000)}@`)).toBe(false);
