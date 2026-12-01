@@ -13,6 +13,7 @@ import { events } from "@/lib/realtime";
 import bycrypt from "bcryptjs";
 
 import { generateSonyflake } from "@/lib/sonyflake";
+import { BCRYPT_COST } from "@/lib/auth.util";
 
 import { ulid } from "ulid";
 
@@ -26,7 +27,7 @@ export const userService = {
 
         const { username, email, surname, name, password } = data;
 
-        const salt = await bycrypt.genSalt(10);
+        const salt = await bycrypt.genSalt(BCRYPT_COST);
         const hashedPassword = await bycrypt.hash(password, salt);
 
         try {

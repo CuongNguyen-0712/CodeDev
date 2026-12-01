@@ -7,7 +7,8 @@ import { emailTokenDb } from "@/db/emailToken.db";
 import { userDb } from "@/db/user.db";
 import { ApiError } from "@/lib/error/apiError";
 import { auditAuth } from "@/lib/authAudit";
-import { generateRefreshToken, hashRefreshToken } from "@/lib/auth.util";
+import { BCRYPT_COST, generateRefreshToken, hashRefreshToken } from "@/lib/auth.util";
+import { passwordTooLong } from "@/lib/definition";
 import { invalidateUserCache } from "@/lib/cacheKeys";
 import { verifiedProviderEmail } from "@/lib/oauthEmail";
 import { sendMail } from "@/lib/mail";
@@ -167,14 +168,14 @@ export const accountLinkService = {
      */
     confirmLink: async (token, password = null) => {
         if (typeof token !== "string" || !/^[0-9a-f]{80}$/.test(token)) return { status: "invalid" };
-        // Same rule as sign-up; 72 is bcrypt's limit (longer input is silently cut).
-        if (password != null && (typeof password !== "string" || password.length < 8 || password.length > 72)) {
+        // Same rule as sign-up; 72 bytes is bcrypt's limit (longer input is silently cut).
+        if (password != null && (typeof password !== "string" || password.length < 8 || passwordTooLong(password))) {
             return { status: "weak_password" };
         }
 
         let result;
         try {
-            const passwordHash = password ? await bcrypt.hash(password, 10) : null;
+            const passwordHash = password ? await bcrypt.hash(password, BCRYPT_COST) : null;
             result = await emailTokenDb.confirmLink({ tokenHash: hashToken(token), passwordHash });
         } catch (error) {
             // CD409: the provider account belongs to someone else; 23505: it just became theirs.
