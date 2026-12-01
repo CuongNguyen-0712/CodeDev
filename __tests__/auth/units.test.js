@@ -162,6 +162,17 @@ describe("client refresh (lib/authRefresh)", () => {
         expect(new Set(results.map((r) => r.accessExpiresAt)).size).toBe(1);
     });
 
+    it("refreshes where AbortSignal.any does not exist (Safari before 17.4)", async () => {
+        const any = AbortSignal.any;
+        AbortSignal.any = undefined;
+        try {
+            fetchMock.mockResolvedValue(ok(Date.now() + 900_000));
+            await expect(mod.refreshSession({ force: true })).resolves.toMatchObject({ refreshed: true });
+        } finally {
+            AbortSignal.any = any;
+        }
+    });
+
     it("retries a lost response with the same Idempotency-Key", async () => {
         fetchMock
             .mockRejectedValueOnce(new TypeError("network down"))
