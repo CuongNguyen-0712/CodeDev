@@ -28,17 +28,31 @@ describe("authService.login", () => {
         expect(error).toBeInstanceOf(ApiError);
         expect(error).toMatchObject(WRONG);
         expect(compare).toHaveBeenCalledTimes(1);
-        expect(bcrypt.getRounds(compare.mock.calls[0][1])).toBe(12);
+        // Same cost as the stored hashes (all cost 10 today), so an unknown user takes as long as a wrong password.
+        expect(bcrypt.getRounds(compare.mock.calls[0][1])).toBe(10);
     });
 
     it("a credentials row with a NULL password hash fails like a wrong password (401, so the lock counts it)", async () => {
+        const compare = vi.spyOn(bcrypt, "compare");
         userDb.login.mockResolvedValue({ rowCount: 1, rows: [{ id: "u1", username: "a", password: null }] });
 
         const error = await authService.login({ username: "a", password: "password-1" }).catch((e) => e);
 
         expect(error).toBeInstanceOf(ApiError);
         expect(error).toMatchObject(WRONG);
+        expect(compare).toHaveBeenCalledTimes(1);
         expect(userDb.getPermissions).not.toHaveBeenCalled();
+    });
+
+    it("a password over 72 bytes still reaches compare and signs in (bcrypt reads the first 72)", async () => {
+        const password = "é".repeat(50); // 100 UTF-8 bytes
+        const compare = vi.spyOn(bcrypt, "compare");
+        userDb.login.mockResolvedValue({ rowCount: 1, rows: [{ id: "u1", username: "a", password: await bcrypt.hash(password, 4) }] });
+        userDb.getPermissions.mockResolvedValue({ rowCount: 0, rows: [] });
+
+        // Past the password check, the next step refuses for lack of permissions: 403, not 401.
+        await expect(authService.login({ username: "a", password })).rejects.toMatchObject({ status: 403 });
+        expect(compare).toHaveBeenCalledWith(password, expect.any(String));
     });
 
     it("a wrong password is the same error", async () => {

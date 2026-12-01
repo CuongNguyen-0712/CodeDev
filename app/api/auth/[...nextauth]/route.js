@@ -16,8 +16,6 @@ import { auditAuth, withAuthAudit } from "@/lib/authAudit";
 import { readAuthToken } from "@/lib/session";
 import { verifiedProviderEmail } from "@/lib/oauthEmail";
 import { splitDisplayName, usernameBase } from "@/lib/username";
-import { passwordTooLong } from "@/lib/definition";
-
 import { accountLinkService } from "@/services/accountLink.service";
 import { authService } from "@/services/auth.service";
 
@@ -232,7 +230,7 @@ export const authOptions = {
                 const username = String(credentials?.username || "").trim();
                 const password = String(credentials?.password || "");
 
-                if (!username || !password || passwordTooLong(password)) {
+                if (!username || !password) {
                     throw new Error("INVALID_CREDENTIALS");
                 }
 

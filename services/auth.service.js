@@ -24,8 +24,9 @@ const INACTIVE_CACHE_TTL_SEC = 60;
 
 ensureAuthOutboxWorker();
 
-// bcrypt hash of a random throwaway secret, same cost as new password hashes; nothing ever matches it.
-const DUMMY_HASH = "$2b$12$tuN4lG1Bq1jo1kkiDPFpMe1schw7qm5VSik1vXJacWFKGiyiL8dXq";
+// bcrypt hash of a random throwaway secret, same cost as the stored hashes; nothing ever matches it.
+// shortcut: cost 10 matches today's stored hashes while new ones are BCRYPT_COST (12), move it to 12 once most stored hashes are cost 12.
+const DUMMY_HASH = "$2b$10$DNuc9Vjzr1ic1MbZT..AKetnnf1AXJbJqsmOYidIKrGvdhNWZ5Nau";
 
 const toMs = (value) => (value ? new Date(value).getTime() : 0);
 

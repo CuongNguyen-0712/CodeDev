@@ -9,7 +9,7 @@ import { accountLinkService } from "@/services/accountLink.service";
 const RESULT = {
     linked: { status: 200, message: "Account linked." },
     password_required: { status: 422, message: "Choose a new password to finish." },
-    weak_password: { status: 422, message: "The password must be 8 to 72 characters." },
+    weak_password: { status: 422, message: "The password must be at least 8 characters and at most 72 bytes (fewer characters if you use accents or emoji)." },
     expired: { status: 410, message: "This link has expired." },
     invalid: { status: 400, message: "This link is not valid." },
     in_use: { status: 409, message: "This account is already linked to another CodeDev account." },

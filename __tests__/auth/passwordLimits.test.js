@@ -32,8 +32,11 @@ describe("password byte limit", () => {
         expect(passwordTooLong(LONG)).toBe(true);
     });
 
-    it("sign-in, sign-up and sign-up step 2 refuse a password over 72 bytes", () => {
-        expect(messages(SignInSchema.safeParse({ username: "user", password: LONG }))).toContain("validation.passwordMax");
+    it("sign-in accepts a password over 72 bytes: accounts created before the cap must still sign in", () => {
+        expect(SignInSchema.safeParse({ username: "user", password: "é".repeat(50) }).success).toBe(true);
+    });
+
+    it("sign-up and sign-up step 2 refuse a password over 72 bytes", () => {
         expect(messages(SignUpSchema.safeParse(signUp({ password: LONG, re_password: LONG })))).toContain("validation.passwordMax");
         expect(messages(SignUpStep2Schema.safeParse({ username: "user", password: LONG, re_password: LONG }))).toContain("validation.passwordMax");
         expect(SignUpSchema.safeParse(signUp({ password: MAX, re_password: MAX })).success).toBe(true);

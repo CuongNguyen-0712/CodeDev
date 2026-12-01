@@ -1,4 +1,4 @@
-// Credentials authorize(): a password bcrypt would truncate (over 72 bytes) is refused before any lookup (audit L3).
+// Credentials authorize(): the 72-byte cap applies where a password is set, never at sign-in (audit L3).
 import { describe, expect, it, vi } from "vitest";
 
 const authService = { login: vi.fn() };
@@ -10,8 +10,10 @@ const { authOptions } = await import("@/app/api/auth/[...nextauth]/route");
 const { authorize } = authOptions.providers.find((p) => p.id === "credentials").options;
 
 describe("credentials authorize", () => {
-    it("refuses a password over 72 UTF-8 bytes without calling login", async () => {
-        await expect(authorize({ username: "user", password: "é".repeat(37) }, { headers: {} })).rejects.toThrow("INVALID_CREDENTIALS");
-        expect(authService.login).not.toHaveBeenCalled();
+    it("still signs in with a password over 72 bytes (accounts created before the cap keep working)", async () => {
+        const password = "é".repeat(50); // 100 UTF-8 bytes
+        authService.login.mockResolvedValue({ id: "u1" });
+        await expect(authorize({ username: "user", password }, { headers: {} })).resolves.toEqual({ id: "u1" });
+        expect(authService.login).toHaveBeenCalledWith(expect.objectContaining({ username: "user", password }));
     });
 });
