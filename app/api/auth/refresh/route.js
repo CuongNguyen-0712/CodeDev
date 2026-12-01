@@ -8,6 +8,7 @@ import { readAuthToken } from "@/lib/session";
 import { readRefreshCookie, setRefreshCookie, clearRefreshCookie, writeSessionCookie } from "@/lib/authCookies";
 import { tokenSessionId } from "@/lib/authJwt";
 import { AUTH } from "@/lib/authConfig";
+import { loadActor } from "@/lib/authz";
 import { AUTH_ERROR, TOKEN, isFatalSessionError } from "@/constants/auth";
 
 import { authService } from "@/services/auth.service";
@@ -88,8 +89,18 @@ async function handlePOST(req) {
         const now = Date.now();
         const accessExpiresAt = now + AUTH.ACCESS_TTL_SEC * 1000;
         // The lock claim (plan 12.3) follows PostgreSQL at each refresh; a failed read keeps the old one.
-        const verifyLockAt = await authService.getVerifyLockAt(token.id).catch(() => token.verifyLockAt ?? null);
-        const renewed = { ...token, sid: result.sessionId, accessExpiresAt, checkedAt: now, verifyLockAt };
+        // Role and permissions follow PostgreSQL too, so a demoted user loses them here; a failed read keeps the old ones.
+        const [verifyLockAt, access] = await Promise.all([
+            authService.getVerifyLockAt(token.id).catch(() => token.verifyLockAt ?? null),
+            loadActor(token.id).then(
+                (actor) => ({
+                    role: actor?.roles.includes(token.role) ? token.role : (actor?.roles[0] ?? "user"),
+                    permissions: actor ? [...actor.permissions] : [],
+                }),
+                () => ({ role: token.role, permissions: token.permissions })
+            ),
+        ]);
+        const renewed = { ...token, ...access, sid: result.sessionId, accessExpiresAt, checkedAt: now, verifyLockAt };
         for (const legacy of ["refreshToken", "tokenId", "sessionId", "expiresAt", "error"]) delete renewed[legacy];
         await writeSessionCookie(renewed);
 
