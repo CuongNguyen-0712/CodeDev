@@ -114,6 +114,7 @@
   "overrides": {
     "next-auth": {
       "nodemailer": "$nodemailer"
-    }
+    },
+    "@vercel/cli-config": "^0.4.0"
   }
 }
