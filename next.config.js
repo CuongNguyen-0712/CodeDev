@@ -57,8 +57,18 @@ const nextConfig = {
         minimumCacheTTL: 60,
         qualities: [100, 75],
     },
-    // Admin area and studio: never indexed, cached, framed or sent as a referrer.
+    poweredByHeader: false,
     async headers() {
+        // Baseline for every path. No nonce CSP / form-action: a nonce forces dynamic rendering
+        // and form-action breaks the OAuth redirect.
+        const globalHeaders = [
+            { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
+            { key: 'X-Content-Type-Options', value: 'nosniff' },
+            { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+            { key: 'Content-Security-Policy', value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'" },
+            { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+        ];
+        // Admin area and studio: never indexed, cached, framed or sent as a referrer.
         const headers = [
             { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
             { key: 'Cache-Control', value: 'private, no-store' },
@@ -66,6 +76,7 @@ const nextConfig = {
             { key: 'Referrer-Policy', value: 'no-referrer' },
         ];
         return [
+            { source: '/:path*', headers: globalHeaders },
             { source: '/admin', headers },
             { source: '/admin/:path*', headers },
             { source: '/studio/:path*', headers },
