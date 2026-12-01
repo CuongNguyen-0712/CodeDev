@@ -57,3 +57,16 @@ describe("production config warnings", () => {
         for (const n of ["AUTH_ACCEPT_LEGACY_JWT", "AUTH_JWT_ISSUER", "PAYMENT_MOCK_WEBHOOK_SECRET", "INNGEST_SERVE_ORIGIN"]) expect(warn(dev, n)).toEqual([]);
     });
 });
+
+describe("staging config warnings", () => {
+    const staging = { ...good, APP_ENV: "staging" };
+    it("warns on default or unset issuer / audience", () => {
+        expect(warn({ ...staging, AUTH_JWT_ISSUER: "codedev" }, "AUTH_JWT_ISSUER")).toHaveLength(1);
+        expect(warn({ ...staging, AUTH_JWT_AUDIENCE: undefined }, "AUTH_JWT_AUDIENCE")).toHaveLength(1);
+        expect(warn(staging, "AUTH_JWT_")).toEqual([]);
+    });
+    it("does not raise the production-only warnings", () => {
+        const w = checkEnvironment({ ...staging, AUTH_ACCEPT_LEGACY_JWT: undefined, PAYMENT_MOCK_WEBHOOK_SECRET: "s", INNGEST_SERVE_ORIGIN: undefined }).warnings;
+        expect(w.some((m) => /AUTH_ACCEPT_LEGACY_JWT|PAYMENT_MOCK|INNGEST_SERVE/.test(m))).toBe(false);
+    });
+});
