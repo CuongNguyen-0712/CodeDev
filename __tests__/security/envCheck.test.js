@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+
+import { checkEnvironment } from "@/lib/envCheck.mjs";
+
+const production = {
+    APP_ENV: "production",
+    DATABASE_URL: "postgres://db.example.com/codedev",
+    NEXTAUTH_SECRET: "x",
+    REFRESH_TOKEN_HASH_SECRET: "x",
+    NEXTAUTH_URL: "https://codedev.example.com",
+    STORAGE_PROVIDER: "s3",
+    AWS_ENDPOINT_URL_S3: "https://s3.example.com",
+    AWS_ACCESS_KEY_ID: "x",
+    AWS_SECRET_ACCESS_KEY: "x",
+};
+const good = {
+    ...production,
+    AUTH_ACCEPT_LEGACY_JWT: "false",
+    AUTH_JWT_ISSUER: "codedev-prod",
+    AUTH_JWT_AUDIENCE: "codedev-prod-web",
+    INNGEST_SERVE_ORIGIN: "https://codedev.example.com",
+};
+const warn = (env, name) => checkEnvironment(env).warnings.filter((m) => m.includes(name));
+
+describe("production config warnings", () => {
+    it("good config raises none of them", () => {
+        for (const n of ["AUTH_ACCEPT_LEGACY_JWT", "AUTH_JWT_ISSUER", "PAYMENT_MOCK_WEBHOOK_SECRET", "INNGEST_SERVE_ORIGIN"]) expect(warn(good, n)).toEqual([]);
+    });
+
+    it("warns when legacy JWTs are still accepted", () => {
+        expect(warn({ ...good, AUTH_ACCEPT_LEGACY_JWT: undefined }, "AUTH_ACCEPT_LEGACY_JWT")).toHaveLength(1);
+        expect(warn({ ...good, AUTH_ACCEPT_LEGACY_JWT: "true" }, "AUTH_ACCEPT_LEGACY_JWT")[0]).toContain("iss/aud");
+    });
+
+    it("warns on default or unset issuer / audience", () => {
+        expect(warn({ ...good, AUTH_JWT_ISSUER: "codedev" }, "AUTH_JWT_ISSUER")[0]).toContain("shared across environments");
+        expect(warn({ ...good, AUTH_JWT_ISSUER: undefined }, "AUTH_JWT_ISSUER")).toHaveLength(1);
+        expect(warn({ ...good, AUTH_JWT_AUDIENCE: "codedev-web" }, "AUTH_JWT_AUDIENCE")).toHaveLength(1);
+        expect(warn({ ...good, AUTH_JWT_AUDIENCE: undefined }, "AUTH_JWT_AUDIENCE")).toHaveLength(1);
+    });
+
+    it("warns when the mock payment webhook secret is set", () => {
+        expect(warn({ ...good, PAYMENT_MOCK_WEBHOOK_SECRET: "s" }, "PAYMENT_MOCK_WEBHOOK_SECRET")).toHaveLength(1);
+    });
+
+    it("warns when INNGEST_SERVE_ORIGIN is unset off Vercel only", () => {
+        expect(warn({ ...good, INNGEST_SERVE_ORIGIN: undefined }, "INNGEST_SERVE_ORIGIN")).toHaveLength(1);
+        expect(warn({ ...good, INNGEST_SERVE_ORIGIN: undefined, VERCEL: "1" }, "INNGEST_SERVE_ORIGIN")).toEqual([]);
+    });
+
+    it("warnings never become fatal", () => {
+        expect(checkEnvironment({ ...production, PAYMENT_MOCK_WEBHOOK_SECRET: "s" }).fatal.some((m) => /AUTH_|PAYMENT_MOCK|INNGEST_SERVE/.test(m))).toBe(false);
+    });
+
+    it("non-production raises none of them", () => {
+        const dev = { DATABASE_URL: "postgres://localhost/x", APP_ENV: "development", PAYMENT_MOCK_WEBHOOK_SECRET: "s" };
+        for (const n of ["AUTH_ACCEPT_LEGACY_JWT", "AUTH_JWT_ISSUER", "PAYMENT_MOCK_WEBHOOK_SECRET", "INNGEST_SERVE_ORIGIN"]) expect(warn(dev, n)).toEqual([]);
+    });
+});

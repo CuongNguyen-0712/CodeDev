@@ -37,7 +37,7 @@ describe("Inngest settings in the start-up check", () => {
     it("reports an event key without a signing key, and warns when Inngest is not configured", () => {
         expect(checkEnvironment({ ...production, WORKFLOW_INNGEST_EVENT_KEY: "k" }).errors.some((m) => m.includes("WORKFLOW_INNGEST_SIGNING_KEY"))).toBe(true);
         expect(checkEnvironment(production).warnings.some((m) => m.includes("WORKFLOW_INNGEST_EVENT_KEY"))).toBe(true);
-        const ok = checkEnvironment({ ...production, WORKFLOW_INNGEST_EVENT_KEY: "k", WORKFLOW_INNGEST_SIGNING_KEY: "s" });
+        const ok = checkEnvironment({ ...production, WORKFLOW_INNGEST_EVENT_KEY: "k", WORKFLOW_INNGEST_SIGNING_KEY: "s", INNGEST_SERVE_ORIGIN: "https://codedev.example.com" });
         expect([...ok.fatal, ...ok.errors, ...ok.warnings].some((m) => m.includes("INNGEST"))).toBe(false);
     });
 
