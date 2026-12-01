@@ -53,7 +53,9 @@ const findRoute = (pathname) => {
 const clearSessionCookie = (req, res) => {
     for (const { name } of req.cookies.getAll()) {
         if (SESSION_COOKIE_NAMES.some(base => name === base || name.startsWith(`${base}.`))) {
-            res.cookies.delete(name)
+            // Browsers ignore a deletion of a prefixed cookie that is not Secure with Path=/.
+            if (/^__(Secure|Host)-/.test(name)) res.cookies.set(name, '', { maxAge: 0, secure: true, path: '/' })
+            else res.cookies.delete(name)
         }
     }
     return res
