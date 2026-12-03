@@ -68,11 +68,12 @@ const nextConfig = {
             { key: 'Content-Security-Policy', value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'" },
             { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
         ];
-        // Admin area and studio: never indexed, cached, framed or sent as a referrer.
+        // Admin area and studio: never indexed, cached, framed or sent as a referrer. Next applies only the last
+        // matching entry per header key, so this CSP repeats the baseline's object-src and base-uri.
         const headers = [
             { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
             { key: 'Cache-Control', value: 'private, no-store' },
-            { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+            { key: 'Content-Security-Policy', value: "object-src 'none'; base-uri 'self'; frame-ancestors 'none'" },
             { key: 'Referrer-Policy', value: 'no-referrer' },
         ];
         return [

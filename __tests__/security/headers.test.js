@@ -23,7 +23,7 @@ describe("next.config.js security headers", () => {
         const entries = await config.headers();
         for (const source of ["/admin", "/admin/:path*", "/studio/:path*"]) {
             const map = toMap(entries.find((e) => e.source === source));
-            expect(map["Content-Security-Policy"]).toBe("frame-ancestors 'none'");
+            expect(map["Content-Security-Policy"]).toBe("object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
             expect(map["Referrer-Policy"]).toBe("no-referrer");
         }
     });
