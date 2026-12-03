@@ -1,7 +1,7 @@
 "use client";
 import { useContext, useId, useLayoutEffect, useSyncExternalStore } from "react";
 import { LuRotateCw } from "react-icons/lu";
-import { LogoMark } from "@/components/ui/logo";
+import { StatusMark } from "@/components/auth/statusMark";
 import { Button } from "@/components/shadcn/button";
 import { SessionContext } from "next-auth/react";
 import { useTranslations } from "next-intl";
@@ -32,10 +32,7 @@ export function LogoutStatus({ centered = false } = {}) {
         <div className={centered ? "grid min-h-0 w-full flex-1 place-items-center p-6" : "inline-flex items-center"}>
             <div className={centered ? "flex flex-col items-center gap-4 text-center" : "inline-flex items-center"}>
                 {(centered || !failed) && (
-                    <span aria-hidden="true" className={`relative grid place-items-center rounded-full bg-primary-soft/40 ${centered ? "size-16" : "size-8"}`}>
-                        <LogoMark size={centered ? 36 : 18} />
-                        {!failed && <span className="absolute inset-0 rounded-full border-2 border-primary/15 border-t-primary motion-safe:animate-spin" />}
-                    </span>
+                    <StatusMark size={centered ? "lg" : "sm"} spinning={!failed} />
                 )}
                 <span id={descriptionId} role="status" className={centered && failed ? "text-sm font-medium text-foreground" : "sr-only"}>{label}</span>
                 {failed && (
