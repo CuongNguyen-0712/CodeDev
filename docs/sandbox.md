@@ -187,7 +187,9 @@ or `{ "error": "..." }` (bad job, `slot is busy`).
   limits are clamped as in the Docker runner (100 ms–10 s, 32–256 MB).
 - Each process runs as the slot user in its own process group under `prlimit` (64 processes and
   threads, 128 files, 16 MB output files, CPU seconds, address space for C/C++/Rust/Python; the
-  JVM, V8 and Go use their heap flags) and a wall-clock kill at limit + 1 s. stdout is capped at
+  JVM, V8 and Go use their heap flags, plus `GOMEMLIMIT` for Go and RLIMIT_DATA for Node/TypeScript
+  (limit + 640 MB: Node 24 starts at ~560 MB VmData) and Go (limit + 128 MB), which also holds
+  ArrayBuffers outside the V8 heap) and a wall-clock kill at limit + 1 s. stdout is capped at
   256 KB, stderr at 8 KB.
 - CPU limit: soft `ceil(limit) + 1` s, hard one second more. The soft limit sends SIGXCPU, which
   counts as a timeout (`timedOut: true`) just like the wall-clock kill; the two race. With soft = hard

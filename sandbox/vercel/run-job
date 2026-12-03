@@ -44,9 +44,15 @@ const MAX_STDOUT = 256 * 1024;
 const MAX_STDERR = 8 * 1024;
 const NPROC = 64;                 // per slot user (threads count): stops fork bombs
 const OUTPUT_FILE_BYTES = 16 * 1024 * 1024;
+// RLIMIT_DATA on top of the memory limit (M8): it counts writable private mappings, so it also holds
+// ArrayBuffers (outside V8's heap) and the Go heap, while the huge PROT_NONE reservations of V8 and the
+// Go runtime (why they get no RLIMIT_AS) stay free. Node 24 starts at ~560 MB VmData (its JIT code
+// range counts), so its margin is large; selftest.mjs fails if a runtime no longer starts.
+const NODE_DATA_MB = 640;
+const GO_DATA_MB = 128;
 
 const LANGS = {
-    javascript: { file: "main.js", run: (mb) => ["/usr/local/bin/node", `--max-old-space-size=${mb}`, "main.js"] },
+    javascript: { file: "main.js", run: (mb) => ["/usr/local/bin/node", `--max-old-space-size=${mb}`, "main.js"], data: NODE_DATA_MB },
     python: { file: "main.py", run: () => ["/usr/bin/python3", "-I", "-B", "main.py"], addressSpace: 128 },
     c: { file: "main.c", compile: ["/usr/bin/gcc", "-O2", "-std=c23", "-pipe", "-o", "main", "main.c", "-lm"], run: () => ["./main"], addressSpace: 64 },
     cpp: { file: "main.cpp", compile: ["/usr/bin/g++", "-O2", "-std=c++23", "-pipe", "-o", "main", "main.cpp"], run: () => ["./main"], addressSpace: 64 },
@@ -55,7 +61,8 @@ const LANGS = {
         compile: ["/usr/bin/javac", "-J-Xmx256m", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-d", ".", "Main.java"],
         run: (mb) => ["/usr/bin/java", `-Xmx${mb}m`, "-Xss64m", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp", ".", "Main"],
     },
-    go: { file: "main.go", compile: ["/usr/bin/go", "build", "-o", "main", "main.go"], run: () => ["./main"] },
+    // GOMEMLIMIT makes the GC work harder near the limit; RLIMIT_DATA (data) is the hard stop.
+    go: { file: "main.go", compile: ["/usr/bin/go", "build", "-o", "main", "main.go"], run: (mb) => ["/usr/bin/env", `GOMEMLIMIT=${mb}MiB`, "./main"], data: GO_DATA_MB },
     rust: { file: "main.rs", compile: ["/usr/bin/rustc", "-O", "--edition", "2024", "-o", "main", "main.rs"], run: () => ["./main"], addressSpace: 64 },
     php: {
         file: "main.php",
@@ -69,6 +76,7 @@ const LANGS = {
         compile: ["/usr/local/bin/tsc", "--strict", "--target", "es2024", "--module", "nodenext", "--skipLibCheck",
             "--typeRoots", "/usr/local/lib/node_modules/@types", "--types", "node", "main.ts"],
         run: (mb) => ["/usr/local/bin/node", `--max-old-space-size=${mb}`, "main.js"],
+        data: NODE_DATA_MB,
     },
     kotlin: {
         file: "main.kt",
@@ -215,11 +223,12 @@ function userEnv(user) {
 }
 
 // ------------------------------------------------------------ process execution
-function limited(argv, { cpuSeconds, addressSpaceMb, fileBytes }) {
+function limited(argv, { cpuSeconds, addressSpaceMb, dataMb, fileBytes }) {
     // Hard CPU limit one second above the soft one: the kernel sends SIGXCPU first (reported as a
     // time limit), not a bare SIGKILL, when it beats the wall-clock timer under load.
     const limits = [`--nproc=${NPROC}`, "--nofile=128", "--core=0", `--fsize=${fileBytes}`, `--cpu=${cpuSeconds}:${cpuSeconds + 1}`];
     if (addressSpaceMb) limits.push(`--as=${addressSpaceMb * 1024 * 1024}`);
+    if (dataMb) limits.push(`--data=${dataMb * 1024 * 1024}`);
     return ["/usr/bin/prlimit", ...limits, "--", ...argv];
 }
 
@@ -276,7 +285,7 @@ const tail = (text, n = 1000) => (text.length > n ? "..." + text.slice(-n) : tex
 function failure(run, job, fallback) {
     if (run.timedOut) return `Time limit exceeded (${job.timeLimitMs}ms)`;
     if (run.overflow) return "Output limit exceeded";
-    if (/OutOfMemoryError|heap out of memory|MemoryError|std::bad_alloc|memory allocation of .* failed/i.test(run.stderr)) {
+    if (/OutOfMemoryError|out of memory|MemoryError|std::bad_alloc|memory allocation of .* failed|Array buffer allocation failed/i.test(run.stderr)) {
         return `Memory limit exceeded (${job.memoryLimitMb}MB)`;
     }
     if (run.signal === "SIGXCPU") return `Time limit exceeded (${job.timeLimitMs}ms)`;
@@ -300,6 +309,7 @@ async function runStdio(user, job, test) {
     const argv = limited(job.lang.run(job.memoryLimitMb), {
         cpuSeconds: Math.ceil(job.timeLimitMs / 1000) + 1,
         addressSpaceMb: job.lang.addressSpace ? job.memoryLimitMb + job.lang.addressSpace : 0,
+        dataMb: job.lang.data ? job.memoryLimitMb + job.lang.data : 0,
         fileBytes: OUTPUT_FILE_BYTES,
     });
     const stdin = typeof test.input === "string" ? test.input : JSON.stringify(test.input);
@@ -313,7 +323,7 @@ async function runFunction(user, job, test) {
     const argv = limited([
         "/usr/local/bin/node", "--permission", `--allow-fs-read=${RUNNER}`, `--max-old-space-size=${job.memoryLimitMb}`,
         "--max-semi-space-size=4", "--stack-size=984", "--disable-proto=delete", RUNNER,
-    ], { cpuSeconds: Math.ceil(job.timeLimitMs / 1000) + 1, fileBytes: OUTPUT_FILE_BYTES });
+    ], { cpuSeconds: Math.ceil(job.timeLimitMs / 1000) + 1, dataMb: job.memoryLimitMb + NODE_DATA_MB, fileBytes: OUTPUT_FILE_BYTES });
     const payload = JSON.stringify({ code: job.code, harness: job.harness, entry: job.entry, input: test.input, nonce });
     const run = await exec(user, argv, { stdin: payload, wallMs: job.timeLimitMs + STARTUP_MS, fd3: true });
 
