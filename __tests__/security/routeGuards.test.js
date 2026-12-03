@@ -25,7 +25,6 @@ const ALLOWED_RAW = [
 
 // Route dirs that export a write through apiRoute without `csrf: true`.
 const ALLOWED_NO_CSRF = [
-    "pusher/auth", // Pusher form POST (socket_id, channel_name); only authorises the caller's own private-user channel
 ];
 
 function routeFiles(dir) {
@@ -54,6 +53,14 @@ describe("API route guards", () => {
     it("ALLOWED_RAW has no stale entries", () => {
         const ids = routes.map((r) => r.id);
         expect(ALLOWED_RAW.filter((id) => !ids.includes(id))).toEqual([]);
+    });
+
+    it("ALLOWED_NO_CSRF has no stale entries", () => {
+        const stale = ALLOWED_NO_CSRF.filter((id) => {
+            const r = routes.find((x) => x.id === id);
+            return !r || /csrf:s*true/.test(r.src);
+        });
+        expect(stale).toEqual([]);
     });
 
     it("apiRoute writes set csrf: true or are in ALLOWED_NO_CSRF", () => {

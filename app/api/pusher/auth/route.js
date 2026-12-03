@@ -28,5 +28,6 @@ export const POST = apiRoute(async ({ req, userId }) => {
 }, {
     context: "api/pusher/auth",
     allowLocked: true, // the lock page hears "verified" (plan 12.3)
+    csrf: true, // pusher-js channel auth is a same-origin fetch (lib/pusherClient.js), so it carries Origin
     limiter: rateLimiters.realtime,
 });
