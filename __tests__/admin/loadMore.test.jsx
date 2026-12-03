@@ -35,14 +35,21 @@ describe("LoadMore", () => {
 });
 
 describe("useClientPage", () => {
-    it("pages client rows and starts over when the rows change", () => {
-        const { result, rerender } = renderHook(({ list }) => useClientPage(list), { initialProps: { list: rows(120) } });
+    it("keeps the page when the same filter refetches", () => {
+        const { result, rerender } = renderHook(({ list, key }) => useClientPage(list, 50, key), { initialProps: { list: rows(120), key: "a" } });
+        act(() => result.current.more());
+        rerender({ list: rows(120), key: "a" });
+        expect(result.current.visible).toHaveLength(100);
+    });
+
+    it("pages client rows and starts over when the filter changes", () => {
+        const { result, rerender } = renderHook(({ list, key }) => useClientPage(list, 50, key), { initialProps: { list: rows(120), key: "a" } });
         expect(result.current.visible).toHaveLength(50);
         expect(result.current.hasMore).toBe(true);
         act(() => result.current.more());
         expect(result.current.visible).toHaveLength(100);
         expect(result.current.total).toBe(120);
-        rerender({ list: rows(30) });
+        rerender({ list: rows(30), key: "b" });
         expect(result.current.visible).toHaveLength(30);
         expect(result.current.hasMore).toBe(false);
     });

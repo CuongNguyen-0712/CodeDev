@@ -33,6 +33,26 @@ describe("PinInput", () => {
         expect(onComplete).toHaveBeenCalledWith("123456");
     });
 
+    it("lets the browser accept a pasted '123-456' whole (no maxlength cut before onChange)", () => {
+        render(<Controlled onComplete={() => {}} />);
+        const input = screen.getByLabelText("Code");
+        expect(input.maxLength === -1 || input.maxLength >= "123-456".length).toBe(true);
+    });
+
+    it("a key typed into a full field starts over", () => {
+        const onComplete = vi.fn();
+        render(<Controlled onComplete={onComplete} />);
+        const input = screen.getByLabelText("Code");
+        fireEvent.change(input, { target: { value: "123456" } });
+        // Caret collapsed at the end (a tap on the field), then a 7: the browser gives "1234567".
+        fireEvent.change(input, { target: { value: "1234567" } });
+        expect(input.value).toBe("7");
+        // Pasting a whole new code after the old one completes with the new code.
+        fireEvent.change(input, { target: { value: "7654321" } });
+        expect(input.value).toBe("654321");
+        expect(onComplete).toHaveBeenLastCalledWith("654321");
+    });
+
     it("does not complete while disabled", () => {
         const onComplete = vi.fn();
         render(<Controlled onComplete={onComplete} disabled />);

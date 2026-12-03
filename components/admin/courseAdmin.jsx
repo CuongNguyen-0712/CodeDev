@@ -53,10 +53,9 @@ export default function CourseAdmin() {
     const [{ q, status, access }, update] = useUrlFilters({ q: 100, status: STATUSES, access: ACCESS_MODELS });
 
     const courses = data?.courses;
-    // Memoised: useClientPage starts over when the filtered list changes identity.
     const shown = useMemo(() => (courses || []).filter((course) => (!status || course.publishStatus === status) && (!access || course.accessModel === access)
         && matches(q, course.title, course.id, course.publishStatus, course.accessModel)), [courses, status, access, q]);
-    const page = useClientPage(shown);
+    const page = useClientPage(shown, 50, [q, status, access].join("|"));
 
     return (
         <>

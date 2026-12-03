@@ -69,9 +69,8 @@ export default function CatalogPage() {
     const coded = query.data?.coded;
     const unused = query.data ? query.data.items.filter((item) => item.courses === 0).length : null;
     const all = query.data?.items;
-    // Memoised: useClientPage starts over when the filtered list changes identity.
     const items = useMemo(() => (all || []).filter((item) => matches(q, item.name, item.code)), [all, q]);
-    const page = useClientPage(items);
+    const page = useClientPage(items, 50, `${kind}|${q}`);
 
     return (
         <>

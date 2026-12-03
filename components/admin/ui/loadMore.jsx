@@ -22,12 +22,15 @@ export default function LoadMore({ shown, total, hasMore, loading = false, onMor
     );
 }
 
-/** Client-side paging for lists loaded whole (courses, catalog): `size` rows at a time, back to the first page when `rows` changes. */
-export function useClientPage(rows, size = 50) {
-    const [state, setState] = useState({ rows, count: size });
+/**
+ * Client-side paging for lists loaded whole (courses, catalog): `size` rows at a time. Back to the
+ * first page when `resetKey` (the filters) changes, not on a refetch, so an edit deep in the list keeps its row in view.
+ */
+export function useClientPage(rows, size = 50, resetKey = "") {
+    const [state, setState] = useState({ resetKey, count: size });
     // Reset during render (not in an effect) so a new filter never flashes the old page count.
-    if (state.rows !== rows) setState({ rows, count: size });
-    const count = state.rows === rows ? state.count : size;
+    if (state.resetKey !== resetKey) setState({ resetKey, count: size });
+    const count = state.resetKey === resetKey ? state.count : size;
     return {
         visible: rows.slice(0, count),
         shown: Math.min(count, rows.length),

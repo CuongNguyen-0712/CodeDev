@@ -21,7 +21,11 @@ export default function PinInput({ id, value, onChange, onComplete, length = 6, 
     const half = Math.ceil(length / 2);
 
     const change = (event) => {
-        const next = digitsOnly(event.target.value, length);
+        const digits = digitsOnly(event.target.value, Infinity);
+        // More digits than slots: a key or a paste went into a full field (a rejected code, caret
+        // collapsed by a tap). Keep what was added, so the field starts over instead of going dead.
+        const added = digits.startsWith(value) ? digits.slice(value.length) : digits.endsWith(value) ? digits.slice(0, digits.length - value.length) : digits;
+        const next = digits.length <= length ? digits : value ? added.slice(-length) : digits.slice(0, length);
         onChange(next);
         if (!disabled && next.length === length && next !== value) onComplete?.(next);
     };
@@ -61,7 +65,7 @@ export default function PinInput({ id, value, onChange, onComplete, length = 6, 
                 inputMode="numeric"
                 pattern="[0-9]*"
                 autoComplete="one-time-code"
-                maxLength={length}
+                // No maxLength: browsers cut a paste to it before onChange, so "123-456" would lose a digit.
                 readOnly={disabled}
                 aria-disabled={disabled || undefined}
                 aria-invalid={invalid || undefined}

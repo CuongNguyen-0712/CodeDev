@@ -22,4 +22,13 @@ describe("TabBar", () => {
         fireEvent.click(screen.getByRole("button", { name: "Failed" }));
         expect(onChange).toHaveBeenCalledWith("failed");
     });
+
+    it("brings the active tab into view without scrolling the page", () => {
+        const page = vi.fn();
+        const original = Element.prototype.scrollIntoView;
+        Element.prototype.scrollIntoView = page;
+        render(<TabBar label="Run state" tabs={tabs} value="failed" onChange={vi.fn()} />);
+        Element.prototype.scrollIntoView = original;
+        expect(page).not.toHaveBeenCalled();
+    });
 });

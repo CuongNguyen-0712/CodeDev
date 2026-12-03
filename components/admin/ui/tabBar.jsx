@@ -10,7 +10,13 @@ export default function TabBar({ tabs, value, onChange, counts, label }) {
     const nav = useRef(null);
     // On a phone the row scrolls sideways: keep the active tab in view, not cut at the edge.
     useEffect(() => {
-        nav.current?.querySelector("[aria-current]")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+        // Scroll the row only: scrollIntoView would also scroll the page to the tabs.
+        const row = nav.current;
+        const tab = row?.querySelector("[aria-current]");
+        if (!tab) return;
+        if (tab.offsetLeft < row.scrollLeft || tab.offsetLeft + tab.offsetWidth > row.scrollLeft + row.clientWidth) {
+            row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+        }
     }, [value]);
     return (
         // The rule is an inset shadow so the tabs never overflow downwards (which grew a scrollbar); the row
