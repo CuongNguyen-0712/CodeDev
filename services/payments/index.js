@@ -55,7 +55,7 @@ const mockProvider = {
     name: "mock",
     secret: () => process.env.PAYMENT_MOCK_WEBHOOK_SECRET || "",
     isEnabled() {
-        return !isProductionEnv() && this.secret().length >= 16;
+        return !isProductionEnv() && !["preview", "production"].includes(process.env.VERCEL_ENV) && this.secret().length >= 16;
     },
     async createCheckout({ orderId, paymentId }) {
         return {
