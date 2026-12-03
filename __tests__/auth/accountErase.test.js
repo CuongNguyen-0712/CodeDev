@@ -201,9 +201,9 @@ describe.skipIf(!hasDb)("account erasure (PostgreSQL)", () => {
         expect(await one(`SELECT username, deleted_at FROM identity.users WHERE id = $1`, [user.id])).toEqual({ username: user.username, deleted_at: null });
         spy.mockRestore();
 
-        const supers = await sql(`SELECT 1 FROM identity.users u JOIN identity.user_roles ur ON ur.user_id = u.id JOIN identity.roles r ON r.id = ur.role_id
-                                  WHERE r.code = 'super_admin' AND u.status = 'active'`);
-        expect(supers.rowCount).toBeGreaterThan(1);
+        // A second (tagged) super admin, so the real check passes on a fresh database too.
+        const other = await makeUser();
+        await sql(`INSERT INTO identity.user_roles (user_id, role_id) SELECT $1, id FROM identity.roles WHERE code = 'super_admin'`, [other.id]);
         expect((await purgeDb.anonymizeUser({ userPublicId: user.publicId })).status).toBe("deleted");
         expect(await count(`SELECT count(*)::int n FROM identity.user_roles WHERE user_id = $1`, [user.id])).toBe(0);
     });
