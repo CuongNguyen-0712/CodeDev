@@ -91,7 +91,7 @@ export default function PaymentsPage() {
 
             <Toolbar
                 active={[effectiveStatus, filters.from || filters.to].filter(Boolean).length}
-                search={<ListSearch className="" value={provider} normalize={providerKey} onChange={(value) => update({ provider: value })} label="Filter by provider" placeholder="Provider" maxLength={30} inputClassName="w-40" delay={300} />}
+                search={<ListSearch className="" value={provider} normalize={providerKey} onChange={(value) => update({ provider: value })} label="Filter by provider" placeholder="Provider" maxLength={30} inputClassName="w-full @xl:w-40" delay={300} />}
                 filters={<>
                 <Select value={effectiveStatus || "any"} onValueChange={(value) => update({ status: value === "any" ? "" : value })}>
                     <SelectTrigger className="w-44 capitalize" aria-label="Filter by status"><SelectValue /></SelectTrigger>

@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/shadcn/button";
 
-import { LuChevronDown, LuListFilter } from "react-icons/lu";
+import { LuListFilter } from "react-icons/lu";
 
 // The container's `@xl` (36rem). Narrower than this the filters move into a bottom sheet.
 const NARROW = 576;
@@ -64,7 +64,6 @@ export default function Toolbar({ search, filters, count, actions, active = 0 })
                     <LuListFilter aria-hidden="true" />
                     Filters
                     {active > 0 && <span className="grid size-5 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground" aria-label={`${active} active`}>{active}</span>}
-                    <LuChevronDown aria-hidden="true" />
                 </Button>
             )}
             {filters && !narrow && filters}
