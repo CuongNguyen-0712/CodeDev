@@ -109,11 +109,19 @@ describe.skipIf(!hasDb)("course / learning lists (PostgreSQL)", () => {
     });
 
     it("runs the My learning query with every status and level", async () => {
-        const user = (await sql(`SELECT u.public_id FROM learning.register r JOIN identity.users u ON u.id = r.user_id LIMIT 1`)).rows[0];
-        expect(user).toBeTruthy();
-        const result = await userService.loadCourseProgress({ userId: user.public_id, search: "", levels: lists.LEVELS, statuses: lists.COURSE_STATUSES, nextCursor: null });
-        expect(result.data.length).toBeGreaterThan(0);
-        const wildcard = await userService.loadCourseProgress({ userId: user.public_id, search: "%", levels: [], statuses: [], nextCursor: null });
-        expect(wildcard.data.every((c) => c.title.includes("%"))).toBe(true);
+        // Own fixture (a fresh database has no enrolments): a tagged user enrolled in the first visible course.
+        const id = String(960000000000000 + Math.floor(Math.random() * 1e8) * 10);
+        const publicId = `vt-courselist-${Date.now().toString(36)}`;
+        await sql(`INSERT INTO identity.users (id, public_id, username, email) VALUES ($1, $2, $2, $3)`, [id, publicId, `${publicId}@test.invalid`]);
+        try {
+            await sql(`INSERT INTO learning.register (user_id, course_id) SELECT $1, id FROM catalog.course WHERE is_deleted IS NOT TRUE AND is_hidden = false ORDER BY id LIMIT 1`, [id]);
+            const result = await userService.loadCourseProgress({ userId: publicId, search: "", levels: lists.LEVELS, statuses: lists.COURSE_STATUSES, nextCursor: null });
+            expect(result.data.length).toBeGreaterThan(0);
+            const wildcard = await userService.loadCourseProgress({ userId: publicId, search: "%", levels: [], statuses: [], nextCursor: null });
+            expect(wildcard.data.every((c) => c.title.includes("%"))).toBe(true);
+        } finally {
+            await sql(`DELETE FROM learning.register WHERE user_id = $1`, [id]);
+            await sql(`DELETE FROM identity.users WHERE id = $1`, [id]);
+        }
     });
 });

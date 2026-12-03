@@ -37,7 +37,9 @@ const PRIMES = {
 };
 
 const cases = [];
-const test = (name, fn) => cases.push({ name, fn });
+// SELFTEST_ONLY=<regex> runs a subset (while working on one check).
+const only = process.env.SELFTEST_ONLY ? new RegExp(process.env.SELFTEST_ONLY) : null;
+const test = (name, fn) => { if (!only || only.test(name)) cases.push({ name, fn }); };
 
 for (const [language, code] of Object.entries(PRIMES)) {
     test(`${language}: stdio, 2 tests, compiled once`, async () => {
@@ -70,6 +72,16 @@ test("javascript: function mode cannot forge the result line", async () => {
         tests: [{ id: "x", input: null }],
     });
     assert.notEqual(one(r).output, 42);
+});
+
+test("javascript: function mode, patched built-ins and globals cannot pass a wrong solution (L16)", async () => {
+    const r = await job("run02", {
+        language: "javascript", mode: "function", entry: "f",
+        code: "globalThis.JSON = { stringify: () => '1' };\ntry { Array.prototype.map = () => ['PASS'] } catch {}\nfunction f() { return 0 }",
+        harness: "async function __harness() { return JSON.stringify(f()) === '1' || [f()].map(() => 'x')[0] === 'PASS' ? 'PASS' : 'FAIL' }",
+        tests: [{ id: "x", input: null }],
+    });
+    assert.equal(one(r).output, "FAIL", JSON.stringify(one(r)));
 });
 
 test("compile error: reported once, tests not run", async () => {
@@ -142,6 +154,55 @@ test("memory limits: C (RLIMIT_AS), Java (-Xmx), JavaScript (heap)", async () =>
     assert.match(one(java).error, /Memory limit exceeded/);
     const js = await job("run01", { language: "javascript", memoryLimitMb: 64, timeLimitMs: 5000, code: "const a=[];for(;;)a.push(new Array(1e6).fill(1))", tests: [{ id: "a", input: "" }] });
     assert.equal(one(js).ok, false, `JS: ${JSON.stringify(one(js))}`);
+});
+
+// M8: memory outside the JS heap (ArrayBuffers) and Go's heap is capped too (RLIMIT_DATA, GOMEMLIMIT):
+// each program tries to hold 1 GB against a 64 MB limit and must end as a memory error, not a hang.
+const GIGABYTE = {
+    javascript: "const a=[];for(let i=0;i<64;i++)a.push(new Uint8Array(16<<20).fill(1));console.log(a.length)",
+    typescript: "const a: Uint8Array[] = [];for (let i = 0; i < 64; i++) a.push(new Uint8Array(16 << 20).fill(1));console.log(a.length)",
+    go: "package main\nimport \"fmt\"\nfunc main(){b:=[][]byte{};for i:=0;i<64;i++{x:=make([]byte,16<<20);for j:=range x{x[j]=1};b=append(b,x)};fmt.Println(len(b))}",
+};
+for (const [language, code] of Object.entries(GIGABYTE)) {
+    test(`memory limit: ${language} cannot hold 1 GB outside its heap limit`, async () => {
+        const r = await job("run03", { language, memoryLimitMb: 64, timeLimitMs: 5000, code, tests: [{ id: "a", input: "" }] });
+        assert.equal(r.compile.ok, true, r.compile.error);
+        assert.equal(one(r).ok, false, `${language}: ${JSON.stringify(one(r))}`);
+        assert.equal(one(r).timedOut, false);
+        assert.match(one(r).error, /Memory limit exceeded/);
+    });
+}
+
+test("memory limit: 96 MB within a 128 MB limit still runs (javascript, go)", async () => {
+    const js = await job("run03", { language: "javascript", memoryLimitMb: 128, code: GIGABYTE.javascript.replace("i<64", "i<6"), tests: [{ id: "a", input: "" }] });
+    assert.equal(text(one(js)), "6");
+    const go = await job("run03", { language: "go", memoryLimitMb: 128, code: GIGABYTE.go.replace("i<64", "i<6"), tests: [{ id: "a", input: "" }] });
+    assert.equal(text(one(go)), "6");
+});
+
+test("memory limit: function mode cannot hold 1 GB of ArrayBuffers", async () => {
+    const r = await job("run03", {
+        language: "javascript", mode: "function", entry: "f", memoryLimitMb: 64, timeLimitMs: 5000,
+        code: "function f() { const a = []; for (let i = 0; i < 64; i++) a.push(new Uint8Array(16 << 20).fill(1)); return a.length }",
+        tests: [{ id: "a", input: null }],
+    });
+    assert.equal(one(r).ok, false, JSON.stringify(one(r)));
+    assert.equal(one(r).timedOut, false);
+    assert.match(one(r).error, /Memory limit exceeded|allocation failed/i);
+});
+
+// L17: the slot's work dir has an inode (file count) limit, so many small files cannot exhaust the disk
+// shared by every slot. Per-slot tmpfs where run-job may mount (Vercel VM), else the compose tmpfs.
+test("file count: many small files hit the inode limit and the slot still works", async () => {
+    const code = "import os\nn=0\ntry:\n    while n<200000:\n        open(f'f{n}','w').close(); n+=1\nexcept OSError as e: print(e.errno)\nprint(n)";
+    const r = await job("run04", { language: "python", timeLimitMs: 10000, code, tests: [{ id: "a", input: "" }] });
+    assert.equal(typeof r.slotTmpfs, "boolean");
+    const lines = text(one(r)).split("\n");
+    assert.equal(lines[0], "28", `no ENOSPC: ${lines.join(" ")}`);
+    assert.ok(Number(lines[1]) < 200000, `created ${lines[1]} files`);
+    const again = await job("run04", { language: "python", code: "open('x','w').write('1'); print(open('x').read())", tests: [{ id: "a", input: "" }] });
+    assert.equal(text(one(again)), "1");
+    return `${lines[1]} files, slot tmpfs ${r.slotTmpfs ? "mounted" : "not mounted"}`;
 });
 
 test("Go cache: shared std cache is read-only and covers net/http", async () => {

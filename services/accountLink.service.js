@@ -4,17 +4,18 @@ import bcrypt from "bcryptjs";
 
 import { accountPurgeDb } from "@/db/accountPurge.db";
 import { emailTokenDb } from "@/db/emailToken.db";
+import { sessionDb } from "@/db/session.db";
 import { userDb } from "@/db/user.db";
 import { ApiError } from "@/lib/error/apiError";
 import { auditAuth } from "@/lib/authAudit";
-import { generateRefreshToken, hashRefreshToken } from "@/lib/auth.util";
+import { BCRYPT_COST, generateRefreshToken, hashRefreshToken } from "@/lib/auth.util";
+import { passwordTooLong } from "@/lib/definition";
 import { invalidateUserCache } from "@/lib/cacheKeys";
 import { verifiedProviderEmail } from "@/lib/oauthEmail";
 import { sendMail } from "@/lib/mail";
 import { failureGuards, rateLimiters } from "@/lib/rateLimit";
 import { authService } from "@/services/auth.service";
 import { dispatchAuthOutbox } from "@/services/authOutbox.service";
-import { queueAttachmentDelete } from "@/services/chatJobs.service";
 
 import AccountEmailTemplate from "@/components/templates/accountEmailTemplate";
 
@@ -27,6 +28,8 @@ import AccountEmailTemplate from "@/components/templates/accountEmailTemplate";
 
 export const PROVIDER_LABEL = { github: "GitHub", google: "Google" };
 const LINK_TTL_SEC = 30 * 60;
+// An OAuth-only account deletes itself only this soon after signing in (no password to re-enter). Not REAUTH_REQUIRED: lib/axios.js reads that code as an admin step-up.
+const REAUTH_WINDOW_MS = 10 * 60 * 1000;
 const hashToken = (token) => hashRefreshToken(`link-account|${token}`);
 // Mail has no viewer time zone: "13 Nov 2026, 10:00 UTC".
 const formatWhen = (value) =>
@@ -167,14 +170,14 @@ export const accountLinkService = {
      */
     confirmLink: async (token, password = null) => {
         if (typeof token !== "string" || !/^[0-9a-f]{80}$/.test(token)) return { status: "invalid" };
-        // Same rule as sign-up; 72 is bcrypt's limit (longer input is silently cut).
-        if (password != null && (typeof password !== "string" || password.length < 8 || password.length > 72)) {
+        // Same rule as sign-up; 72 bytes is bcrypt's limit (longer input is silently cut).
+        if (password != null && (typeof password !== "string" || password.length < 8 || passwordTooLong(password))) {
             return { status: "weak_password" };
         }
 
         let result;
         try {
-            const passwordHash = password ? await bcrypt.hash(password, 10) : null;
+            const passwordHash = password ? await bcrypt.hash(password, BCRYPT_COST) : null;
             result = await emailTokenDb.confirmLink({ tokenHash: hashToken(token), passwordHash });
         } catch (error) {
             // CD409: the provider account belongs to someone else; 23505: it just became theirs.
@@ -223,6 +226,41 @@ export const accountLinkService = {
         });
     },
 
+    /**
+     * Sign-up with an email that already has an account (audit B3-2): the sign-up answers as usual and the owner is
+     * told instead. Returns what a verification request would (queued or not). Never throws.
+     */
+    notifySignUpAttempt: async ({ email, ip = null }) => {
+        try {
+            const userId = await userDb.publicIdByEmail({ email });
+            // An inactive or erased owner gets nothing; the caller still answers as for a new account.
+            if (!userId) return true;
+            // One notice per owner per hour; when limited nothing is sent and the caller answers the same.
+            if (!(await rateLimiters.signupNotice.check(userId)).success) return true;
+            return await queue("email.signup_attempt", { userId, ip, at: new Date().toISOString() });
+        } catch (error) {
+            console.error("[account-link] could not queue email.signup_attempt:", error?.message);
+            return false;
+        }
+    },
+
+    /** Outbox handler for "email.signup_attempt". */
+    sendSignUpAttempt: async ({ userId, ip, at }) => {
+        const to = await userDb.getMailRecipient({ userId });
+        if (!to) return;
+
+        await mail(to.email, "Someone tried to sign up to CodeDev with your email", {
+            preview: "Your account is unchanged. You can sign in as usual.",
+            heading: "Sign-up attempt with your email",
+            lines: [
+                `Hi ${to.name?.trim() || "there"}, someone tried to create a new CodeDev account with this email on ${formatWhen(at)}${ip ? ` from IP ${ip}` : ""}.`,
+                "No account was created and nothing changed on yours. If it was you, sign in with your existing account instead.",
+            ],
+            note: "Not you? You can ignore this email.",
+            noteAction: { label: "Sign in", url: `${process.env.NEXTAUTH_URL}/auth` },
+        });
+    },
+
     /** `{ owner_username, email_verified, deletable, purge_after }` of a refused Connect (plan 12.4), or null. */
     linkConflict: ({ userId, provider, providerAccountId }) => userDb.getLinkConflict({ userId, provider, providerAccountId }),
 
@@ -237,9 +275,60 @@ export const accountLinkService = {
         }
 
         auditAuth("account.purged", { userId, sessionId, ip, reason: "user_requested", count: result.files });
-        // As the maintenance job does: sessions to Redis, files to storage, ended team chats' files to the chat job.
+        // As the maintenance job does: sessions to Redis, files to storage, chat files (all queued in the outbox).
         await dispatchAuthOutbox(result.outboxIds);
-        await queueAttachmentDelete(result.chatFiles);
+    },
+
+    /**
+     * Re-authentication before a sensitive change (delete account, change email; audits B5-1, L6): the current
+     * password, counted like a sign-in (same locks, same error); an OAuth-only account must have signed in within
+     * the last 10 minutes. `action` names the audit event (`<action>.failed`). Status 403, not 401: lib/axios.js
+     * would refresh and replay a 401.
+     */
+    confirmIdentity: async ({ userId, username, sessionId, password, ip = null, action }) => {
+        const methods = await userDb.listSignInMethods({ userId });
+        if (methods.some((m) => m.provider === "credentials" && m.has_password)) {
+            const wrong = () => new ApiError("Invalid credentials, try again", 403, { code: "INVALID_CREDENTIALS", expose: true });
+            // As the sign-in form: nobody legitimate sends more, and it is refused before any lock key or compare.
+            if (typeof password !== "string" || !password || password.length > 1024) throw wrong();
+
+            const pair = `${username}|${ip}`;
+            const [pairLock, accountLock] = await Promise.all([failureGuards.loginIp.status(pair), failureGuards.login.status(username)]);
+            const lock = pairLock.locked ? pairLock : accountLock;
+            if (lock.locked) {
+                throw new ApiError("Too many attempts. Please wait and try again.", 429, { code: "RATE_LIMITED", expose: true, retryAfter: lock.retryAfter });
+            }
+            const user = await authService.checkPassword({ username, password });
+            if (user?.id !== userId) {
+                await Promise.all([failureGuards.loginIp.fail(pair), failureGuards.login.fail(username)]);
+                auditAuth(`${action}.failed`, { userId, sessionId, ip, reason: "invalid_credentials" });
+                throw wrong();
+            }
+            await failureGuards.loginIp.reset(pair);
+        } else {
+            const signedInAt = await sessionDb.signedInAt({ sessionId, userPublicId: userId });
+            if (!signedInAt || new Date(signedInAt).getTime() < Date.now() - REAUTH_WINDOW_MS) {
+                throw new ApiError("Sign in again, then try again within 10 minutes.", 403, { code: "RECENT_SIGN_IN_REQUIRED", expose: true });
+            }
+        }
+    },
+
+    /**
+     * Settings > Delete account (audit B5-1): any account, anonymized in place (accountPurgeDb.anonymizeUser),
+     * after confirmIdentity.
+     */
+    deleteAccount: async ({ userId, username, sessionId, password, ip = null }) => {
+        await accountLinkService.confirmIdentity({ userId, username, sessionId, password, ip, action: "account.delete" });
+
+        const result = await accountPurgeDb.anonymizeUser({ userPublicId: userId });
+        if (result.status === "blocked") {
+            throw new ApiError("The last active super admin cannot delete their account.", 409, { code: "LAST_SUPER_ADMIN", expose: true });
+        }
+        if (result.status !== "deleted") throw new ApiError("This account is already deleted.", 409, { code: "NOT_DELETABLE", expose: true });
+
+        auditAuth("account.deleted", { userId, sessionId, ip, reason: "user_requested", count: result.files });
+        await invalidateUserCache(userId);
+        await dispatchAuthOutbox(result.outboxIds); // sessions, storage and chat files, queued in the transaction
     },
 
     /** Settings > Sign-in methods. */
@@ -254,7 +343,7 @@ export const accountLinkService = {
     },
 
     unlink: async ({ userId, provider, ip = null }) => {
-        if (!PROVIDER_LABEL[provider]) throw new ApiError("Unknown sign-in method.", 400, { expose: true });
+        if (!Object.hasOwn(PROVIDER_LABEL, provider)) throw new ApiError("Unknown sign-in method.", 400, { expose: true });
 
         const result = await userDb.unlinkProvider({ userId, provider });
         if (result === "not_linked") throw new ApiError(`${PROVIDER_LABEL[provider]} is not connected.`, 404, { expose: true });

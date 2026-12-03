@@ -129,6 +129,12 @@ export const userDb = {
         return res.rows[0] || null;
     },
 
+    /** Public id of the active account that holds this email (any case), or null. */
+    publicIdByEmail: async ({ email }) => {
+        const res = await sql(`SELECT public_id FROM identity.users WHERE lower(email) = lower($1) AND status = 'active' LIMIT 1;`, [email]);
+        return res.rows[0]?.public_id ?? null;
+    },
+
     getPermissions: async (data) => {
         const { userId } = data;
 

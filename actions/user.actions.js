@@ -1,33 +1,63 @@
 'use server';
 
+import { z } from "zod";
+
 import { mediaService } from "@/services/media.service";
 import { notificationService } from "@/services/notification.service";
 import { profileService } from "@/services/profile.service";
 import { userService } from "@/services/user.service";
 import { userDb } from "@/db/user.db";
 import { emailVerificationService } from "@/services/emailVerification.service";
+import { accountLinkService } from "@/services/accountLink.service";
 import { ApiError } from "@/lib/error/apiError";
-import { rateLimiters } from "@/lib/rateLimit";
+import { RateLimiter, rateLimiters } from "@/lib/rateLimit";
+import { getRequestMeta } from "@/lib/session";
 import { runAction } from "@/lib/serverAction";
-import { EMAIL_PATTERN } from "@/lib/definition";
+import { EMAIL_PATTERN, isReservedEmail } from "@/lib/definition";
+
+// Lengths follow profile.info (varchar 30 / phone 10) and RFC 5321 for email. The profile image is set
+// only by uploadAvatarAction (server-chosen Cloudinary asset), so `image` and any other key is refused.
+const ProfileUpdateSchema = z.object({
+    nickname: z.string().max(30).optional(),
+    surname: z.string().max(30).optional(),
+    name: z.string().max(30).optional(),
+    phone: z.string().max(10).optional(),
+    bio: z.string().max(2000).optional(),
+    // Stored in lower case (unique index on lower(email)); a new email is unverified again.
+    email: z.string().trim().toLowerCase().max(254).optional(),
+    // Required to change the email (audit L6); 1024 as the sign-in form.
+    currentPassword: z.string().max(1024).optional(),
+}).strict();
 
 export async function updateUserProfileAction(data) {
     // A locked account (plan 12.3) may still fix a mistyped email, and nothing else.
     const emailOnly = Boolean(data?.email) && !["nickname", "surname", "phone", "name", "bio"].some((key) => data[key]);
 
-    return runAction(async ({ userId }) => {
-        // The profile image is set only by uploadAvatarAction (server-chosen Cloudinary asset);
-        // an image URL sent here is ignored so a client cannot point it at an arbitrary URL.
-        const { nickname, surname, phone, name, bio } = data || {};
-        // Stored in lower case (unique index on lower(email)); a new email is unverified again.
-        const email = data?.email ? String(data.email).trim().toLowerCase() : data?.email;
+    return runAction(async ({ userId, session }) => {
+        const parsed = ProfileUpdateSchema.safeParse(data ?? {});
+        if (!parsed.success) {
+            throw new ApiError("Invalid profile data", 422);
+        }
+        const { nickname, surname, phone, name, bio, email, currentPassword } = parsed.data;
 
         const isUpdate = nickname || surname || phone || name || email || bio;
         if (!isUpdate) {
             throw new ApiError("No data to update", 400);
         }
-        if (email && !EMAIL_PATTERN.test(email)) {
+        if (email && (!EMAIL_PATTERN.test(email) || isReservedEmail(email))) {
             throw new ApiError("Email is invalid", 422);
+        }
+        // A stolen session must not move the account to another inbox (audit L6): the same check as Delete account,
+        // done before the in-use lookup so the form cannot probe which emails are registered.
+        if (email) {
+            await accountLinkService.confirmIdentity({
+                userId,
+                username: session.user.username,
+                sessionId: session.user.sessionId,
+                password: currentPassword,
+                ip: RateLimiter.getClientIp((await getRequestMeta()).headers),
+                action: "account.email_change",
+            });
         }
         // An email belongs to one account: a verified owner keeps it, and an unverified one holds it
         // until it is verified or purged. Either way this account must use another address.

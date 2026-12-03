@@ -24,7 +24,8 @@
     "privacy": { "title": "Quyền riêng tư", "description": "Ai có thể xem hồ sơ, khóa học và thứ hạng của bạn trên bảng xếp hạng." },
     "blocked": { "title": "Người đã chặn", "description": "Người bạn chặn không thể nhắn tin cho bạn. Bỏ chặn để họ nhắn tin lại." },
     "signIn": { "title": "Cách đăng nhập", "description": "Các cách bạn có thể đăng nhập vào tài khoản này. Hãy giữ ít nhất một cách." },
-    "sessions": { "title": "Phiên đang hoạt động", "description": "Các thiết bị đang đăng nhập tài khoản của bạn. Đăng xuất thiết bị bạn không nhận ra." }
+    "sessions": { "title": "Phiên đang hoạt động", "description": "Các thiết bị đang đăng nhập tài khoản của bạn. Đăng xuất thiết bị bạn không nhận ra." },
+    "delete": { "title": "Xóa tài khoản", "description": "Xóa vĩnh viễn dữ liệu cá nhân của bạn khỏi CodeDev." }
   },
   "photo": {
     "chooseImage": "Chọn ảnh",
@@ -104,7 +105,12 @@
     "resending": "Đang gửi...",
     "resent": "Đã gửi email",
     "resendSuccess": "Đã gửi email xác minh. Hãy kiểm tra hộp thư.",
-    "resendFailed": "Không thể gửi email xác minh."
+    "resendFailed": "Không thể gửi email xác minh.",
+    "currentPassword": "Mật khẩu hiện tại",
+    "currentPasswordHint": "Cần để đổi email.",
+    "passwordRequired": "Hãy nhập mật khẩu hiện tại.",
+    "wrongPassword": "Mật khẩu không đúng.",
+    "recentSignIn": "Tài khoản của bạn không có mật khẩu, nên chỉ đổi được email trong vòng 10 phút sau khi đăng nhập. Nếu đã lâu hơn, hãy đăng xuất rồi đăng nhập lại trước."
   },
   "preferences": {
     "loading": "Đang tải tùy chọn",
@@ -225,5 +231,22 @@
   "meta": {
     "title": "Cài đặt | CodeDev",
     "description": "Quản lý cài đặt và tùy chọn tài khoản của bạn"
+  },
+  "deleteAccount": {
+    "loading": "Đang tải cách đăng nhập",
+    "loadError": "Không tải được các cách đăng nhập của bạn",
+    "hint": "Hồ sơ, tin nhắn, tệp đã tải lên, bản nháp và mã của bạn sẽ bị xóa, mọi thiết bị bị đăng xuất. Lịch sử mua hàng được giữ lại nhưng không còn tên bạn. Không thể hoàn tác.",
+    "open": "Xóa tài khoản",
+    "title": "Xóa vĩnh viễn @{username}?",
+    "description": "Dữ liệu cá nhân của bạn bị xóa ngay và không thể khôi phục. Các bài blog đã đăng vẫn còn, hiển thị là người dùng đã xóa.",
+    "recentSignIn": "Tài khoản của bạn không có mật khẩu nên chỉ xóa được trong vòng 10 phút sau khi đăng nhập. Nếu đã lâu hơn, hãy đăng xuất rồi đăng nhập lại trước.",
+    "password": "Mật khẩu hiện tại",
+    "typeToConfirm": "Nhập {username} để xác nhận",
+    "typeError": "Nhập {username} để xác nhận.",
+    "passwordRequired": "Nhập mật khẩu của bạn.",
+    "failed": "Không xóa được tài khoản. Vui lòng thử lại.",
+    "cancel": "Hủy",
+    "confirm": "Xóa tài khoản của tôi",
+    "lastSuperAdmin": "Bạn là super admin cuối cùng đang hoạt động. Hãy trao vai trò này cho người khác trước khi xóa tài khoản."
   }
 }

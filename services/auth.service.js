@@ -24,6 +24,10 @@ const INACTIVE_CACHE_TTL_SEC = 60;
 
 ensureAuthOutboxWorker();
 
+// bcrypt hash of a random throwaway secret, same cost as the stored hashes; nothing ever matches it.
+// shortcut: cost 10 matches today's stored hashes while new ones are BCRYPT_COST (12), move it to 12 once most stored hashes are cost 12.
+const DUMMY_HASH = "$2b$10$DNuc9Vjzr1ic1MbZT..AKetnnf1AXJbJqsmOYidIKrGvdhNWZ5Nau";
+
 const toMs = (value) => (value ? new Date(value).getTime() : 0);
 
 async function cacheInactiveSession(sessionId) {
@@ -66,24 +70,27 @@ function describeUserAgent(userAgent) {
 }
 
 export const authService = {
+    /** The active user signing in with this username and password (without the hash), or null. */
+    checkPassword: async ({ username, password }) => {
+        const response = await userDb.login({ username });
+        const user = response?.rows?.[0] ?? null;
+
+        // Unknown user or no password hash: compare against a dummy so timing does not reveal which.
+        const hash = user?.password || DUMMY_HASH;
+        const isValid = (await bycrypt.compare(password, hash)) && Boolean(user?.password);
+        if (!isValid) return null;
+
+        delete user.password;
+        return user;
+    },
+
     login: async (data) => {
         const { username, password, userAgent = null, ip = null } = data;
 
-        const response = await userDb.login({ username });
-
-        if (!response || response.rowCount === 0) {
+        const user = await authService.checkPassword({ username, password });
+        if (!user) {
             throw new ApiError("Invalid credentials, try again", 401);
         }
-
-        const user = response.rows[0];
-
-        const isValid = await bycrypt.compare(password, user.password);
-
-        if (!isValid) {
-            throw new ApiError("Invalid credentials, try again", 401);
-        }
-
-        delete user.password;
 
         const permissions = await userDb.getPermissions({ userId: user.id });
 

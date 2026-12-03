@@ -152,6 +152,7 @@ function runTest({ code, harness, entry, input, timeLimitMs, memoryLimitMb }) {
         const nonce = randomBytes(24).toString("hex");
         const started = Date.now();
         const child = spawn(process.execPath, [
+            "--frozen-intrinsics",
             "--permission",
             `--allow-fs-read=${RUNNER}`,
             `--max-old-space-size=${memoryLimitMb}`,

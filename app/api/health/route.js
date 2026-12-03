@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { rateLimiters } from "@/lib/rateLimit";
 import { hasBearerSecret } from "@/lib/requestGuard";
 import { checkDatabase, healthReport } from "@/services/health.service";
 
@@ -20,6 +21,9 @@ export async function GET(req) {
     }
 
     if (!hasBearerSecret(req, [process.env.HEALTH_TOKEN, process.env.CRON_SECRET, process.env.AUTH_CRON_SECRET])) {
+        const limit = await rateLimiters.api.limitRequest(req);
+        if (!limit.allowed) return limit.response;
+
         const database = await checkDatabase();
         const up = database.status === "healthy";
         return NextResponse.json({ status: up ? "ok" : "down" }, { status: up ? 200 : 503, headers: NO_STORE });

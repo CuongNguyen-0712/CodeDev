@@ -116,7 +116,7 @@ export default function AccessAdmin() {
                     </div>
                     </Panel>
                     {can("points.adjust") && <AdjustBalance key={selected.id} kind="points" user={selected} onAdjusted={(points) => setSelected({ ...selected, points })} />}
-                    {can("points.adjust") && <AdjustBalance key={`x-${selected.id}`} kind="exp" user={selected} onAdjusted={(exp) => setSelected({ ...selected, exp })} />}
+                    {can("experience.adjust") && <AdjustBalance key={`x-${selected.id}`} kind="exp" user={selected} onAdjusted={(exp) => setSelected({ ...selected, exp })} />}
                     {can("user.read") && (
                         <p className="text-sm text-muted-foreground">
                             Course access moved to{" "}

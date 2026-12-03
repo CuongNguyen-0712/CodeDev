@@ -129,7 +129,9 @@ export const adminUserDb = {
                      FROM profile.point_transaction p WHERE p.user_id = u.id`,
             order: `SELECT 'order', o.created_at::timestamptz, o.status::text, o.payment_method::text, o.public_id FROM commerce.orders o WHERE o.user_id = u.id`,
         };
-        const chosen = (kinds?.length ? kinds : Object.keys(parts)).filter((kind) => parts[kind]);
+        // Own keys only: "constructor" etc. from ?kinds= must not reach the SQL text.
+        const valid = (kinds ?? []).filter((kind) => Object.hasOwn(parts, kind));
+        const chosen = valid.length ? valid : Object.keys(parts);
         const params = [userId, limit];
         let timeFilter = "";
         if (before) {
@@ -160,7 +162,9 @@ export const adminUserDb = {
     },
 
     setStatus: async (client, { dbId, status, until, reason }) => client.query(
-        `UPDATE identity.users SET status = $2::public.user_status_enum, status_until = $3, status_reason = $4, updated_at = now() WHERE id = $1`,
+        // Never a tombstone (deleted_at, accountPurgeDb.anonymizeUser): an erased account is not re-activated.
+        `UPDATE identity.users SET status = $2::public.user_status_enum, status_until = $3, status_reason = $4, updated_at = now()
+         WHERE id = $1 AND deleted_at IS NULL`,
         [dbId, status, until, reason]
     ),
 

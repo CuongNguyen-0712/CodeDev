@@ -8,6 +8,7 @@ import { readAuthToken } from "@/lib/session";
 import { readRefreshCookie, setRefreshCookie, clearRefreshCookie, writeSessionCookie } from "@/lib/authCookies";
 import { tokenSessionId } from "@/lib/authJwt";
 import { AUTH } from "@/lib/authConfig";
+import { loadActor } from "@/lib/authz";
 import { AUTH_ERROR, TOKEN, isFatalSessionError } from "@/constants/auth";
 
 import { authService } from "@/services/auth.service";
@@ -26,7 +27,9 @@ const NO_STORE = { "Cache-Control": "no-store" };
  *      is never in the body.
  * 401: `{ success: false, code, message }` (code in TERMINAL_REFRESH_ERRORS) — sign in again.
  * 503: rotation outcome unknown (commit not acknowledged) — retry with the SAME key; if it did
- *      commit, the retry gets the same token back instead of tripping replay detection.
+ *      commit, the retry gets the same token back instead of tripping replay detection. Also when
+ *      role and permissions cannot be re-read (AUTH_UNAVAILABLE, audit L4): nothing is rotated or minted,
+ *      the client keeps its session and retries later.
  */
 async function handlePOST(req) {
     let stage = "request";
@@ -61,6 +64,15 @@ async function handlePOST(req) {
             throw new ApiError("Please sign in again.", 401, { code: AUTH_ERROR.REFRESH_TOKEN_MISSING });
         }
 
+        // Role and permissions follow PostgreSQL, so a demoted user loses them here. Read before the rotation:
+        // a failed read must not mint a token with the old privileges (audit L4), and leaves nothing to undo.
+        stage = "actor";
+        const actor = await loadActor(token.id);
+        const access = {
+            role: actor?.roles.includes(token.role) ? token.role : (actor?.roles[0] ?? "user"),
+            permissions: actor ? [...actor.permissions] : [],
+        };
+
         stage = "rotation";
         let result;
         try {
@@ -89,7 +101,7 @@ async function handlePOST(req) {
         const accessExpiresAt = now + AUTH.ACCESS_TTL_SEC * 1000;
         // The lock claim (plan 12.3) follows PostgreSQL at each refresh; a failed read keeps the old one.
         const verifyLockAt = await authService.getVerifyLockAt(token.id).catch(() => token.verifyLockAt ?? null);
-        const renewed = { ...token, sid: result.sessionId, accessExpiresAt, checkedAt: now, verifyLockAt };
+        const renewed = { ...token, ...access, sid: result.sessionId, accessExpiresAt, checkedAt: now, verifyLockAt };
         for (const legacy of ["refreshToken", "tokenId", "sessionId", "expiresAt", "error"]) delete renewed[legacy];
         await writeSessionCookie(renewed);
 

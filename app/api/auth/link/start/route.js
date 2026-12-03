@@ -2,6 +2,7 @@ import { ApiError } from "@/lib/error/apiError";
 import { setLinkIntentCookie } from "@/lib/authCookies";
 import { rateLimiters } from "@/lib/rateLimit";
 import { apiRoute } from "@/lib/routeHandler";
+import { readJson } from "@/lib/validation/premium";
 import { PROVIDER_LABEL } from "@/services/accountLink.service";
 
 /**
@@ -10,7 +11,7 @@ import { PROVIDER_LABEL } from "@/services/accountLink.service";
  * next-auth signIn callback links the account to them, keeping the current session.
  */
 export const POST = apiRoute(async ({ req, userId, session }) => {
-    const body = await req.json().catch(() => ({}));
+    const body = await readJson(req);
     const provider = String(body?.provider || "");
     if (!PROVIDER_LABEL[provider]) throw new ApiError("Unknown sign-in method.", 400, { expose: true });
 

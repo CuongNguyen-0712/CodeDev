@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { errorResponse } from "@/lib/error/apiError";
 import { rateLimiters } from "@/lib/rateLimit";
+import { readJson } from "@/lib/validation/premium";
 
 import { emailVerificationService } from "@/services/emailVerification.service";
 
@@ -22,7 +23,7 @@ export async function POST(req) {
     if (!limit.allowed) return limit.response;
 
     try {
-        const body = await req.json().catch(() => ({}));
+        const body = await readJson(req);
         const { status } = await emailVerificationService.verify(body?.token);
         const result = RESULT[status];
 

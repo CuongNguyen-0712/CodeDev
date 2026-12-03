@@ -14,6 +14,12 @@ DECLARE
   _candidate varchar := _username;
   _attempt int := 0;
 BEGIN
+  -- `deleted_` names belong to erased accounts (accountPurgeDb.anonymizeUser): never hand one out.
+  IF starts_with(lower(_username), 'deleted_') THEN
+    _username := 'u_' || _username;
+    _candidate := _username;
+  END IF;
+
   -- 1. Account already linked to this provider.
   SELECT a.user_id INTO _user_id
   FROM identity.accounts a

@@ -101,6 +101,10 @@ export const userClient = {
         return await apiClient.post('/user/delete-unverified', { confirm });
     },
 
+    deleteAccount: async ({ confirm, password }) => {
+        return await apiClient.post('/user/delete-account', { confirm, password });
+    },
+
     getUsers: async (params) => {
         const res = await apiClient.get('/users', { params });
         return res.data;

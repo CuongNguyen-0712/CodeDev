@@ -13,6 +13,7 @@ import { events } from "@/lib/realtime";
 import bycrypt from "bcryptjs";
 
 import { generateSonyflake } from "@/lib/sonyflake";
+import { BCRYPT_COST } from "@/lib/auth.util";
 
 import { ulid } from "ulid";
 
@@ -26,7 +27,7 @@ export const userService = {
 
         const { username, email, surname, name, password } = data;
 
-        const salt = await bycrypt.genSalt(10);
+        const salt = await bycrypt.genSalt(BCRYPT_COST);
         const hashedPassword = await bycrypt.hash(password, salt);
 
         try {
@@ -41,11 +42,12 @@ export const userService = {
             return newUser;
         } catch (error) {
             if (error instanceof ApiError) throw error;
-            if (error.code === 'P0001') {
-                throw new ApiError(error.message, 409);
-            }
-            if (error.code === '23505') {
-                throw new ApiError('User with this email or username already exists', 409);
+            // A taken email is not an error to the caller (audit B3-2): the route answers as for a new account
+            // and mails the owner. The password was hashed above either way, so the timing matches.
+            const emailTaken = error.code === 'P0001' ? /^Email /.test(error.message) : error.constraint === 'users_email_lower_uq';
+            if (error.code === 'P0001' || error.code === '23505') {
+                if (emailTaken) return { emailTaken: true };
+                throw new ApiError('Username has been used, please try other username', 409, { code: 'USERNAME_TAKEN', expose: true });
             }
             throw new ApiError(error.message || 'Failed to create user, try again later', 500);
         }

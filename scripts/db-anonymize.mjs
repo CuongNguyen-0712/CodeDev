@@ -3,21 +3,26 @@
  * Anonymises a copy of production for staging (docs/admin-panel-plan.md 2.3). Run it right after
  * "Reset from parent" of the Neon branch `staging`, before any preview deployment uses it.
  *
- *   npm run db:anonymize -- --env .env.staging --yes
+ *   npm run db:anonymize -- --env .env.staging --i-know-this-is-not-production
  *
  * In one transaction:
  *   - email -> user<id>@staging.codedev.test, username -> user<id>, names / phone / bio / avatar cleared;
  *   - every account signs in with the shared password STAGING_PASSWORD (from the env file);
  *     OAuth links are removed (they point at real Google / GitHub accounts);
  *   - sessions, refresh tokens, email tokens, the auth outbox and dead letters are deleted;
- *   - private messages and feedback text are replaced, audit_log IP addresses cleared.
- * Refuses to run against the database of .env.production, and against any non-local database
- * without --yes.
+ *   - private messages, posts, comments, notifications, feedback, file names and URLs, code snapshots and the
+ *     audit log's IP / before / after / reason are replaced or cleared (scripts/anonymizeColumns.mjs).
+ * Refuses to run against the database of .env.production, and against any database that is not local
+ * (localhost, 127.0.0.1, ::1, a compose service name) unless --i-know-this-is-not-production is passed;
+ * it does not depend on .env.production existing (scripts/anonymizeGuard.mjs, audit B5-7).
  */
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+
+import { REWRITES, rewriteSql } from "./anonymizeColumns.mjs";
+import { anonymizeRefusal, hostOf } from "./anonymizeGuard.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(path.join(root, "package.json"));
@@ -28,9 +33,8 @@ const { Client } = require("pg");
 const args = process.argv.slice(2);
 const envIndex = args.indexOf("--env");
 const envFile = envIndex >= 0 ? args[envIndex + 1] : null;
-const confirmed = args.includes("--yes");
 if (!envFile) {
-    console.error("usage: db:anonymize -- --env <file> [--yes]");
+    console.error("usage: db:anonymize -- --env <file> [--i-know-this-is-not-production]");
     process.exit(1);
 }
 
@@ -38,28 +42,12 @@ const targetEnv = dotenv.parse(fs.readFileSync(path.resolve(root, envFile)));
 const productionFile = path.resolve(root, ".env.production");
 const productionEnv = fs.existsSync(productionFile) ? dotenv.parse(fs.readFileSync(productionFile)) : {};
 
-const hostOf = (url) => {
-    try {
-        return new URL(url).hostname.replace(/-pooler(?=\.)/, "");
-    } catch {
-        return null;
-    }
-};
+const refusal = anonymizeRefusal({ targetUrl: targetEnv.DATABASE_URL, productionUrl: productionEnv.DATABASE_URL, args });
+if (refusal) {
+    console.error(`Refusing: ${refusal}`);
+    process.exit(1);
+}
 const target = hostOf(targetEnv.DATABASE_URL);
-const LOCAL = new Set(["localhost", "127.0.0.1", "::1"]);
-
-if (!target) {
-    console.error(`DATABASE_URL is not set in ${envFile}`);
-    process.exit(1);
-}
-if (productionEnv.DATABASE_URL && hostOf(productionEnv.DATABASE_URL) === target) {
-    console.error("Refusing: this is the production database (same host as .env.production)");
-    process.exit(1);
-}
-if (!LOCAL.has(target) && !confirmed) {
-    console.error(`Refusing: ${target} is not local; add --yes once you are sure it is the staging copy`);
-    process.exit(1);
-}
 const password = targetEnv.STAGING_PASSWORD;
 if (!password || password.length < 12) {
     console.error(`Set STAGING_PASSWORD (12+ characters) in ${envFile}: the shared sign-in password of staging`);
@@ -99,11 +87,13 @@ try {
 
     await run("chat messages", `UPDATE community.chat_message SET body = '[removed on staging]' WHERE body <> ''`);
     await run("chat reports", `UPDATE community.chat_report SET reason = '[removed on staging]'`);
-    await run("feedback", `UPDATE community.feedback SET feedback = '[removed on staging]'`);
+
+    // Free text, URLs and code (audit B5-5); the append-only audit log is rewritten below with its trigger lifted.
+    for (const rewrite of REWRITES.filter((r) => !r.appendOnly)) await run(rewrite.table, rewriteSql(rewrite));
 
     // audit_log is append-only (trigger); the table owner lifts it for this one update.
     await db.query(`ALTER TABLE identity.audit_log DISABLE TRIGGER trg_audit_log_append_only`);
-    await run("audit IP addresses", `UPDATE identity.audit_log SET ip_address = NULL WHERE ip_address IS NOT NULL`);
+    for (const rewrite of REWRITES.filter((r) => r.appendOnly)) await run(rewrite.table, rewriteSql(rewrite));
     await db.query(`ALTER TABLE identity.audit_log ENABLE TRIGGER trg_audit_log_append_only`);
 
     const left = (await db.query(`SELECT count(*)::int AS n FROM identity.users WHERE email NOT LIKE '%@staging.codedev.test'`)).rows[0].n;

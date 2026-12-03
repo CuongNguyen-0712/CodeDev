@@ -39,6 +39,7 @@ export const courseDb = {
         params.push(courseId)
         conditions.push(`c.id = (select id from catalog.course where public_id = $${params.length})`)
         // Published courses for everyone; an unpublished (not archived) course only for its owners.
+        // Keep in sync with getVisibleCommentCourse below.
         conditions.push(`c.is_deleted = false`)
         conditions.push(userId
             ? `(c.publish_status = 'published' OR (c.publish_status = 'unpublished'
@@ -636,6 +637,22 @@ export const courseDb = {
         `;
 
         return await sql(query, params);
+    },
+
+    /** Public id of the comment's course, only when the viewer may see that course (published, or unpublished with access).
+     *  Keep the visibility predicate in sync with the course list query near the top of this file. */
+    getVisibleCommentCourse: async ({ userId, commentId }) => {
+        const { rows } = await sql(
+            `SELECT c.public_id
+             FROM community.comment m
+             JOIN catalog.course c ON c.id = m.reference_id
+             WHERE m.public_id = $2::uuid AND NOT m.is_deleted AND NOT m.is_hidden AND c.is_deleted = false
+               AND (c.publish_status = 'published'
+                    OR (c.publish_status = 'unpublished'
+                        AND public.has_course_access((SELECT id FROM identity.users WHERE public_id = $1), c.id)))`,
+            [userId, commentId]
+        );
+        return rows[0]?.public_id ?? null;
     },
 
     postVotingComment: async (data) => {

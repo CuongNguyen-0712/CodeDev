@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { ApiError, errorResponse } from "@/lib/error/apiError";
 import { rateLimiters } from "@/lib/rateLimit";
+import { readBodyText } from "@/lib/validation/premium";
 import { getWebhookProvider } from "@/services/payments";
 import { commerceService } from "@/services/commerce.service";
 
@@ -21,8 +22,7 @@ export async function POST(req, { params }) {
         const provider = getWebhookProvider(name);
         if (!provider) throw new ApiError("Not found", 404);
 
-        const rawBody = await req.text();
-        if (rawBody.length > MAX_BODY) throw new ApiError("Payload too large", 413);
+        const rawBody = await readBodyText(req, MAX_BODY);
 
         const event = await provider.parseWebhook(rawBody, req.headers);
         if (!event) return NextResponse.json({ received: true, result: "ignored" }, { headers: { "Cache-Control": "no-store" } });

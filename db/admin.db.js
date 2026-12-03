@@ -81,6 +81,11 @@ export const adminDb = {
 
     /** Replaces a course <-> taxonomy set. `codes` must all exist and be active. */
     replaceCourseSet: async (client, courseDbId, kind, codes, weights = null) => {
+        if (!Object.hasOwn(COURSE_SETS, kind)) {
+            const error = new Error(`Unknown ${kind}`);
+            error.code = "CD400";
+            throw error;
+        }
         const spec = COURSE_SETS[kind];
         const found = await client.query(
             `SELECT id, code FROM ${spec.taxonomy} WHERE code = ANY($1::varchar[]) AND is_active`,
@@ -144,6 +149,20 @@ export const adminDb = {
              RETURNING public_id, price_type, amount, currency`,
             [courseDbId, priceType, amount, currency ?? null, actorId]
         );
+    },
+
+    /** Retention (audit B5-3): clears the IP of audit rows older than `days`. Returns the count; call until it is < limit. */
+    scrubAuditIps: async ({ days = 180, limit = 1000 } = {}) => {
+        const res = await sql(
+            `UPDATE identity.audit_log SET ip_address = NULL
+             WHERE id IN (
+                 SELECT id FROM identity.audit_log
+                 WHERE ip_address IS NOT NULL AND created_at < now() - make_interval(days => $1)
+                 LIMIT $2
+             )`,
+            [days, limit]
+        );
+        return res.rowCount;
     },
 
     audit: async (client, { actorId, action, targetType, targetId, reason = null, before = null, after = null, ip = null }) => {
