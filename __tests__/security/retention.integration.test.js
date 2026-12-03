@@ -5,6 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  * Retention (audit B5-3, B5-4): audit-log IPs are cleared after 180 days, dead letters and dead outbox
  * rows are deleted after 30 days, in bounded batches. Fixtures are tagged and removed in afterAll,
  * except audit rows (append-only): those only carry the tag and lose their IP in the test.
+ * The drain loops run the real jobs, so on a dev database they also clear old IPs and old dead letters /
+ * dead outbox rows that are not fixtures (the same thing the nightly job would do there).
  */
 const hasDb = Boolean(process.env.DATABASE_URL);
 const TAG = `ret${Date.now().toString(36)}${crypto.randomBytes(2).toString("hex")}`;

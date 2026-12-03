@@ -280,11 +280,6 @@ export const accountLinkService = {
     },
 
     /**
-     * Settings > Delete account (audit B5-1): any account, anonymized in place (accountPurgeDb.anonymizeUser).
-     * With a password the owner re-enters it, counted against the sign-in locks with the sign-in error; an
-     * OAuth-only account must have signed in within REAUTH_WINDOW_MS instead.
-     */
-    /**
      * Re-authentication before a sensitive change (delete account, change email; audits B5-1, L6): the current
      * password, counted like a sign-in (same locks, same error); an OAuth-only account must have signed in within
      * the last 10 minutes. `action` names the audit event (`<action>.failed`). Status 403, not 401: lib/axios.js
@@ -318,6 +313,10 @@ export const accountLinkService = {
         }
     },
 
+    /**
+     * Settings > Delete account (audit B5-1): any account, anonymized in place (accountPurgeDb.anonymizeUser),
+     * after confirmIdentity.
+     */
     deleteAccount: async ({ userId, username, sessionId, password, ip = null }) => {
         await accountLinkService.confirmIdentity({ userId, username, sessionId, password, ip, action: "account.delete" });
 

@@ -165,7 +165,7 @@ export const accountPurgeDb = {
 
     /**
      * Owner-requested deletion of any account (audit B5-1), in one transaction. The user row stays as a
-     * tombstone (`deleted-<public id>@invalid`, `deleted_<public id>`, deleted_at) so orders, payments,
+     * tombstone (`deleted-<random>@invalid`, `deleted_<random>`, deleted_at) so orders, payments,
      * point/exp ledgers and audit rows keep their keys and now name nobody; the old username and email are free.
      * Removed: sign-in methods, MFA, email tokens, roles, profile details, notifications, friends and blocks,
      * the account's chat messages (unsent, as a recall does) and uploads, unpublished blog posts, code
