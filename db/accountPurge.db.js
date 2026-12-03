@@ -3,6 +3,43 @@ import { withTransaction } from "@/lib/dbTransaction";
 import { sessionDb } from "@/db/session.db";
 import { teamDb } from "@/db/team.db";
 
+// Code-submission snapshots on S3 (a run's snapshot shares its submission's key).
+const SNAPSHOTS = `SELECT 's3' AS provider, source_snapshot->>'s3_key' AS key, source_snapshot->>'s3_bucket' AS bucket
+                   FROM challenge.code_submissions WHERE user_id = $1 AND source_snapshot ? 's3_key'`;
+
+// Files of the user outside the database: storage assets and code snapshots.
+async function ownedFiles(client, id) {
+    const res = await client.query(
+        `SELECT provider, object_key AS key, NULL AS bucket
+         FROM storage.assets WHERE owner_id = $1 AND object_key IS NOT NULL
+         UNION
+         ${SNAPSHOTS};`,
+        [id]
+    );
+    return res.rows;
+}
+
+// Blobs are deleted by the outbox worker after commit, with retries (never inline in the transaction).
+async function queueStoragePurge(client, files) {
+    if (files.length === 0) return null;
+    const queued = await client.query(
+        `INSERT INTO identity.auth_outbox (event_type, payload) VALUES ('storage.purge', $1::jsonb) RETURNING id::text;`,
+        [JSON.stringify({ files })]
+    );
+    return queued.rows[0].id;
+}
+
+// Chat files the user uploaded, in any conversation (audit B5-2), in the shape queueAttachmentDelete takes.
+async function uploadedChatFiles(client, id) {
+    const res = await client.query(
+        `SELECT kind, provider, storage_key AS "storageKey" FROM community.chat_attachment WHERE uploader_id = $1 ORDER BY id;`,
+        [id]
+    );
+    return res.rows;
+}
+
+const uniqueFiles = (files) => [...new Map(files.map((file) => [file.storageKey, file])).values()];
+
 /**
  * Never-verified accounts (docs/email-verification-plan.md 11.2): identity.users.purge_after is
  * set on sign-up (trigger, migrations 20261024_001, 20261026_003) and cleared for good once the
@@ -73,7 +110,8 @@ export const accountPurgeDb = {
      * (outbox "storage.purge") and sessions for cache invalidation ("session.revoked").
      * @returns {Promise<{ status: "purged" | "would_purge" | "skipped" | "gone", reason?: string,
      *                     files?: number, outboxIds?: string[], chatFiles?: object[] }>}
-     * `chatFiles`: files of the team conversations that ended with the account, for `queueAttachmentDelete` after commit.
+     * `chatFiles`: the account's own chat uploads and the files of the team conversations that ended with it, for
+     * `queueAttachmentDelete` after commit.
      */
     purgeUser: async ({ userPublicId, dryRun = false, requested = false }) => {
         return withTransaction(async (client) => {
@@ -101,15 +139,7 @@ export const accountPurgeDb = {
             if (blockers.rows[0].orders) return { status: "skipped", reason: "orders" };
             if (blockers.rows[0].actor) return { status: "skipped", reason: "actor" };
 
-            const filesRes = await client.query(
-                `SELECT provider, object_key AS key, NULL AS bucket
-                 FROM storage.assets WHERE owner_id = $1 AND object_key IS NOT NULL
-                 UNION
-                 SELECT 's3', source_snapshot->>'s3_key', source_snapshot->>'s3_bucket'
-                 FROM challenge.code_submissions WHERE user_id = $1 AND source_snapshot ? 's3_key';`,
-                [id]
-            );
-            const files = filesRes.rows;
+            const files = await ownedFiles(client, id);
             if (dryRun) return { status: "would_purge", files: files.length };
 
             const revoked = await sessionDb.revokeSessionsTx(client, { userPublicId, reason: "account_purged" });
@@ -119,18 +149,88 @@ export const accountPurgeDb = {
             await client.query(`DELETE FROM roadmap.roadmap_users WHERE user_id = $1;`, [id]);
             await client.query(`DELETE FROM storage.assets WHERE owner_id = $1;`, [id]);
 
-            const outboxIds = [revoked.outboxId];
-            if (files.length > 0) {
-                const queued = await client.query(
-                    `INSERT INTO identity.auth_outbox (event_type, payload) VALUES ('storage.purge', $1::jsonb) RETURNING id::text;`,
-                    [JSON.stringify({ files })]
-                );
-                outboxIds.push(queued.rows[0].id);
-            }
+            const outboxIds = [revoked.outboxId, await queueStoragePurge(client, files)];
 
-            const chatFiles = await teamDb.handOverAll(client, id);
+            const uploaded = await uploadedChatFiles(client, id);
+            const chatFiles = uniqueFiles([...uploaded, ...await teamDb.handOverAll(client, id)]);
             await client.query(`DELETE FROM identity.users WHERE id = $1;`, [id]);
             return { status: "purged", files: files.length, outboxIds: outboxIds.filter(Boolean), chatFiles };
+        });
+    },
+
+    /**
+     * Owner-requested deletion of any account (audit B5-1), in one transaction. The user row stays as a
+     * tombstone (`deleted-<public id>@invalid`, `deleted_<public id>`, deleted_at) so orders, payments,
+     * point/exp ledgers and audit rows keep their keys and now name nobody; the old username and email are free.
+     * Removed: sign-in methods, MFA, email tokens, roles, profile details, notifications, friends and blocks,
+     * the account's chat messages (unsent, as a recall does) and uploads, unpublished blog posts, code
+     * submissions, runs and workspaces, storage assets (not blog images, which kept published posts show and
+     * the nightly orphan sweep takes later; never a challenge's files). Feedback keeps its row without text
+     * (B5-8), payments lose their checkout URL (B5-6). Sessions are revoked and lose their IP and device.
+     * @returns {Promise<{ status: "deleted" | "gone", files?: number, outboxIds?: string[], chatFiles?: object[] }>}
+     * `outboxIds` (session.revoked, storage.purge) for dispatchAuthOutbox and `chatFiles` for queueAttachmentDelete, after commit.
+     */
+    anonymizeUser: async ({ userPublicId }) => {
+        return withTransaction(async (client) => {
+            const userRes = await client.query(
+                `SELECT id FROM identity.users WHERE public_id = $1 AND deleted_at IS NULL FOR UPDATE;`,
+                [userPublicId]
+            );
+            const id = userRes.rows[0]?.id;
+            if (!id) return { status: "gone" };
+
+            const revoked = await sessionDb.revokeSessionsTx(client, { userPublicId, reason: "account_deleted" });
+            const q = (text) => client.query(text, [id]);
+            await q(`UPDATE identity.sessions SET ip_address = NULL, user_agent = NULL WHERE user_id = $1;`);
+            await q(`DELETE FROM identity.accounts WHERE user_id = $1;`);
+            await q(`DELETE FROM identity.admin_mfa_recovery WHERE user_id = $1;`);
+            await q(`DELETE FROM identity.admin_mfa WHERE user_id = $1;`);
+            await q(`DELETE FROM identity.email_tokens WHERE user_id = $1;`);
+            await q(`DELETE FROM identity.user_roles WHERE user_id = $1;`);
+
+            await q(`UPDATE profile.info SET surname = '', name = '', nickname = NULL, phone = NULL, bio = NULL, image = NULL,
+                         avatar_asset_id = NULL, show_profile = false, show_learning = false, show_on_leaderboard = false, updated_at = now()
+                     WHERE user_id = $1;`);
+            await q(`DELETE FROM profile.notification WHERE user_id = $1;`);
+            await q(`DELETE FROM community.friend WHERE sender_id = $1 OR receiver_id = $1;`);
+            await q(`DELETE FROM community.user_block WHERE blocker_id = $1 OR blocked_id = $1;`);
+            await q(`UPDATE community.feedback SET title = '', feedback = '' WHERE user_id = $1;`);
+            await q(`UPDATE commerce.payment SET checkout_url = NULL, updated_at = now()
+                     WHERE checkout_url IS NOT NULL AND order_id IN (SELECT id FROM commerce.orders WHERE user_id = $1);`);
+
+            // Chat: every message of the account is unsent (the conversation keeps its order), its files go.
+            const uploaded = await uploadedChatFiles(client, id);
+            await q(`DELETE FROM community.chat_reaction
+                     WHERE user_id = $1 OR message_id IN (SELECT id FROM community.chat_message WHERE sender_id = $1);`);
+            await q(`DELETE FROM community.chat_attachment WHERE uploader_id = $1;`);
+            await q(`UPDATE community.chat_message SET body = '', deleted_at = COALESCE(deleted_at, now()) WHERE sender_id = $1;`);
+            const chatFiles = uniqueFiles([...uploaded, ...await teamDb.handOverAll(client, id)]);
+
+            // Published posts stay (content public already); everything else of the blog goes with its drafts.
+            await q(`DELETE FROM community.post WHERE author_id = $1 AND (status <> 'published' OR deleted_at IS NOT NULL);`);
+
+            const snapshots = (await q(`${SNAPSHOTS};`)).rows;
+            await q(`DELETE FROM challenge.code_runs
+                     WHERE user_id = $1 OR submission_id IN (SELECT id FROM challenge.code_submissions WHERE user_id = $1);`);
+            await q(`DELETE FROM challenge.code_submissions WHERE user_id = $1;`);
+            await q(`DELETE FROM challenge.coding_workspaces WHERE user_id = $1;`);
+            const assets = (await q(
+                `DELETE FROM storage.assets a
+                 WHERE owner_id = $1 AND purpose IS DISTINCT FROM 'blog'
+                   AND NOT EXISTS (SELECT 1 FROM challenge.coding_files f WHERE f.asset_id = a.id)
+                 RETURNING provider, object_key AS key, NULL AS bucket;`
+            )).rows.filter((file) => file.key);
+            const files = [...assets, ...snapshots];
+
+            await q(`UPDATE identity.users
+                     SET email = 'deleted-' || public_id || '@invalid', username = 'deleted_' || public_id,
+                         status = 'inactive', status_reason = NULL, status_until = NULL,
+                         purge_after = NULL, purge_reminded_at = NULL, verify_lock_at = NULL, lock_reminded_at = NULL,
+                         deleted_at = now(), updated_at = now()
+                     WHERE id = $1;`);
+
+            const outboxIds = [revoked.outboxId, await queueStoragePurge(client, files)].filter(Boolean);
+            return { status: "deleted", files: files.length, outboxIds, chatFiles };
         });
     },
 };
