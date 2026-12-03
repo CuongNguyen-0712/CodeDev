@@ -15,6 +15,8 @@ import { ratePromptFor } from "@/services/courseRating.service";
 import { notificationService } from "@/services/notification.service";
 import { getAvailableMethods } from "@/services/payments";
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** Cache + realtime side effects after a write that changes a user's learning state. */
 async function afterProgressChange({ userId, courseId, reason }) {
     await invalidateUserCache(userId);
@@ -341,6 +343,10 @@ export const courseService = {
     },
 
     postVotingComment: async (data) => {
+        // The channel comes from the comment's own course, never from the client's courseId.
+        const courseId = UUID.test(String(data.commentId)) ? await courseDb.getVisibleCommentCourse(data) : null;
+        if (!courseId) throw new ApiError("Comment not found", 404);
+
         const response = await courseDb.postVotingComment(data);
 
         if (!response || response.rowCount === 0) {
@@ -355,13 +361,11 @@ export const courseService = {
             vote: voteRow.vote || null,
         };
 
-        if (data.courseId) {
-            await publish(channels.course(data.courseId), events.COMMENT_VOTED, {
-                commentId: data.commentId,
-                upvotes: result.upvotes,
-                downvotes: result.downvotes,
-            });
-        }
+        await publish(channels.course(courseId), events.COMMENT_VOTED, {
+            commentId: data.commentId,
+            upvotes: result.upvotes,
+            downvotes: result.downvotes,
+        });
 
         return result;
     },
