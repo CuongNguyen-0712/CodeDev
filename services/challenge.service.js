@@ -11,7 +11,8 @@ import { events } from "@/lib/realtime";
 import { notificationService } from "@/services/notification.service";
 import { ApiError } from "@/lib/error/apiError";
 import { parseJsonSafe } from "@/lib/challenges/compare";
-import { executeTests, sandboxKey, serverExecutionEnabled, totalSlots } from "@/lib/challenges/codeRunner";
+import { executeTests, sandboxKey, sandboxSlots, serverExecutionEnabled } from "@/lib/challenges/codeRunner";
+import { withTransaction } from "@/lib/dbTransaction";
 import { isDeployedEnv } from "@/lib/appEnv.mjs";
 import { detectEntryName } from "@/lib/challenges/entry";
 import { CONFIG_LANGUAGES, isBrowserLanguage, isConfigLanguage, runnerLanguage, toRunnableCode } from "@/lib/challenges/languages";
@@ -21,7 +22,7 @@ import {
 } from "@/lib/challenges/quiz";
 import { gradeTests, normaliseTestCases, summariseGrading, testView } from "@/lib/challenges/grading";
 import { normalizedCodeHash } from "@/lib/challenges/codeHash";
-import { MAX_SOURCE_BYTES, queueCapacity } from "@/lib/challenges/limits";
+import { MAX_SOURCE_BYTES, isStalled, queueCapacity } from "@/lib/challenges/limits";
 import { codeRunDb } from "@/db/codeRun.db";
 import { codeRunsViaInngest, inngest } from "@/lib/inngest";
 
@@ -338,23 +339,30 @@ const clipText = (value) => (typeof value === "string" && value.length > RESULT_
 
 /**
  * Refuses a new run the sandboxes could not finish before its deadline (it would only wait and be
- * cancelled), or while runs wait and none has finished lately (runner stuck).
+ * cancelled), or while runs wait and none has finished or started lately (runner stuck).
  */
-async function admitCodeRun(kind) {
-    const load = await codeRunDb.load();
-    const slots = totalSlots();
+async function admitCodeRun(kind, sandbox, query) {
+    const load = await codeRunDb.load(sandbox, query);
+    const slots = sandboxSlots();
     const avgJobSec = Math.max(3, Number(load.avg_job_sec) || 5);
     const capacity = queueCapacity({ slots, avgJobSec, deadlineSec: RUN_DEADLINE_SEC[kind], hardCap: MAX_ACTIVE_RUNS });
-    if (load.active >= capacity) {
+    if (load.active >= capacity || load.global_active >= MAX_ACTIVE_RUNS) {
+        console.warn("[code-run] admission refused", { sandbox, kind, status: 503, reason: "capacity" });
         const retryAfter = Math.min(120, Math.max(5, Math.ceil(((load.active - capacity + 1) * avgJobSec) / slots)));
         throw new ApiError(`Many solutions are being graded right now. Try again in about ${retryAfter} seconds; no attempt was used.`, 503, { expose: true, retryAfter });
     }
-    if (load.oldest_wait_sec > 60 && Number(load.since_last_done_sec) > 60) {
+    if (isStalled(load)) {
+        console.warn("[code-run] admission refused", { sandbox, kind, status: 503, reason: "stalled" });
         throw new ApiError("The code runner is not responding right now. Try again in a minute; no attempt was used.", 503, { expose: true, retryAfter: 60 });
     }
 }
 
-/** Sends the run to Inngest; a failed send stays queued and the sweeper sends it again. */
+const QUEUE_UNREACHABLE = "The grading queue is not reachable right now. Try again in a moment; no attempt was used.";
+
+/**
+ * Sends the run to Inngest (the SDK already retries the send). If it still fails the run would only
+ * sit until its deadline, so it ends now as failed and the learner gets a 503 to retry.
+ */
 async function publishCodeRun({ publicId, userPublicId, challengeId, kind, sandbox }) {
     try {
         await inngest.send({
@@ -362,10 +370,15 @@ async function publishCodeRun({ publicId, userPublicId, challengeId, kind, sandb
             name: "code/run.requested",
             data: { runId: publicId, userId: userPublicId, challengeId: String(challengeId), kind, sandbox },
         });
-        await codeRunDb.markPublished({ publicId });
     } catch (error) {
-        console.error("[code-run] publish failed, the sweeper will retry:", publicId, error?.message);
+        console.error("[code-run] publish failed:", publicId, error?.message);
+        await codeRunDb.finish({ publicId, status: "failed", error: QUEUE_UNREACHABLE });
+        throw new ApiError(QUEUE_UNREACHABLE, 503, { expose: true, retryAfter: 10 });
     }
+    // The event is out: a failed bookkeeping write must not fail the run.
+    await codeRunDb.markPublished({ publicId }).catch((error) => {
+        console.error("[code-run] published_at not written:", publicId, error?.message);
+    });
 }
 
 const runKind = (run) => (run.run_type === "manual" ? "manual" : "submit");
@@ -719,19 +732,18 @@ export const challengeService = {
 
         // A dead run of this learner must not hold the one-active-run slot (or count as load).
         await codeRunDb.expireForUser({ userDbId: ctx.user_db_id });
-        await admitCodeRun(kind);
         const language = codingLanguage(definition);
         const publicId = `run_${ulid().toLowerCase()}`;
         const sandbox = sandboxKey(runnerLanguage(language), publicId);
-        await codeRunDb.create({
-            publicId,
-            userDbId: ctx.user_db_id,
-            challengeId: ctx.id,
-            runType: kind,
-            language,
-            code,
-            sandbox,
-            deadlineSec: RUN_DEADLINE_SEC[kind],
+        await withTransaction(async (client) => {
+            const query = client.query.bind(client);
+            // Serialize the count and reservation so simultaneous admissions respect the global cap.
+            await query("SELECT pg_advisory_xact_lock(hashtext('codedev.code_runs.admission'))");
+            await admitCodeRun(kind, sandbox, query);
+            await codeRunDb.create({
+                publicId, userDbId: ctx.user_db_id, challengeId: ctx.id, runType: kind,
+                language, code, sandbox, deadlineSec: RUN_DEADLINE_SEC[kind],
+            }, query);
         });
 
         if (!codeRunsViaInngest()) {
@@ -767,6 +779,9 @@ export const challengeService = {
             await codeRunDb.expire({ publicId: runId });
             return { status: (await codeRunDb.getStatus({ publicId: runId }))?.status || "missing" };
         }
+        // An event that was accepted but whose worker started late (queue or runner trouble).
+        const waitSec = Math.round((new Date(run.started_at) - new Date(run.queued_at)) / 1000);
+        if (waitSec > 30) console.warn("[code-run] slow start", { runId, sandbox: run.sandbox, kind: runKind(run), waitSec });
 
         try {
             const ctx = await resolveContext({ userId: run.user_public_id, challengeId: String(run.challenge_id) });
@@ -903,25 +918,13 @@ export const challengeService = {
         });
     },
 
-    /** Sweeper: ends runs stuck long after their deadline, and re-sends runs whose event never went out. */
-    sweepCodeRuns: async () => {
-        const expired = await codeRunDb.expireAll();
+    publishCodeRun,
 
-        let republished = 0;
-        if (codeRunsViaInngest()) {
-            for (const run of await codeRunDb.listUnpublished()) {
-                await publishCodeRun({
-                    publicId: run.public_id,
-                    userPublicId: run.user_public_id,
-                    challengeId: run.challenge_id,
-                    kind: runKind(run),
-                    sandbox: run.sandbox,
-                });
-                republished += 1;
-            }
-        }
-        return { expired, republished };
-    },
+    /**
+     * Sweeper: ends runs stuck long after their deadline. A run whose event never went out is not
+     * re-sent: it would be past its 45s / 180s deadline long before the hourly sweep.
+     */
+    sweepCodeRuns: async () => ({ expired: await codeRunDb.expireAll() }),
 
     // ---------------------------------------------------------------- hints
 

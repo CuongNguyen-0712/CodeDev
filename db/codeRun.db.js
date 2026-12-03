@@ -26,9 +26,9 @@ const EXPIRE_SET = `
  */
 export const codeRunDb = {
     /** A new queued run. A user with a run still queued or running gets 429 (uq_code_runs_user_active). */
-    create: async ({ publicId, userDbId, challengeId, runType, language, code, sandbox, deadlineSec }) => {
+    create: async ({ publicId, userDbId, challengeId, runType, language, code, sandbox, deadlineSec }, query = sql) => {
         try {
-            const res = await sql(
+            const res = await query(
                 `INSERT INTO challenge.code_runs (public_id, user_id, challenge_id, run_type, language, source_snapshot, status, sandbox, deadline_at)
                  VALUES ($1, $2, $3::bigint, $4, $5, $6::jsonb, 'queued', $7, now() + make_interval(secs => $8))
                  RETURNING public_id, queued_at, deadline_at;`,
@@ -147,8 +147,9 @@ export const codeRunDb = {
     /** Runs ahead of this one in the queue (0 = next), for the "queued (position N)" label. */
     position: async ({ publicId }) => {
         const res = await sql(
-            `SELECT COUNT(*)::int AS ahead FROM challenge.code_runs
-             WHERE status = 'queued' AND queued_at < (SELECT queued_at FROM challenge.code_runs WHERE public_id = $1);`,
+            `SELECT COUNT(*)::int AS ahead FROM challenge.code_runs q
+             JOIN challenge.code_runs target ON target.public_id = $1 AND target.sandbox = q.sandbox
+             WHERE q.status = 'queued' AND q.deadline_at > now() AND q.queued_at < target.queued_at;`,
             [publicId]
         );
         return res.rows[0]?.ahead ?? 0;
@@ -156,16 +157,21 @@ export const codeRunDb = {
 
     /**
      * Admission figures: how many runs wait or run, how long the oldest has waited and when a run
-     * last finished. A long wait with nothing finishing means the runner is stuck.
+     * last finished, and how many jobs started lately (`running_fresh`). A long wait with nothing
+     * finishing and nothing running means the runner is stuck; a busy sandbox is not stuck.
      */
-    load: async () => {
+    load: async (sandbox = null, query = sql) => {
         // Only runs still within their deadline count: an expired one must not make the queue
         // look full or the runner look stuck for everyone. Two scans, one per partial index
         // (an OR across them read the whole table).
-        const res = await sql(
+        const res = await query(
             `WITH active AS (
-                 SELECT COUNT(*) FILTER (WHERE ${STILL_VALID})::int AS active,
-                        MIN(queued_at) FILTER (WHERE status = 'queued' AND deadline_at > now()) AS oldest_queued_at
+                 SELECT COUNT(*) FILTER (WHERE ${STILL_VALID})::int AS global_active,
+                        COUNT(*) FILTER (WHERE ${STILL_VALID} AND ($1::text IS NULL OR sandbox = $1))::int AS active,
+                        COUNT(*) FILTER (WHERE status = 'running' AND started_at > now() - make_interval(secs => ${RUNNING_GRACE_SEC})
+                            AND ($1::text IS NULL OR sandbox = $1))::int AS running_fresh,
+                        MIN(queued_at) FILTER (WHERE status = 'queued' AND deadline_at > now()
+                            AND ($1::text IS NULL OR sandbox = $1)) AS oldest_queued_at
                  FROM challenge.code_runs
                  WHERE status IN ('queued', 'running')
              ), done AS (
@@ -173,12 +179,14 @@ export const codeRunDb = {
                         AVG(EXTRACT(EPOCH FROM finished_at - started_at)) FILTER (WHERE started_at IS NOT NULL) AS avg_job_sec
                  FROM challenge.code_runs
                  WHERE status = 'completed' AND finished_at > now() - interval '10 minutes'
+                       AND ($1::text IS NULL OR sandbox = $1)
              )
-             SELECT active.active,
+             SELECT active.active, active.global_active, active.running_fresh,
                     COALESCE(EXTRACT(EPOCH FROM now() - active.oldest_queued_at), 0)::int AS oldest_wait_sec,
                     COALESCE(EXTRACT(EPOCH FROM now() - done.last_done_at), 1e9)::bigint AS since_last_done_sec,
                     done.avg_job_sec::float AS avg_job_sec
-             FROM active, done;`
+             FROM active, done;`,
+            [sandbox]
         );
         return res.rows[0];
     },
@@ -213,19 +221,5 @@ export const codeRunDb = {
             [submitDays, limit]
         );
         return manual.rowCount + submit.rowCount;
-    },
-
-    /** Queued runs whose Inngest event never went out (or went out minutes ago without a start). */
-    listUnpublished: async ({ limit = 100 } = {}) => {
-        const res = await sql(
-            `SELECT cr.public_id, cr.challenge_id, cr.run_type, cr.sandbox, u.public_id AS user_public_id
-             FROM challenge.code_runs cr JOIN identity.users u ON u.id = cr.user_id
-             WHERE cr.status = 'queued' AND cr.deadline_at > now()
-               AND cr.queued_at < now() - interval '30 seconds'
-               AND (cr.published_at IS NULL OR cr.published_at < now() - interval '5 minutes')
-             ORDER BY cr.queued_at LIMIT $1;`,
-            [limit]
-        );
-        return res.rows;
     },
 };

@@ -9,7 +9,8 @@ import { commerceService } from "@/services/commerce.service";
 /**
  * Every hour, recover announcements independently of other maintenance:
  *   - code runs stuck long past their deadline end as cancelled / timeout;
- *   - queued runs and outbox rows whose Inngest event never went out are sent again;
+ *   - outbox rows whose Inngest event never went out are sent again (a code run whose event fails
+ *     ends as failed at once, see publishCodeRun);
  *   - suspensions that ended are lifted (identity.users.status_until);
  *   - scheduled announcements that are overdue (their event never went out) are queued again;
  *   - open payments are checked against the provider, so a lost webhook resolves within an hour.

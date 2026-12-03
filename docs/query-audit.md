@@ -249,7 +249,6 @@ Kiểm: mỗi file nguồn phải xuất hiện trong bảng tương ứng, ví 
 | `codeRunDb.position` | db/codeRun.db.js:148 | L1 | | |
 | `codeRunDb.load` | db/codeRun.db.js:161 | L1 | | |
 | `codeRunDb.purgeOld` | db/codeRun.db.js:191 | L1 | | |
-| `codeRunDb.listUnpublished` | db/codeRun.db.js:219 | L1 | | |
 | `codeSubmissionDb.listCodingSubmissions` | db/codeSubmission.db.js:7 | L1 | | |
 | `codeSubmissionDb.getCodingSubmissionSource` | db/codeSubmission.db.js:30 | L1 | | |
 | `commerceDb.getPointBalance` | db/commerce.db.js:9 | L6 | | |

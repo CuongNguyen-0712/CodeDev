@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 /**
  * challenge.code_runs as the job store (migration 20261030_001) against a real PostgreSQL:
@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const hasDb = Boolean(process.env.DATABASE_URL);
 const TAG = `cr${Date.now().toString(36)}${crypto.randomBytes(2).toString("hex")}`;
 
-let sql, dbPool, codeRunDb, challengeService, generateSonyflake, ulid;
+let sql, dbPool, codeRunDb, challengeService, generateSonyflake, ulid, inngest;
 const users = [];
 let course, challengeId;
 
@@ -23,10 +23,10 @@ async function makeUser(name) {
     return { id, publicId };
 }
 
-const newRun = (user, { deadlineSec = 60, runType = "manual" } = {}) => {
+const newRun = (user, { deadlineSec = 60, runType = "manual", sandbox = "docker" } = {}) => {
     const publicId = `run_${ulid().toLowerCase()}`;
     return codeRunDb.create({
-        publicId, userDbId: user.id, challengeId, runType, language: "python", code: "print(1)", sandbox: "docker", deadlineSec,
+        publicId, userDbId: user.id, challengeId, runType, language: "python", code: "print(1)", sandbox, deadlineSec,
     }).then(() => publicId);
 };
 
@@ -39,6 +39,7 @@ describe.skipIf(!hasDb)("queued code runs (PostgreSQL)", () => {
         ({ challengeService } = await import("@/services/challenge.service"));
         ({ generateSonyflake } = await import("@/lib/sonyflake"));
         ({ ulid } = await import("ulid"));
+        ({ inngest } = await import("@/lib/inngest"));
 
         course = await one(
             `INSERT INTO catalog.course (title, concept, description, instructor, public_id, language_id, category_id, level, access_model, publish_status)
@@ -146,6 +147,65 @@ describe.skipIf(!hasDb)("queued code runs (PostgreSQL)", () => {
         expect(after.active).toBe(before.active);
         expect(after.oldest_wait_sec).toBeLessThan(600);
         await codeRunDb.expire({ publicId: runId });
+    });
+
+    it("counts a Python backlog only for its target while retaining global load", async () => {
+        const run = await newRun(await makeUser("routed"), { sandbox: TAG + "-py" });
+        const python = await codeRunDb.load(TAG + "-py");
+        const node = await codeRunDb.load(TAG + "-node");
+        expect(python.active).toBe(1);
+        expect(node.active).toBe(0);
+        expect(node.global_active).toBeGreaterThanOrEqual(1);
+        await codeRunDb.finish({ publicId: run, status: "completed" });
+    });
+
+    it("fails a run at once when its event cannot be sent, and frees the learner", async () => {
+        const user = await makeUser("nopublish");
+        const runId = await newRun(user);
+        const send = vi.spyOn(inngest, "send").mockRejectedValue(new Error("inngest down"));
+        await expect(challengeService.publishCodeRun({ publicId: runId, userPublicId: user.publicId, challengeId, kind: "manual", sandbox: "docker" }))
+            .rejects.toMatchObject({ status: 503, retryAfter: 10 });
+        send.mockRestore();
+        expect(await challengeService.getCodeRun({ userId: user.publicId, runId }))
+            .toMatchObject({ status: "failed", error: { status: 503, message: expect.stringContaining("no attempt was used") } });
+        await expect(newRun(user)).resolves.toMatch(/^run_/);
+    });
+
+    it("keeps the run queued when the event went out but published_at could not be written", async () => {
+        const user = await makeUser("published");
+        const runId = await newRun(user);
+        const send = vi.spyOn(inngest, "send").mockResolvedValue({ ids: ["evt_1"] });
+        const mark = vi.spyOn(codeRunDb, "markPublished").mockRejectedValue(new Error("db blip"));
+        await expect(challengeService.publishCodeRun({ publicId: runId, userPublicId: user.publicId, challengeId, kind: "manual", sandbox: "docker" })).resolves.toBeUndefined();
+        send.mockRestore();
+        mark.mockRestore();
+        expect((await codeRunDb.get({ publicId: runId })).status).toBe("queued");
+        await codeRunDb.finish({ publicId: runId, status: "cancelled" });
+    });
+
+    it("does not call a busy sandbox stalled while jobs are running", async () => {
+        const { isStalled } = await import("@/lib/challenges/limits");
+        const sandbox = TAG + "-busy";
+        const running = [];
+        for (let i = 0; i < 4; i++) {
+            const id = await newRun(await makeUser(`busy${i}`), { runType: "submit", deadlineSec: 180, sandbox });
+            await codeRunDb.start({ publicId: id });
+            running.push(id);
+        }
+        const waiting = await newRun(await makeUser("waiting"), { runType: "submit", deadlineSec: 180, sandbox });
+        await sql(`UPDATE challenge.code_runs SET queued_at = now() - interval '90 seconds' WHERE public_id = $1`, [waiting]);
+
+        let load = await codeRunDb.load(sandbox);
+        expect(load.running_fresh).toBe(4);
+        expect(load.oldest_wait_sec).toBeGreaterThan(60);
+        expect(isStalled(load)).toBe(false);
+
+        await sql(`UPDATE challenge.code_runs SET started_at = now() - interval '200 seconds' WHERE public_id = ANY($1)`, [running]);
+        load = await codeRunDb.load(sandbox);
+        expect(load.running_fresh).toBe(0);
+        expect(isStalled(load)).toBe(true);
+
+        for (const id of [...running, waiting]) await codeRunDb.finish({ publicId: id, status: "cancelled" });
     });
 
     it("ends a failed run with a message, and the sweeper ends runs stuck past their deadline", async () => {
