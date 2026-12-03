@@ -51,10 +51,12 @@ describe("performance settings in the start-up check", () => {
         const names = (env) => checkEnvironment(env).warnings.join(" | ");
         expect(names(production)).toContain("HEALTH_TOKEN");
         expect(names(production)).toContain("SANITY_WEBHOOK_SECRET");
-        const set = names({ ...production, HEALTH_TOKEN: "t", SANITY_WEBHOOK_SECRET: "s" });
+        const set = names({ ...production, HEALTH_TOKEN: "t".repeat(32), SANITY_WEBHOOK_SECRET: "s" });
         expect(set).not.toContain("HEALTH_TOKEN");
         expect(set).not.toContain("SANITY_WEBHOOK_SECRET");
-        expect(names({ ...production, CRON_SECRET: "c" })).not.toContain("HEALTH_TOKEN");
+        expect(names({ ...production, CRON_SECRET: "c".repeat(32) })).not.toContain("HEALTH_TOKEN");
+        // B3-N3: a set but short token is still flagged.
+        expect(names({ ...production, HEALTH_TOKEN: "t" })).toContain("HEALTH_TOKEN is shorter than 32");
     });
 });
 
