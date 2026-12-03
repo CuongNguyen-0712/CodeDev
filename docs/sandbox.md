@@ -16,7 +16,9 @@ returns at once; the Inngest function `code-run` (jobs/codeRun.js) executes it (
 the steps 2-3 below) and grades it (step `finalize`: a sample failure ends without using an
 attempt, otherwise steps 5-6 in one go); the browser polls `getCodeRunAction`. Without Inngest the
 same two steps run inside the request. Each sandbox takes at most its slot count of runs (Inngest
-concurrency keyed by sandbox name), each learner one run at a time; inputs are capped at 384 KB
+concurrency keyed by sandbox name), each learner one queued run at a time and at most
+`CODE_RUN_USER_CAP` (default 2) jobs in a sandbox at once across Run, Submit and the queue (a Redis
+lease per job in `executeTests`, TTL = job budget + 30 s; 429 above it); inputs are capped at 384 KB
 per job and every job at 120 s (lib/challenges/limits.js). The two-step flow below remains for
 development without a runner.
 
@@ -68,12 +70,12 @@ large, 503 + `Retry-After` when `MAX_CONCURRENCY` jobs run and `MAX_QUEUE` wait.
 
 | Layer | Setting |
 |---|---|
-| Container (compose `sandbox`) | read-only root, tmpfs `/tmp` `/var/tmp` `/run` `/vercel/jobs` (`noexec`) and `/work` (exec, 768 MB), `no-new-privileges`, `cap_drop: ALL` + `cap_add` SETUID, SETGID, CHOWN, DAC_OVERRIDE, FOWNER, KILL (server.mjs/run-job are root to switch to the slot users), `pids_limit: 256`, 2 GB memory, 2 CPUs, `nofile` 256 |
+| Container (compose `sandbox`) | read-only root, tmpfs `/tmp` `/var/tmp` `/run` `/vercel/jobs` (`noexec`) and `/work` (exec, 768 MB, 65 536 inodes), each with a size and `nr_inodes` limit, `no-new-privileges`, `cap_drop: ALL` + `cap_add` SETUID, SETGID, CHOWN, DAC_OVERRIDE, FOWNER, KILL (server.mjs/run-job are root to switch to the slot users), `pids_limit: 256`, 2 GB memory, 2 CPUs, `nofile` 256 |
 | Slot (per job, run-job) | learner code and compilers run as `run01..run0N` (no capabilities, `CapEff` 0), own work dir (0700), `prlimit` (64 processes, 128 files, CPU seconds, address space for C/C++/Rust/Python), wall-clock kill; job file, server environment and other slots unreadable (checked 2026-10-20) |
 | Network | `internal` network: no egress, no host, no metadata endpoint, cannot reach redis/postgres or the app (the app talks to it through `sandbox-gateway`, never on this network); no published port |
 | Secrets | the sandbox gets only `CODE_RUNNER_TOKEN`; no database, auth or storage credentials. No Docker socket anywhere |
-| Process (per test) | `node --permission`: no file system access (except reading `runner.cjs`), no child processes, no worker threads, no native addons; empty environment; `--max-old-space-size` = challenge limit; SIGKILL after the time limit + 1 s start-up |
-| Runner | `process.kill`, `process.binding`, `dlopen`... removed before user code (same uid could otherwise signal the server or other runs); result read only from the line carrying a per-run nonce on fd 3 (user output cannot pass for it); logs, output and stderr capped |
+| Process (per test) | `node --frozen-intrinsics --permission`: no file system access (except reading `runner.cjs`), no child processes, no worker threads, no native addons; empty environment; `--max-old-space-size` = challenge limit; SIGKILL after the time limit + 1 s start-up |
+| Runner | `process.kill`, `process.binding`, `dlopen`... removed before user code (same uid could otherwise signal the server or other runs); nothing can read the runner's memory back (v8 heap snapshots, `queryObjects`, `setFlagsFromString`, `process.report` and `process.getBuiltinModule` removed; the inspector and `/proc/self/*` denied by `--permission`); result read only from the line carrying a per-run nonce on fd 3 (user output cannot pass for it); logs, output and stderr capped |
 | Server | token checked with `timingSafeEqual`, body ≤ 512 KB, source ≤ 64 KB, input ≤ 128 KB per test, bounded concurrency and queue (backpressure), graceful drain on SIGTERM |
 
 Verified by `__tests__/sandbox/runner.integration.test.js` (process layer) and by running the
@@ -91,6 +93,16 @@ internet, 169.254.169.254, the host and `redis` all unreachable), `CapEff` 0, re
   container per execution would need Docker daemon access, which is deliberately not granted.
 - The Node permission model does not restrict network access in Node 24; the internal network
   is what blocks it. Do not attach the sandbox to another network.
+- JavaScript grading integrity (L16): built-ins are frozen (`--frozen-intrinsics`, plus the web APIs the
+  harness uses, frozen by runner.cjs), and the harness runs in its own scope with globals captured before
+  user code runs, sharing only the names one side mentions (the entry, `__source`, helpers). The two
+  still share one realm and pass live objects and functions to each other, so user code can still
+  misbehave through what it is handed (a returned object's getters, a callback). Closing that needs a
+  full membrane between two realms; not planned.
+- Harness authors (L16): the harness reaches user code only through the names it mentions (the entry,
+  helpers, `__source`); user code reaches only the harness's top-level *functions* it mentions (a provided
+  `memo`), never its data. Globals the harness uses must be in `HARNESS_GLOBALS` (sandbox/runner.cjs:
+  every ECMAScript global plus the listed web APIs); any other global is read live and user code can replace it.
 - CPU-heavy code is limited by the per-test time limit, `prlimit --cpu` and `cpus: 2`.
 - Production on Vercel cannot reach a Docker sandbox. Enabling server grading there needs the
   sandbox hosted somewhere reachable over TLS (keep the token secret, restrict by network).
@@ -185,11 +197,16 @@ or `{ "error": "..." }` (bad job, `slot is busy`).
   limits are clamped as in the Docker runner (100 ms–10 s, 32–256 MB).
 - Each process runs as the slot user in its own process group under `prlimit` (64 processes and
   threads, 128 files, 16 MB output files, CPU seconds, address space for C/C++/Rust/Python; the
-  JVM, V8 and Go use their heap flags) and a wall-clock kill at limit + 1 s. stdout is capped at
+  JVM, V8 and Go use their heap flags, plus `GOMEMLIMIT` for Go and RLIMIT_DATA for Node/TypeScript
+  (limit + 640 MB: Node 24 starts at ~560 MB VmData) and Go (limit + 128 MB), which also holds
+  ArrayBuffers outside the V8 heap) and a wall-clock kill at limit + 1 s. stdout is capped at
   256 KB, stderr at 8 KB.
 - CPU limit: soft `ceil(limit) + 1` s, hard one second more. The soft limit sends SIGXCPU, which
   counts as a timeout (`timedOut: true`) just like the wall-clock kill; the two race. With soft = hard
   the kernel sends SIGKILL instead, which cannot be told apart from other kills (v4 and older).
+- `/work/<slot>` is its own tmpfs (128 MB, 8192 inodes) where run-job may mount (root in the Vercel VM;
+  not verified on Vercel yet); without CAP_SYS_ADMIN (compose) the mount is skipped and the compose
+  `/work` tmpfs limits apply, shared by the slots. The shared temp dirs have no per-slot limit on Vercel.
 - Before and after a job: every process of the slot user is killed (`kill -1` as that user, which
   a fork bomb cannot outrun), its work directory and its files in the shared temp dirs are removed.
 - Go: the image pre-builds the whole standard library (`go build std`, `net/http` and

@@ -196,10 +196,11 @@ function submissionView(row) {
  * Runs the tests in the code runner (sandbox) with the challenge's own limits and harness.
  * Returns outputs in the browser's report shape, so gradeTests grades both the same way.
  */
-async function runOnServer({ definition, code, testCases, sandbox = null }) {
+async function runOnServer({ userId, definition, code, testCases, sandbox = null }) {
     const language = codingLanguage(definition);
     if (!isBrowserLanguage(language)) {
         return executeTests({
+            userId,
             language,
             sandbox,
             code,
@@ -219,6 +220,7 @@ async function runOnServer({ definition, code, testCases, sandbox = null }) {
 
     // Config challenges run as javascript: the file text becomes `__source` for the harness.
     return executeTests({
+        userId,
         language: runnerLanguage(language),
         sandbox,
         code: toRunnableCode(language, code),
@@ -586,7 +588,7 @@ export const challengeService = {
         // Only javascript and config files run in the browser; other languages need the runner.
         // Production never trusts browser-reported outputs: they can be forged for points and EXP.
         if (!serverRun && (!isBrowserLanguage(language) || isDeployedEnv())) throw codeRunnerRequired();
-        const executed = serverRun ? await runOnServer({ definition, code, testCases }) : results;
+        const executed = serverRun ? await runOnServer({ userId, definition, code, testCases }) : results;
 
         const publicGraded = gradeTests(publicCases, executed, language);
         const failingSample = publicGraded.find((t) => t.status !== "passed");
@@ -773,7 +775,7 @@ export const challengeService = {
             const all = normaliseTestCases(definition.test_cases);
             const testCases = runKind(run) === "manual" ? all.filter((tc) => !tc.isHidden) : all;
 
-            const executed = await runOnServer({ definition, code: run.source_snapshot?.code || "", testCases, sandbox: run.sandbox });
+            const executed = await runOnServer({ userId: run.user_public_id, definition, code: run.source_snapshot?.code || "", testCases, sandbox: run.sandbox });
             const graded = gradeTests(testCases, executed, language).map((t) => ({
                 ...t,
                 actual: clipText(t.actual),
