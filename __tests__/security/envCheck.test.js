@@ -22,6 +22,19 @@ const good = {
 };
 const warn = (env, name) => checkEnvironment(env).warnings.filter((m) => m.includes(name));
 
+describe("REFRESH_TOKEN_RECOVERY_KEY format", () => {
+    const keyErrors = (value) => checkEnvironment({ ...good, REFRESH_TOKEN_RECOVERY_KEY: value }).errors.filter((m) => m.includes("REFRESH_TOKEN_RECOVERY_KEY"));
+
+    it("is an error when it does not decode to 32 bytes: every refresh would fail with 503", () => {
+        expect(keyErrors("a".repeat(64))[0]).toContain("32 bytes");
+        expect(keyErrors("not-a-key")).toHaveLength(1);
+    });
+
+    it("accepts a 32-byte base64 key", () => {
+        expect(keyErrors(Buffer.alloc(32, 7).toString("base64"))).toEqual([]);
+    });
+});
+
 describe("production config warnings", () => {
     it("good config raises none of them", () => {
         for (const n of ["AUTH_ACCEPT_LEGACY_JWT", "AUTH_JWT_ISSUER", "PAYMENT_MOCK_WEBHOOK_SECRET", "INNGEST_SERVE_ORIGIN"]) expect(warn(good, n)).toEqual([]);
