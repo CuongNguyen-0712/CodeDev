@@ -62,7 +62,7 @@ export default function EditorToolbar({ onAction, onImage, onUndo, onRedo, canUn
         <div role="toolbar" aria-label={t("formatting")} className="sticky top-12 z-10 flex h-11 shrink-0 overflow-x-auto overflow-y-hidden overscroll-x-contain border-b bg-background [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {/* The page's content container, so these controls line up with the doc column. */}
             {/* Below md the row is as wide as its controls (w-max), so the gutter shows at both ends while it scrolls. */}
-            <div className={cn(EDITOR_FRAME, "flex items-center gap-0.5 sm:gap-1 max-md:w-max max-md:min-w-full max-md:max-w-none")}>
+            <div className={cn(EDITOR_FRAME, "flex items-center gap-0.5 sm:gap-1 max-md:w-max max-md:min-w-full max-md:max-w-none max-md:shrink-0")}>
             <IconButton label={t("undo")} className="shrink-0" disabled={disabled || !writing || !canUndo} onClick={onUndo}>
                 <LuUndo2 aria-hidden="true" />
             </IconButton>
