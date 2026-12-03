@@ -61,9 +61,12 @@ describe("refresh re-reads the role", () => {
 
     it("one failed role read is retried: 200, rotated exactly once", async () => {
         loadActor.mockRejectedValueOnce(new Error("connection terminated")).mockResolvedValueOnce({ roles: ["user"], permissions: new Set() });
+        const log = vi.spyOn(console, "error").mockImplementation(() => {});
 
         const res = await POST(request());
 
+        expect(log).toHaveBeenCalledWith("[auth] unavailable", expect.objectContaining({ stage: "actor", message: "connection terminated" }));
+        log.mockRestore();
         expect(res.status).toBe(200);
         expect(loadActor).toHaveBeenCalledTimes(2);
         expect(authService.rotateRefreshToken).toHaveBeenCalledTimes(1);

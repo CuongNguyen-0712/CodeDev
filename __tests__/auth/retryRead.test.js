@@ -42,6 +42,13 @@ describe("logAuthCause", () => {
         spy.mockRestore();
     });
 
+    it("blanks the quoted values a pg message can carry", () => {
+        const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+        logAuthCause("actor", Object.assign(new Error('invalid input syntax for type bigint: "01KWMG0N9B"'), { code: "22P02" }));
+        expect(spy).toHaveBeenCalledWith("[auth] unavailable", expect.objectContaining({ message: 'invalid input syntax for type bigint: "…"' }));
+        spy.mockRestore();
+    });
+
     it("adds the network cause code a Neon HTTP error hides in sourceError", () => {
         const spy = vi.spyOn(console, "error").mockImplementation(() => {});
         const neon = Object.assign(new Error("Error connecting to database: TypeError: fetch failed"), {

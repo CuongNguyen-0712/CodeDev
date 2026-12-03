@@ -63,6 +63,28 @@ describe("refreshSession on 503 (lib/authRefresh)", () => {
         expect(refresh).not.toHaveBeenCalled();
     });
 
+    it("an invalid /status body is not retried", async () => {
+        status.mockResolvedValue(json(200, { sessionId: "s1" }));
+        await expect(mod.refreshSession({ force: true })).rejects.toMatchObject({ message: "Invalid session response." });
+        expect(status).toHaveBeenCalledTimes(1);
+        expect(refresh).not.toHaveBeenCalled();
+    });
+
+    it("a logout started in another tab stops the refresh during the status retry pause", async () => {
+        mod.setKnownAccessExpiry(1, "s1");
+        mod.onAuthEvent(() => {}); // SessionWatcher subscribes, which opens the channel
+        status.mockResolvedValueOnce(json(503, {}));
+        const pending = mod.refreshSession({ force: true });
+        pending.catch(() => {});
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        const otherTab = new BroadcastChannel("cd-auth");
+        otherTab.postMessage({ type: "logout-started", sessionId: "s1" });
+        await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+        otherTab.close();
+        expect(status).toHaveBeenCalledTimes(1);
+        expect(refresh).not.toHaveBeenCalled();
+    });
+
     it("an interrupt during the retry pause stops the refresh", async () => {
         status.mockResolvedValueOnce(json(503, {}));
         const pending = mod.refreshSession({ force: true });
