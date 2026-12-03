@@ -66,8 +66,12 @@ describe("refreshSession on 503 (lib/authRefresh)", () => {
     it("an interrupt during the retry pause stops the refresh", async () => {
         status.mockResolvedValueOnce(json(503, {}));
         const pending = mod.refreshSession({ force: true });
+        pending.catch(() => {});
+        // Let the 503 be read so the refresh is inside its 300 ms pause before interrupting.
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(status).toHaveBeenCalledTimes(1);
         mod.interruptRefresh("s1");
-        await expect(pending).rejects.toBeDefined();
+        await expect(pending).rejects.toMatchObject({ name: "AbortError" });
         expect(status).toHaveBeenCalledTimes(1);
         expect(refresh).not.toHaveBeenCalled();
     });
