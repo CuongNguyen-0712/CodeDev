@@ -255,7 +255,7 @@ export const accountLinkService = {
     },
 
     unlink: async ({ userId, provider, ip = null }) => {
-        if (!PROVIDER_LABEL[provider]) throw new ApiError("Unknown sign-in method.", 400, { expose: true });
+        if (!Object.hasOwn(PROVIDER_LABEL, provider)) throw new ApiError("Unknown sign-in method.", 400, { expose: true });
 
         const result = await userDb.unlinkProvider({ userId, provider });
         if (result === "not_linked") throw new ApiError(`${PROVIDER_LABEL[provider]} is not connected.`, 404, { expose: true });
