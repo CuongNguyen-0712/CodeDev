@@ -19,7 +19,8 @@ vi.mock("@/db/accountPurge.db", () => ({ accountPurgeDb }));
 vi.mock("@/db/emailToken.db", () => ({ emailTokenDb }));
 vi.mock("@/services/auth.service", () => ({ authService }));
 vi.mock("@/services/authOutbox.service", () => ({ dispatchAuthOutbox }));
-vi.mock("@/lib/rateLimit", () => ({ failureGuards, rateLimiters: {} }));
+const signupNotice = { check: vi.fn(async () => ({ success: true })) };
+vi.mock("@/lib/rateLimit", () => ({ failureGuards, rateLimiters: { signupNotice } }));
 vi.mock("@/lib/cacheKeys", () => ({ invalidateUserCache: vi.fn(async () => {}) }));
 vi.mock("@/lib/mail", () => ({ sendMail: vi.fn() }));
 
@@ -157,5 +158,13 @@ describe("accountLinkService.notifySignUpAttempt (audit B3-2)", () => {
         expect(emailTokenDb.enqueue).not.toHaveBeenCalled();
         userDb.publicIdByEmail.mockRejectedValue(new Error("db down"));
         expect(await accountLinkService.notifySignUpAttempt({ email: "a@b.co" })).toBe(false);
+    });
+
+    it("mails one owner at most once an hour, keyed by the owner, and answers the same when limited", async () => {
+        userDb.publicIdByEmail.mockResolvedValue("u9");
+        signupNotice.check.mockResolvedValueOnce({ success: false, retryAfter: 1800 });
+        expect(await accountLinkService.notifySignUpAttempt({ email: "a@b.co", ip: "5.6.7.8" })).toBe(true);
+        expect(signupNotice.check).toHaveBeenCalledWith("u9");
+        expect(emailTokenDb.enqueue).not.toHaveBeenCalled();
     });
 });

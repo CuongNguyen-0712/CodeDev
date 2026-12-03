@@ -235,6 +235,8 @@ export const accountLinkService = {
             const userId = await userDb.publicIdByEmail({ email });
             // An inactive or erased owner gets nothing; the caller still answers as for a new account.
             if (!userId) return true;
+            // One notice per owner per hour; when limited nothing is sent and the caller answers the same.
+            if (!(await rateLimiters.signupNotice.check(userId)).success) return true;
             return await queue("email.signup_attempt", { userId, ip, at: new Date().toISOString() });
         } catch (error) {
             console.error("[account-link] could not queue email.signup_attempt:", error?.message);
