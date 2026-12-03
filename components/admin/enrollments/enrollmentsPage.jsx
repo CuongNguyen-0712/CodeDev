@@ -71,11 +71,11 @@ function EnrollmentRow({ item, canGrant, onRevoke }) {
     const { user, course, register, entitlement } = item;
     return (
         <TableRow>
-            <TableCell className="max-w-0 px-4">
+            <TableCell className="w-1/3 max-w-0 px-4">
                 <Link href={`/admin/users/${encodeURIComponent(user.publicId)}`} className="block truncate rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{user.username}</Link>
                 <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
             </TableCell>
-            <TableCell className="max-w-0 px-4"><span className="block truncate">{course.title}</span></TableCell>
+            <TableCell className="w-1/3 max-w-0 px-4"><span className="block truncate">{course.title}</span></TableCell>
             <TableCell className="px-4">
                 {register
                     ? <span className="flex items-center gap-2"><StatusDot status={register.status === "completed" ? "completed" : "running"} label={(register.status || "enrolled").replace("_", " ")} /><span className="tabular-nums text-muted-foreground">{register.progress}%</span></span>

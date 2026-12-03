@@ -29,7 +29,7 @@ function CourseRow({ course }) {
     const href = `/admin/courses/${encodeURIComponent(course.id)}`;
     return (
         <TableRow>
-            <TableCell className="max-w-0 px-4">
+            <TableCell className="w-full max-w-0 px-4">
                 <Link href={href} className="block truncate rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{course.title}</Link>
                 <span className="block truncate text-xs text-muted-foreground @2xl:hidden">
                     <span className="capitalize">{course.accessModel}</span>{course.level && <> · <span className="capitalize">{course.level}</span></>} · {formatNumber(course.students)} {course.students === 1 ? "learner" : "learners"}

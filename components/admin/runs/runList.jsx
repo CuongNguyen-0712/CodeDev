@@ -82,7 +82,7 @@ function RunRow({ run, canCancel, onCancel, selection }) {
                     {active ? <RowCheckbox selection={selection} id={run.id} title={`run ${run.id}`} /> : <span className="block size-4" aria-hidden="true" />}
                 </TableCell>
             )}
-            <TableCell className="max-w-0 px-4">
+            <TableCell className="w-full max-w-0 px-4">
                 <Link href={`/admin/runs/${encodeURIComponent(run.id)}`} className="block truncate rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{run.challenge_title}</Link>
                 <span className="block truncate text-xs text-muted-foreground @2xl:hidden">
                     {run.username} · {run.language} · {run.run_type === "submit" ? "submit" : "run"} · {formatRelative(run.queued_at)}

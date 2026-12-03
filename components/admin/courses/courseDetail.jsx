@@ -15,7 +15,8 @@ import CoursePricing from "@/components/admin/courses/coursePricing";
 import CourseRatings from "@/components/admin/courses/courseRatings";
 import { CourseDanger, CourseSettings } from "@/components/admin/courses/courseSettings";
 import CommentList from "@/components/admin/feedback/commentList";
-import PageHeader, { PageHeaderSkeleton } from "@/components/admin/shell/pageHeader";
+import PageHeader from "@/components/admin/shell/pageHeader";
+import { DetailPageSkeleton } from "@/components/admin/ui/adminSkeleton";
 import { useCrumbName } from "@/components/admin/shell/crumbName";
 import Finding from "@/components/admin/ui/finding";
 import Panel from "@/components/admin/ui/panel";
@@ -29,6 +30,7 @@ import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import RowAction from "@/components/admin/ui/rowAction";
 import { LOCALE_LABELS } from "@/lib/localization/locale.config";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import { cn } from "@/lib/utils";
 
 import { LuArrowDown, LuArrowUp, LuCheck, LuExternalLink, LuEye, LuEyeOff, LuTriangleAlert } from "react-icons/lu";
@@ -173,7 +175,7 @@ export default function CourseDetail({ courseId }) {
     const editable = can("catalog.update");
     useCrumbName(query.data?.title);
 
-    if (query.isPending) return <><PageHeaderSkeleton label="Loading course" /><Panel label="Loading course" busy bare><ul><ListSkeleton /></ul></Panel></>;
+    if (query.isPending) return <DetailPageSkeleton label="Loading course" facts={0} tabs={5} rows={6} aside />;
     if (query.isError || !query.data) {
         // The route id keeps an h1 for screen readers until the title is known.
         return <><PageHeader title={courseId} /><Panel label="Course" bare><ListErrorLine noun="course" onRetry={() => query.refetch()} /></Panel></>;
@@ -216,34 +218,50 @@ export default function CourseDetail({ courseId }) {
                                         </span>
                                     )}
                                 >
-                                    <ol className="divide-y divide-border">
-                                        {module.lessons.map((lesson, lessonIndex) => (
-                                            <li key={lesson.id} className="flex flex-col gap-1 px-4 py-2 @xl:flex-row @xl:items-center @xl:justify-between @xl:gap-3">
-                                                <span className="min-w-0">
-                                                    <span className={cn("block truncate text-sm", lesson.hidden && "text-muted-foreground line-through")}>{lessonIndex + 1}. {lesson.title}</span>
-                                                    <span className="block text-xs text-muted-foreground">
-                                                        {lesson.contentType || "lesson"} · {formatNumber(lesson.challenges)} challenge{lesson.challenges === 1 ? "" : "s"}
-                                                        {lesson.codingWithoutTests > 0 && <span className="text-warning"> · {lesson.codingWithoutTests} without tests</span>}
-                                                        {!lesson.contentSource && <span className="text-warning"> · no content</span>}
-                                                    </span>
-                                                </span>
-                                                <span className="-ml-2 flex shrink-0 items-center @xl:ml-0">
-                                                    {lesson.contentSource && can("content.studio") && (
-                                                        <a href={`/studio/structure/lesson;${encodeURIComponent(lesson.contentSource)}`} className="mr-1 inline-flex items-center gap-1 text-xs text-primary-ink hover:underline">
-                                                            Studio<LuExternalLink aria-hidden="true" className="size-3" />
-                                                        </a>
-                                                    )}
-                                                    {editable && (
-                                                        <>
-                                                            <MoveButtons label={lesson.title} disabledUp={lessonIndex === 0} disabledDown={lessonIndex === module.lessons.length - 1}
-                                                                onMove={(move) => request({ kind: "lesson", itemId: lesson.id, move }, `Move lesson “${lesson.title}” ${move}`)} />
-                                                            <RowAction icon={lesson.hidden ? LuEye : LuEyeOff} label={lesson.hidden ? "Show" : "Hide"} target={lesson.title} onClick={() => request({ kind: "lesson", itemId: lesson.id, hidden: !lesson.hidden }, `${lesson.hidden ? "Show" : "Hide"} lesson “${lesson.title}”`)} />
-                                                        </>
-                                                    )}
-                                                </span>
-                                            </li>
-                                        ))}
-                                    </ol>
+                                    <Table variant="admin">
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead scope="col" className="w-12 px-4 text-right">#</TableHead>
+                                                <TableHead scope="col" className="px-3">Lesson</TableHead>
+                                                <TableHead scope="col" className="px-3 @max-2xl:hidden">Type</TableHead>
+                                                <TableHead scope="col" className="px-3 text-right @max-2xl:hidden">Challenges</TableHead>
+                                                <TableHead scope="col" className="px-3 @max-xl:hidden">Checks</TableHead>
+                                                <TableHead scope="col" className="px-3"><span className="sr-only">Actions</span></TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {module.lessons.map((lesson, lessonIndex) => (
+                                                <TableRow key={lesson.id}>
+                                                    <TableCell className="px-4 text-right tabular-nums text-muted-foreground">{lessonIndex + 1}</TableCell>
+                                                    <TableCell className="w-full max-w-0 px-3">
+                                                        <span className={cn("block truncate", lesson.hidden && "text-muted-foreground line-through")}>{lesson.title}</span>
+                                                        <span className="block truncate text-xs text-muted-foreground @2xl:hidden">{lesson.contentType || "lesson"} · {formatNumber(lesson.challenges)} challenge{lesson.challenges === 1 ? "" : "s"}</span>
+                                                    </TableCell>
+                                                    <TableCell className="px-3 text-muted-foreground @max-2xl:hidden">{lesson.contentType || "lesson"}</TableCell>
+                                                    <TableCell className="px-3 text-right tabular-nums @max-2xl:hidden">{formatNumber(lesson.challenges)}</TableCell>
+                                                    <TableCell className="px-3 text-xs text-warning @max-xl:hidden">
+                                                        {[lesson.codingWithoutTests > 0 && `${lesson.codingWithoutTests} without tests`, !lesson.contentSource && "no content"].filter(Boolean).join(" · ") || <span className="text-muted-foreground">OK</span>}
+                                                    </TableCell>
+                                                    <TableCell className="px-3 text-right">
+                                                        <span className="flex items-center justify-end">
+                                                            {lesson.contentSource && can("content.studio") && (
+                                                                <a href={`/studio/structure/lesson;${encodeURIComponent(lesson.contentSource)}`} className="mr-1 inline-flex items-center gap-1 text-xs text-primary-ink hover:underline">
+                                                                    Studio<LuExternalLink aria-hidden="true" className="size-3" />
+                                                                </a>
+                                                            )}
+                                                            {editable && (
+                                                                <>
+                                                                    <MoveButtons label={lesson.title} disabledUp={lessonIndex === 0} disabledDown={lessonIndex === module.lessons.length - 1}
+                                                                        onMove={(move) => request({ kind: "lesson", itemId: lesson.id, move }, `Move lesson “${lesson.title}” ${move}`)} />
+                                                                    <RowAction icon={lesson.hidden ? LuEye : LuEyeOff} label={lesson.hidden ? "Show" : "Hide"} target={lesson.title} onClick={() => request({ kind: "lesson", itemId: lesson.id, hidden: !lesson.hidden }, `${lesson.hidden ? "Show" : "Hide"} lesson “${lesson.title}”`)} />
+                                                                </>
+                                                            )}
+                                                        </span>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
                                 </Panel>
                             ))}
                         </div>

@@ -95,3 +95,37 @@ export default function AdminPageSkeleton() {
         </div>
     );
 }
+
+/** A detail screen while it loads: title row, a facts card (2 x `facts / 2` cells), the tab row and a table. */
+export function DetailPageSkeleton({ label, facts = 8, tabs = 4, rows = 5, aside = false }) {
+    return (
+        <div role="status" aria-label={label} className="space-y-4">
+            <h1 className="sr-only">{label}</h1>
+            <div className="mb-6 flex items-start justify-between gap-6" aria-hidden="true">
+                <div className="space-y-2.5">
+                    <Skeleton className="h-8 w-56 max-w-[70vw]" />
+                    <Skeleton className="h-4 w-72 max-w-[60vw]" />
+                </div>
+                <Skeleton className="h-9 w-28" />
+            </div>
+            {facts > 0 && (
+                <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-border bg-card shadow-sm @xl:grid-cols-4 dark:shadow-none" aria-hidden="true">
+                    {Array.from({ length: facts }, (_, index) => (
+                        <div key={index} className={cn("space-y-2 border-border p-4", index % 2 === 1 && "border-l", index > 1 && "border-t @xl:border-t-0", index > 3 && "@xl:border-t", index % 4 !== 0 && "@xl:border-l")}>
+                            <Skeleton className="h-3.5 w-20" />
+                            <Skeleton className="h-4 w-28" />
+                        </div>
+                    ))}
+                </div>
+            )}
+            <div className="flex gap-1 border-b border-border" aria-hidden="true">
+                {Array.from({ length: tabs }, (_, index) => <Skeleton key={index} className="mx-3 my-3 h-4 w-16" />)}
+            </div>
+            <div className={cn("grid gap-4", aside && "@3xl:grid-cols-[minmax(0,1fr)_20rem]")}>
+                <TableSkeleton rows={rows} columns={4} label={label} />
+                {aside && <div className="hidden space-y-4 @3xl:block"><Skeleton className="h-40 w-full rounded-lg" /><Skeleton className="h-32 w-full rounded-lg" /></div>}
+            </div>
+            <span className="sr-only">{label}</span>
+        </div>
+    );
+}
