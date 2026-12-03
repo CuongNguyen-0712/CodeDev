@@ -1,15 +1,26 @@
 'use client';
 
-import { useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 
-import { AUTO_TIME_ZONE, deviceTimeZone, isTimeZone, offsetLabel, timeZoneOptions } from "@/lib/timeZone";
+import { AUTO_TIME_ZONE, deviceTimeZone, offsetLabel, timeZoneOptions } from "@/lib/timeZone";
 import { useAdminTimeZoneStore } from "@/stores/adminTimeZoneStore";
 import { useApp } from "@/contexts/appContext";
 import { Button } from "@/components/shadcn/button";
-import { Input } from "@/components/shadcn/input";
+import ZonePicker from "@/components/admin/ui/zonePicker";
 import { RadioGroup, RadioGroupItem } from "@/components/shadcn/radio-group";
 
 const nowIn = (zone) => new Date().toLocaleString("en-GB", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: zone });
+
+/** The current time in `zone`, refreshed every 30 seconds. */
+function useNow(zone) {
+    const [tick, setTick] = useState(0);
+    useEffect(() => {
+        const timer = setInterval(() => setTick((count) => count + 1), 30_000);
+        return () => clearInterval(timer);
+    }, []);
+    // tick only forces a new reading; the time itself comes from the clock.
+    return useMemo(() => (tick >= 0 && zone ? nowIn(zone) : ""), [zone, tick]);
+}
 
 /**
  * The zone admin screens show dates in and count days by (Overview "today", the activity chart): the
@@ -26,19 +37,20 @@ function TimeZoneForm({ Card }) {
     const [zones] = useState(timeZoneOptions);
     const [mode, setMode] = useState(choice === AUTO_TIME_ZONE ? "auto" : "custom");
     const [draft, setDraft] = useState(choice === AUTO_TIME_ZONE ? "" : choice);
+    const inUse = useNow(zone);
+    const preview = useNow(mode === "auto" ? device : draft);
 
-    const draftValid = isTimeZone(draft.trim());
     const save = () => {
         if (mode === "auto") {
             setChoice(AUTO_TIME_ZONE);
             showAlert(200, `Following this device: ${deviceTimeZone()}`);
             return;
         }
-        if (!draftValid) return;
-        setChoice(draft.trim());
-        showAlert(200, `Time zone set to ${draft.trim()}`);
+        if (!draft) return;
+        setChoice(draft);
+        showAlert(200, `Time zone set to ${draft}`);
     };
-    const unchanged = mode === "auto" ? choice === AUTO_TIME_ZONE : draft.trim() === choice;
+    const unchanged = mode === "auto" ? choice === AUTO_TIME_ZONE : draft === choice;
 
     return (
         <Card
@@ -46,9 +58,16 @@ function TimeZoneForm({ Card }) {
             description="Dates and times on the admin screens, and where a day starts for “today” and the Overview activity chart."
             footer="Saved in this browser only. Other admins and devices keep their own choice."
         >
-            <p className="text-sm">
-                In use: <span className="font-medium">{zone}</span> <span className="text-muted-foreground">({offsetLabel(zone)}) · now {nowIn(zone)}</span>
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-lg border border-border bg-muted/40 px-4 py-3">
+                <div>
+                    <p className="text-xs text-muted-foreground">In use now</p>
+                    <p className="text-lg font-semibold">{zone}</p>
+                </div>
+                <div className="text-right">
+                    <p className="text-lg font-semibold tabular-nums">{inUse}</p>
+                    <p className="text-xs text-muted-foreground">{offsetLabel(zone)}</p>
+                </div>
+            </div>
             <RadioGroup value={mode} onValueChange={setMode} className="gap-3" aria-label="Time zone source">
                 <label className="flex items-start gap-2 text-sm">
                     <RadioGroupItem value="auto" className="mt-0.5" />
@@ -64,29 +83,15 @@ function TimeZoneForm({ Card }) {
             </RadioGroup>
             {mode === "custom" && (
                 <div className="grid max-w-md gap-1.5 pl-6">
-                    <label htmlFor={`${id}-zone`} className="text-xs text-muted-foreground">IANA name, for example Asia/Ho_Chi_Minh or UTC</label>
-                    <Input
-                        id={`${id}-zone`}
-                        list={`${id}-zones`}
-                        value={draft}
-                        onChange={(event) => setDraft(event.target.value)}
-                        onKeyDown={(event) => event.key === "Enter" && save()}
-                        placeholder="Start typing a city or region"
-                        autoComplete="off"
-                        spellCheck={false}
-                        aria-invalid={draft.trim() !== "" && !draftValid}
-                        aria-describedby={`${id}-hint`}
-                    />
-                    <datalist id={`${id}-zones`}>
-                        {zones.map((name) => <option key={name} value={name} />)}
-                    </datalist>
+                    <label htmlFor={`${id}-zone`} className="sr-only">Time zone</label>
+                    <ZonePicker id={`${id}-zone`} zones={zones} value={draft} onChange={setDraft} aria-describedby={`${id}-hint`} />
                     <p id={`${id}-hint`} className="text-xs text-muted-foreground" aria-live="polite">
-                        {draft.trim() === "" ? `${zones.length || "Every"} zones available.` : draftValid ? `${offsetLabel(draft.trim())} · now ${nowIn(draft.trim())}` : "Not a known time zone."}
+                        {draft ? `${offsetLabel(draft)} · now ${preview}` : `${zones.length} zones. Search by city, region or GMT offset.`}
                     </p>
                 </div>
             )}
             <div>
-                <Button size="sm" onClick={save} disabled={unchanged || (mode === "custom" && !draftValid)}>Save</Button>
+                <Button size="sm" onClick={save} disabled={unchanged || (mode === "custom" && !draft)}>Save</Button>
             </div>
         </Card>
     );
