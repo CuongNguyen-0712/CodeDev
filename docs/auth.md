@@ -51,7 +51,7 @@ Audit events: `account.linked` (`reason`: `claim` | `email` | `settings`), `acco
 
 **API request** — `lib/session.js` decrypts the JWT, rejects an expired access state with `401 ACCESS_TOKEN_EXPIRED`, then checks PostgreSQL unless Redis already records the session as inactive. PostgreSQL unavailable → `503 AUTH_UNAVAILABLE`.
 
-**Refresh** — `POST /api/auth/refresh` (same origin + `Idempotency-Key`). One transaction (`db/session.db.js → rotateRefreshToken`): lock session row, then token row; validate revocation / idle / absolute expiry; consume the token, insert its replacement (unique index: one current token per session), store the AEAD-sealed new token for idempotent recovery, slide the idle expiry (never past absolute). Commit, then write cookies.
+**Refresh** — `POST /api/auth/refresh` (same origin + `Idempotency-Key`). Role and permissions are re-read from PostgreSQL first; if that read fails the answer is `503 AUTH_UNAVAILABLE` with nothing rotated or minted, and the client keeps its session and retries (audit L4). One transaction (`db/session.db.js → rotateRefreshToken`): lock session row, then token row; validate revocation / idle / absolute expiry; consume the token, insert its replacement (unique index: one current token per session), store the AEAD-sealed new token for idempotent recovery, slide the idle expiry (never past absolute). Commit, then write cookies.
 - Same token + same key within `AUTH_REFRESH_RECOVERY_TTL_SECONDS` → the same new token (lost response).
 - Consumed token otherwise → replay: session and all its tokens revoked, outbox event written.
 - Commit not acknowledged → `503`, client retries with the same key.

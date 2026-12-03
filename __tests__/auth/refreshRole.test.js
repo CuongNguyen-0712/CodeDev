@@ -9,10 +9,12 @@ vi.mock("@/services/auth.service", () => ({ authService }));
 vi.mock("@/lib/authz", () => ({ loadActor }));
 vi.mock("@/lib/session", () => ({ readAuthToken }));
 vi.mock("@/lib/requestGuard", () => ({ assertSameOrigin: vi.fn() }));
+const setRefreshCookie = vi.fn();
+const clearRefreshCookie = vi.fn();
 vi.mock("@/lib/authCookies", () => ({
     readRefreshCookie: vi.fn(async () => "refresh-token"),
-    setRefreshCookie: vi.fn(),
-    clearRefreshCookie: vi.fn(),
+    setRefreshCookie,
+    clearRefreshCookie,
     writeSessionCookie,
 }));
 
@@ -55,5 +57,19 @@ describe("refresh re-reads the role", () => {
         await POST(request());
 
         expect(writeSessionCookie.mock.calls[0][0]).toMatchObject({ role: "user", permissions: [] });
+    });
+
+    it("fails closed on a database error: 503 AUTH_UNAVAILABLE, nothing rotated or minted, the session kept", async () => {
+        loadActor.mockRejectedValue(Object.assign(new Error("connection terminated"), { code: "57P01" }));
+
+        const res = await POST(request());
+
+        expect(res.status).toBe(503);
+        expect(await res.json()).toMatchObject({ success: false, code: "AUTH_UNAVAILABLE" });
+        expect(res.headers.get("retry-after")).toBe("1");
+        expect(authService.rotateRefreshToken).not.toHaveBeenCalled();
+        expect(setRefreshCookie).not.toHaveBeenCalled();
+        expect(writeSessionCookie).not.toHaveBeenCalled();
+        expect(clearRefreshCookie).not.toHaveBeenCalled();
     });
 });
