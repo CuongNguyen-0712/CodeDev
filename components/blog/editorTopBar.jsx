@@ -59,7 +59,8 @@ export default function EditorTopBar({
                     <time dateTime={new Date(scheduledAt).toISOString()}>{t("scheduledBadge", { time: formatScheduleTime(scheduledAt, locale) })}</time>
                 </Badge>
             ) : (
-                <Badge variant={STATUS[status] || "muted"} className="shrink-0 tabular-nums">
+                // "Draft" is the default state, so on a phone it gives its room to the title; any other status stays.
+                <Badge variant={STATUS[status] || "muted"} className={cn("shrink-0 tabular-nums", status === "draft" && "max-sm:hidden")}>
                     {STATUS[status] ? tStatus(status) : status}
                     {/* An untrusted author's schedule waits for review with its time. */}
                     {status === "pending" && scheduledAt && <> · <time dateTime={new Date(scheduledAt).toISOString()}>{formatScheduleTime(scheduledAt, locale)}</time></>}

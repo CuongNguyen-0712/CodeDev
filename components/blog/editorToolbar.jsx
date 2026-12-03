@@ -31,7 +31,7 @@ function IconButton({ label, children, ...props }) {
     return (
         <Tooltip>
             <TooltipTrigger asChild>
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={label} {...props} className={cn("max-sm:size-10", props.className)}>{children}</Button>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={label} {...props} className={cn("max-sm:size-9", props.className)}>{children}</Button>
             </TooltipTrigger>
             <TooltipContent side="bottom">{label}</TooltipContent>
         </Tooltip>
@@ -59,26 +59,27 @@ export default function EditorToolbar({ onAction, onImage, onUndo, onRedo, canUn
     const t = useTranslations("blog.editor");
     const writing = tab === "write";
     return (
-        <div role="toolbar" aria-label={t("formatting")} className="sticky top-12 z-10 flex h-11 shrink-0 overflow-x-auto border-b bg-background [scrollbar-width:none]">
+        <div role="toolbar" aria-label={t("formatting")} className="sticky top-12 z-10 flex h-11 shrink-0 overflow-x-auto overflow-y-hidden overscroll-x-contain border-b bg-background [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {/* The page's content container, so these controls line up with the doc column. */}
-            <div className={cn(EDITOR_FRAME, "flex items-center gap-1")}>
+            {/* Below md the row is as wide as its controls (w-max), so the gutter shows at both ends while it scrolls. */}
+            <div className={cn(EDITOR_FRAME, "flex items-center gap-0.5 sm:gap-1 max-md:w-max max-md:min-w-full max-md:max-w-none")}>
             <IconButton label={t("undo")} className="shrink-0" disabled={disabled || !writing || !canUndo} onClick={onUndo}>
                 <LuUndo2 aria-hidden="true" />
             </IconButton>
             <IconButton label={t("redo")} className="shrink-0" disabled={disabled || !writing || !canRedo} onClick={onRedo}>
                 <LuRedo2 aria-hidden="true" />
             </IconButton>
-            <Separator orientation="vertical" className="mx-1 shrink-0 data-[orientation=vertical]:h-4" />
+            <Separator orientation="vertical" className="mx-0.5 shrink-0 data-[orientation=vertical]:h-4 sm:mx-1" />
             {/* A controlled empty value: the select acts as a menu, so choosing the same block twice still fires. */}
             <Select value="" onValueChange={onAction} disabled={disabled || !writing}>
-                <SelectTrigger size="sm" className="shrink-0 max-sm:data-[size=sm]:h-10" aria-label={t("blockType")}>
+                <SelectTrigger size="sm" className="shrink-0 max-sm:data-[size=sm]:h-9" aria-label={t("blockType")}>
                     <SelectValue placeholder={t("paragraph")} />
                 </SelectTrigger>
                 <SelectContent onCloseAutoFocus={(event) => event.preventDefault()}>
                     {BLOCKS.map(([action, key]) => <SelectItem key={action} value={action}>{t(key)}</SelectItem>)}
                 </SelectContent>
             </Select>
-            <Separator orientation="vertical" className="mx-1 shrink-0 data-[orientation=vertical]:h-4" />
+            <Separator orientation="vertical" className="mx-0.5 shrink-0 data-[orientation=vertical]:h-4 sm:mx-1" />
             {BUTTONS.map(({ action, icon: Icon, key }) => (
                 <IconButton key={action} label={t(key)} className="shrink-0" disabled={disabled || !writing} onClick={() => onAction(action)}>
                     <Icon aria-hidden="true" />
@@ -89,7 +90,7 @@ export default function EditorToolbar({ onAction, onImage, onUndo, onRedo, canUn
                     {uploading ? <Spinner /> : <LuImagePlus aria-hidden="true" />}
                 </IconButton>
             )}
-            <div className="ml-auto flex shrink-0 items-center gap-2 pl-2 max-sm:pr-4">
+            <div className="ml-auto flex shrink-0 items-center gap-2 pl-2 max-md:hidden">
                 <ModeTabs tab={tab} onTabChange={onTabChange} className="max-md:hidden" />
                 {onHistory && (
                     <IconButton ref={historyRef} label={t("history")} className="max-lg:hidden" disabled={historyBusy} onClick={onHistory}>
