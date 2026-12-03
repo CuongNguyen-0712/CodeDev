@@ -81,6 +81,11 @@ export const adminDb = {
 
     /** Replaces a course <-> taxonomy set. `codes` must all exist and be active. */
     replaceCourseSet: async (client, courseDbId, kind, codes, weights = null) => {
+        if (!Object.hasOwn(COURSE_SETS, kind)) {
+            const error = new Error(`Unknown ${kind}`);
+            error.code = "CD400";
+            throw error;
+        }
         const spec = COURSE_SETS[kind];
         const found = await client.query(
             `SELECT id, code FROM ${spec.taxonomy} WHERE code = ANY($1::varchar[]) AND is_active`,
