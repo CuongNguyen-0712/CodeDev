@@ -5,8 +5,10 @@ import { ApiError, errorResponse } from "@/lib/error/apiError";
 import { rateLimiters } from "@/lib/rateLimit";
 import { redis } from "@/lib/cache";
 import { cacheKeys } from "@/lib/cacheKeys";
+import { readBodyText } from "@/lib/validation/premium";
 
 const CONSISTENCY_WAIT_MS = 3000;
+const MAX_BODY = 64 * 1024;
 
 /**
  * Sanity webhook (filter: _type == "lesson", projection { _id, _type }): drops the cached lesson
@@ -22,7 +24,7 @@ export async function POST(req) {
         if (!limit.allowed) return limit.response;
 
         const signature = req.headers.get(SIGNATURE_HEADER_NAME);
-        const raw = await req.text();
+        const raw = await readBodyText(req, MAX_BODY);
         const valid = signature ? await isValidSignature(raw, signature, secret.trim()).catch(() => false) : false;
         if (!valid) throw new ApiError("Invalid signature", 401);
 

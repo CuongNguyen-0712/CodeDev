@@ -2,6 +2,7 @@
 import { ApiError } from "@/lib/error/apiError";
 import { RateLimiter, rateLimiters } from "@/lib/rateLimit";
 import { apiRoute } from "@/lib/routeHandler";
+import { readJson } from "@/lib/validation/premium";
 import { clearLinkConflictCookie, clearRefreshCookie, readLinkConflictCookie } from "@/lib/authCookies";
 
 import { accountLinkService } from "@/services/accountLink.service";
@@ -36,7 +37,7 @@ export const POST = apiRoute(async ({ req, userId, session }) => {
         throw new ApiError("This request expired. Connect the account again from Settings.", 409, { code: "LINK_EXPIRED", expose: true });
     }
 
-    const body = await req.json().catch(() => ({}));
+    const body = await readJson(req);
     if (typeof body?.confirm !== "string" || body.confirm.trim() !== session.user.username) {
         throw new ApiError("Type your username to confirm.", 422, { code: "CONFIRMATION_REQUIRED", expose: true });
     }

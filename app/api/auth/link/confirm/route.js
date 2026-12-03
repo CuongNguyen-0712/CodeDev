@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { errorResponse } from "@/lib/error/apiError";
 import { clearLinkCookie } from "@/lib/authCookies";
 import { rateLimiters } from "@/lib/rateLimit";
+import { readJson } from "@/lib/validation/premium";
 
 import { accountLinkService } from "@/services/accountLink.service";
 
@@ -25,7 +26,7 @@ export async function POST(req) {
     if (!limit.allowed) return limit.response;
 
     try {
-        const body = await req.json().catch(() => ({}));
+        const body = await readJson(req);
         const password = typeof body?.password === "string" && body.password.length > 0 ? body.password : null;
         const { status, mode, provider, username } = await accountLinkService.confirmLink(body?.token, password);
         if (status === "linked") await clearLinkCookie();

@@ -1,18 +1,16 @@
 import { NextResponse } from "next/server";
 
-import { ApiError } from "@/lib/error/apiError";
 import { rateLimiters } from "@/lib/rateLimit";
 import { apiRoute } from "@/lib/routeHandler";
 import { SignUpSchema } from "@/lib/definition";
 import { validate } from "@/lib/validate";
+import { readJson } from "@/lib/validation/premium";
 import { userService } from "@/services/user.service";
 import { emailVerificationService } from "@/services/emailVerification.service";
 
 /** POST /api/user/signup: creates a credentials account and mails the verification link. */
 export const POST = apiRoute(async ({ req }) => {
-    const body = await req.json().catch(() => {
-        throw new ApiError("Invalid request body", 400);
-    });
+    const body = await readJson(req);
 
     const { success, errors } = validate(SignUpSchema, body || {});
     if (!success) {

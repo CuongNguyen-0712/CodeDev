@@ -1,6 +1,7 @@
 import { ApiError } from "@/lib/error/apiError";
 import { rateLimiters } from "@/lib/rateLimit";
 import { apiRoute } from "@/lib/routeHandler";
+import { readJson } from "@/lib/validation/premium";
 import { clearRefreshCookie, clearSessionCookie } from "@/lib/authCookies";
 import { authService } from "@/services/auth.service";
 
@@ -18,7 +19,7 @@ export const GET = apiRoute(
  */
 export const DELETE = apiRoute(async ({ req, userId, session }) => {
     const currentSessionId = session.user.sessionId;
-    const body = await req.json().catch(() => ({}));
+    const body = await readJson(req);
 
     if (body?.all === true) {
         const revoked = await authService.revokeAllSessions({ userId });
