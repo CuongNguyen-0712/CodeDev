@@ -40,12 +40,13 @@ const mount = () => render(
 );
 
 describe("OrdersAdmin", () => {
-    it("renders rows as a list and opens the sheet on click", async () => {
+    it("renders rows in a table with a header and opens the sheet on click", async () => {
         ordersFn = async () => ({ items: [order], nextCursor: null, total: 1 });
         mount();
         const button = await screen.findByRole("button", { name: /^Open order Rust 101/ });
-        const list = button.closest("ul");
-        expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+        const table = button.closest("table");
+        expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(expect.arrayContaining(["Course", "Status", "Total"]));
+        expect(within(table).getAllByRole("row")).toHaveLength(2);
         fireEvent.click(button);
         expect(await screen.findByText("a@x.io")).toBeTruthy();
     });

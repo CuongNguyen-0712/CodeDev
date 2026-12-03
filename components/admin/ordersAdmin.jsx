@@ -25,7 +25,9 @@ import { Button } from "@/components/shadcn/button";
 import { Field, FieldLabel } from "@/components/shadcn/field";
 import { Input } from "@/components/shadcn/input";
 import RowAction from "@/components/admin/ui/rowAction";
-import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
 import StatusDot from "@/components/admin/ui/statusDot";
 import ListSearch from "@/components/admin/ui/listSearch";
@@ -183,7 +185,7 @@ export default function OrdersAdmin() {
         {filterBar}
         <Panel bare label="Orders" busy={isPending}>
             {isPending ? (
-                <ul className="divide-y divide-border"><ListSkeleton /></ul>
+                <TableSkeleton bare rows={8} columns={5} label="Loading orders" />
             ) : isError ? (
                 <ListErrorLine noun="orders" onRetry={() => refetch()} />
             ) : data.length === 0 ? (
@@ -193,36 +195,48 @@ export default function OrdersAdmin() {
                     )}
                 </EmptyLine>
             ) : (
-                <ul className="divide-y divide-border">
-                    {data.map((order) => (
-                        <li key={order.id} className="flex items-center gap-2 pr-2 hover:bg-muted/60 focus-within:bg-muted/60">
-                            <button
-                                type="button"
-                                aria-label={`Open order ${order.course_title}, ${order.username}`}
-                                onClick={() => setOpened(order.id)}
-                                className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring @xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]"
-                            >
-                                <span className="min-w-0">
-                                    <span className="block truncate font-medium">{order.course_title}</span>
-                                    <span className="block truncate text-sm text-muted-foreground">
-                                        {order.username} · {order.payment_method === "points" ? "Points" : "Online payment"}
-                                    </span>
-                                </span>
-                                <span className="hidden @xl:block"><Status order={order} /></span>
-                                <span className="text-right text-sm text-muted-foreground">
-                                    <span className="block @xl:hidden"><Status order={order} /></span>
-                                    <span className="block tabular-nums text-foreground">
-                                        {order.payment_method === "points" ? `${order.points_total} pts` : formatMoney(order.amount_minor, order.currency)}
-                                    </span>
-                                    <RelTime plain value={order.created_at} className="block text-xs" />
-                                </span>
-                            </button>
-                            {can("order.refund") && canRefund(order) && (
-                                <RowAction icon={LuUndo2} label="Refund" target={`${order.username}, ${order.course_title}`} tone="danger" disabled={refund.isPending} onClick={() => setRefunding(order)} />
-                            )}
-                        </li>
-                    ))}
-                </ul>
+                <Table variant="admin" stickyHead>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead scope="col" className="px-4">Course</TableHead>
+                            <TableHead scope="col" className="px-4 @max-2xl:hidden">Buyer</TableHead>
+                            <TableHead scope="col" className="px-4 @max-3xl:hidden">Method</TableHead>
+                            <TableHead scope="col" className="px-4">Status</TableHead>
+                            <TableHead scope="col" className="px-4 text-right">Total</TableHead>
+                            <TableHead scope="col" className="px-4 text-right @max-xl:hidden">Created</TableHead>
+                            {can("order.refund") && <TableHead scope="col" className="px-2"><span className="sr-only">Actions</span></TableHead>}
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {data.map((order) => (
+                            <TableRow key={order.id} onClick={() => setOpened(order.id)} className="cursor-pointer">
+                                <TableCell className="max-w-0 px-4">
+                                    <button
+                                        type="button"
+                                        aria-label={`Open order ${order.course_title}, ${order.username}`}
+                                        onClick={(event) => { event.stopPropagation(); setOpened(order.id); }}
+                                        className="block w-full truncate rounded-sm text-left font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    >
+                                        {order.course_title}
+                                    </button>
+                                    <span className="block truncate text-xs text-muted-foreground @2xl:hidden">{order.username} · {order.payment_method === "points" ? "Points" : "Online payment"}</span>
+                                </TableCell>
+                                <TableCell className="px-4 @max-2xl:hidden">{order.username}</TableCell>
+                                <TableCell className="px-4 text-muted-foreground @max-3xl:hidden">{order.payment_method === "points" ? "Points" : "Online payment"}</TableCell>
+                                <TableCell className="px-4"><Status order={order} /></TableCell>
+                                <TableCell className="px-4 text-right tabular-nums">
+                                    {order.payment_method === "points" ? `${order.points_total} pts` : formatMoney(order.amount_minor, order.currency)}
+                                </TableCell>
+                                <TableCell className="px-4 text-right text-muted-foreground @max-xl:hidden"><RelTime plain value={order.created_at} /></TableCell>
+                                {can("order.refund") && (
+                                    <TableCell className="px-2 text-right" onClick={(event) => event.stopPropagation()}>
+                                        {canRefund(order) && <RowAction icon={LuUndo2} label="Refund" target={`${order.username}, ${order.course_title}`} tone="danger" disabled={refund.isPending} onClick={() => setRefunding(order)} />}
+                                    </TableCell>
+                                )}
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
             )}
         </Panel>
 

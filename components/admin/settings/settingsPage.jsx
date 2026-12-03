@@ -1,22 +1,19 @@
 'use client';
 
 import { useState } from "react";
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 
 import { adminClient } from "@/clients/premium.client";
 import { adminKeys } from "@/keys/admin.keys";
-import { SETTINGS_SECTIONS, settingsSectionsFor } from "@/lib/adminPermissions";
-import { useAdmin } from "@/components/admin/adminContext";
+import { SETTINGS_SECTIONS } from "@/lib/adminPermissions";
 import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
-import PageHeader from "@/components/admin/shell/pageHeader";
 import { formatNumber } from "@/components/admin/ui/format";
-import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
+import { SettingsPanelSkeleton } from "@/components/admin/ui/adminSkeleton";
+import ListErrorLine from "@/components/admin/ui/listErrorLine";
 import Panel from "@/components/admin/ui/panel";
 import { Badge } from "@/components/shadcn/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import SearchInput from "@/components/ui/searchInput";
-import { cn } from "@/lib/utils";
 import TimeZoneSettings from "@/components/admin/settings/timeZoneSettings";
 
 import { LuCheck } from "react-icons/lu";
@@ -186,40 +183,12 @@ function SettingsSection({ section, data }) {
 }
 
 export default function SettingsPage({ section }) {
-    const { granted } = useAdmin();
-    const sections = settingsSectionsFor(granted);
     const current = SETTINGS_SECTIONS.find((item) => item.key === section) || SETTINGS_SECTIONS[0];
     // The time zone is a browser preference: it needs no deployment settings (and their permission).
     const query = useQuery({ queryKey: [...adminKeys.all, "settings"], queryFn: () => adminClient.getSettings(), ...QUERY_TIMES.live, retry: retryTransient, enabled: current.key !== "timezone" });
 
-    return (
-        <>
-            <PageHeader title="Settings" description={current.key === "timezone" ? "Your display preference for the admin screens." : "Read-only configuration of this deployment."} />
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @2xl:grid-cols-[12rem_minmax(0,1fr)] @2xl:gap-6">
-                <nav aria-label="Settings sections">
-                    <ul className="flex list-none gap-1 overflow-x-auto [scrollbar-width:none] @2xl:flex-col [&::-webkit-scrollbar]:hidden">
-                        {sections.map((item) => (
-                            <li key={item.key}>
-                                <Link
-                                    href={`/admin/settings/${item.key}`}
-                                    aria-current={item.key === current.key ? "page" : undefined}
-                                    className={cn(
-                                        "block whitespace-nowrap rounded-md px-3 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                                        item.key === current.key ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground"
-                                    )}
-                                >
-                                    {item.label}
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                </nav>
-                <div className="min-w-0">
-                    {current.key === "timezone" ? <TimeZoneSettings Card={SettingsPanel} /> : query.isPending ? <TableSkeleton rows={4} columns={2} label="Loading settings" /> : query.isError ? (
-                        <p className="rounded-lg border border-border p-4 text-sm">Couldn&apos;t load the settings. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p>
-                    ) : <SettingsSection section={current.key} data={query.data} />}
-                </div>
-            </div>
-        </>
-    );
+    if (current.key === "timezone") return <TimeZoneSettings Card={SettingsPanel} />;
+    if (query.isPending) return <SettingsPanelSkeleton />;
+    if (query.isError) return <Panel label="Settings" bare><ListErrorLine noun="settings" onRetry={() => query.refetch()} /></Panel>;
+    return <SettingsSection section={current.key} data={query.data} />;
 }

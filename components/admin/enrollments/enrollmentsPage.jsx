@@ -22,7 +22,9 @@ import { Field, FieldLabel } from "@/components/shadcn/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import ListSearch, { trim } from "@/components/admin/ui/listSearch";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
-import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import { adminKeys } from "@/keys/admin.keys";
 import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import { useAdminGrant, useAdminRevoke } from "@/mutations/premium.mutation";
@@ -68,32 +70,30 @@ function UserFilter({ userId, username, onPick }) {
 function EnrollmentRow({ item, canGrant, onRevoke }) {
     const { user, course, register, entitlement } = item;
     return (
-        <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3">
-            <span className="min-w-0">
-                <span className="flex min-w-0 items-center gap-2">
-                    <Link href={`/admin/users/${encodeURIComponent(user.publicId)}`} className="truncate font-medium hover:underline">{user.username}</Link>
-                    <span className="truncate text-sm text-muted-foreground">{course.title}</span>
-                </span>
-                <span className="block truncate text-sm text-muted-foreground">
-                    {user.email} ·{" "}
-                    {register ? <><StatusDot status={register.status === "completed" ? "completed" : "running"} label={(register.status || "enrolled").replace("_", " ")} /> · {register.progress}% · seen {register.last_seen ? formatRelative(register.last_seen) : "never"}</> : "Never opened"}
-                </span>
-            </span>
-            <span className="flex items-center gap-2 text-right text-sm text-muted-foreground">
-                {entitlement ? (
-                    <span>
-                        <span className="flex items-center justify-end gap-2">
-                            <Badge variant={entitlement.status === "active" ? "success" : "muted"}>{entitlement.status}</Badge>
-                            <span>{entitlement.source.replace("_", " ")}</span>
-                        </span>
-                        <span className="block text-xs">{entitlement.expires_at ? `Expires ${formatDate(entitlement.expires_at)}` : "No end date"}</span>
-                    </span>
-                ) : <span>No entitlement</span>}
-                {canGrant && entitlement?.status === "active" && (
-                    <RowAction icon={LuBan} label="Revoke" target={`${user.username} from ${course.title}`} tone="danger" onClick={() => onRevoke(item)} />
-                )}
-            </span>
-        </li>
+        <TableRow>
+            <TableCell className="max-w-0 px-4">
+                <Link href={`/admin/users/${encodeURIComponent(user.publicId)}`} className="block truncate rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{user.username}</Link>
+                <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+            </TableCell>
+            <TableCell className="max-w-0 px-4"><span className="block truncate">{course.title}</span></TableCell>
+            <TableCell className="px-4">
+                {register
+                    ? <span className="flex items-center gap-2"><StatusDot status={register.status === "completed" ? "completed" : "running"} label={(register.status || "enrolled").replace("_", " ")} /><span className="tabular-nums text-muted-foreground">{register.progress}%</span></span>
+                    : <span className="text-muted-foreground">Never opened</span>}
+            </TableCell>
+            <TableCell className="px-4 text-muted-foreground @max-3xl:hidden">{register?.last_seen ? formatRelative(register.last_seen) : "-"}</TableCell>
+            <TableCell className="px-4">
+                {entitlement
+                    ? <span className="flex items-center gap-2"><Badge variant={entitlement.status === "active" ? "success" : "muted"}>{entitlement.status}</Badge><span className="text-muted-foreground @max-2xl:hidden">{entitlement.source.replace("_", " ")}</span></span>
+                    : <span className="text-muted-foreground">None</span>}
+            </TableCell>
+            <TableCell className="px-4 text-muted-foreground @max-3xl:hidden">{entitlement ? (entitlement.expires_at ? formatDate(entitlement.expires_at) : "No end date") : "-"}</TableCell>
+            {canGrant && (
+                <TableCell className="px-2 text-right">
+                    {entitlement?.status === "active" && <RowAction icon={LuBan} label="Revoke" target={`${user.username} from ${course.title}`} tone="danger" onClick={() => onRevoke(item)} />}
+                </TableCell>
+            )}
+        </TableRow>
     );
 }
 
@@ -184,15 +184,28 @@ export default function EnrollmentsPage() {
                 {!course && !user ? (
                     <EmptyLine>Pick a course or a user to see who is enrolled or has access.</EmptyLine>
                 ) : query.isPending ? (
-                    <ul className="divide-y divide-border"><ListSkeleton /></ul>
+                    <TableSkeleton bare rows={8} columns={5} label="Loading enrollments" />
                 ) : query.isError ? (
                     <ListErrorLine noun="enrollments" onRetry={() => query.refetch()} />
                 ) : items.length === 0 ? (
                     <EmptyLine>No enrollment or access for this filter.</EmptyLine>
                 ) : (
-                    <ul className="divide-y divide-border">
-                        {items.map((item) => <EnrollmentRow key={`${item.user.publicId}:${item.course.id}`} item={item} canGrant={canGrant} onRevoke={setRevoking} />)}
-                    </ul>
+                    <Table variant="admin" stickyHead>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead scope="col" className="px-4">User</TableHead>
+                                <TableHead scope="col" className="px-4">Course</TableHead>
+                                <TableHead scope="col" className="px-4">Progress</TableHead>
+                                <TableHead scope="col" className="px-4 @max-3xl:hidden">Last seen</TableHead>
+                                <TableHead scope="col" className="px-4">Access</TableHead>
+                                <TableHead scope="col" className="px-4 @max-3xl:hidden">Expires</TableHead>
+                                {canGrant && <TableHead scope="col" className="px-2"><span className="sr-only">Actions</span></TableHead>}
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {items.map((item) => <EnrollmentRow key={`${item.user.publicId}:${item.course.id}`} item={item} canGrant={canGrant} onRevoke={setRevoking} />)}
+                        </TableBody>
+                    </Table>
                 )}
             </Panel>
 
