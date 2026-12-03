@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import bcrypt from "bcryptjs";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 /**
  * Owner-requested erasure of a verified account (audit B5-1, B5-2, B5-6, B5-8) against the PostgreSQL in
@@ -26,10 +27,15 @@ describe.skipIf(!hasDb)("account erasure (PostgreSQL)", () => {
             [id, publicId, `${publicId}@test.invalid`]
         );
         await sql(`INSERT INTO profile.info (user_id, surname, name, nickname, phone, bio, image) VALUES ($1, 'Real', 'Person', 'nick', '0900000000', 'my bio', 'https://img.invalid/a.png')`, [id]);
+        await sql(`INSERT INTO identity.user_roles (user_id, role_id) VALUES ($1, public.default_role_id())`, [id]);
         return { publicId, id, username: publicId, email: `${publicId}@test.invalid` };
     };
     const one = async (query, params) => (await sql(query, params)).rows[0];
     const count = async (query, params) => (await sql(query, params)).rows[0].n;
+    const outbox = async (ids, type) => (await one(`SELECT payload FROM identity.auth_outbox WHERE id = ANY($1::bigint[]) AND event_type = $2`, [ids, type]))?.payload;
+    const asset = async (key, purpose) => (await one(
+        `INSERT INTO storage.assets (public_id, provider, resource_type, object_key, owner_id, purpose) VALUES ($1, 's3', 'image', $2, $3, $4) RETURNING id`,
+        [key, key, ...purpose])).id;
 
     beforeAll(async () => {
         ({ sql } = await import("@/lib/db"));
@@ -43,6 +49,8 @@ describe.skipIf(!hasDb)("account erasure (PostgreSQL)", () => {
         await sql(`DELETE FROM commerce.payment WHERE public_id LIKE $1`, [`${TAG}-%`]);
         await sql(`DELETE FROM commerce.orders WHERE public_id LIKE $1`, [`${TAG}-%`]);
         await sql(`DELETE FROM community.conversation WHERE direct_key LIKE $1`, [`${TAG}%`]);
+        await sql(`DELETE FROM community.team WHERE name LIKE $1`, [`${TAG}%`]);
+        await sql(`DELETE FROM challenge.coding_files WHERE file_path LIKE $1`, [`${TAG}%`]);
         await sql(`DELETE FROM storage.assets WHERE public_id LIKE $1`, [`${TAG}-%`]);
         await sql(`DELETE FROM identity.auth_outbox WHERE payload->>'userId' LIKE $1 OR payload::text LIKE $2`, [`${TAG}-%`, `%${TAG}%`]);
         await sql(`DELETE FROM identity.users WHERE public_id LIKE $1`, [`${TAG}-%`]);
@@ -51,8 +59,9 @@ describe.skipIf(!hasDb)("account erasure (PostgreSQL)", () => {
     it("anonymizes a verified account in place: tombstone, personal data gone, records kept, files queued", async () => {
         const user = await makeUser();
         const friend = await makeUser();
-        const hash = "$2b$04$abcdefghijklmnopqrstuuJxGpI5yIHrT6pS0nQ0sRZb8u4o9vR5y"; // never compared here
-        await sql(`INSERT INTO identity.accounts (user_id, provider, password_hash) VALUES ($1, 'credentials', $2)`, [user.id, hash]);
+        const password = "Correct-horse-1";
+        await sql(`INSERT INTO identity.accounts (user_id, provider, password_hash) VALUES ($1, 'credentials', $2)`, [user.id, await bcrypt.hash(password, 4)]);
+        expect(await authService.checkPassword({ username: user.username, password })).toMatchObject({ id: user.publicId });
         await sql(`INSERT INTO identity.accounts (user_id, provider, provider_account_id, provider_email) VALUES ($1, 'google', $2, $3)`, [user.id, `g-${user.publicId}`, user.email]);
         const session = await authService.createSession({ userId: user.publicId, userAgent: "UA", ip: "10.1.2.3" });
 
@@ -82,12 +91,40 @@ describe.skipIf(!hasDb)("account erasure (PostgreSQL)", () => {
         [`${TAG}-draft`, `${TAG}-live`, user.id]);
         await sql(`INSERT INTO community.friend (sender_id, receiver_id, status) VALUES ($1, $2, 'accepted')`, [user.id, friend.id]);
 
+        // A blog image (a kept post may show it), a challenge file the user happens to own, a code submission on S3.
+        const blogImage = await asset(`${TAG}-blog`, [user.id, "blog"]);
+        const challengeId = (await one(`SELECT id FROM challenge.challenges ORDER BY id LIMIT 1`)).id;
+        const challengeAsset = await asset(`${TAG}-challenge`, [user.id, null]);
+        await sql(`INSERT INTO challenge.coding_files (challenge_id, file_path, asset_id) VALUES ($1, $2, $3)`, [challengeId, `${TAG}/main.js`, challengeAsset]);
+        const snapshotKey = `${TAG}/snap/${ulid26()}`;
+        await sql(`INSERT INTO challenge.code_submissions (public_id, user_id, challenge_id, language, source_snapshot) VALUES ($1, $2, $3, 'javascript', $4)`,
+            [`${TAG}-sub`, user.id, challengeId, { s3_key: snapshotKey, s3_bucket: "code" }]);
+
+        // A team that survives the user (friend stays approved) with a file of theirs in its chat, and a pending invite elsewhere.
+        const teamId = `team_${ulid26()}`;
+        const otherTeam = `team_${ulid26()}`;
+        await sql(`INSERT INTO community.team (id, name, size, host_id) VALUES ($1, $3, 5, $4), ($2, $5, 5, $6)`, [teamId, otherTeam, `${TAG} t1`, user.id, `${TAG} t2`, friend.id]);
+        await sql(`INSERT INTO community.team_members (team_id, user_id, status, joined_at) VALUES ($1, $3, 'approved', now() - interval '1 hour'), ($1, $4, 'approved', now()), ($2, $3, 'pending', NULL)`,
+            [teamId, otherTeam, user.id, friend.id]);
+        const teamCnv = (await one(`INSERT INTO community.conversation (public_id, kind, team_id) VALUES ($1, 'team', $2) RETURNING id`, [`cnv_${ulid26()}`, teamId])).id;
+        const teamKey = `${TAG}/chat/${ulid26()}.webp`;
+        await sql(`INSERT INTO community.chat_attachment (public_id, conversation_id, uploader_id, storage_key, content_type, size_bytes, kind, provider)
+                   VALUES ($1, $2, $3, $4, 'image/webp', 10, 'image', 'cloudinary')`, [`att_${ulid26()}`, teamCnv, user.id, teamKey]);
+
+        // Someone registered the names a public-id-derived tombstone would take: the erasure must not depend on them.
+        await sql(`INSERT INTO identity.users (id, public_id, username, email) VALUES ($1, $2, $3, $4)`,
+            [String(generateSonyflake()), `${TAG}-squat`, `deleted_${user.publicId}`, `deleted-${user.publicId}@invalid`]);
+
         const result = await purgeDb.anonymizeUser({ userPublicId: user.publicId });
         expect(result.status).toBe("deleted");
 
         // Tombstone: same keys, nothing identifying, free username/email, flagged deleted.
         const row = await one(`SELECT id::text, public_id, username, email, status::text, deleted_at FROM identity.users WHERE id = $1`, [user.id]);
-        expect(row).toMatchObject({ id: user.id, public_id: user.publicId, email: `deleted-${user.publicId}@invalid`, username: `deleted_${user.publicId}`, status: "inactive" });
+        expect(row).toMatchObject({ id: user.id, public_id: user.publicId, status: "inactive" });
+        // Random, not derived from the public id (which other users see), and the same suffix in both.
+        const suffix = row.username.match(/^deleted_([0-9a-f]{32})$/)?.[1];
+        expect(suffix).toBeTruthy();
+        expect(row.email).toBe(`deleted-${suffix}@invalid`);
         expect(row.deleted_at).not.toBeNull();
         expect(await one(`SELECT surname, name, nickname, phone, bio, image, avatar_asset_id FROM profile.info WHERE user_id = $1`, [user.id]))
             .toEqual({ surname: "", name: "", nickname: null, phone: null, bio: null, image: null, avatar_asset_id: null });
@@ -105,6 +142,11 @@ describe.skipIf(!hasDb)("account erasure (PostgreSQL)", () => {
         expect(await count(`SELECT count(*)::int n FROM community.post WHERE public_id = $1`, [`${TAG}-draft`])).toBe(0);
         expect(await count(`SELECT count(*)::int n FROM community.post WHERE public_id = $1`, [`${TAG}-live`])).toBe(1);
         expect(await count(`SELECT count(*)::int n FROM storage.assets WHERE id = $1`, [avatar])).toBe(0);
+        expect(await count(`SELECT count(*)::int n FROM storage.assets WHERE id = ANY($1::bigint[])`, [[blogImage, challengeAsset]])).toBe(2);
+        expect(await one(`SELECT asset_id::text FROM challenge.coding_files WHERE file_path = $1`, [`${TAG}/main.js`])).toEqual({ asset_id: String(challengeAsset) });
+        expect(await count(`SELECT count(*)::int n FROM challenge.code_submissions WHERE user_id = $1`, [user.id])).toBe(0);
+        expect(await one(`SELECT host_id::text FROM community.team WHERE id = $1`, [teamId])).toEqual({ host_id: friend.id });
+        expect(await count(`SELECT count(*)::int n FROM community.team_members WHERE user_id = $1 AND status = 'pending'`, [user.id])).toBe(0);
 
         // Kept records: feedback row without its text (B5-8), order + payment without personal data (B5-6), audit row.
         expect(await one(`SELECT title, feedback FROM community.feedback WHERE user_id = $1`, [user.id])).toEqual({ title: "", feedback: "" });
@@ -112,13 +154,21 @@ describe.skipIf(!hasDb)("account erasure (PostgreSQL)", () => {
             .toEqual({ status: "completed", total: 5, amount_minor: 500, checkout_url: null });
         expect(await count(`SELECT count(*)::int n FROM identity.audit_log WHERE actor_id = $1 AND target_id = $2`, [user.id, TAG])).toBe(1);
 
-        // Files: storage blobs through the outbox (storage.purge), chat blobs for queueAttachmentDelete after commit (B5-2).
-        const purge = await one(`SELECT payload FROM identity.auth_outbox WHERE id = ANY($1::bigint[]) AND event_type = 'storage.purge'`, [result.outboxIds]);
-        expect(purge.payload.files).toEqual([{ provider: "s3", key: avatarKey, bucket: null }]);
-        expect(result.chatFiles).toEqual([{ kind: "image", provider: "s3", storageKey: chatKey }]);
+        // Files, all in the durable outbox of the same transaction: storage and code snapshots (storage.purge), chat (chat.purge, B5-2).
+        // Not the blog image nor the challenge file.
+        expect((await outbox(result.outboxIds, "storage.purge")).files).toEqual(expect.arrayContaining([
+            { provider: "s3", key: avatarKey, bucket: null },
+            { provider: "s3", key: snapshotKey, bucket: "code" },
+        ]));
+        expect((await outbox(result.outboxIds, "storage.purge")).files).toHaveLength(2);
+        expect((await outbox(result.outboxIds, "chat.purge")).items).toEqual([
+            { kind: "image", provider: "s3", storageKey: chatKey },
+            { kind: "image", provider: "cloudinary", storageKey: teamKey },
+        ]);
 
-        // Cannot sign in; the username and email can be registered again.
-        await expect(authService.login({ username: user.username, password: "anything" })).rejects.toMatchObject({ status: 401 });
+        // The same password that worked before no longer signs in; the username and email can be registered again.
+        await expect(authService.login({ username: user.username, password })).rejects.toMatchObject({ status: 401 });
+        expect(await authService.checkPassword({ username: user.username, password })).toBeNull();
         const again = String(generateSonyflake());
         await sql(`INSERT INTO identity.users (id, public_id, username, email) VALUES ($1, $2, $3, $4)`, [again, `${user.publicId}-again`, user.username, user.email]);
 
@@ -137,5 +187,51 @@ describe.skipIf(!hasDb)("account erasure (PostgreSQL)", () => {
         const result = await purgeDb.purgeUser({ userPublicId: user.publicId, requested: true });
         expect(result.status).toBe("purged");
         expect(result.chatFiles).toEqual([{ kind: "file", provider: "upstash", storageKey: chatKey }]);
+        expect((await outbox(result.outboxIds, "chat.purge")).items).toEqual([{ kind: "file", provider: "upstash", storageKey: chatKey }]);
+    });
+
+    it("refuses the last active super admin and changes nothing; another super admin may go", async () => {
+        const { adminUserDb } = await import("@/db/adminUser.db");
+        const user = await makeUser();
+        await sql(`INSERT INTO identity.user_roles (user_id, role_id) SELECT $1, id FROM identity.roles WHERE code = 'super_admin'`, [user.id]);
+
+        // The shared database has its own super admins: make this one the last.
+        const spy = vi.spyOn(adminUserDb, "lockActiveSuperAdmins").mockResolvedValueOnce([user.publicId]);
+        expect(await purgeDb.anonymizeUser({ userPublicId: user.publicId })).toEqual({ status: "blocked" });
+        expect(await one(`SELECT username, deleted_at FROM identity.users WHERE id = $1`, [user.id])).toEqual({ username: user.username, deleted_at: null });
+        spy.mockRestore();
+
+        const supers = await sql(`SELECT 1 FROM identity.users u JOIN identity.user_roles ur ON ur.user_id = u.id JOIN identity.roles r ON r.id = ur.role_id
+                                  WHERE r.code = 'super_admin' AND u.status = 'active'`);
+        expect(supers.rowCount).toBeGreaterThan(1);
+        expect((await purgeDb.anonymizeUser({ userPublicId: user.publicId })).status).toBe("deleted");
+        expect(await count(`SELECT count(*)::int n FROM identity.user_roles WHERE user_id = $1`, [user.id])).toBe(0);
+    });
+
+    it("a code submission racing the erasure is refused, so its uploaded snapshot is deleted by the caller", async () => {
+        const { challengeDb } = await import("@/db/challenge.db");
+        const user = await makeUser();
+        expect((await purgeDb.anonymizeUser({ userPublicId: user.publicId })).status).toBe("deleted");
+        const challengeId = (await one(`SELECT id FROM challenge.challenges ORDER BY id LIMIT 1`)).id;
+        await expect(challengeDb.createPendingCodingSubmission({
+            userDbId: user.id, challengeId, language: "javascript", maxAttempts: 99,
+            asset: { publicId: `${TAG}-race`, objectKey: `${TAG}/race.js`, mimeType: "text/javascript", size: 1, originalName: "a.js" },
+            submission: { publicId: `${TAG}-race-sub`, snapshot: { s3_key: `${TAG}/race.js` } },
+            workspace: { publicId: `${TAG}-race-ws`, filePath: "a.js" },
+        })).rejects.toMatchObject({ status: 401 });
+        expect(await count(`SELECT count(*)::int n FROM storage.assets WHERE public_id = $1`, [`${TAG}-race`])).toBe(0);
+    });
+
+    it("an admin status change never re-activates a tombstone", async () => {
+        const { adminUserService } = await import("@/services/adminUser.service");
+        const user = await makeUser();
+        expect((await purgeDb.anonymizeUser({ userPublicId: user.publicId })).status).toBe("deleted");
+
+        const admin = await one(`SELECT u.id::text AS id, u.public_id FROM identity.users u JOIN identity.user_roles ur ON ur.user_id = u.id JOIN identity.roles r ON r.id = ur.role_id
+                                 WHERE r.code = 'super_admin' AND u.status = 'active' AND u.deleted_at IS NULL LIMIT 1`);
+        const actor = { id: admin.id, publicId: admin.public_id, rank: 1_000_000 };
+        await expect(adminUserService.setStatus({ actor, userId: user.publicId, status: "active", reason: "test" }))
+            .rejects.toMatchObject({ status: 409, errorCode: "ACCOUNT_DELETED" });
+        expect(await one(`SELECT status::text FROM identity.users WHERE id = $1`, [user.id])).toEqual({ status: "inactive" });
     });
 });

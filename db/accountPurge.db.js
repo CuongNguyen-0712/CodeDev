@@ -2,6 +2,7 @@ import { sql } from "@/lib/db";
 import { withTransaction } from "@/lib/dbTransaction";
 import { sessionDb } from "@/db/session.db";
 import { teamDb } from "@/db/team.db";
+import { adminUserDb } from "@/db/adminUser.db";
 
 // Code-submission snapshots on S3 (a run's snapshot shares its submission's key).
 const SNAPSHOTS = `SELECT 's3' AS provider, source_snapshot->>'s3_key' AS key, source_snapshot->>'s3_bucket' AS bucket
@@ -19,17 +20,20 @@ async function ownedFiles(client, id) {
     return res.rows;
 }
 
-// Blobs are deleted by the outbox worker after commit, with retries (never inline in the transaction).
-async function queueStoragePurge(client, files) {
-    if (files.length === 0) return null;
+// Blobs are deleted by the outbox worker after commit, with retries (never inline in the transaction):
+// "storage.purge" `{ files: [{ provider, key, bucket }] }`, "chat.purge" `{ items: [{ kind, provider, storageKey }] }`.
+async function queueOutbox(client, eventType, payload, list) {
+    if (list.length === 0) return null;
     const queued = await client.query(
-        `INSERT INTO identity.auth_outbox (event_type, payload) VALUES ('storage.purge', $1::jsonb) RETURNING id::text;`,
-        [JSON.stringify({ files })]
+        `INSERT INTO identity.auth_outbox (event_type, payload) VALUES ($1, $2::jsonb) RETURNING id::text;`,
+        [eventType, JSON.stringify(payload)]
     );
     return queued.rows[0].id;
 }
+const queueStoragePurge = (client, files) => queueOutbox(client, "storage.purge", { files }, files);
+const queueChatPurge = (client, items) => queueOutbox(client, "chat.purge", { items }, items);
 
-// Chat files the user uploaded, in any conversation (audit B5-2), in the shape queueAttachmentDelete takes.
+// Chat files the user uploaded, in any conversation (audit B5-2), in the shape chat's remove() takes.
 async function uploadedChatFiles(client, id) {
     const res = await client.query(
         `SELECT kind, provider, storage_key AS "storageKey" FROM community.chat_attachment WHERE uploader_id = $1 ORDER BY id;`,
@@ -110,8 +114,8 @@ export const accountPurgeDb = {
      * (outbox "storage.purge") and sessions for cache invalidation ("session.revoked").
      * @returns {Promise<{ status: "purged" | "would_purge" | "skipped" | "gone", reason?: string,
      *                     files?: number, outboxIds?: string[], chatFiles?: object[] }>}
-     * `chatFiles`: the account's own chat uploads and the files of the team conversations that ended with it, for
-     * `queueAttachmentDelete` after commit.
+     * `chatFiles`: the account's own chat uploads and the files of the team conversations that ended with it, queued
+     * in the same transaction (outbox "chat.purge").
      */
     purgeUser: async ({ userPublicId, dryRun = false, requested = false }) => {
         return withTransaction(async (client) => {
@@ -153,6 +157,7 @@ export const accountPurgeDb = {
 
             const uploaded = await uploadedChatFiles(client, id);
             const chatFiles = uniqueFiles([...uploaded, ...await teamDb.handOverAll(client, id)]);
+            outboxIds.push(await queueChatPurge(client, chatFiles));
             await client.query(`DELETE FROM identity.users WHERE id = $1;`, [id]);
             return { status: "purged", files: files.length, outboxIds: outboxIds.filter(Boolean), chatFiles };
         });
@@ -167,17 +172,21 @@ export const accountPurgeDb = {
      * submissions, runs and workspaces, storage assets (not blog images, which kept published posts show and
      * the nightly orphan sweep takes later; never a challenge's files). Feedback keeps its row without text
      * (B5-8), payments lose their checkout URL (B5-6). Sessions are revoked and lose their IP and device.
-     * @returns {Promise<{ status: "deleted" | "gone", files?: number, outboxIds?: string[], chatFiles?: object[] }>}
-     * `outboxIds` (session.revoked, storage.purge) for dispatchAuthOutbox and `chatFiles` for queueAttachmentDelete, after commit.
+     * The last active super admin is refused ("blocked"), as a role change would be (LAST_SUPER_ADMIN).
+     * @returns {Promise<{ status: "deleted" | "gone" | "blocked", files?: number, outboxIds?: string[], chatFiles?: object[] }>}
+     * `outboxIds` (session.revoked, storage.purge, chat.purge) for dispatchAuthOutbox after commit.
      */
     anonymizeUser: async ({ userPublicId }) => {
         return withTransaction(async (client) => {
+            // Super admins first, then the user (maybe one of them, already locked): the order a role removal takes.
+            const supers = await adminUserDb.lockActiveSuperAdmins(client);
             const userRes = await client.query(
                 `SELECT id FROM identity.users WHERE public_id = $1 AND deleted_at IS NULL FOR UPDATE;`,
                 [userPublicId]
             );
             const id = userRes.rows[0]?.id;
             if (!id) return { status: "gone" };
+            if (supers.length <= 1 && supers.includes(userPublicId)) return { status: "blocked" };
 
             const revoked = await sessionDb.revokeSessionsTx(client, { userPublicId, reason: "account_deleted" });
             const q = (text) => client.query(text, [id]);
@@ -205,6 +214,7 @@ export const accountPurgeDb = {
             await q(`DELETE FROM community.chat_attachment WHERE uploader_id = $1;`);
             await q(`UPDATE community.chat_message SET body = '', deleted_at = COALESCE(deleted_at, now()) WHERE sender_id = $1;`);
             const chatFiles = uniqueFiles([...uploaded, ...await teamDb.handOverAll(client, id)]);
+            await q(`DELETE FROM community.team_members WHERE user_id = $1 AND status = 'pending';`);
 
             // Published posts stay (content public already); everything else of the blog goes with its drafts.
             await q(`DELETE FROM community.post WHERE author_id = $1 AND (status <> 'published' OR deleted_at IS NOT NULL);`);
@@ -222,14 +232,16 @@ export const accountPurgeDb = {
             )).rows.filter((file) => file.key);
             const files = [...assets, ...snapshots];
 
+            // A random suffix: a name derived from the public id could be registered first and block the erasure.
             await q(`UPDATE identity.users
-                     SET email = 'deleted-' || public_id || '@invalid', username = 'deleted_' || public_id,
+                     SET email = 'deleted-' || r.suffix || '@invalid', username = 'deleted_' || r.suffix,
                          status = 'inactive', status_reason = NULL, status_until = NULL,
                          purge_after = NULL, purge_reminded_at = NULL, verify_lock_at = NULL, lock_reminded_at = NULL,
                          deleted_at = now(), updated_at = now()
+                     FROM (SELECT replace(gen_random_uuid()::text, '-', '') AS suffix) r
                      WHERE id = $1;`);
 
-            const outboxIds = [revoked.outboxId, await queueStoragePurge(client, files)].filter(Boolean);
+            const outboxIds = [revoked.outboxId, await queueStoragePurge(client, files), await queueChatPurge(client, chatFiles)].filter(Boolean);
             return { status: "deleted", files: files.length, outboxIds, chatFiles };
         });
     },

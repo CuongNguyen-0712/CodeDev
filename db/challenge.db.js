@@ -410,6 +410,10 @@ export const challengeDb = {
                 `SELECT pg_advisory_xact_lock(hashtext('coding-attempt:' || $1::text || ':' || $2::text))`,
                 [userDbId, challengeId]
             );
+            // An erasure committed meanwhile (accountPurgeDb.anonymizeUser holds the row FOR UPDATE): refuse, so the
+            // caller deletes the snapshot it just uploaded instead of attaching it to a tombstone.
+            const live = await client.query(`SELECT 1 FROM identity.users WHERE id = $1 AND deleted_at IS NULL FOR SHARE;`, [userDbId]);
+            if (live.rowCount === 0) throw new ApiError("Unauthorized", 401);
             const attemptsRes = await client.query(
                 `SELECT COUNT(*)::int AS attempts FROM challenge.code_submissions WHERE user_id = $1 AND challenge_id = $2::bigint;`,
                 [userDbId, challengeId]

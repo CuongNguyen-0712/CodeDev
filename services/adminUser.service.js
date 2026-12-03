@@ -157,7 +157,9 @@ export const adminUserService = {
                 throw new ApiError("A suspension needs an end date in the future", 422);
             }
 
-            await adminUserDb.setStatus(client, { dbId: target.db_id, ...next });
+            if ((await adminUserDb.setStatus(client, { dbId: target.db_id, ...next })).rowCount === 0) {
+                throw new ApiError("This account was deleted by its owner.", 409, { code: "ACCOUNT_DELETED", expose: true });
+            }
             await auditUser(client, actor, target, {
                 action: `user.${status === "active" ? "activate" : status}`,
                 reason,

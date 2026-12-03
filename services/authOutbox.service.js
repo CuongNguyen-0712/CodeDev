@@ -54,6 +54,13 @@ const handlers = {
         }
     },
 
+    // Chat files of an erased or purged account (audit B5-2): their rows are gone, so only this queue still knows them.
+    // remove() treats a missing object as removed, so a retry is safe.
+    "chat.purge": async (payload) => {
+        const { remove } = await import("@/lib/chatMedia");
+        for (const item of payload.items || []) await remove(item);
+    },
+
     "email.account_notice": async (payload) => {
         const { accountLinkService } = await import("@/services/accountLink.service");
         await accountLinkService.sendNotice(payload);

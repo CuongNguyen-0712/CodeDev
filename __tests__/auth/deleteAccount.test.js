@@ -11,7 +11,6 @@ const authService = { checkPassword: vi.fn() };
 const guard = () => ({ status: vi.fn(async () => ({ locked: false, retryAfter: 0 })), fail: vi.fn(async () => 1), reset: vi.fn(async () => {}) });
 const failureGuards = { loginIp: guard(), login: guard() };
 const dispatchAuthOutbox = vi.fn(async () => {});
-const queueAttachmentDelete = vi.fn(async () => {});
 
 vi.mock("@/db/user.db", () => ({ userDb }));
 vi.mock("@/db/session.db", () => ({ sessionDb }));
@@ -19,7 +18,6 @@ vi.mock("@/db/accountPurge.db", () => ({ accountPurgeDb }));
 vi.mock("@/db/emailToken.db", () => ({ emailTokenDb: {} }));
 vi.mock("@/services/auth.service", () => ({ authService }));
 vi.mock("@/services/authOutbox.service", () => ({ dispatchAuthOutbox }));
-vi.mock("@/services/chatJobs.service", () => ({ queueAttachmentDelete }));
 vi.mock("@/lib/rateLimit", () => ({ failureGuards, rateLimiters: {} }));
 vi.mock("@/lib/cacheKeys", () => ({ invalidateUserCache: vi.fn(async () => {}) }));
 vi.mock("@/lib/mail", () => ({ sendMail: vi.fn() }));
@@ -35,7 +33,7 @@ describe("accountLinkService.deleteAccount", () => {
         vi.clearAllMocks();
         failureGuards.loginIp.status.mockResolvedValue({ locked: false, retryAfter: 0 });
         failureGuards.login.status.mockResolvedValue({ locked: false, retryAfter: 0 });
-        accountPurgeDb.anonymizeUser.mockResolvedValue({ status: "deleted", outboxIds: ["7", "8"], chatFiles: [{ storageKey: "k" }] });
+        accountPurgeDb.anonymizeUser.mockResolvedValue({ status: "deleted", outboxIds: ["7", "8", "9"], chatFiles: [{ storageKey: "k" }] });
     });
 
     it("a wrong password is the sign-in error and counts against the same locks; nothing is deleted", async () => {
@@ -67,15 +65,14 @@ describe("accountLinkService.deleteAccount", () => {
         expect(authService.checkPassword).not.toHaveBeenCalled();
     });
 
-    it("the right password deletes, clears the pair's counter and queues the files after commit", async () => {
+    it("the right password deletes, clears the pair's counter and dispatches the outbox (sessions, storage, chat files)", async () => {
         userDb.listSignInMethods.mockResolvedValue(withPassword);
         authService.checkPassword.mockResolvedValue({ id: "u1" });
 
         await accountLinkService.deleteAccount({ ...base, password: "right" });
         expect(accountPurgeDb.anonymizeUser).toHaveBeenCalledWith({ userPublicId: "u1" });
         expect(failureGuards.loginIp.reset).toHaveBeenCalledWith("alice|1.2.3.4");
-        expect(dispatchAuthOutbox).toHaveBeenCalledWith(["7", "8"]);
-        expect(queueAttachmentDelete).toHaveBeenCalledWith([{ storageKey: "k" }]);
+        expect(dispatchAuthOutbox).toHaveBeenCalledWith(["7", "8", "9"]);
     });
 
     it("a password that belongs to another account (checkPassword returns someone else) is wrong", async () => {
@@ -96,6 +93,14 @@ describe("accountLinkService.deleteAccount", () => {
         await accountLinkService.deleteAccount(base);
         expect(authService.checkPassword).not.toHaveBeenCalled();
         expect(accountPurgeDb.anonymizeUser).toHaveBeenCalledWith({ userPublicId: "u1" });
+    });
+
+    it("the last active super admin is a 409 LAST_SUPER_ADMIN", async () => {
+        userDb.listSignInMethods.mockResolvedValue(oauthOnly);
+        sessionDb.signedInAt.mockResolvedValue(new Date());
+        accountPurgeDb.anonymizeUser.mockResolvedValue({ status: "blocked" });
+        await expect(accountLinkService.deleteAccount(base)).rejects.toMatchObject({ status: 409, errorCode: "LAST_SUPER_ADMIN" });
+        expect(dispatchAuthOutbox).not.toHaveBeenCalled();
     });
 
     it("an account deleted meanwhile is a 409", async () => {

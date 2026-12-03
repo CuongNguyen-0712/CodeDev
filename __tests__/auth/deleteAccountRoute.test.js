@@ -7,8 +7,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const session = { user: { id: "a1", username: "alice", sessionId: "s1" } };
 const deleteAccount = vi.fn(async () => {});
 let allowed = true;
+let signedIn = true;
 
-vi.mock("@/lib/session", () => ({ requireAuthSession: async () => session }));
+vi.mock("@/lib/session", async () => {
+    const { ApiError } = await import("@/lib/error/apiError");
+    return { requireAuthSession: async () => { if (!signedIn) throw new ApiError("Unauthorized", 401); return session; } };
+});
 vi.mock("@/lib/rateLimit", () => ({
     RateLimiter: { getClientIp: () => "127.0.0.1" },
     rateLimiters: {
@@ -27,7 +31,13 @@ const post = (body, headers = { origin: "http://localhost" }) =>
     POST(new Request("http://localhost/api/user/delete-account", { method: "POST", headers, body: JSON.stringify(body) }));
 
 describe("delete-account route", () => {
-    beforeEach(() => { allowed = true; deleteAccount.mockClear(); });
+    beforeEach(() => { allowed = true; signedIn = true; deleteAccount.mockClear(); });
+
+    it("is 401 when signed out", async () => {
+        signedIn = false;
+        expect((await post({ confirm: "alice", password: "pw" })).status).toBe(401);
+        expect(deleteAccount).not.toHaveBeenCalled();
+    });
 
     it("refuses a cross-site request", async () => {
         expect((await post({ confirm: "alice", password: "pw" }, { origin: "https://evil.example" })).status).toBe(403);

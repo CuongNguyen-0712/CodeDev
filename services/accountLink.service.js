@@ -16,7 +16,6 @@ import { sendMail } from "@/lib/mail";
 import { failureGuards, rateLimiters } from "@/lib/rateLimit";
 import { authService } from "@/services/auth.service";
 import { dispatchAuthOutbox } from "@/services/authOutbox.service";
-import { queueAttachmentDelete } from "@/services/chatJobs.service";
 
 import AccountEmailTemplate from "@/components/templates/accountEmailTemplate";
 
@@ -241,9 +240,8 @@ export const accountLinkService = {
         }
 
         auditAuth("account.purged", { userId, sessionId, ip, reason: "user_requested", count: result.files });
-        // As the maintenance job does: sessions to Redis, files to storage, ended team chats' files to the chat job.
+        // As the maintenance job does: sessions to Redis, files to storage, chat files (all queued in the outbox).
         await dispatchAuthOutbox(result.outboxIds);
-        await queueAttachmentDelete(result.chatFiles);
     },
 
     /**
@@ -279,12 +277,14 @@ export const accountLinkService = {
         }
 
         const result = await accountPurgeDb.anonymizeUser({ userPublicId: userId });
+        if (result.status === "blocked") {
+            throw new ApiError("The last active super admin cannot delete their account.", 409, { code: "LAST_SUPER_ADMIN", expose: true });
+        }
         if (result.status !== "deleted") throw new ApiError("This account is already deleted.", 409, { code: "NOT_DELETABLE", expose: true });
 
         auditAuth("account.deleted", { userId, sessionId, ip, reason: "user_requested", count: result.files });
         await invalidateUserCache(userId);
-        await dispatchAuthOutbox(result.outboxIds);
-        await queueAttachmentDelete(result.chatFiles);
+        await dispatchAuthOutbox(result.outboxIds); // sessions, storage and chat files, queued in the transaction
     },
 
     /** Settings > Sign-in methods. */

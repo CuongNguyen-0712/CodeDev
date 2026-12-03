@@ -160,7 +160,9 @@ export const adminUserDb = {
     },
 
     setStatus: async (client, { dbId, status, until, reason }) => client.query(
-        `UPDATE identity.users SET status = $2::public.user_status_enum, status_until = $3, status_reason = $4, updated_at = now() WHERE id = $1`,
+        // Never a tombstone (deleted_at, accountPurgeDb.anonymizeUser): an erased account is not re-activated.
+        `UPDATE identity.users SET status = $2::public.user_status_enum, status_until = $3, status_reason = $4, updated_at = now()
+         WHERE id = $1 AND deleted_at IS NULL`,
         [dbId, status, until, reason]
     ),
 
