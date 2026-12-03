@@ -12,19 +12,23 @@ import { useApp } from "@/contexts/appContext";
 import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import { useAdmin } from "@/components/admin/adminContext";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
-import PageHeader, { PageHeaderSkeleton } from "@/components/admin/shell/pageHeader";
+import PageHeader from "@/components/admin/shell/pageHeader";
+import { DetailPageSkeleton } from "@/components/admin/ui/adminSkeleton";
 import { useCrumbName } from "@/components/admin/shell/crumbName";
 import DangerZone from "@/components/admin/ui/dangerZone";
 import Finding from "@/components/admin/ui/finding";
 import Panel from "@/components/admin/ui/panel";
 import RelTime from "@/components/admin/ui/relTime";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
-import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
+import LoadMore from "@/components/admin/ui/loadMore";
 import TabBar from "@/components/admin/ui/tabBar";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import StatusDot from "@/components/admin/ui/statusDot";
 import { DateField } from "@/components/admin/ui/dateField";
 import { formatDate, formatDateTime, formatMoney, formatNumber, formatRelative } from "@/components/admin/ui/format";
+import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { Field, FieldLabel } from "@/components/shadcn/field";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
@@ -56,6 +60,20 @@ function Fact({ label, children }) {
             <dt className="text-sm text-muted-foreground">{label}</dt>
             <dd className="truncate text-sm">{children}</dd>
         </div>
+    );
+}
+
+/** A header table for a detail tab: `head` is [[label, className]...]; right-align a numeric or date column with "text-right". */
+function DataTable({ head, children }) {
+    return (
+        <Table variant="admin">
+            <TableHeader>
+                <TableRow>
+                    {head.map(([label, className]) => <TableHead key={label} scope="col" className={cn("px-4", className)}>{label}</TableHead>)}
+                </TableRow>
+            </TableHeader>
+            <TableBody>{children}</TableBody>
+        </Table>
     );
 }
 
@@ -92,31 +110,27 @@ function Activity({ userId }) {
             </div>
             <Panel label="Activity" bare busy={query.isPending}>
                 {query.isPending ? (
-                    <ul><ListSkeleton rows={5} height="h-8" /></ul>
+                    <TableSkeleton bare rows={6} columns={3} label="Loading activity" />
                 ) : query.isError ? (
                     <ListErrorLine noun="activity" onRetry={() => query.refetch()} />
                 ) : items.length === 0 ? (
                     <EmptyLine>No activity of this kind.</EmptyLine>
                 ) : (
-                    <ul className="divide-y divide-border">
+                    <DataTable head={[["Type", "@max-2xl:hidden"], ["Event"], ["When", "text-right"]]}>
                         {items.map((item, index) => (
-                            <li key={`${item.kind}-${item.at}-${index}`} className="grid grid-cols-[7rem_minmax(0,1fr)_auto] items-baseline gap-3 px-4 py-2.5 text-sm">
-                                <span className="text-xs text-muted-foreground">{KINDS.find((kind) => kind.key === item.kind)?.label || item.kind}</span>
-                                <span className="min-w-0 truncate">
-                                    <span className={item.kind === "admin" ? "font-mono text-xs" : ""}>{item.title}</span>
-                                    {item.detail && <span className="text-muted-foreground"> · {item.detail}</span>}
-                                </span>
-                                <RelTime value={item.at} className="text-sm text-muted-foreground" />
-                            </li>
+                            <TableRow key={`${item.kind}-${item.at}-${index}`}>
+                                <TableCell className="px-4 text-muted-foreground @max-2xl:hidden">{KINDS.find((kind) => kind.key === item.kind)?.label || item.kind}</TableCell>
+                                <TableCell className="w-full max-w-0 px-4">
+                                    <span className={cn("block truncate", item.kind === "admin" && "font-mono text-xs")}>{item.title}</span>
+                                    {item.detail && <span className="block truncate text-xs text-muted-foreground">{item.detail}</span>}
+                                </TableCell>
+                                <TableCell className="px-4 text-right text-muted-foreground"><RelTime value={item.at} /></TableCell>
+                            </TableRow>
                         ))}
-                    </ul>
+                    </DataTable>
                 )}
             </Panel>
-            {query.hasNextPage && (
-                <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-                    {query.isFetchingNextPage ? "Loading…" : "Load more"}
-                </Button>
-            )}
+            {items.length > 0 && <LoadMore className="mt-0" shown={items.length} hasMore={query.hasNextPage} loading={query.isFetchingNextPage} onMore={() => query.fetchNextPage()} />}
         </div>
     );
 }
@@ -140,7 +154,7 @@ function Learning({ user, can }) {
                         <TableBody>
                             {user.enrollments.map((row) => (
                                 <TableRow key={row.course_id}>
-                                    <TableCell className="max-w-0 truncate px-4 py-2.5"><Link href={`/admin/courses/${encodeURIComponent(row.course_id)}`} className="text-primary-ink hover:underline">{row.title}</Link></TableCell>
+                                    <TableCell className="w-full max-w-0 truncate px-4 py-2.5"><Link href={`/admin/courses/${encodeURIComponent(row.course_id)}`} className="text-primary-ink hover:underline">{row.title}</Link></TableCell>
                                     <TableCell className="px-4 py-2.5 capitalize text-muted-foreground">{String(row.status || "").replace("_", " ")}</TableCell>
                                     <TableCell className="px-4 py-2.5 text-right tabular-nums">{formatNumber(row.progress)}%</TableCell>
                                     <TableCell className="px-4 py-2.5 text-right text-muted-foreground">{row.last_seen ? formatRelative(row.last_seen) : "—"}</TableCell>
@@ -159,7 +173,7 @@ function Learning({ user, can }) {
     );
 }
 
-function UserList({ label, queryKey, fetchPage, row, fullHref, empty }) {
+function UserList({ label, queryKey, fetchPage, head, row, fullHref, empty }) {
     const query = useInfiniteQuery({
         queryKey,
         queryFn: ({ pageParam }) => fetchPage(pageParam),
@@ -173,33 +187,22 @@ function UserList({ label, queryKey, fetchPage, row, fullHref, empty }) {
         <div className="space-y-3">
             <Panel label={label} bare busy={query.isPending}>
                 {query.isPending ? (
-                    <ul><ListSkeleton rows={4} height="h-8" /></ul>
+                    <TableSkeleton bare rows={4} columns={head.length} label={`Loading ${label}`} />
                 ) : query.isError ? (
                     <ListErrorLine noun={label} onRetry={() => query.refetch()} />
                 ) : items.length === 0 ? (
                     <EmptyLine>{empty}</EmptyLine>
                 ) : (
-                    <ul className="divide-y divide-border">{items.map((item) => <li key={item.id ?? item.course?.id} className="px-4 py-2.5 text-sm">{row(item)}</li>)}</ul>
+                    <DataTable head={head}>{items.map((item) => row(item))}</DataTable>
                 )}
             </Panel>
-            <div className="flex items-center gap-3">
-                {query.hasNextPage && (
-                    <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
-                    </Button>
-                )}
+            <div className="flex flex-wrap items-center gap-3">
+                {items.length > 0 && <LoadMore className="mt-0" shown={items.length} hasMore={query.hasNextPage} loading={query.isFetchingNextPage} onMore={() => query.fetchNextPage()} />}
                 <Link href={fullHref} className="text-sm text-primary-ink hover:underline">Open all {label}</Link>
             </div>
         </div>
     );
 }
-
-const Two = ({ top, bottom, end }) => (
-    <span className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
-        <span className="min-w-0"><span className="block truncate">{top}</span><span className="block truncate text-xs text-muted-foreground">{bottom}</span></span>
-        <span className="text-xs text-muted-foreground">{end}</span>
-    </span>
-);
 
 function Runs({ userId }) {
     return (
@@ -209,10 +212,17 @@ function Runs({ userId }) {
             fetchPage={(cursor) => adminClient.listRuns({ tab: "all", user: userId, cursor })}
             fullHref={`/admin/runs?tab=all&user=${encodeURIComponent(userId)}`}
             empty="No code runs in the last 7 days."
+            head={[["Challenge"], ["Language", "@max-2xl:hidden"], ["Status"], ["Queued", "text-right"]]}
             row={(run) => (
-                <Link href={`/admin/runs/${encodeURIComponent(run.id)}`} className="block hover:underline">
-                    <Two top={run.challenge_title} bottom={`${run.language} · ${run.run_type === "submit" ? "submit" : "run"}`} end={<><StatusDot status={run.status} /> · {formatRelative(run.created_at)}</>} />
-                </Link>
+                <TableRow key={run.id}>
+                    <TableCell className="w-full max-w-0 px-4">
+                        <Link href={`/admin/runs/${encodeURIComponent(run.id)}`} className="block truncate rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{run.challenge_title}</Link>
+                        <span className="block truncate text-xs text-muted-foreground @2xl:hidden">{run.language} · {run.run_type === "submit" ? "submit" : "run"}</span>
+                    </TableCell>
+                    <TableCell className="px-4 text-muted-foreground @max-2xl:hidden">{run.language} · {run.run_type === "submit" ? "submit" : "run"}</TableCell>
+                    <TableCell className="px-4"><StatusDot status={run.status} /></TableCell>
+                    <TableCell className="px-4 text-right text-muted-foreground">{formatRelative(run.created_at)}</TableCell>
+                </TableRow>
             )}
         />
     );
@@ -226,12 +236,13 @@ function Access({ userId }) {
             fetchPage={(cursor) => adminClient.listEnrollments({ user: userId, cursor })}
             fullHref={`/admin/enrollments?user=${encodeURIComponent(userId)}`}
             empty="No course access."
+            head={[["Course"], ["Progress"], ["Access"]]}
             row={({ course, register, entitlement }) => (
-                <Two
-                    top={<Link href={`/admin/courses/${encodeURIComponent(course.id)}`} className="text-primary-ink hover:underline">{course.title}</Link>}
-                    bottom={register ? `${String(register.status || "enrolled").replace("_", " ")} · ${register.progress}%` : "Never opened"}
-                    end={entitlement ? `${entitlement.source.replace("_", " ")} · ${entitlement.status}` : "No entitlement"}
-                />
+                <TableRow key={course.id}>
+                    <TableCell className="w-full max-w-0 px-4"><Link href={`/admin/courses/${encodeURIComponent(course.id)}`} className="block truncate rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{course.title}</Link></TableCell>
+                    <TableCell className="px-4 capitalize text-muted-foreground">{register ? `${String(register.status || "enrolled").replace("_", " ")} · ${register.progress}%` : "Never opened"}</TableCell>
+                    <TableCell className="px-4">{entitlement ? <span className="flex items-center gap-2"><Badge variant={entitlement.status === "active" ? "success" : "muted"}>{entitlement.status}</Badge><span className="capitalize text-muted-foreground @max-2xl:hidden">{entitlement.source.replace("_", " ")}</span></span> : <span className="text-muted-foreground">None</span>}</TableCell>
+                </TableRow>
             )}
         />
     );
@@ -245,14 +256,14 @@ function Orders({ userId }) {
             fetchPage={(cursor) => adminClient.getOrders({ user: userId, cursor })}
             fullHref={`/admin/orders?user=${encodeURIComponent(userId)}`}
             empty="No orders."
+            head={[["Course"], ["Status"], ["Total", "text-right"], ["Date", "text-right @max-2xl:hidden"]]}
             row={(order) => (
-                <Link href={`/admin/orders?q=${encodeURIComponent(order.id)}`} className="block hover:underline">
-                    <Two
-                        top={order.course_title}
-                        bottom={`${order.status} · ${formatDate(order.created_at)}`}
-                        end={order.payment_method === "points" ? `${order.points_total ?? 0} pts` : formatMoney(order.amount_minor, order.currency)}
-                    />
-                </Link>
+                <TableRow key={order.id}>
+                    <TableCell className="w-full max-w-0 px-4"><Link href={`/admin/orders?q=${encodeURIComponent(order.id)}`} className="block truncate rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{order.course_title}</Link></TableCell>
+                    <TableCell className="px-4"><StatusDot status={order.status} /></TableCell>
+                    <TableCell className="px-4 text-right tabular-nums">{order.payment_method === "points" ? `${order.points_total ?? 0} pts` : formatMoney(order.amount_minor, order.currency)}</TableCell>
+                    <TableCell className="px-4 text-right text-muted-foreground @max-2xl:hidden">{formatDate(order.created_at)}</TableCell>
+                </TableRow>
             )}
         />
     );
@@ -265,17 +276,19 @@ function Sessions({ user, can, onRevoke }) {
                 {user.sessions.length === 0 ? (
                     <EmptyLine>No active session.</EmptyLine>
                 ) : (
-                    <ul className="divide-y divide-border">
+                    <DataTable head={[["Device"], ["IP address", "@max-2xl:hidden"], ["Signed in", "@max-2xl:hidden"], ["Last seen", "text-right"]]}>
                         {user.sessions.map((session) => (
-                            <li key={session.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 px-4 py-2.5 text-sm">
-                                <span className="min-w-0">
+                            <TableRow key={session.id}>
+                                <TableCell className="w-full max-w-0 px-4">
                                     <span className="block truncate">{session.user_agent || "Unknown device"}</span>
-                                    <span className="block text-xs text-muted-foreground">{session.ip_address || "—"} · signed in {formatDate(session.created_at)}</span>
-                                </span>
-                                <span className="text-xs text-muted-foreground">{session.last_seen_at ? formatRelative(session.last_seen_at) : "—"}</span>
-                            </li>
+                                    <span className="block truncate text-xs text-muted-foreground @2xl:hidden">{session.ip_address || "—"} · signed in {formatDate(session.created_at)}</span>
+                                </TableCell>
+                                <TableCell className="px-4 font-mono text-xs text-muted-foreground @max-2xl:hidden">{session.ip_address || "—"}</TableCell>
+                                <TableCell className="px-4 text-muted-foreground @max-2xl:hidden">{formatDate(session.created_at)}</TableCell>
+                                <TableCell className="px-4 text-right text-muted-foreground">{session.last_seen_at ? formatRelative(session.last_seen_at) : "—"}</TableCell>
+                            </TableRow>
                         ))}
-                    </ul>
+                    </DataTable>
                 )}
             </Panel>
             {can("session.revoke") && (
@@ -291,28 +304,27 @@ function Sessions({ user, can, onRevoke }) {
 
 function Roles({ user, can, onChange }) {
     const held = new Set(user.roles.map((role) => role.code));
+    const assign = can("role.assign");
     return (
         <Panel label="Roles" bare>
-            <ul className="divide-y divide-border">
+            <DataTable head={assign ? [["Role"], ["State"], ["Actions", "w-28 text-right"]] : [["Role"], ["State"]]}>
                 {user.assignableRoles.map((role) => {
                     const has = held.has(role.code);
                     return (
-                        <li key={role.code} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3">
-                            <span className="min-w-0">
-                                <span className="block text-sm font-medium">{role.name}</span>
-                                <span className="block text-xs text-muted-foreground">
-                                    {has ? "Assigned" : "Not assigned"}{!role.allowed && can("role.assign") ? ` · ${role.reason}` : ""}
-                                </span>
-                            </span>
-                            {can("role.assign") && (
-                                <Button variant="outline" size="sm" disabled={!role.allowed} onClick={() => onChange(role, !has)}>
-                                    {has ? "Remove" : "Assign"}
-                                </Button>
+                        <TableRow key={role.code}>
+                            <TableCell className="px-4 font-medium">{role.name}</TableCell>
+                            <TableCell className="px-4 whitespace-normal text-muted-foreground">
+                                {has ? "Assigned" : "Not assigned"}{!role.allowed && assign ? ` · ${role.reason}` : ""}
+                            </TableCell>
+                            {assign && (
+                                <TableCell className="px-4 text-right">
+                                    <Button variant="outline" size="sm" disabled={!role.allowed} onClick={() => onChange(role, !has)}>{has ? "Remove" : "Assign"}</Button>
+                                </TableCell>
                             )}
-                        </li>
+                        </TableRow>
                     );
                 })}
-            </ul>
+            </DataTable>
         </Panel>
     );
 }
@@ -337,7 +349,7 @@ export default function UserDetail({ userId }) {
     const fail = (error) => showAlert(error?.status || 500, error?.message || "The change was not saved");
     const done = (message) => () => { showAlert(200, message); refetch(); };
 
-    if (isPending) return <><PageHeaderSkeleton label="Loading user" /><Panel label="Loading user" busy bare><ul><ListSkeleton /></ul></Panel></>;
+    if (isPending) return <DetailPageSkeleton label="Loading user" facts={8} tabs={5} rows={6} />;
     if (isError || !user) {
         // The route id keeps an h1 for screen readers until the name is known.
         return <><PageHeader title={userId} /><Panel label="User" bare><ListErrorLine noun="user" onRetry={() => refetch()} /></Panel></>;

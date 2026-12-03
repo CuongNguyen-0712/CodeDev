@@ -5,16 +5,18 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 
 import { adminClient } from "@/clients/premium.client";
 import DateRange, { urlDay } from "@/components/admin/ui/dateRange";
-import { formatDateTime, formatMoney, formatNumber } from "@/components/admin/ui/format";
+import { formatDateTime, formatMoney } from "@/components/admin/ui/format";
 import Panel from "@/components/admin/ui/panel";
 import Toolbar from "@/components/admin/ui/toolbar";
 import StatusDot from "@/components/admin/ui/statusDot";
 import ListSearch from "@/components/admin/ui/listSearch";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
-import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
+import LoadMore from "@/components/admin/ui/loadMore";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import TabBar from "@/components/admin/ui/tabBar";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
-import { Button } from "@/components/shadcn/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import { adminKeys } from "@/keys/admin.keys";
 import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
@@ -25,51 +27,42 @@ const PAYMENT_STATUSES = ["pending", "succeeded", "failed", "cancelled", "refund
 const DOT = { pending: "queued", succeeded: "completed", failed: "failed", cancelled: "cancelled", refunded: "degraded", disputed: "failed" };
 const providerKey = (text) => text.trim().toLowerCase();
 const orderHref = (id) => `/admin/orders?q=${encodeURIComponent(id)}`;
-const ROW = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none";
+const LINK = "block truncate rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
 function PaymentRow({ payment }) {
     return (
-        <li>
-            <Link href={orderHref(payment.order_public_id)} className={ROW}>
-                <span className="min-w-0">
-                    <span className="flex min-w-0 items-center gap-2">
-                        <span className="truncate font-medium">{formatMoney(Number(payment.amount_minor), payment.currency)}</span>
-                        <StatusDot status={DOT[payment.status]} label={payment.status} className="capitalize" />
-                    </span>
-                    <span className="block truncate text-sm text-muted-foreground">
-                        {payment.username} · {payment.provider} · {payment.order_public_id}{payment.failure_code ? ` · ${payment.failure_code}` : ""}
-                    </span>
-                </span>
-                <span className="text-right text-sm text-muted-foreground">
-                    <span className="block">{formatDateTime(payment.created_at)}</span>
-                    {(payment.refunded_at || payment.succeeded_at) && (
-                        <span className="block text-xs">{payment.refunded_at ? "Refunded" : "Paid"} {formatDateTime(payment.refunded_at || payment.succeeded_at)}</span>
-                    )}
-                </span>
-            </Link>
-        </li>
+        <TableRow>
+            <TableCell className="px-4 tabular-nums">
+                <Link href={orderHref(payment.order_public_id)} className={LINK} aria-label={`Order ${payment.order_public_id}, ${formatMoney(Number(payment.amount_minor), payment.currency)}`}>{formatMoney(Number(payment.amount_minor), payment.currency)}</Link>
+                <span className="block truncate text-xs text-muted-foreground @2xl:hidden">{payment.username} · {payment.provider}</span>
+            </TableCell>
+            <TableCell className="px-4"><StatusDot status={DOT[payment.status]} label={payment.status} className="capitalize" />{payment.failure_code && <span className="block text-xs text-muted-foreground">{payment.failure_code}</span>}</TableCell>
+            <TableCell className="px-4 @max-2xl:hidden">{payment.username}</TableCell>
+            <TableCell className="px-4 text-muted-foreground @max-2xl:hidden">{payment.provider}</TableCell>
+            <TableCell className="w-full max-w-0 px-4 font-mono text-xs text-muted-foreground @max-3xl:hidden"><span className="block truncate" title={payment.order_public_id}>{payment.order_public_id}</span></TableCell>
+            <TableCell className="px-4 text-right text-muted-foreground">
+                {formatDateTime(payment.created_at)}
+                {(payment.refunded_at || payment.succeeded_at) && <span className="block text-xs">{payment.refunded_at ? "Refunded" : "Paid"} {formatDateTime(payment.refunded_at || payment.succeeded_at)}</span>}
+            </TableCell>
+        </TableRow>
     );
 }
 
 function EventRow({ event }) {
-    const body = (
-        <>
-            <span className="min-w-0">
-                <span className="flex min-w-0 items-center gap-2">
-                    <span className="truncate font-medium">{event.event_type}</span>
-                    {!event.processed_at && <StatusDot status="degraded" label="Unprocessed" />}
-                </span>
-                <span className="block truncate text-sm text-muted-foreground">
-                    {event.provider} · {event.result || "no result"} · {event.payment_public_id || "no matching payment"}
-                </span>
-            </span>
-            <span className="text-right text-sm text-muted-foreground">
-                <span className="block">{formatDateTime(event.received_at)}</span>
+    return (
+        <TableRow>
+            <TableCell className="px-4">
+                {event.order_public_id ? <Link href={orderHref(event.order_public_id)} className={LINK}>{event.event_type}</Link> : <span className="font-medium">{event.event_type}</span>}
+            </TableCell>
+            <TableCell className="px-4 text-muted-foreground @max-2xl:hidden">{event.provider}</TableCell>
+            <TableCell className="px-4">{event.processed_at ? <span className="text-muted-foreground">{event.result || "no result"}</span> : <StatusDot status="degraded" label="Unprocessed" />}</TableCell>
+            <TableCell className="w-full max-w-0 px-4 font-mono text-xs text-muted-foreground @max-3xl:hidden"><span className="block truncate" title={event.payment_public_id || undefined}>{event.payment_public_id || "no matching payment"}</span></TableCell>
+            <TableCell className="px-4 text-right text-muted-foreground">
+                {formatDateTime(event.received_at)}
                 {event.processed_at && <span className="block text-xs">Processed {formatDateTime(event.processed_at)}</span>}
-            </span>
-        </>
+            </TableCell>
+        </TableRow>
     );
-    return <li>{event.order_public_id ? <Link href={orderHref(event.order_public_id)} className={ROW}>{body}</Link> : <div className={ROW}>{body}</div>}</li>;
 }
 
 export default function PaymentsPage() {
@@ -97,7 +90,8 @@ export default function PaymentsPage() {
             <TabBar tabs={TABS} value={tab} onChange={(key) => update({ tab: key, status: "" })} label="Payments view" />
 
             <Toolbar
-                search={<ListSearch className="" value={provider} normalize={providerKey} onChange={(value) => update({ provider: value })} label="Filter by provider" placeholder="Provider" maxLength={30} inputClassName="w-40" delay={300} />}
+                active={[effectiveStatus, filters.from || filters.to].filter(Boolean).length}
+                search={<ListSearch className="" value={provider} normalize={providerKey} onChange={(value) => update({ provider: value })} label="Filter by provider" placeholder="Provider" maxLength={30} inputClassName="w-full @xl:w-40" delay={300} />}
                 filters={<>
                 <Select value={effectiveStatus || "any"} onValueChange={(value) => update({ status: value === "any" ? "" : value })}>
                     <SelectTrigger className="w-44 capitalize" aria-label="Filter by status"><SelectValue /></SelectTrigger>
@@ -112,26 +106,43 @@ export default function PaymentsPage() {
 
             <Panel bare label={webhooks ? "Webhook events" : "Payments"} busy={query.isPending}>
                 {query.isPending ? (
-                    <ul className="divide-y divide-border"><ListSkeleton /></ul>
+                    <TableSkeleton bare rows={8} columns={5} label={webhooks ? "Loading webhook events" : "Loading payments"} />
                 ) : query.isError ? (
                     <ListErrorLine noun={webhooks ? "webhook events" : "payments"} onRetry={() => query.refetch()} />
                 ) : items.length === 0 ? (
                     <EmptyLine>{webhooks ? "No webhook event matches." : "No payment matches."}</EmptyLine>
                 ) : (
-                    <ul className="divide-y divide-border">
-                        {items.map((item) => (webhooks ? <EventRow key={item.id} event={item} /> : <PaymentRow key={item.public_id} payment={item} />))}
-                    </ul>
+                    <Table variant="admin">
+                        <TableHeader>
+                            <TableRow>
+                                {webhooks ? (
+                                    <>
+                                        <TableHead scope="col" className="px-4">Event</TableHead>
+                                        <TableHead scope="col" className="px-4 @max-2xl:hidden">Provider</TableHead>
+                                        <TableHead scope="col" className="px-4">Result</TableHead>
+                                        <TableHead scope="col" className="px-4 @max-3xl:hidden">Payment</TableHead>
+                                        <TableHead scope="col" className="px-4 text-right">Received</TableHead>
+                                    </>
+                                ) : (
+                                    <>
+                                        <TableHead scope="col" className="px-4">Amount</TableHead>
+                                        <TableHead scope="col" className="px-4">Status</TableHead>
+                                        <TableHead scope="col" className="px-4 @max-2xl:hidden">Buyer</TableHead>
+                                        <TableHead scope="col" className="px-4 @max-2xl:hidden">Provider</TableHead>
+                                        <TableHead scope="col" className="px-4 @max-3xl:hidden">Order</TableHead>
+                                        <TableHead scope="col" className="px-4 text-right">Created</TableHead>
+                                    </>
+                                )}
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {items.map((item) => (webhooks ? <EventRow key={item.id} event={item} /> : <PaymentRow key={item.public_id} payment={item} />))}
+                        </TableBody>
+                    </Table>
                 )}
             </Panel>
 
-            {query.hasNextPage && (
-                <div className="mt-4 flex items-center justify-center gap-3">
-                    <span className="text-sm text-muted-foreground">{formatNumber(items.length)} shown</span>
-                    <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
-                    </Button>
-                </div>
-            )}
+            {items.length > 0 && <LoadMore shown={items.length} hasMore={query.hasNextPage} loading={query.isFetchingNextPage} onMore={() => query.fetchNextPage()} />}
         </>
     );
 }

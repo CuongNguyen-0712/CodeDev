@@ -58,6 +58,16 @@ function Status({ order }) {
     );
 }
 
+function OrderSheetSkeleton() {
+    return (
+        <div role="status" aria-label="Loading order" className="space-y-5">
+            <div className="space-y-2.5">{Array.from({ length: 6 }, (_, index) => <div key={index} className="flex gap-6"><Skeleton className="h-4 w-20" /><Skeleton className="h-4 w-40" /></div>)}</div>
+            <TableSkeleton decorative rows={2} columns={2} label="Loading items" />
+            <TableSkeleton decorative rows={1} columns={3} label="Loading payments" />
+        </div>
+    );
+}
+
 function OrderSheet({ id, onClose }) {
     const { data, isPending, isError, refetch } = useQuery(adminQueries.order(id));
     const order = data?.order;
@@ -68,7 +78,7 @@ function OrderSheet({ id, onClose }) {
             title="Order"
             description={<span className="break-all font-mono text-xs">{id}</span>}
         >
-            {isPending && <Skeleton className="h-40 w-full" />}
+            {isPending && <OrderSheetSkeleton />}
             {isError && <ErrorReload refetch={refetch} />}
             {order && (
                 <>
@@ -87,40 +97,60 @@ function OrderSheet({ id, onClose }) {
                             .map(([key, label]) => <Fragment key={key}><dt className="text-muted-foreground">{label}</dt><dd>{formatDateTime(order[key])}</dd></Fragment>)}
                     </dl>
                     <section aria-label="Items">
-                        <h3 className="mb-1 text-sm font-medium">Items</h3>
-                        <ul className="divide-y divide-border text-sm">
-                            {data.items.map((item) => (
-                                <li key={item.course_id} className="flex justify-between gap-3 py-1.5">
-                                    <Link href={`/admin/courses/${encodeURIComponent(item.course_id)}`} className="min-w-0 truncate hover:underline">{item.title}</Link>
-                                    <span className="tabular-nums text-muted-foreground">{itemPrice(item, order)}</span>
-                                </li>
-                            ))}
-                        </ul>
+                        <h3 className="mb-2 text-sm font-medium">Items</h3>
+                        <div className="overflow-hidden rounded-lg border border-border">
+                            <Table variant="admin">
+                                <TableHeader><TableRow><TableHead scope="col" className="px-3">Course</TableHead><TableHead scope="col" className="px-3 text-right">Price</TableHead></TableRow></TableHeader>
+                                <TableBody>
+                                    {data.items.map((item) => (
+                                        <TableRow key={item.course_id}>
+                                            <TableCell className="w-full max-w-0 px-3"><Link href={`/admin/courses/${encodeURIComponent(item.course_id)}`} title={item.title} className="block truncate hover:underline">{item.title}</Link></TableCell>
+                                            <TableCell className="px-3 text-right tabular-nums">{itemPrice(item, order)}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </div>
                     </section>
                     <section aria-label="Payments">
-                        <h3 className="mb-1 text-sm font-medium">Payments</h3>
+                        <h3 className="mb-2 text-sm font-medium">Payments</h3>
                         {data.payments.length === 0 ? <p className="text-sm text-muted-foreground">No payment attempt.</p> : (
-                            <ul className="divide-y divide-border text-sm">
-                                {data.payments.map((payment) => (
-                                    <li key={payment.id} className="py-1.5">
-                                        <span className="flex justify-between gap-3"><span>{payment.provider} · {payment.status}</span><span className="tabular-nums">{formatMoney(payment.amount_minor, payment.currency)}</span></span>
-                                        <span className="block break-all font-mono text-xs text-muted-foreground">{payment.provider_ref || payment.id}{payment.failure_code ? ` · ${payment.failure_code}` : ""}</span>
-                                    </li>
-                                ))}
-                            </ul>
+                            <div className="overflow-hidden rounded-lg border border-border">
+                                <Table variant="admin">
+                                    <TableHeader><TableRow><TableHead scope="col" className="px-3">Provider</TableHead><TableHead scope="col" className="px-3">Status</TableHead><TableHead scope="col" className="px-3 text-right">Amount</TableHead></TableRow></TableHeader>
+                                    <TableBody>
+                                        {data.payments.map((payment) => (
+                                            <TableRow key={payment.id}>
+                                                <TableCell className="w-full max-w-0 px-3">
+                                                    <span className="block truncate">{payment.provider}</span>
+                                                    <span className="block truncate font-mono text-xs text-muted-foreground" title={payment.provider_ref || payment.id}>{payment.provider_ref || payment.id}</span>
+                                                </TableCell>
+                                                <TableCell className="px-3"><StatusDot status={payment.status} />{payment.failure_code && <span className="block text-xs text-muted-foreground">{payment.failure_code}</span>}</TableCell>
+                                                <TableCell className="px-3 text-right tabular-nums">{formatMoney(payment.amount_minor, payment.currency)}</TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
                         )}
                     </section>
                     <section aria-label="Payment events">
-                        <h3 className="mb-1 text-sm font-medium">Payment events</h3>
+                        <h3 className="mb-2 text-sm font-medium">Payment events</h3>
                         {data.events.length === 0 ? <p className="text-sm text-muted-foreground">No webhook received.</p> : (
-                            <ul className="divide-y divide-border text-sm">
-                                {data.events.map((event, index) => (
-                                    <li key={index} className="flex justify-between gap-3 py-1.5">
-                                        <span>{event.event_type} <span className="text-muted-foreground">· {event.result || "pending"}</span></span>
-                                        <span className="whitespace-nowrap text-muted-foreground">{formatDateTime(event.received_at)}</span>
-                                    </li>
-                                ))}
-                            </ul>
+                            <div className="overflow-hidden rounded-lg border border-border">
+                                <Table variant="admin">
+                                    <TableHeader><TableRow><TableHead scope="col" className="px-3">Event</TableHead><TableHead scope="col" className="px-3">Result</TableHead><TableHead scope="col" className="px-3 text-right">Received</TableHead></TableRow></TableHeader>
+                                    <TableBody>
+                                        {data.events.map((event, index) => (
+                                            <TableRow key={index}>
+                                                <TableCell className="px-3">{event.event_type}</TableCell>
+                                                <TableCell className="px-3 text-muted-foreground">{event.result || "pending"}</TableCell>
+                                                <TableCell className="px-3 text-right text-muted-foreground">{formatDateTime(event.received_at)}</TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
                         )}
                     </section>
                 </>
@@ -147,6 +177,7 @@ export default function OrdersAdmin() {
 
     const filterBar = (
         <Toolbar
+            active={[status, filters.from || filters.to, user].filter(Boolean).length}
             search={<ListSearch className="" value={q} onChange={(value) => update({ q: value })} label="Order id or buyer username" delay={300} />}
             filters={<>
             {user && <ScopeChip kind="Buyer" label={data[0]?.username ?? user} onClear={() => update({ user: "" })} />}
@@ -195,12 +226,12 @@ export default function OrdersAdmin() {
                     )}
                 </EmptyLine>
             ) : (
-                <Table variant="admin" stickyHead>
+                <Table variant="admin">
                     <TableHeader>
                         <TableRow>
                             <TableHead scope="col" className="px-4">Course</TableHead>
                             <TableHead scope="col" className="px-4 @max-2xl:hidden">Buyer</TableHead>
-                            <TableHead scope="col" className="px-4 @max-3xl:hidden">Method</TableHead>
+                            <TableHead scope="col" className="px-4 @max-2xl:hidden">Method</TableHead>
                             <TableHead scope="col" className="px-4">Status</TableHead>
                             <TableHead scope="col" className="px-4 text-right">Total</TableHead>
                             <TableHead scope="col" className="px-4 text-right @max-xl:hidden">Created</TableHead>
@@ -210,7 +241,7 @@ export default function OrdersAdmin() {
                     <TableBody>
                         {data.map((order) => (
                             <TableRow key={order.id} onClick={() => setOpened(order.id)} className="cursor-pointer">
-                                <TableCell className="max-w-0 px-4">
+                                <TableCell className="w-full max-w-0 px-4">
                                     <button
                                         type="button"
                                         aria-label={`Open order ${order.course_title}, ${order.username}`}
@@ -222,7 +253,7 @@ export default function OrdersAdmin() {
                                     <span className="block truncate text-xs text-muted-foreground @2xl:hidden">{order.username} · {order.payment_method === "points" ? "Points" : "Online payment"}</span>
                                 </TableCell>
                                 <TableCell className="px-4 @max-2xl:hidden">{order.username}</TableCell>
-                                <TableCell className="px-4 text-muted-foreground @max-3xl:hidden">{order.payment_method === "points" ? "Points" : "Online payment"}</TableCell>
+                                <TableCell className="px-4 text-muted-foreground @max-2xl:hidden">{order.payment_method === "points" ? "Points" : "Online payment"}</TableCell>
                                 <TableCell className="px-4"><Status order={order} /></TableCell>
                                 <TableCell className="px-4 text-right tabular-nums">
                                     {order.payment_method === "points" ? `${order.points_total} pts` : formatMoney(order.amount_minor, order.currency)}

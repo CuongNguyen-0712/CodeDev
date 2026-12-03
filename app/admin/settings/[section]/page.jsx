@@ -15,6 +15,6 @@ export default async function AdminSettingsPage({ params }) {
     const { section } = await params;
     const item = SETTINGS_SECTIONS.find((entry) => entry.key === section);
     if (!item) notFound();
-    if (!(await adminCan(item.permission || "platform.settings"))) return <NoAccess title="Settings" />;
+    if (!(await adminCan(item.permission || "platform.settings"))) return <NoAccess title="Settings" bare />;
     return <SettingsPage section={section} />;
 }

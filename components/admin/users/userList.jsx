@@ -44,16 +44,16 @@ function UserRow({ user }) {
     const staff = user.roles.filter((code) => code !== "user" && code !== "student");
     return (
         <TableRow>
-            <TableCell className="max-w-0 px-4">
+            <TableCell className="w-full max-w-0 px-4 @2xl:w-1/3">
                 <span className="flex min-w-0 items-center gap-2">
                     <Link href={`/admin/users/${encodeURIComponent(user.id)}`} className="truncate rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{user.username}</Link>
                     {staff.map((code) => (
-                        <Badge key={code} variant={code.endsWith("admin") ? "primary" : "muted"} className="capitalize @max-2xl:hidden">{roleLabel(code)}</Badge>
+                        <Badge key={code} variant={code.endsWith("admin") ? "primary" : "muted"} className="shrink-0 capitalize">{roleLabel(code)}</Badge>
                     ))}
                 </span>
-                <span className="block truncate text-xs text-muted-foreground @2xl:hidden">{user.email}</span>
+                <span className="block truncate text-xs text-muted-foreground @2xl:hidden">{user.email}{user.last_active_at ? ` · seen ${formatRelative(user.last_active_at)}` : ""}</span>
             </TableCell>
-            <TableCell className="max-w-0 px-4 text-muted-foreground @max-2xl:hidden"><span className="block truncate">{user.email}</span></TableCell>
+            <TableCell className="w-1/3 max-w-0 px-4 text-muted-foreground @max-2xl:hidden"><span className="block truncate">{user.email}</span></TableCell>
             <TableCell className="px-4"><StatusDot status={user.state} /></TableCell>
             <TableCell className="px-4 text-muted-foreground @max-3xl:hidden">{user.last_active_at ? formatRelative(user.last_active_at) : "Never"}</TableCell>
             <TableCell className="px-4 text-right text-muted-foreground @max-xl:hidden">{formatDate(user.created_at)}</TableCell>
@@ -101,6 +101,7 @@ export default function UserList() {
             <TabBar tabs={TABS} value={tab} onChange={(key) => update({ tab: key })} counts={counts} label="Account state" />
 
             <Toolbar
+                active={[role, joinedFrom || joinedTo].filter(Boolean).length}
                 search={<ListSearch className="" value={q} normalize={trim} onChange={(value) => update({ q: value })} label="Search users" placeholder="Username, email or id" delay={300} />}
                 filters={<>
                 <Select value={role || "any"} onValueChange={(value) => update({ role: value === "any" ? "" : value })}>
@@ -129,7 +130,7 @@ export default function UserList() {
                 ) : users.length === 0 ? (
                     <EmptyLine>{q ? `No account matches “${q}”.` : filters.joinedFrom || filters.joinedTo ? "No account joined in these dates." : "No account in this state."}</EmptyLine>
                 ) : (
-                    <Table variant="admin" stickyHead>
+                    <Table variant="admin">
                         <TableHeader>
                             <TableRow>
                                 <TableHead scope="col" className="px-4">User</TableHead>

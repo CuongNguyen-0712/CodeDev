@@ -13,14 +13,17 @@ import ExportLink from "@/components/admin/ui/exportLink";
 import { formatDateTime, formatNumber } from "@/components/admin/ui/format";
 import { Button } from "@/components/shadcn/button";
 import DetailSheet from "@/components/admin/ui/detailSheet";
-import { cn } from "@/lib/utils";
 import { plural } from "@/components/admin/ui/finding";
 import LoadMore from "@/components/admin/ui/loadMore";
 import Panel from "@/components/admin/ui/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
-import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
 import ListSearch from "@/components/admin/ui/listSearch";
+import Toolbar from "@/components/admin/ui/toolbar";
+import { ScopeChip } from "@/components/admin/ui/scopeChip";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import DateRange, { urlDay } from "@/components/admin/ui/dateRange";
 
 const RANGES = [{ key: "1h", label: "1 hour" }, { key: "24h", label: "24 hours" }, { key: "7d", label: "7 days" }, { key: "30d", label: "30 days" }, { key: "all", label: "All" }];
@@ -49,30 +52,27 @@ function auditFinding(facets, range, custom) {
     return `${plural(total, "change")} ${window}${target ? `, most often to ${target.value} (${formatNumber(target.count)})` : ""}${actor ? `, most by ${actor.value}` : ""}.`;
 }
 
-function FilterGroup({ title, items, value, onChange }) {
-    if (!items?.length) return null;
+/** One facet (action, target, actor) as a select with its counts; the picked value stays listed even when the window no longer has it. */
+function FacetSelect({ label, items, value, onChange }) {
+    const list = items || [];
     return (
-        <div className="space-y-1">
-            <h3 className="px-2 text-sm font-medium text-muted-foreground">{title}</h3>
-            <ul className="list-none">
-                {items.map((item) => (
-                    <li key={item.value}>
-                        <button
-                            type="button"
-                            aria-pressed={value === item.value}
-                            onClick={() => onChange(value === item.value ? "" : item.value)}
-                            className={cn(
-                                "flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                                value === item.value ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground"
-                            )}
-                        >
+        <Select value={value || "any"} onValueChange={(next) => onChange(next === "any" ? "" : next)}>
+            <SelectTrigger className="w-36 max-w-full" aria-label={`Filter by ${label.toLowerCase()}`}>
+                <SelectValue>{value || `Any ${label.toLowerCase()}`}</SelectValue>
+            </SelectTrigger>
+            <SelectContent className="max-h-80">
+                <SelectItem value="any">Any {label.toLowerCase()}</SelectItem>
+                {value && !list.some((item) => item.value === value) && <SelectItem value={value}>{value}</SelectItem>}
+                {list.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                        <span className="flex w-full min-w-40 items-center justify-between gap-6">
                             <span className="truncate">{item.value}</span>
-                            <span className="tabular-nums text-xs">{formatNumber(item.count)}</span>
-                        </button>
-                    </li>
+                            <span className="text-xs text-muted-foreground tabular-nums">{formatNumber(item.count)}</span>
+                        </span>
+                    </SelectItem>
                 ))}
-            </ul>
-        </div>
+            </SelectContent>
+        </Select>
     );
 }
 
@@ -119,13 +119,6 @@ export default function AuditPage() {
     const facets = pages[0]?.facets;
     const filtered = Boolean(filters.actor || filters.action || filters.target || filters.targetId || filters.q || filters.from || filters.to);
     const clear = () => update({ actor: "", action: "", target: "", targetId: "", q: "", from: "", to: "" });
-    const facetGroups = (
-        <>
-            <FilterGroup title="Action" items={facets?.actions} value={filters.action} onChange={(value) => update({ action: value })} />
-            <FilterGroup title="Target" items={facets?.targets} value={filters.target} onChange={(value) => update({ target: value })} />
-            <FilterGroup title="Actor" items={facets?.actors} value={filters.actor} onChange={(value) => update({ actor: value })} />
-        </>
-    );
 
     return (
         <>
@@ -134,76 +127,73 @@ export default function AuditPage() {
                 description={facets?.actions?.length ? auditFinding(facets, filters.range, custom) : "Every privileged change, newest first. The log is append-only."}
                 actions={<>{filtered && <Button variant="outline" size="sm" onClick={clear}>Clear filters</Button>}<ExportLink kind="audit" filters={filters} /></>}
             />
-            <div className="grid gap-4 @3xl:grid-cols-[14rem_minmax(0,1fr)] @3xl:gap-6">
-                <aside className="space-y-5" aria-label="Filters">
-                    <ListSearch value={filters.q} onChange={(value) => update({ q: value })} label="Action, target id or actor" delay={300} />
-                    <div className="space-y-1">
-                        <h3 className="px-2 text-sm font-medium text-muted-foreground">Time</h3>
-                        <div className="flex flex-wrap gap-1 px-1">
-                            {RANGES.map((range) => (
-                                <button
-                                    key={range.key}
-                                    type="button"
-                                    aria-pressed={!custom && filters.range === range.key}
-                                    onClick={() => update({ range: range.key, from: "", to: "" })}
-                                    className={cn("rounded-md px-2 py-1.5 text-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", !custom && filters.range === range.key ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
-                                >
-                                    {range.label}
-                                </button>
-                            ))}
-                        </div>
-                        {/* Choosing a date drops the preset from the URL; the server ignores range when from / to are set. */}
-                        <div className="px-1 pt-1">
-                            <DateRange id="audit-date" label="Custom dates" stacked from={filters.from} to={filters.to} onChange={(patch) => update({ ...patch, range: "" })} />
-                        </div>
-                    </div>
-                    {/* Below lg the facet lists fold away so the log itself is on the first screen. */}
-                    <details className="group rounded-md @3xl:hidden">
-                        <summary className="cursor-pointer rounded-md px-2 py-1.5 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-                            Filter by action, target or actor
-                        </summary>
-                        <div className="mt-3 space-y-5">{facetGroups}</div>
-                    </details>
-                    <div className="hidden space-y-5 @3xl:block">{facetGroups}</div>
-                    {filters.targetId && <p className="px-2 text-xs text-muted-foreground">Only <span className="font-mono">{filters.targetId}</span></p>}
-                </aside>
+            <Toolbar
+                active={[filters.action, filters.target, filters.actor, filters.targetId, custom, !custom && filters.range !== "7d"].filter(Boolean).length}
+                search={<ListSearch className="" value={filters.q} onChange={(value) => update({ q: value })} label="Action, target id or actor" delay={300} />}
+                filters={<>
+                    <Select value={custom ? "custom" : filters.range} onValueChange={(value) => update({ range: value, from: "", to: "" })}>
+                        <SelectTrigger className="w-32" aria-label="Time range"><SelectValue>{custom ? "Custom dates" : RANGES.find((range) => range.key === filters.range)?.label}</SelectValue></SelectTrigger>
+                        <SelectContent>
+                            {custom && <SelectItem value="custom" disabled>Custom dates</SelectItem>}
+                            {RANGES.map((range) => <SelectItem key={range.key} value={range.key}>{range.label}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                    {/* Choosing a date drops the preset from the URL; the server ignores range when from / to are set. */}
+                    <DateRange id="audit-date" label="Custom dates" from={filters.from} to={filters.to} onChange={(patch) => update({ ...patch, range: "" })} />
+                    <FacetSelect label="Action" items={facets?.actions} value={filters.action} onChange={(value) => update({ action: value })} />
+                    <FacetSelect label="Target" items={facets?.targets} value={filters.target} onChange={(value) => update({ target: value })} />
+                    <FacetSelect label="Actor" items={facets?.actors} value={filters.actor} onChange={(value) => update({ actor: value })} />
+                    {filters.targetId && <ScopeChip kind="Only" label={filters.targetId} onClear={() => update({ targetId: "" })} />}
+                </>}
+            />
 
-                <Panel
-                    bare
-                    label="Audit entries"
-                    busy={query.isPending}
-                    className="min-w-0 overflow-hidden"
-                    footer={entries.length > 0 && (
-                        <LoadMore className="" shown={entries.length} hasMore={query.hasNextPage} loading={query.isFetchingNextPage} onMore={() => query.fetchNextPage()} label="Load older" />
-                    )}
-                >
-                    {query.isPending ? (
-                        <ul className="divide-y divide-border"><ListSkeleton rows={8} height="h-6" /></ul>
-                    ) : query.isError ? (
-                        <ListErrorLine noun="audit log" onRetry={() => query.refetch()} />
-                    ) : entries.length === 0 ? (
-                        <EmptyLine>
-                            No entry matches these filters.{" "}
-                            {filtered && <button type="button" className="font-medium text-primary-ink hover:underline" onClick={clear}>Clear filters</button>}
-                        </EmptyLine>
-                    ) : (
-                        <ul className="divide-y divide-border">
+            {/* From md the log is a frame: the table scrolls under a fixed header and "Load older" stays below it. */}
+            <Panel
+                bare
+                label="Audit entries"
+                busy={query.isPending}
+                className="min-w-0 overflow-hidden"
+                footer={entries.length > 0 && (
+                    <LoadMore className="" shown={entries.length} hasMore={query.hasNextPage} loading={query.isFetchingNextPage} onMore={() => query.fetchNextPage()} label="Load older" />
+                )}
+            >
+                {query.isPending ? (
+                    <TableSkeleton bare rows={8} columns={5} label="Loading the audit log" />
+                ) : query.isError ? (
+                    <ListErrorLine noun="audit log" onRetry={() => query.refetch()} />
+                ) : entries.length === 0 ? (
+                    <EmptyLine>
+                        No entry matches these filters.{" "}
+                        {filtered && <button type="button" className="font-medium text-primary-ink hover:underline" onClick={clear}>Clear filters</button>}
+                    </EmptyLine>
+                ) : (
+                    <Table variant="admin" stickyHead className="table-fixed" containerClassName="md:max-h-[max(18rem,calc(100dvh-19rem))]">
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead scope="col" className="w-44 px-4 @max-2xl:hidden">When</TableHead>
+                                <TableHead scope="col" className="w-56 px-4 @max-2xl:w-48">Action</TableHead>
+                                <TableHead scope="col" className="w-36 px-4 @max-2xl:hidden">Actor</TableHead>
+                                <TableHead scope="col" className="px-4">Target</TableHead>
+                                <TableHead scope="col" className="w-72 px-4 @max-3xl:hidden">Reason</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {entries.map((entry) => (
-                                <li key={entry.id}>
-                                    <button type="button" onClick={() => setOpen(entry)} className="grid w-full grid-cols-[10.5rem_minmax(0,1fr)] gap-3 px-4 py-2 text-left text-sm hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none @xl:grid-cols-[10.5rem_11rem_minmax(0,1fr)]">
-                                        <time dateTime={entry.created_at} className="text-xs leading-5 text-muted-foreground tabular-nums">{formatDateTime(entry.created_at, { seconds: true })}</time>
-                                        <span className="truncate font-mono text-xs leading-5">{entry.action}</span>
-                                        <span className="col-span-2 min-w-0 truncate @xl:col-span-1">
-                                            <span className="text-muted-foreground">{entry.actor || "system"} →</span> {entry.target_type} <span className="font-mono text-xs">{entry.target_id}</span>
-                                            {entry.reason && <span className="text-muted-foreground"> · “{entry.reason}”</span>}
-                                        </span>
-                                    </button>
-                                </li>
+                                <TableRow key={entry.id} onClick={() => setOpen(entry)} className="cursor-pointer">
+                                    <TableCell className="px-4 text-xs text-muted-foreground tabular-nums @max-2xl:hidden"><time dateTime={entry.created_at}>{formatDateTime(entry.created_at, { seconds: true })}</time></TableCell>
+                                    <TableCell className="px-4">
+                                        <button type="button" onClick={(event) => { event.stopPropagation(); setOpen(entry); }} className="block max-w-full truncate rounded-sm font-mono text-xs hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{entry.action}</button>
+                                        <span className="block truncate text-xs text-muted-foreground @2xl:hidden">{entry.actor || "system"} · {formatDateTime(entry.created_at)}</span>
+                                    </TableCell>
+                                    <TableCell className="px-4 text-muted-foreground @max-2xl:hidden"><span className="block truncate">{entry.actor || "system"}</span></TableCell>
+                                    <TableCell className="px-4"><span className="block truncate" title={`${entry.target_type} ${entry.target_id}`}>{entry.target_type} <span className="font-mono text-xs">{entry.target_id}</span></span></TableCell>
+                                    <TableCell className="px-4 text-muted-foreground @max-3xl:hidden"><span className="block truncate" title={entry.reason || undefined}>{entry.reason ? `“${entry.reason}”` : "-"}</span></TableCell>
+                                </TableRow>
                             ))}
-                        </ul>
-                    )}
-                </Panel>
-            </div>
+                        </TableBody>
+                    </Table>
+                )}
+            </Panel>
 
             <DetailSheet
                 open={Boolean(open)}

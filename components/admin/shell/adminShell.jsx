@@ -65,7 +65,7 @@ function NavItems({ items, activeKey, counts = {} }) {
                             </Link>
                         </SidebarMenuButton>
                         {counts[item.key] > 0 && (
-                            <SidebarMenuBadge>
+                            <SidebarMenuBadge className="right-2 h-5 min-w-5 rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground shadow-sm peer-hover/menu-button:text-primary-foreground peer-data-[active=true]/menu-button:text-primary-foreground">
                                 <span aria-hidden="true">{counts[item.key] > 99 ? "99+" : counts[item.key]}</span>
                                 <span className="sr-only">{counts[item.key]} waiting</span>
                             </SidebarMenuBadge>

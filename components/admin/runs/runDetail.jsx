@@ -11,7 +11,8 @@ import { useApp } from "@/contexts/appContext";
 import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import { useAdmin } from "@/components/admin/adminContext";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
-import PageHeader, { PageHeaderSkeleton } from "@/components/admin/shell/pageHeader";
+import PageHeader from "@/components/admin/shell/pageHeader";
+import { DetailPageSkeleton } from "@/components/admin/ui/adminSkeleton";
 import { useCrumbName } from "@/components/admin/shell/crumbName";
 import Finding from "@/components/admin/ui/finding";
 import Hint from "@/components/admin/ui/hint";
@@ -199,7 +200,7 @@ export default function RunDetail({ runId }) {
     });
     useCrumbName(run && `Run · ${run.challenge_title}`);
 
-    if (isPending) return <><PageHeaderSkeleton label="Loading run" /><Panel label="Loading run" busy bare><ul><ListSkeleton /></ul></Panel></>;
+    if (isPending) return <DetailPageSkeleton label="Loading run" facts={8} tabs={3} rows={5} />;
     if (isError || !run) {
         // The route id keeps an h1 for screen readers until the run is known.
         return <><PageHeader title={runId} /><Panel label="Run" bare><ListErrorLine noun="run" onRetry={() => refetch()} /></Panel></>;

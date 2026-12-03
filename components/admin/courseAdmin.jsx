@@ -29,7 +29,7 @@ function CourseRow({ course }) {
     const href = `/admin/courses/${encodeURIComponent(course.id)}`;
     return (
         <TableRow>
-            <TableCell className="max-w-0 px-4">
+            <TableCell className="w-full max-w-0 px-4">
                 <Link href={href} className="block truncate rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{course.title}</Link>
                 <span className="block truncate text-xs text-muted-foreground @2xl:hidden">
                     <span className="capitalize">{course.accessModel}</span>{course.level && <> · <span className="capitalize">{course.level}</span></>} · {formatNumber(course.students)} {course.students === 1 ? "learner" : "learners"}
@@ -37,7 +37,7 @@ function CourseRow({ course }) {
             </TableCell>
             <TableCell className="px-4"><StatusDot status={course.publishStatus} /></TableCell>
             <TableCell className="px-4 capitalize text-muted-foreground @max-2xl:hidden">{course.accessModel}</TableCell>
-            <TableCell className="px-4 capitalize text-muted-foreground @max-3xl:hidden">{course.level || "-"}</TableCell>
+            <TableCell className="px-4 capitalize text-muted-foreground @max-2xl:hidden">{course.level || "-"}</TableCell>
             <TableCell className="px-4 text-right tabular-nums @max-2xl:hidden">{formatNumber(course.students)}</TableCell>
             <TableCell className="px-4 text-right tabular-nums text-muted-foreground">
                 {offers.length ? offers.map((offer) => <span key={offer.priceType} className="block">{priceLabel(offer)}</span>) : "-"}
@@ -84,13 +84,13 @@ export default function CourseAdmin() {
                 ) : shown.length === 0 ? (
                     <EmptyLine>{!courses?.length ? "No courses yet." : q.trim() ? `No course matches “${q.trim()}”.` : "No course matches these filters."}</EmptyLine>
                 ) : (
-                    <Table variant="admin" stickyHead>
+                    <Table variant="admin">
                         <TableHeader>
                             <TableRow>
                                 <TableHead scope="col" className="px-4">Course</TableHead>
                                 <TableHead scope="col" className="px-4">Status</TableHead>
                                 <TableHead scope="col" className="px-4 @max-2xl:hidden">Access</TableHead>
-                                <TableHead scope="col" className="px-4 @max-3xl:hidden">Level</TableHead>
+                                <TableHead scope="col" className="px-4 @max-2xl:hidden">Level</TableHead>
                                 <TableHead scope="col" className="px-4 text-right @max-2xl:hidden">Learners</TableHead>
                                 <TableHead scope="col" className="px-4 text-right">Price</TableHead>
                             </TableRow>

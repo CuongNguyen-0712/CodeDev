@@ -19,7 +19,11 @@ import RowAction from "@/components/admin/ui/rowAction";
 import { formatDateTime, formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
-import { Skeleton } from "@/components/shadcn/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
+import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
+import LoadMore from "@/components/admin/ui/loadMore";
+import ListErrorLine from "@/components/admin/ui/listErrorLine";
+import { EmptyLine } from "@/components/admin/ui/listSkeleton";
 
 import { LuBan, LuPlus, LuRefreshCw, LuUndo2 } from "react-icons/lu";
 
@@ -96,56 +100,61 @@ export default function AnnouncementsPage() {
                 )}
             />
 
-            <Panel bare label="Announcements" busy={query.isPending} className="overflow-hidden" footer={query.hasNextPage && (
-                <div className="flex justify-center">
-                    <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
-                    </Button>
-                </div>
-            )}>
+            <Panel bare label="Announcements" busy={query.isPending} className="overflow-hidden" footer={items.length > 0 && <LoadMore className="" shown={items.length} hasMore={query.hasNextPage} loading={query.isFetchingNextPage} onMore={() => query.fetchNextPage()} />}>
                 {query.isPending ? (
-                    <ul className="divide-y divide-border">
-                        {Array.from({ length: 4 }, (_, index) => <li key={index} className="px-4 py-3"><Skeleton className="h-12 w-full" /></li>)}
-                    </ul>
+                    <TableSkeleton bare rows={5} columns={5} label="Loading announcements" />
                 ) : query.isError ? (
-                    <p className="p-4 text-sm">Couldn&apos;t load the announcements. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p>
+                    <ListErrorLine noun="announcements" onRetry={() => query.refetch()} />
                 ) : items.length === 0 ? (
-                    <p className="p-4 text-sm text-muted-foreground">No announcement has been sent yet.</p>
+                    <EmptyLine>No announcement has been sent yet.</EmptyLine>
                 ) : (
-                    <ul className="divide-y divide-border">
-                        {items.map((item) => {
-                            const status = STATUS[item.status] || { label: item.status, variant: "muted" };
-                            return (
-                                <li key={item.id} className="flex items-start gap-3 px-4 py-3">
-                                    <div className="min-w-0 flex-1 space-y-1">
-                                        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-                                            <Badge variant={status.variant}>{status.label}</Badge>
-                                            <span className="font-medium text-foreground">{describeAudience(item.audience, courses)}</span>
-                                            <span><RelTime value={item.createdAt} />{item.createdBy ? ` by ${item.createdBy}` : ""}</span>
-                                        </p>
-                                        <p className="text-sm font-medium break-words">{item.title}</p>
-                                        <p className="line-clamp-2 text-sm break-words whitespace-pre-line text-muted-foreground">{item.body}</p>
-                                        {item.dispatchError && <p className="text-xs text-destructive">Queue receipt unconfirmed.</p>}
-                                        {item.canRetry && <p className="text-xs text-muted-foreground">Delivery needs attention.</p>}
-                                        {item.lastAttemptAt && <p className="text-xs text-muted-foreground">
-                                            Attempt {item.attempts} at {formatDateTime(item.lastAttemptAt)}
-                                        </p>}
-                                        {reach(item) && <p className="text-xs text-muted-foreground tabular-nums">{reach(item)}</p>}
-                                    </div>
-                                    {item.canRetry && query.data?.pages[0]?.queue && (
-                                        <RowAction icon={LuRefreshCw} label="Retry delivery" target={item.title} disabled={update.isPending}
-                                            onClick={() => setDialog({ kind: "retry", item })} />
-                                    )}
-                                    {["queued", "scheduled"].includes(item.status) && (
-                                        <RowAction icon={LuBan} label="Cancel" target={item.title} tone="warning" disabled={update.isPending} onClick={() => setDialog({ kind: "cancel", item })} />
-                                    )}
-                                    {item.status === "sent" && (
-                                        <RowAction icon={LuUndo2} label="Retract" target={item.title} tone="danger" disabled={update.isPending} onClick={() => setDialog({ kind: "retract", item })} />
-                                    )}
-                                </li>
-                            );
-                        })}
-                    </ul>
+                    <Table variant="admin">
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead scope="col" className="px-4">Announcement</TableHead>
+                                <TableHead scope="col" className="px-4">Status</TableHead>
+                                <TableHead scope="col" className="px-4 @max-2xl:hidden">Audience</TableHead>
+                                <TableHead scope="col" className="px-4 @max-3xl:hidden">Reach</TableHead>
+                                <TableHead scope="col" className="px-4 text-right @max-xl:hidden">Created</TableHead>
+                                <TableHead scope="col" className="px-2"><span className="sr-only">Actions</span></TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {items.map((item) => {
+                                const status = STATUS[item.status] || { label: item.status, variant: "muted" };
+                                return (
+                                    <TableRow key={item.id}>
+                                        <TableCell className="w-full max-w-0 px-4">
+                                            <span className="block truncate font-medium" title={item.title}>{item.title}</span>
+                                            <span className="block truncate text-xs text-muted-foreground" title={item.body}>{item.body}</span>
+                                            <span className="block truncate text-xs text-muted-foreground @2xl:hidden">{describeAudience(item.audience, courses)}{reach(item) ? ` · ${reach(item)}` : ""}</span>
+                                            {item.dispatchError && <span className="block truncate text-xs text-destructive">Queue receipt unconfirmed.</span>}
+                                            {item.canRetry && <span className="block truncate text-xs text-muted-foreground">Delivery needs attention.</span>}
+                                            {item.lastAttemptAt && <span className="block truncate text-xs text-muted-foreground">Attempt {item.attempts} at {formatDateTime(item.lastAttemptAt)}</span>}
+                                        </TableCell>
+                                        <TableCell className="px-4"><Badge variant={status.variant}>{status.label}</Badge></TableCell>
+                                        <TableCell className="max-w-56 px-4 @max-2xl:hidden"><span className="block truncate">{describeAudience(item.audience, courses)}</span></TableCell>
+                                        <TableCell className="px-4 tabular-nums text-muted-foreground @max-3xl:hidden">{reach(item) || "-"}</TableCell>
+                                        <TableCell className="px-4 text-right text-muted-foreground @max-xl:hidden"><RelTime value={item.createdAt} />{item.createdBy && <span className="block text-xs">by {item.createdBy}</span>}</TableCell>
+                                        <TableCell className="px-2 text-right">
+                                            <span className="flex justify-end">
+                                                {item.canRetry && query.data?.pages[0]?.queue && (
+                                                    <RowAction icon={LuRefreshCw} label="Retry delivery" target={item.title} disabled={update.isPending}
+                                                        onClick={() => setDialog({ kind: "retry", item })} />
+                                                )}
+                                                {["queued", "scheduled"].includes(item.status) && (
+                                                    <RowAction icon={LuBan} label="Cancel" target={item.title} tone="warning" disabled={update.isPending} onClick={() => setDialog({ kind: "cancel", item })} />
+                                                )}
+                                                {item.status === "sent" && (
+                                                    <RowAction icon={LuUndo2} label="Retract" target={item.title} tone="danger" disabled={update.isPending} onClick={() => setDialog({ kind: "retract", item })} />
+                                                )}
+                                            </span>
+                                        </TableCell>
+                                    </TableRow>
+                                );
+                            })}
+                        </TableBody>
+                    </Table>
                 )}
             </Panel>
 

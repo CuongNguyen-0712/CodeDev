@@ -64,10 +64,18 @@ export const blogPurge = inngest.createFunction(
     }
 );
 
-/** Publishes scheduled blog posts at their time. concurrency 1 plus SKIP LOCKED keeps runs from overlapping. */
+/**
+ * Publishes scheduled blog posts at their time: scheduling a post sends `blog/post.scheduled`
+ * (lib/blog/publishEvent.js) and this function sleeps until then. The hourly cron, on the hour
+ * with the sweeper so Neon can sleep, catches posts whose event was lost or scheduled more than
+ * 7 days ahead. concurrency 1 plus SKIP LOCKED keeps runs from overlapping.
+ */
 export const blogScheduledPublish = inngest.createFunction(
-    { id: "blog-scheduled-publish", triggers: [{ cron: "* * * * *" }], concurrency: 1, retries: 2 },
-    async ({ step }) => {
+    { id: "blog-scheduled-publish", triggers: [{ cron: "0 * * * *" }, { event: "blog/post.scheduled" }], concurrency: 1, retries: 2 },
+    async ({ event, step }) => {
+        const at = event?.data?.at;
+        if (at && new Date(at).getTime() > Date.now()) await step.sleepUntil("wait-until-due", at);
+
         let published = 0;
         for (let batch = 0; batch < MAX_BATCHES; batch++) {
             const report = await step.run(`batch-${batch}`, () => blogService.publishDue({ limit: 50 }));

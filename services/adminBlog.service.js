@@ -6,6 +6,7 @@ import { withTransaction } from "@/lib/dbTransaction";
 import { ApiError } from "@/lib/error/apiError";
 import { decodeCursor, encodeCursor, pageOf } from "@/lib/keysetCursor";
 import { revalidateBlog } from "@/lib/pageCache";
+import { scheduleBlogPublish } from "@/lib/blog/publishEvent";
 import { adminCountsService } from "@/services/adminCounts.service";
 import { BLOG_HIDDEN_PURGE_DAYS, purgeAtOf } from "@/services/blog.service";
 import { notificationService } from "@/services/notification.service";
@@ -125,6 +126,7 @@ export const adminBlogService = {
         if (!result.changed) return { changed: false, status: result.status };
         await adminCountsService.invalidate("blog");
         if (result.dismissed) return { changed: true, status: result.status };
+        if (result.status === "scheduled") await scheduleBlogPublish(result.post.scheduled_at);
 
         const { post, appeal, updatedAt, reward } = result;
         // An appeal that is rejected keeps its original clock; a fresh hide starts one now.
