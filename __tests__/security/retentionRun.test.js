@@ -26,13 +26,14 @@ describe("runRetention", () => {
     });
 
     /** D2-a: one failing purge no longer skips the ones after it. */
-    it("keeps running the remaining steps when one throws, and logs the step name", async () => {
+    it("runs the remaining steps when one throws, logs the step name, then rejects so the cron retries", async () => {
         const log = vi.spyOn(console, "error").mockImplementation(() => {});
         m.scrubAuditIps.mockRejectedValueOnce(new Error("boom"));
         m.deadPurge.mockResolvedValueOnce(2);
         m.outboxPurge.mockResolvedValueOnce(4);
-        const report = await runRetention();
-        expect(report).toMatchObject({ auditIpsCleared: 0, deadLettersDeleted: 2, deadOutboxDeleted: 4 });
+        await expect(runRetention()).rejects.toThrow("retention steps failed: auditIpsCleared");
+        expect(m.deadPurge).toHaveBeenCalled();
+        expect(m.outboxPurge).toHaveBeenCalled();
         expect(log).toHaveBeenCalledWith(expect.stringContaining("auditIpsCleared"), "boom");
         log.mockRestore();
     });

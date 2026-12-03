@@ -35,13 +35,17 @@ export async function runRetention() {
         deadLettersDeleted: () => drain(deadLetterDb.purgeOld),
         deadOutboxDeleted: () => drain(sessionDb.purgeDeadOutbox),
     };
-    // Each step on its own: one failing purge must not skip the others that night.
+    // Each step on its own: one failing purge must not skip the others that night. Failures are rethrown
+    // together at the end so the cron retries (every step is idempotent).
+    const failed = [];
     for (const [name, run] of Object.entries(steps)) {
         try {
             report[name] = await run();
         } catch (error) {
+            failed.push(name);
             console.error(`[retention] step ${name} failed:`, error?.message);
         }
     }
+    if (failed.length) throw new Error(`retention steps failed: ${failed.join(", ")}`);
     return report;
 }
