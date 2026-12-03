@@ -15,13 +15,15 @@ import Panel from "@/components/admin/ui/panel";
 import Toolbar from "@/components/admin/ui/toolbar";
 import { formatNumber } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
-import { Button } from "@/components/shadcn/button";
 import { Field, FieldLabel } from "@/components/shadcn/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import RowAction from "@/components/admin/ui/rowAction";
 import ListSearch from "@/components/admin/ui/listSearch";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
-import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
+import LoadMore from "@/components/admin/ui/loadMore";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import { Input } from "@/components/shadcn/input";
 
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
@@ -115,50 +117,58 @@ export default function ChallengeManager({ courseId, type = "", status = "", dif
     return (
         <>
             <Toolbar search={<ListSearch className="" value={search} onChange={setSearch} label="Search challenges by title or id" delay={300} />} />
-            <Panel bare label="Challenges" busy={query.isPending} className="overflow-hidden" footer={query.hasNextPage && !query.isPlaceholderData && (
-                <div className="flex items-center justify-center gap-3">
-                    <Button variant="outline" size="sm" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>
-                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
-                    </Button>
-                </div>
-            )}>
+            <Panel bare label="Challenges" busy={query.isPending} className="overflow-hidden" footer={rows.length > 0 && !query.isPlaceholderData && <LoadMore className="" shown={rows.length} hasMore={query.hasNextPage} loading={query.isFetchingNextPage} onMore={() => query.fetchNextPage()} />}>
                 {query.isPending ? (
-                    <ul className="divide-y divide-border"><ListSkeleton /></ul>
+                    <TableSkeleton bare rows={8} columns={5} label="Loading challenges" />
                 ) : query.isError ? (
                     <ListErrorLine noun="challenges" onRetry={() => query.refetch()} />
                 ) : rows.length === 0 ? (
                     <EmptyLine>{search.trim() || type || status || difficulty ? "No challenge matches these filters." : "No challenges."}</EmptyLine>
                 ) : (
-                    <ul className="divide-y divide-border">
-                        {rows.map((challenge) => {
-                            const kpi = kpis?.get(challenge.id);
-                            const state = <StatusDot status={STATUS_DOT[challenge.status]} label={STATUSES.find((s) => s.value === challenge.status)?.label} />;
-                            const published = challenge.is_published ? <Badge variant="success">Published</Badge> : <Badge variant="muted">Hidden</Badge>;
-                            return (
-                                <li key={challenge.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 @xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
-                                    <span className="min-w-0">
-                                        <span className="block truncate font-medium">{challenge.title}</span>
-                                        <span className="block truncate text-sm text-muted-foreground">{showCourse ? `${challenge.course_title} · ` : ""}{challenge.lesson_title ? `${challenge.lesson_title} · ` : ""}{challenge.type} · {challenge.difficulty}</span>
-                                    </span>
-                                    <span className="hidden items-center gap-3 @xl:flex">{state}{published}</span>
-                                    <span className="flex items-center justify-end gap-3 text-right text-sm">
-                                        <span className="space-y-0.5">
-                                            <span className="block @xl:hidden">{state}</span>
-                                            <span className="block @xl:hidden">{published}</span>
-                                            <span className="block tabular-nums">{formatNumber(challenge.points)} pts</span>
-                                            {kpi && <span className="block text-xs text-muted-foreground tabular-nums">{percent(kpi.passRate)} pass · {kpi.avgAttemptsToPass ?? "-"} attempts</span>}
-                                        </span>
-                                        {canAct && (
-                                            <span className="flex shrink-0">
-                                                {can("submission.read") && <RowAction icon={LuListChecks} label="Test cases (audited)" target={challenge.title} onClick={() => setViewing(challenge)} />}
-                                                {can("challenge.update") && <RowAction icon={LuPencil} label="Edit" target={challenge.title} tone="primary" onClick={() => open(challenge)} />}
+                    <Table variant="admin" stickyHead>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead scope="col" className="px-4">Challenge</TableHead>
+                                {showCourse && <TableHead scope="col" className="px-4 @max-3xl:hidden">Course</TableHead>}
+                                <TableHead scope="col" className="px-4 @max-2xl:hidden">Type</TableHead>
+                                <TableHead scope="col" className="px-4">Status</TableHead>
+                                <TableHead scope="col" className="px-4 text-right @max-xl:hidden">Points</TableHead>
+                                <TableHead scope="col" className="px-4 text-right @max-3xl:hidden">Pass rate</TableHead>
+                                {canAct && <TableHead scope="col" className="px-2"><span className="sr-only">Actions</span></TableHead>}
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {rows.map((challenge) => {
+                                const kpi = kpis?.get(challenge.id);
+                                return (
+                                    <TableRow key={challenge.id}>
+                                        <TableCell className="w-full max-w-0 px-4">
+                                            <span className="block truncate font-medium">{challenge.title}</span>
+                                            <span className="block truncate text-xs text-muted-foreground">{challenge.lesson_title ? `${challenge.lesson_title} · ` : ""}<span className="capitalize">{challenge.difficulty}</span><span className="@2xl:hidden"> · {challenge.type}</span></span>
+                                        </TableCell>
+                                        {showCourse && <TableCell className="max-w-48 px-4 text-muted-foreground @max-3xl:hidden"><span className="block truncate">{challenge.course_title}</span></TableCell>}
+                                        <TableCell className="px-4 text-muted-foreground @max-2xl:hidden">{challenge.type}</TableCell>
+                                        <TableCell className="px-4">
+                                            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                                <StatusDot status={STATUS_DOT[challenge.status]} label={STATUSES.find((s) => s.value === challenge.status)?.label} />
+                                                {challenge.is_published ? <Badge variant="success">Published</Badge> : <Badge variant="muted">Hidden</Badge>}
                                             </span>
+                                        </TableCell>
+                                        <TableCell className="px-4 text-right tabular-nums @max-xl:hidden">{formatNumber(challenge.points)} pts</TableCell>
+                                        <TableCell className="px-4 text-right tabular-nums text-muted-foreground @max-3xl:hidden">{kpi ? <>{percent(kpi.passRate)}<span className="block text-xs">{kpi.avgAttemptsToPass ?? "-"} attempts</span></> : "-"}</TableCell>
+                                        {canAct && (
+                                            <TableCell className="px-2 text-right">
+                                                <span className="flex justify-end">
+                                                    {can("submission.read") && <RowAction icon={LuListChecks} label="Test cases (audited)" target={challenge.title} onClick={() => setViewing(challenge)} />}
+                                                    {can("challenge.update") && <RowAction icon={LuPencil} label="Edit" target={challenge.title} tone="primary" onClick={() => open(challenge)} />}
+                                                </span>
+                                            </TableCell>
                                         )}
-                                    </span>
-                                </li>
-                            );
-                        })}
-                    </ul>
+                                    </TableRow>
+                                );
+                            })}
+                        </TableBody>
+                    </Table>
                 )}
             </Panel>
             <TestCases challenge={viewing} onClose={() => setViewing(null)} />

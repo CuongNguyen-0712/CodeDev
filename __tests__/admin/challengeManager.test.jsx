@@ -24,11 +24,11 @@ const mount = () => render(
 );
 
 describe("ChallengeManager list", () => {
-    it("renders rows as a list", async () => {
+    it("renders rows in a table with a header", async () => {
         mount();
         expect(await screen.findByText("Sum two")).toBeTruthy();
-        expect(screen.getAllByRole("listitem")).toHaveLength(2);
-        expect(document.querySelector("table")).toBeNull();
+        expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(expect.arrayContaining(["Challenge", "Status"]));
+        expect(screen.getAllByRole("row")).toHaveLength(3);
     });
 
     it("Edit opens the dialog and sends the reason", async () => {

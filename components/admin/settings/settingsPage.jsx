@@ -42,6 +42,25 @@ function Rows({ rows }) {
     );
 }
 
+/** "minio 127.0.0.1:9000 buckets=public,private" as label/value rows; a summary with no key=value part stays one row. */
+function SummaryRows({ summary, label }) {
+    const parts = String(summary || "").trim().split(/\s+/).filter(Boolean);
+    const pairs = parts.filter((part) => part.includes("=")).map((part) => [part.slice(0, part.indexOf("=")), part.slice(part.indexOf("=") + 1)]);
+    const lead = parts.filter((part) => !part.includes("="));
+    if (pairs.length === 0) return <Rows rows={[[label, summary || "Not configured"]]} />;
+    const words = (text) => text.charAt(0).toUpperCase() + text.slice(1).replace(/[_-]/g, " ");
+    const value = (text) => (text.includes(",")
+        ? <span className="flex flex-wrap justify-end gap-1">{text.split(",").map((item) => <Badge key={item} variant="muted" className="font-mono">{item}</Badge>)}</span>
+        : <span className="font-mono text-xs break-all">{text}</span>);
+    return (
+        <Rows rows={[
+            ["Provider", lead[0]],
+            ...(lead.length > 1 ? [["Endpoint", <span key="endpoint" className="font-mono text-xs break-all">{lead.slice(1).join(" ")}</span>]] : []),
+            ...pairs.map(([key, text]) => [words(key), value(text)]),
+        ]} />
+    );
+}
+
 function Matrix({ roles }) {
     const [query, setQuery] = useState("");
     const granted = new Set(roles.grants);
@@ -151,8 +170,8 @@ function SettingsSection({ section, data }) {
             </SettingsPanel>
         );
     }
-    if (section === "storage") return <SettingsPanel title="Storage" description="Object storage for challenge files and code snapshots."><p className="text-sm">{data.storage.summary}</p></SettingsPanel>;
-    if (section === "mail") return <SettingsPanel title="Mail" description="Where verification and account emails are sent from."><p className="text-sm">{data.mail.summary}</p></SettingsPanel>;
+    if (section === "storage") return <SettingsPanel title="Storage" description="Object storage for challenge files and code snapshots."><SummaryRows summary={data.storage.summary} label="Storage" /></SettingsPanel>;
+    if (section === "mail") return <SettingsPanel title="Mail" description="Where verification and account emails are sent from."><SummaryRows summary={data.mail.summary} label="Mail" /></SettingsPanel>;
     if (section === "limits") {
         const { limits } = data;
         return (

@@ -19,7 +19,8 @@ import LoadMore from "@/components/admin/ui/loadMore";
 import Panel from "@/components/admin/ui/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
-import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
 import ListSearch from "@/components/admin/ui/listSearch";
 import DateRange, { urlDay } from "@/components/admin/ui/dateRange";
 
@@ -178,7 +179,7 @@ export default function AuditPage() {
                     )}
                 >
                     {query.isPending ? (
-                        <ul className="divide-y divide-border"><ListSkeleton rows={8} height="h-6" /></ul>
+                        <TableSkeleton bare rows={8} columns={5} label="Loading the audit log" />
                     ) : query.isError ? (
                         <ListErrorLine noun="audit log" onRetry={() => query.refetch()} />
                     ) : entries.length === 0 ? (
@@ -187,20 +188,30 @@ export default function AuditPage() {
                             {filtered && <button type="button" className="font-medium text-primary-ink hover:underline" onClick={clear}>Clear filters</button>}
                         </EmptyLine>
                     ) : (
-                        <ul className="divide-y divide-border">
-                            {entries.map((entry) => (
-                                <li key={entry.id}>
-                                    <button type="button" onClick={() => setOpen(entry)} className="grid w-full grid-cols-[10.5rem_minmax(0,1fr)] gap-3 px-4 py-2 text-left text-sm hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none @xl:grid-cols-[10.5rem_11rem_minmax(0,1fr)]">
-                                        <time dateTime={entry.created_at} className="text-xs leading-5 text-muted-foreground tabular-nums">{formatDateTime(entry.created_at, { seconds: true })}</time>
-                                        <span className="truncate font-mono text-xs leading-5">{entry.action}</span>
-                                        <span className="col-span-2 min-w-0 truncate @xl:col-span-1">
-                                            <span className="text-muted-foreground">{entry.actor || "system"} →</span> {entry.target_type} <span className="font-mono text-xs">{entry.target_id}</span>
-                                            {entry.reason && <span className="text-muted-foreground"> · “{entry.reason}”</span>}
-                                        </span>
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
+                        <Table variant="admin" stickyHead>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead scope="col" className="px-4">When</TableHead>
+                                    <TableHead scope="col" className="px-4">Action</TableHead>
+                                    <TableHead scope="col" className="px-4 @max-2xl:hidden">Actor</TableHead>
+                                    <TableHead scope="col" className="px-4">Target</TableHead>
+                                    <TableHead scope="col" className="px-4 @max-3xl:hidden">Reason</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {entries.map((entry) => (
+                                    <TableRow key={entry.id} onClick={() => setOpen(entry)} className="cursor-pointer">
+                                        <TableCell className="px-4 text-xs text-muted-foreground tabular-nums"><time dateTime={entry.created_at}>{formatDateTime(entry.created_at, { seconds: true })}</time></TableCell>
+                                        <TableCell className="px-4">
+                                            <button type="button" onClick={(event) => { event.stopPropagation(); setOpen(entry); }} className="rounded-sm font-mono text-xs hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{entry.action}</button>
+                                        </TableCell>
+                                        <TableCell className="px-4 text-muted-foreground @max-2xl:hidden">{entry.actor || "system"}</TableCell>
+                                        <TableCell className="w-full max-w-0 px-4"><span className="block truncate">{entry.target_type} <span className="font-mono text-xs">{entry.target_id}</span></span></TableCell>
+                                        <TableCell className="max-w-64 px-4 text-muted-foreground @max-3xl:hidden"><span className="block truncate">{entry.reason ? `“${entry.reason}”` : "-"}</span></TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
                     )}
                 </Panel>
             </div>
