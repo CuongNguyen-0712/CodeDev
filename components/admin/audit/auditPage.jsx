@@ -50,13 +50,18 @@ function auditFinding(facets, range, custom) {
     return `${plural(total, "change")} ${window}${target ? `, most often to ${target.value} (${formatNumber(target.count)})` : ""}${actor ? `, most by ${actor.value}` : ""}.`;
 }
 
+const FACET_ROWS = 8;
+
 function FilterGroup({ title, items, value, onChange }) {
+    const [all, setAll] = useState(false);
     if (!items?.length) return null;
+    // Test data adds dozens of one-off values: show the top few, and always the one that is selected.
+    const shown = all ? items : items.filter((item, index) => index < FACET_ROWS || item.value === value);
     return (
         <div className="space-y-1">
             <h3 className="px-2 text-sm font-medium text-muted-foreground">{title}</h3>
             <ul className="list-none">
-                {items.map((item) => (
+                {shown.map((item) => (
                     <li key={item.value}>
                         <button
                             type="button"
@@ -73,6 +78,11 @@ function FilterGroup({ title, items, value, onChange }) {
                     </li>
                 ))}
             </ul>
+            {items.length > FACET_ROWS && (
+                <button type="button" onClick={() => setAll(!all)} className="rounded-md px-2 py-1 text-xs text-primary-ink hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                    {all ? "Show fewer" : `Show all ${items.length}`}
+                </button>
+            )}
         </div>
     );
 }
@@ -136,7 +146,8 @@ export default function AuditPage() {
                 actions={<>{filtered && <Button variant="outline" size="sm" onClick={clear}>Clear filters</Button>}<ExportLink kind="audit" filters={filters} /></>}
             />
             <div className="grid gap-4 @3xl:grid-cols-[14rem_minmax(0,1fr)] @3xl:gap-6">
-                <aside className="space-y-5" aria-label="Filters">
+                {/* From @3xl the screen is a frame: filters scroll on their own, the table scrolls under a fixed header, "Load older" stays below it. */}
+                <aside className="space-y-5 @3xl:max-h-[calc(100dvh-12rem)] @3xl:overflow-y-auto @3xl:pr-1" aria-label="Filters">
                     <ListSearch value={filters.q} onChange={(value) => update({ q: value })} label="Action, target id or actor" delay={300} />
                     <div className="space-y-1">
                         <h3 className="px-2 text-sm font-medium text-muted-foreground">Time</h3>
@@ -188,10 +199,10 @@ export default function AuditPage() {
                             {filtered && <button type="button" className="font-medium text-primary-ink hover:underline" onClick={clear}>Clear filters</button>}
                         </EmptyLine>
                     ) : (
-                        <Table variant="admin">
+                        <Table variant="admin" stickyHead containerClassName="md:max-h-[calc(100dvh-16rem)]">
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead scope="col" className="px-4">When</TableHead>
+                                    <TableHead scope="col" className="px-4 @max-2xl:hidden">When</TableHead>
                                     <TableHead scope="col" className="px-4">Action</TableHead>
                                     <TableHead scope="col" className="px-4 @max-2xl:hidden">Actor</TableHead>
                                     <TableHead scope="col" className="px-4">Target</TableHead>
@@ -201,9 +212,10 @@ export default function AuditPage() {
                             <TableBody>
                                 {entries.map((entry) => (
                                     <TableRow key={entry.id} onClick={() => setOpen(entry)} className="cursor-pointer">
-                                        <TableCell className="px-4 text-xs text-muted-foreground tabular-nums"><time dateTime={entry.created_at}>{formatDateTime(entry.created_at, { seconds: true })}</time></TableCell>
+                                        <TableCell className="px-4 text-xs text-muted-foreground tabular-nums @max-2xl:hidden"><time dateTime={entry.created_at}>{formatDateTime(entry.created_at, { seconds: true })}</time></TableCell>
                                         <TableCell className="px-4">
                                             <button type="button" onClick={(event) => { event.stopPropagation(); setOpen(entry); }} className="rounded-sm font-mono text-xs hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{entry.action}</button>
+                                            <span className="block truncate text-xs text-muted-foreground @2xl:hidden">{entry.actor || "system"} · {formatDateTime(entry.created_at)}</span>
                                         </TableCell>
                                         <TableCell className="px-4 text-muted-foreground @max-2xl:hidden">{entry.actor || "system"}</TableCell>
                                         <TableCell className="w-full max-w-0 px-4"><span className="block truncate" title={`${entry.target_type} ${entry.target_id}`}>{entry.target_type} <span className="font-mono text-xs">{entry.target_id}</span></span></TableCell>

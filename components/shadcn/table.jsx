@@ -7,6 +7,7 @@ function Table({
   variant = "default",
   stickyHead = false,
   className,
+  containerClassName,
   ...props
 }) {
   const admin = variant === "admin"
@@ -20,7 +21,8 @@ function Table({
       className={cn(
         "relative w-full overflow-x-auto rounded-[inherit] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         (admin || stickyHead) && "group/table",
-        stickyHead && "md:max-h-[70dvh] md:overflow-y-auto"
+        stickyHead && "md:max-h-[70dvh] md:overflow-y-auto",
+        containerClassName
       )}
     >
       <table
