@@ -33,12 +33,13 @@ function PaymentRow({ payment }) {
     return (
         <TableRow>
             <TableCell className="px-4 tabular-nums">
-                <Link href={orderHref(payment.order_public_id)} className={LINK}>{formatMoney(Number(payment.amount_minor), payment.currency)}</Link>
+                <Link href={orderHref(payment.order_public_id)} className={LINK} aria-label={`Order ${payment.order_public_id}, ${formatMoney(Number(payment.amount_minor), payment.currency)}`}>{formatMoney(Number(payment.amount_minor), payment.currency)}</Link>
+                <span className="block truncate text-xs text-muted-foreground @2xl:hidden">{payment.username} · {payment.provider}</span>
             </TableCell>
             <TableCell className="px-4"><StatusDot status={DOT[payment.status]} label={payment.status} className="capitalize" />{payment.failure_code && <span className="block text-xs text-muted-foreground">{payment.failure_code}</span>}</TableCell>
             <TableCell className="px-4 @max-2xl:hidden">{payment.username}</TableCell>
             <TableCell className="px-4 text-muted-foreground @max-2xl:hidden">{payment.provider}</TableCell>
-            <TableCell className="w-full max-w-0 px-4 font-mono text-xs text-muted-foreground @max-3xl:hidden"><span className="block truncate">{payment.order_public_id}</span></TableCell>
+            <TableCell className="w-full max-w-0 px-4 font-mono text-xs text-muted-foreground @max-3xl:hidden"><span className="block truncate" title={payment.order_public_id}>{payment.order_public_id}</span></TableCell>
             <TableCell className="px-4 text-right text-muted-foreground">
                 {formatDateTime(payment.created_at)}
                 {(payment.refunded_at || payment.succeeded_at) && <span className="block text-xs">{payment.refunded_at ? "Refunded" : "Paid"} {formatDateTime(payment.refunded_at || payment.succeeded_at)}</span>}
@@ -55,7 +56,7 @@ function EventRow({ event }) {
             </TableCell>
             <TableCell className="px-4 text-muted-foreground @max-2xl:hidden">{event.provider}</TableCell>
             <TableCell className="px-4">{event.processed_at ? <span className="text-muted-foreground">{event.result || "no result"}</span> : <StatusDot status="degraded" label="Unprocessed" />}</TableCell>
-            <TableCell className="w-full max-w-0 px-4 font-mono text-xs text-muted-foreground @max-3xl:hidden"><span className="block truncate">{event.payment_public_id || "no matching payment"}</span></TableCell>
+            <TableCell className="w-full max-w-0 px-4 font-mono text-xs text-muted-foreground @max-3xl:hidden"><span className="block truncate" title={event.payment_public_id || undefined}>{event.payment_public_id || "no matching payment"}</span></TableCell>
             <TableCell className="px-4 text-right text-muted-foreground">
                 {formatDateTime(event.received_at)}
                 {event.processed_at && <span className="block text-xs">Processed {formatDateTime(event.processed_at)}</span>}
@@ -110,7 +111,7 @@ export default function PaymentsPage() {
                 ) : items.length === 0 ? (
                     <EmptyLine>{webhooks ? "No webhook event matches." : "No payment matches."}</EmptyLine>
                 ) : (
-                    <Table variant="admin" stickyHead>
+                    <Table variant="admin">
                         <TableHeader>
                             <TableRow>
                                 {webhooks ? (

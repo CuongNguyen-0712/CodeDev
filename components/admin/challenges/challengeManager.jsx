@@ -125,7 +125,7 @@ export default function ChallengeManager({ courseId, type = "", status = "", dif
                 ) : rows.length === 0 ? (
                     <EmptyLine>{search.trim() || type || status || difficulty ? "No challenge matches these filters." : "No challenges."}</EmptyLine>
                 ) : (
-                    <Table variant="admin" stickyHead>
+                    <Table variant="admin">
                         <TableHeader>
                             <TableRow>
                                 <TableHead scope="col" className="px-4">Challenge</TableHead>
@@ -145,6 +145,7 @@ export default function ChallengeManager({ courseId, type = "", status = "", dif
                                         <TableCell className="w-full max-w-0 px-4">
                                             <span className="block truncate font-medium">{challenge.title}</span>
                                             <span className="block truncate text-xs text-muted-foreground">{challenge.lesson_title ? `${challenge.lesson_title} · ` : ""}<span className="capitalize">{challenge.difficulty}</span><span className="@2xl:hidden"> · {challenge.type}</span></span>
+                                            <span className="block truncate text-xs text-muted-foreground @3xl:hidden">{showCourse && challenge.course_title ? `${challenge.course_title} · ` : ""}{formatNumber(challenge.points)} pts{kpi ? ` · ${percent(kpi.passRate)} pass` : ""}</span>
                                         </TableCell>
                                         {showCourse && <TableCell className="max-w-48 px-4 text-muted-foreground @max-3xl:hidden"><span className="block truncate">{challenge.course_title}</span></TableCell>}
                                         <TableCell className="px-4 text-muted-foreground @max-2xl:hidden">{challenge.type}</TableCell>

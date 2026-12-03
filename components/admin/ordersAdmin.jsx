@@ -62,8 +62,8 @@ function OrderSheetSkeleton() {
     return (
         <div role="status" aria-label="Loading order" className="space-y-5">
             <div className="space-y-2.5">{Array.from({ length: 6 }, (_, index) => <div key={index} className="flex gap-6"><Skeleton className="h-4 w-20" /><Skeleton className="h-4 w-40" /></div>)}</div>
-            <TableSkeleton rows={2} columns={2} label="Loading items" />
-            <TableSkeleton rows={1} columns={3} label="Loading payments" />
+            <TableSkeleton decorative rows={2} columns={2} label="Loading items" />
+            <TableSkeleton decorative rows={1} columns={3} label="Loading payments" />
         </div>
     );
 }
@@ -225,12 +225,12 @@ export default function OrdersAdmin() {
                     )}
                 </EmptyLine>
             ) : (
-                <Table variant="admin" stickyHead>
+                <Table variant="admin">
                     <TableHeader>
                         <TableRow>
                             <TableHead scope="col" className="px-4">Course</TableHead>
                             <TableHead scope="col" className="px-4 @max-2xl:hidden">Buyer</TableHead>
-                            <TableHead scope="col" className="px-4 @max-3xl:hidden">Method</TableHead>
+                            <TableHead scope="col" className="px-4 @max-2xl:hidden">Method</TableHead>
                             <TableHead scope="col" className="px-4">Status</TableHead>
                             <TableHead scope="col" className="px-4 text-right">Total</TableHead>
                             <TableHead scope="col" className="px-4 text-right @max-xl:hidden">Created</TableHead>
@@ -252,7 +252,7 @@ export default function OrdersAdmin() {
                                     <span className="block truncate text-xs text-muted-foreground @2xl:hidden">{order.username} · {order.payment_method === "points" ? "Points" : "Online payment"}</span>
                                 </TableCell>
                                 <TableCell className="px-4 @max-2xl:hidden">{order.username}</TableCell>
-                                <TableCell className="px-4 text-muted-foreground @max-3xl:hidden">{order.payment_method === "points" ? "Points" : "Online payment"}</TableCell>
+                                <TableCell className="px-4 text-muted-foreground @max-2xl:hidden">{order.payment_method === "points" ? "Points" : "Online payment"}</TableCell>
                                 <TableCell className="px-4"><Status order={order} /></TableCell>
                                 <TableCell className="px-4 text-right tabular-nums">
                                     {order.payment_method === "points" ? `${order.points_total} pts` : formatMoney(order.amount_minor, order.currency)}

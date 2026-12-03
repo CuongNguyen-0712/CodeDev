@@ -108,7 +108,7 @@ export default function AnnouncementsPage() {
                 ) : items.length === 0 ? (
                     <EmptyLine>No announcement has been sent yet.</EmptyLine>
                 ) : (
-                    <Table variant="admin" stickyHead>
+                    <Table variant="admin">
                         <TableHeader>
                             <TableRow>
                                 <TableHead scope="col" className="px-4">Announcement</TableHead>
@@ -125,11 +125,12 @@ export default function AnnouncementsPage() {
                                 return (
                                     <TableRow key={item.id}>
                                         <TableCell className="w-full max-w-0 px-4">
-                                            <span className="block truncate font-medium">{item.title}</span>
-                                            <span className="block truncate text-xs text-muted-foreground">{item.body}</span>
-                                            {item.dispatchError && <span className="block text-xs text-destructive">Queue receipt unconfirmed.</span>}
-                                            {item.canRetry && <span className="block text-xs text-muted-foreground">Delivery needs attention.</span>}
-                                            {item.lastAttemptAt && <span className="block text-xs text-muted-foreground">Attempt {item.attempts} at {formatDateTime(item.lastAttemptAt)}</span>}
+                                            <span className="block truncate font-medium" title={item.title}>{item.title}</span>
+                                            <span className="block truncate text-xs text-muted-foreground" title={item.body}>{item.body}</span>
+                                            <span className="block truncate text-xs text-muted-foreground @2xl:hidden">{describeAudience(item.audience, courses)}{reach(item) ? ` · ${reach(item)}` : ""}</span>
+                                            {item.dispatchError && <span className="block truncate text-xs text-destructive">Queue receipt unconfirmed.</span>}
+                                            {item.canRetry && <span className="block truncate text-xs text-muted-foreground">Delivery needs attention.</span>}
+                                            {item.lastAttemptAt && <span className="block truncate text-xs text-muted-foreground">Attempt {item.attempts} at {formatDateTime(item.lastAttemptAt)}</span>}
                                         </TableCell>
                                         <TableCell className="px-4"><Badge variant={status.variant}>{status.label}</Badge></TableCell>
                                         <TableCell className="max-w-56 px-4 @max-2xl:hidden"><span className="block truncate">{describeAudience(item.audience, courses)}</span></TableCell>

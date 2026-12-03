@@ -96,7 +96,7 @@ export default function CatalogPage() {
                 ) : items.length === 0 ? (
                     <EmptyLine>No {meta.singular} matches “{q.trim()}”.</EmptyLine>
                 ) : (
-                    <Table variant="admin" stickyHead>
+                    <Table variant="admin">
                         <TableHeader>
                             <TableRow>
                                 <TableHead scope="col" className="px-4">Name</TableHead>

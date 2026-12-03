@@ -188,7 +188,7 @@ export default function AuditPage() {
                             {filtered && <button type="button" className="font-medium text-primary-ink hover:underline" onClick={clear}>Clear filters</button>}
                         </EmptyLine>
                     ) : (
-                        <Table variant="admin" stickyHead>
+                        <Table variant="admin">
                             <TableHeader>
                                 <TableRow>
                                     <TableHead scope="col" className="px-4">When</TableHead>
@@ -206,7 +206,7 @@ export default function AuditPage() {
                                             <button type="button" onClick={(event) => { event.stopPropagation(); setOpen(entry); }} className="rounded-sm font-mono text-xs hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{entry.action}</button>
                                         </TableCell>
                                         <TableCell className="px-4 text-muted-foreground @max-2xl:hidden">{entry.actor || "system"}</TableCell>
-                                        <TableCell className="w-full max-w-0 px-4"><span className="block truncate">{entry.target_type} <span className="font-mono text-xs">{entry.target_id}</span></span></TableCell>
+                                        <TableCell className="w-full max-w-0 px-4"><span className="block truncate" title={`${entry.target_type} ${entry.target_id}`}>{entry.target_type} <span className="font-mono text-xs">{entry.target_id}</span></span></TableCell>
                                         <TableCell className="max-w-64 px-4 text-muted-foreground @max-3xl:hidden"><span className="block truncate">{entry.reason ? `“${entry.reason}”` : "-"}</span></TableCell>
                                     </TableRow>
                                 ))}

@@ -313,7 +313,7 @@ function Roles({ user, can, onChange }) {
                     return (
                         <TableRow key={role.code}>
                             <TableCell className="px-4 font-medium">{role.name}</TableCell>
-                            <TableCell className="px-4 text-muted-foreground">
+                            <TableCell className="px-4 whitespace-normal text-muted-foreground">
                                 {has ? "Assigned" : "Not assigned"}{!role.allowed && assign ? ` · ${role.reason}` : ""}
                             </TableCell>
                             {assign && (

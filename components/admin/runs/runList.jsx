@@ -83,9 +83,9 @@ function RunRow({ run, canCancel, onCancel, selection }) {
                 </TableCell>
             )}
             <TableCell className="w-full max-w-0 px-4">
-                <Link href={`/admin/runs/${encodeURIComponent(run.id)}`} className="block truncate rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{run.challenge_title}</Link>
+                <Link href={`/admin/runs/${encodeURIComponent(run.id)}`} aria-label={`Run …${run.id.slice(-8)}, ${run.challenge_title}`} title={`…${run.id.slice(-8)}`} className="block truncate rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{run.challenge_title}</Link>
                 <span className="block truncate text-xs text-muted-foreground @2xl:hidden">
-                    {run.username} · {run.language} · {run.run_type === "submit" ? "submit" : "run"} · {formatRelative(run.queued_at)}
+                    {run.username} · {run.language} · {run.run_type === "submit" ? "submit" : "run"}{run.tests_total > 0 ? ` · ${run.tests_passed}/${run.tests_total} tests` : ""} · {formatRelative(run.queued_at)}
                 </span>
             </TableCell>
             <TableCell className="px-4 @max-2xl:hidden">{run.username}</TableCell>
@@ -197,7 +197,7 @@ export default function RunList() {
                 ) : (
                     <>
                     {can("coderun.cancel") && cancellable.length > 0 && <SelectAll selection={selection} ids={cancellable} />}
-                    <Table variant="admin" stickyHead>
+                    <Table variant="admin">
                         <TableHeader>
                             <TableRow>
                                 {can("coderun.cancel") && <TableHead scope="col" className="w-10 pr-0 pl-4"><span className="sr-only">Select</span></TableHead>}

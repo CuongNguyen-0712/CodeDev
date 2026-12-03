@@ -75,7 +75,7 @@ function EnrollmentRow({ item, canGrant, onRevoke }) {
                 <Link href={`/admin/users/${encodeURIComponent(user.publicId)}`} className="block truncate rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{user.username}</Link>
                 <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
             </TableCell>
-            <TableCell className="w-1/3 max-w-0 px-4"><span className="block truncate">{course.title}</span></TableCell>
+            <TableCell className="max-w-0 px-4 @max-2xl:w-full @2xl:w-1/3"><span className="block truncate" title={course.title}>{course.title}</span></TableCell>
             <TableCell className="px-4">
                 {register
                     ? <span className="flex items-center gap-2"><StatusDot status={register.status === "completed" ? "completed" : "running"} label={(register.status || "enrolled").replace("_", " ")} /><span className="tabular-nums text-muted-foreground">{register.progress}%</span></span>
@@ -190,7 +190,7 @@ export default function EnrollmentsPage() {
                 ) : items.length === 0 ? (
                     <EmptyLine>No enrollment or access for this filter.</EmptyLine>
                 ) : (
-                    <Table variant="admin" stickyHead>
+                    <Table variant="admin">
                         <TableHeader>
                             <TableRow>
                                 <TableHead scope="col" className="px-4">User</TableHead>

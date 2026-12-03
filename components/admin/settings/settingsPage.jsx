@@ -43,14 +43,14 @@ function Rows({ rows }) {
 }
 
 /** "minio 127.0.0.1:9000 buckets=public,private" as label/value rows; a summary with no key=value part stays one row. */
-function SummaryRows({ summary, label }) {
+export function SummaryRows({ summary, label }) {
     const parts = String(summary || "").trim().split(/\s+/).filter(Boolean);
     const pairs = parts.filter((part) => part.includes("=")).map((part) => [part.slice(0, part.indexOf("=")), part.slice(part.indexOf("=") + 1)]);
     const lead = parts.filter((part) => !part.includes("="));
     if (pairs.length === 0) return <Rows rows={[[label, summary || "Not configured"]]} />;
     const words = (text) => text.charAt(0).toUpperCase() + text.slice(1).replace(/[_-]/g, " ");
     const value = (text) => (text.includes(",")
-        ? <span className="flex flex-wrap justify-end gap-1">{text.split(",").map((item) => <Badge key={item} variant="muted" className="font-mono">{item}</Badge>)}</span>
+        ? <span className="flex flex-wrap justify-end gap-1">{text.split(",").map((item, index) => <Badge key={index} variant="muted" className="font-mono">{item}</Badge>)}</span>
         : <span className="font-mono text-xs break-all">{text}</span>);
     return (
         <Rows rows={[
@@ -114,7 +114,7 @@ function Matrix({ roles }) {
             ))}
         </div>
         <div role="region" aria-label="Permissions by role" className="-mx-4 border-t border-border @max-2xl:hidden">
-            <Table variant="admin" stickyHead>
+            <Table variant="admin">
                 <caption className="sr-only">Permissions held by each role</caption>
                 <TableHeader>
                     <TableRow>

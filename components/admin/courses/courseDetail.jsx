@@ -236,10 +236,11 @@ export default function CourseDetail({ courseId }) {
                                                     <TableCell className="w-full max-w-0 px-3">
                                                         <span className={cn("block truncate", lesson.hidden && "text-muted-foreground line-through")}>{lesson.title}</span>
                                                         <span className="block truncate text-xs text-muted-foreground @2xl:hidden">{lesson.contentType || "lesson"} · {formatNumber(lesson.challenges)} challenge{lesson.challenges === 1 ? "" : "s"}</span>
+                                                        {(lesson.codingWithoutTests > 0 || !lesson.contentSource) && <span className="block truncate text-xs text-warning @xl:hidden">{[lesson.codingWithoutTests > 0 && `${lesson.codingWithoutTests} without tests`, !lesson.contentSource && "no content"].filter(Boolean).join(" · ")}</span>}
                                                     </TableCell>
                                                     <TableCell className="px-3 text-muted-foreground @max-2xl:hidden">{lesson.contentType || "lesson"}</TableCell>
                                                     <TableCell className="px-3 text-right tabular-nums @max-2xl:hidden">{formatNumber(lesson.challenges)}</TableCell>
-                                                    <TableCell className="px-3 text-xs text-warning @max-xl:hidden">
+                                                    <TableCell className="px-3 text-xs whitespace-normal text-warning @max-xl:hidden">
                                                         {[lesson.codingWithoutTests > 0 && `${lesson.codingWithoutTests} without tests`, !lesson.contentSource && "no content"].filter(Boolean).join(" · ") || <span className="text-muted-foreground">OK</span>}
                                                     </TableCell>
                                                     <TableCell className="px-3 text-right">
