@@ -111,3 +111,31 @@ describe("accountLinkService.deleteAccount", () => {
         expect(dispatchAuthOutbox).not.toHaveBeenCalled();
     });
 });
+
+describe("accountLinkService.confirmIdentity (shared by delete account and email change, audit L6)", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        failureGuards.loginIp.status.mockResolvedValue({ locked: false, retryAfter: 0 });
+        failureGuards.login.status.mockResolvedValue({ locked: false, retryAfter: 0 });
+    });
+
+    it("is the sign-in check: wrong password fails both counters, the right one resets the pair", async () => {
+        userDb.listSignInMethods.mockResolvedValue(withPassword);
+        authService.checkPassword.mockResolvedValue(null);
+        await expect(accountLinkService.confirmIdentity({ ...base, password: "wrong", action: "account.email_change" }))
+            .rejects.toMatchObject({ status: 403, errorCode: "INVALID_CREDENTIALS" });
+        expect(failureGuards.login.fail).toHaveBeenCalledWith("alice");
+
+        authService.checkPassword.mockResolvedValue({ id: "u1" });
+        await accountLinkService.confirmIdentity({ ...base, password: "right", action: "account.email_change" });
+        expect(failureGuards.loginIp.reset).toHaveBeenCalledWith("alice|1.2.3.4");
+        expect(accountPurgeDb.anonymizeUser).not.toHaveBeenCalled();
+    });
+
+    it("an OAuth-only account needs a recent sign-in", async () => {
+        userDb.listSignInMethods.mockResolvedValue(oauthOnly);
+        sessionDb.signedInAt.mockResolvedValue(new Date(Date.now() - 11 * 60_000));
+        await expect(accountLinkService.confirmIdentity({ ...base, action: "account.email_change" }))
+            .rejects.toMatchObject({ status: 403, errorCode: "RECENT_SIGN_IN_REQUIRED" });
+    });
+});

@@ -40,6 +40,10 @@ export default function VerifyRequired() {
     const queryClient = useQueryClient()
     const { data: session, status, update } = useSession()
     const { data: me } = useQuery(userQueries.me(status))
+    // A new email needs the current password, or a recent sign-in when the account has none (audit L6).
+    const { data: methods } = useQuery(userQueries.signInMethods(status))
+    // Until the methods load (or if they fail) ask for the password: most accounts have one, and the server decides.
+    const hasPassword = methods?.password ?? true
     const logoutMutation = useLogOut()
 
     const [sending, setSending] = useState(false)
@@ -49,6 +53,8 @@ export default function VerifyRequired() {
     const [email, setEmail] = useState("")
     const [saving, setSaving] = useState(false)
     const [emailError, setEmailError] = useState(null)
+    const [password, setPassword] = useState("")
+    const [passwordError, setPasswordError] = useState(null)
     const leaving = useRef(false)
 
     // Not locked (any more): verified here or elsewhere -> refresh the claim, then go back.
@@ -108,17 +114,24 @@ export default function VerifyRequired() {
             setEmailError(t("verifyRequired.emailInvalid"))
             return
         }
+        if (methods?.password && !password) {
+            setPasswordError(t("verifyRequired.passwordRequired"))
+            return
+        }
         setSaving(true)
         setEmailError(null)
+        setPasswordError(null)
         try {
-            unwrapActionResult(await callWithAuthRetry(() => updateUserProfileAction({ email: value })))
+            unwrapActionResult(await callWithAuthRetry(() => updateUserProfileAction(hasPassword ? { email: value, currentPassword: password } : { email: value })))
             await queryClient.invalidateQueries({ queryKey: userKeys.me() })
             setEditing(false)
             setEmail("")
+            setPassword("")
             setMessage(t("verifyRequired.emailUpdated", { email: maskEmail(value) }))
             setCooldown(COOLDOWN_SEC)
         } catch (err) {
-            setEmailError(err?.message || t("verifyRequired.updateFailed"))
+            if (err?.code === "INVALID_CREDENTIALS") setPasswordError(t("verifyRequired.wrongPassword"))
+            else setEmailError(err?.message || t("verifyRequired.updateFailed"))
         } finally {
             setSaving(false)
         }
@@ -159,22 +172,45 @@ export default function VerifyRequired() {
             {editing && (
                 <form onSubmit={handleChangeEmail} className="flex w-full flex-col gap-2" noValidate>
                     <Label htmlFor="verify-required-email">{t("verifyRequired.newEmail")}</Label>
-                    <div className="flex w-full gap-2">
-                        <Input
-                            id="verify-required-email"
-                            type="email"
-                            autoComplete="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            aria-invalid={Boolean(emailError)}
-                            aria-describedby={emailError ? "verify-required-email-error" : undefined}
-                        />
-                        <Button type="submit" disabled={saving}>
-                            {saving && <Spinner />}
-                            {tc("save")}
-                        </Button>
-                    </div>
+                    <Input
+                        id="verify-required-email"
+                        type="email"
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        aria-invalid={Boolean(emailError)}
+                        aria-describedby={emailError ? "verify-required-email-error" : undefined}
+                    />
                     {emailError && <p id="verify-required-email-error" className="text-sm text-destructive" role="alert">{emailError}</p>}
+                    {hasPassword ? (
+                        <>
+                            <Label htmlFor="verify-required-password">{t("verifyRequired.currentPassword")}</Label>
+                            <div className="flex w-full gap-2">
+                                <Input
+                                    id="verify-required-password"
+                                    type="password"
+                                    autoComplete="current-password"
+                                    value={password}
+                                    onChange={(e) => { setPassword(e.target.value); setPasswordError(null) }}
+                                    aria-invalid={Boolean(passwordError)}
+                                    aria-describedby={passwordError ? "verify-required-password-error" : undefined}
+                                />
+                                <Button type="submit" disabled={saving}>
+                                    {saving && <Spinner />}
+                                    {tc("save")}
+                                </Button>
+                            </div>
+                            {passwordError && <p id="verify-required-password-error" className="text-sm text-destructive" role="alert">{passwordError}</p>}
+                        </>
+                    ) : (
+                        <>
+                            <p className="text-sm text-muted-foreground">{t("verifyRequired.recentSignIn")}</p>
+                            <Button type="submit" disabled={saving} className="self-start">
+                                {saving && <Spinner />}
+                                {tc("save")}
+                            </Button>
+                        </>
+                    )}
                 </form>
             )}
         </section>

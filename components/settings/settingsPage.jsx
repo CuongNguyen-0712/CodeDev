@@ -46,6 +46,7 @@ import {
     LuCircleCheck,
     LuCrop,
     LuImageUp,
+    LuLock,
     LuLoaderCircle,
     LuMail,
     LuPhone,
@@ -288,7 +289,9 @@ function PhotoSection({ data, onSaved }) {
 }
 
 // Shared form logic for the sections that edit text fields on the account.
-function useProfileForm({ data, fields, onSaved, successMessage }) {
+// `extra` is sent along with the changed fields (the current password for an email change);
+// `validateExtra` returns field errors for it.
+function useProfileForm({ data, fields, onSaved, successMessage, extra, validateExtra, onReset }) {
     const { showAlert: alert } = useApp();
     const tRoot = useTranslations();
     const t = useTranslations("settings.personal");
@@ -314,6 +317,7 @@ function useProfileForm({ data, fields, onSaved, successMessage }) {
     const reset = () => {
         setDraft(null);
         setErrors({});
+        onReset?.();
     };
 
     const resetField = (name) => {
@@ -324,7 +328,7 @@ function useProfileForm({ data, fields, onSaved, successMessage }) {
         e.preventDefault();
         if (!isDirty || pending) return;
 
-        const nextErrors = fieldErrors({ ...pick(data, ['surname', 'name', 'email', 'phone']), ...values }, changed, tRoot);
+        const nextErrors = { ...fieldErrors({ ...pick(data, ['surname', 'name', 'email', 'phone']), ...values }, changed, tRoot), ...validateExtra?.() };
         if (Object.keys(nextErrors).length > 0) {
             setErrors(nextErrors);
             alert(400, t("formErrors"));
@@ -333,7 +337,7 @@ function useProfileForm({ data, fields, onSaved, successMessage }) {
 
         setPending(true);
         try {
-            const response = await callWithAuthRetry(() => updateUserProfileAction(changed));
+            const response = await callWithAuthRetry(() => updateUserProfileAction({ ...changed, ...extra }));
             if (response.success) {
                 alert(200, successMessage);
                 await onSaved();
@@ -341,6 +345,8 @@ function useProfileForm({ data, fields, onSaved, successMessage }) {
             } else if (response.code === 'EMAIL_IN_USE') {
                 // Tied to the field it is about, and it stays until the email is changed.
                 setErrors((prev) => ({ ...prev, email: response.message }));
+            } else if (response.code === 'INVALID_CREDENTIALS') {
+                setErrors((prev) => ({ ...prev, currentPassword: tRoot("settings.account.wrongPassword") }));
             } else {
                 alert(response.status || 500, response.message || t("updateFailed"));
             }
@@ -351,7 +357,7 @@ function useProfileForm({ data, fields, onSaved, successMessage }) {
         }
     };
 
-    return { values, errors, pending, isDirty, hasErrors, handleChange, handleSubmit, reset, resetField };
+    return { values, errors, setErrors, pending, isDirty, hasErrors, handleChange, handleSubmit, reset, resetField };
 }
 
 function PersonalSection({ data, onSaved }) {
@@ -443,12 +449,26 @@ function PersonalSection({ data, onSaved }) {
 
 function AccountSection({ data, onSaved }) {
     const t = useTranslations("settings.account");
+    const { status } = useSession();
+    // A new email needs the current password, or a recent sign-in when the account has none (audit L6).
+    const { data: methods } = useQuery(userQueries.signInMethods(status));
+    // Until the methods load (or if they fail) ask for the password: most accounts have one, and the server decides.
+    const hasPassword = methods?.password ?? true;
+    const [currentPassword, setCurrentPassword] = useState('');
     const form = useProfileForm({
         data,
         fields: ACCOUNT_FIELDS,
         onSaved,
         successMessage: t("updated"),
+        extra: hasPassword ? { currentPassword } : {},
+        validateExtra: () => (methods?.password && !currentPassword ? { currentPassword: t("passwordRequired") } : {}),
+        onReset: () => setCurrentPassword(''),
     });
+
+    const handlePasswordChange = (e) => {
+        setCurrentPassword(e.target.value);
+        if (form.errors.currentPassword) form.setErrors(({ currentPassword: _, ...rest }) => rest);
+    };
 
     return (
         <form onSubmit={form.handleSubmit} noValidate>
@@ -474,6 +494,23 @@ function AccountSection({ data, onSaved }) {
                     icon={<LuMail />}
                     autoComplete="email"
                 />
+                {form.isDirty && (hasPassword ? (
+                    <InputGroup
+                        name="currentPassword"
+                        label={t("currentPassword")}
+                        type="password"
+                        value={currentPassword}
+                        onChange={handlePasswordChange}
+                        error={form.errors.currentPassword}
+                        disabled={form.pending}
+                        icon={<LuLock />}
+                        isPassword={true}
+                        autoComplete="current-password"
+                        description={t("currentPasswordHint")}
+                    />
+                ) : (
+                    <p className="text-sm text-muted-foreground">{t("recentSignIn")}</p>
+                ))}
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <span>{t("status")}</span>
                     {data?.email_verified ? (

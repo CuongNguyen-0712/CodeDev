@@ -105,7 +105,12 @@
     "resending": "Đang gửi...",
     "resent": "Đã gửi email",
     "resendSuccess": "Đã gửi email xác minh. Hãy kiểm tra hộp thư.",
-    "resendFailed": "Không thể gửi email xác minh."
+    "resendFailed": "Không thể gửi email xác minh.",
+    "currentPassword": "Mật khẩu hiện tại",
+    "currentPasswordHint": "Cần để đổi email.",
+    "passwordRequired": "Hãy nhập mật khẩu hiện tại.",
+    "wrongPassword": "Mật khẩu không đúng.",
+    "recentSignIn": "Tài khoản của bạn không có mật khẩu, nên chỉ đổi được email trong vòng 10 phút sau khi đăng nhập. Nếu đã lâu hơn, hãy đăng xuất rồi đăng nhập lại trước."
   },
   "preferences": {
     "loading": "Đang tải tùy chọn",

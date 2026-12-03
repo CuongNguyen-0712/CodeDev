@@ -249,7 +249,13 @@ export const accountLinkService = {
      * With a password the owner re-enters it, counted against the sign-in locks with the sign-in error; an
      * OAuth-only account must have signed in within REAUTH_WINDOW_MS instead.
      */
-    deleteAccount: async ({ userId, username, sessionId, password, ip = null }) => {
+    /**
+     * Re-authentication before a sensitive change (delete account, change email; audits B5-1, L6): the current
+     * password, counted like a sign-in (same locks, same error); an OAuth-only account must have signed in within
+     * the last 10 minutes. `action` names the audit event (`<action>.failed`). Status 403, not 401: lib/axios.js
+     * would refresh and replay a 401.
+     */
+    confirmIdentity: async ({ userId, username, sessionId, password, ip = null, action }) => {
         const methods = await userDb.listSignInMethods({ userId });
         if (methods.some((m) => m.provider === "credentials" && m.has_password)) {
             const wrong = () => new ApiError("Invalid credentials, try again", 403, { code: "INVALID_CREDENTIALS", expose: true });
@@ -265,16 +271,20 @@ export const accountLinkService = {
             const user = await authService.checkPassword({ username, password });
             if (user?.id !== userId) {
                 await Promise.all([failureGuards.loginIp.fail(pair), failureGuards.login.fail(username)]);
-                auditAuth("account.delete.failed", { userId, sessionId, ip, reason: "invalid_credentials" });
+                auditAuth(`${action}.failed`, { userId, sessionId, ip, reason: "invalid_credentials" });
                 throw wrong();
             }
             await failureGuards.loginIp.reset(pair);
         } else {
             const signedInAt = await sessionDb.signedInAt({ sessionId, userPublicId: userId });
             if (!signedInAt || new Date(signedInAt).getTime() < Date.now() - REAUTH_WINDOW_MS) {
-                throw new ApiError("Sign in again, then delete your account within 10 minutes.", 403, { code: "RECENT_SIGN_IN_REQUIRED", expose: true });
+                throw new ApiError("Sign in again, then try again within 10 minutes.", 403, { code: "RECENT_SIGN_IN_REQUIRED", expose: true });
             }
         }
+    },
+
+    deleteAccount: async ({ userId, username, sessionId, password, ip = null }) => {
+        await accountLinkService.confirmIdentity({ userId, username, sessionId, password, ip, action: "account.delete" });
 
         const result = await accountPurgeDb.anonymizeUser({ userPublicId: userId });
         if (result.status === "blocked") {

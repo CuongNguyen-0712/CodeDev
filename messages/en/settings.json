@@ -105,7 +105,12 @@
     "resending": "Sending...",
     "resent": "Email sent",
     "resendSuccess": "Verification email sent. Check your inbox.",
-    "resendFailed": "Could not send the verification email."
+    "resendFailed": "Could not send the verification email.",
+    "currentPassword": "Current password",
+    "currentPasswordHint": "Needed to change the email.",
+    "passwordRequired": "Enter your current password.",
+    "wrongPassword": "The password is not correct.",
+    "recentSignIn": "Your account has no password, so the email can be changed only within 10 minutes of signing in. If that was longer ago, sign out and sign in again first."
   },
   "preferences": {
     "loading": "Loading preferences",
