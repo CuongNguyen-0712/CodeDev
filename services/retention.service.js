@@ -25,16 +25,23 @@ async function drain(purge) {
  * Batched so no statement holds locks for long; whatever is left goes in the next run.
  */
 export async function runRetention() {
-    const report = { auth: await cleanupAuthState(), sessionsDeleted: 0, codeRunsCleaned: 0, notificationsDeleted: 0, auditIpsCleared: 0, deadLettersDeleted: 0, deadOutboxDeleted: 0 };
-    try {
-        report.sessionsDeleted = await drain(sessionDb.purgeEnded);
-        report.codeRunsCleaned = await drain(codeRunDb.purgeOld);
-        report.notificationsDeleted = await drain(notificationDb.purgeOld);
-        report.auditIpsCleared = await drain(adminDb.scrubAuditIps);
-        report.deadLettersDeleted = await drain(deadLetterDb.purgeOld);
-        report.deadOutboxDeleted = await drain(sessionDb.purgeDeadOutbox);
-    } catch (error) {
-        console.error("[retention] failed:", error?.message);
+    const report = { auth: {}, sessionsDeleted: 0, codeRunsCleaned: 0, notificationsDeleted: 0, auditIpsCleared: 0, deadLettersDeleted: 0, deadOutboxDeleted: 0 };
+    const steps = {
+        auth: () => cleanupAuthState(),
+        sessionsDeleted: () => drain(sessionDb.purgeEnded),
+        codeRunsCleaned: () => drain(codeRunDb.purgeOld),
+        notificationsDeleted: () => drain(notificationDb.purgeOld),
+        auditIpsCleared: () => drain(adminDb.scrubAuditIps),
+        deadLettersDeleted: () => drain(deadLetterDb.purgeOld),
+        deadOutboxDeleted: () => drain(sessionDb.purgeDeadOutbox),
+    };
+    // Each step on its own: one failing purge must not skip the others that night.
+    for (const [name, run] of Object.entries(steps)) {
+        try {
+            report[name] = await run();
+        } catch (error) {
+            console.error(`[retention] step ${name} failed:`, error?.message);
+        }
     }
     return report;
 }

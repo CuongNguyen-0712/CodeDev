@@ -24,4 +24,16 @@ describe("runRetention", () => {
         expect(m.scrubAuditIps).toHaveBeenCalledTimes(2); // batch was full, so it went again
         expect(report).toMatchObject({ auditIpsCleared: 1003, deadLettersDeleted: 2, deadOutboxDeleted: 4 });
     });
+
+    /** D2-a: one failing purge no longer skips the ones after it. */
+    it("keeps running the remaining steps when one throws, and logs the step name", async () => {
+        const log = vi.spyOn(console, "error").mockImplementation(() => {});
+        m.scrubAuditIps.mockRejectedValueOnce(new Error("boom"));
+        m.deadPurge.mockResolvedValueOnce(2);
+        m.outboxPurge.mockResolvedValueOnce(4);
+        const report = await runRetention();
+        expect(report).toMatchObject({ auditIpsCleared: 0, deadLettersDeleted: 2, deadOutboxDeleted: 4 });
+        expect(log).toHaveBeenCalledWith(expect.stringContaining("auditIpsCleared"), "boom");
+        log.mockRestore();
+    });
 });
