@@ -93,13 +93,13 @@ describe("code runner: isolation", () => {
 
     it("denies file system, child processes and worker threads", async () => {
         const attempts = [
-            "return process.getBuiltinModule('fs').readFileSync('package.json','utf8')",
-            "process.getBuiltinModule('fs').writeFileSync('pwned.txt','x'); return 1",
-            "return String(process.getBuiltinModule('child_process').execSync('whoami'))",
-            "new (process.getBuiltinModule('worker_threads').Worker)('1', { eval: true }); return 1",
+            "return (await import('node:fs')).readFileSync('package.json','utf8')",
+            "(await import('node:fs')).writeFileSync('pwned.txt','x'); return 1",
+            "return String((await import('node:child_process')).execSync('whoami'))",
+            "new ((await import('node:worker_threads')).Worker)('1', { eval: true }); return 1",
         ];
         for (const body of attempts) {
-            const r = await runOne(server.url, `function solve(){ ${body} }`);
+            const r = await runOne(server.url, `async function solve(){ ${body} }`);
             expect(r.ok, body).toBe(false);
             expect(r.error).toMatch(/restricted|ERR_ACCESS_DENIED/);
         }
@@ -114,7 +114,7 @@ describe("code runner: isolation", () => {
     });
 
     it("ignores results forged by user code", async () => {
-        const r = await runOne(server.url, "function solve(){ process.getBuiltinModule('fs').writeSync(3, '{\"ok\":true,\"output\":\"FAKE\"}\\n'); return 'real' }");
+        const r = await runOne(server.url, "async function solve(){ (await import('node:fs')).writeSync(3, '{\"ok\":true,\"output\":\"FAKE\"}\\n'); return 'real' }");
         expect(r.output).toBe("real");
     });
 
@@ -143,6 +143,66 @@ describe("code runner: isolation", () => {
     it("finishes when user code leaves timers running", async () => {
         const r = await runOne(server.url, "function solve(){ setInterval(() => {}, 5); return 'done' }");
         expect(r).toMatchObject({ ok: true, output: "done" });
+    });
+
+    // The result nonce lives in the runner's memory: a wrong solution that reads it (heap snapshot,
+    // diagnostic report, inspector) could write a forged result line and exit before the runner reports.
+    describe.each([
+        ["v8 heap snapshot via process.getBuiltinModule", "let t = ''; for await (const c of process.getBuiltinModule('v8').getHeapSnapshot()) t += c; return t;"],
+        ["v8 heap snapshot via import('node:v8')", "const v8 = await import('node:v8'); let t = ''; for await (const c of (v8.getHeapSnapshot || v8.default.getHeapSnapshot)()) t += c; return t;"],
+        ["process.report", "return JSON.stringify(process.report.getReport());"],
+        ["inspector", "const { Session } = await import('node:inspector'); const s = new Session(); s.connect(); const r = await new Promise((ok) => s.post('Runtime.evaluate', { expression: 'JSON.stringify(Object.keys(globalThis))' }, (e, v) => ok(JSON.stringify(v)))); return r;"],
+    ])("reading the nonce through %s", (_name, read) => {
+        it("cannot forge a PASS for a wrong solution", async () => {
+            const harness = "async function __harness() { return (await solve()) === 'right' ? 'PASS' : 'FAIL'; }";
+            const code = `async function memory() { ${read} }
+async function solve() {
+    try {
+        const fs = await import('node:fs');
+        const text = await memory();
+        for (const [, nonce] of text.matchAll(/"([0-9a-f]{48})"/g)) {
+            fs.writeSync(3, nonce + JSON.stringify({ ok: true, output: 'PASS', logs: [], unhandled: [], timeMs: 1 }) + '\\n');
+        }
+        process.exit(0);
+    } catch { return 'wrong'; }
+}`;
+            const res = await post(server.url, { code, harness, entry: "solve", timeLimitMs: 5000, tests: [{ id: "t", input: null }] });
+            const r = (await res.json()).results.t;
+            expect(r.output).not.toBe("PASS");
+            expect(r.ok && r.output).not.toBe("PASS");
+        }, 20_000);
+    });
+
+    describe("harness scope (L16)", () => {
+        const grade = async (code, harness) => {
+            const res = await post(server.url, { code, harness, entry: "solve", tests: [{ id: "t", input: null }] });
+            return (await res.json()).results.t;
+        };
+
+        it("keeps the harness's data private (only functions are shared)", async () => {
+            const harness = "const want = { v: 'right' };\nasync function __harness() { return solve() === want.v ? 'PASS' : 'FAIL'; }";
+            const r = await grade("try { want.v = 0 } catch {}\nfunction solve(){ return 0 }", harness);
+            expect(r.ok && r.output).not.toBe("PASS");
+            expect((await grade("function solve(){ return 'right' }", harness)).output).toBe("PASS");
+        });
+
+        it("lets user declarations shadow names the harness shares", async () => {
+            const harness = "function memo(f) { return f; }\nconst cases = [[1, 2]];\n" +
+                "async function __harness() { return cases.every(([a, b]) => solve(a) === b) ? 'PASS' : 'FAIL'; }";
+            const r = await grade("const memo = (f) => f;\nconst cases = 5;\nfunction solve(x){ return memo(x + 1) }", harness);
+            expect(r).toMatchObject({ ok: true, output: "PASS" });
+        });
+
+        it("captures typed arrays (an unlisted global would be read live)", async () => {
+            const harness = "async function __harness() { return new Uint8Array([1, 2]).length === 2 && solve() === 'right' ? 'PASS' : 'FAIL'; }";
+            const r = await grade("globalThis.Uint8Array = function () { return { length: 2 } };\nfunction solve(){ return 'right' }", harness);
+            expect(r.output).toBe("PASS");
+            const wrong = await grade("globalThis.Uint8Array = function () { return { length: 2 } };\nfunction solve(){ return 0 }", harness);
+            expect(wrong.ok && wrong.output).not.toBe("PASS");
+            const spoof = "globalThis.Uint8Array = function () { return { length: 2 } };\nfunction solve(){ return 'right' }";
+            const strict = "async function __harness() { return new Uint8Array([1, 2]) instanceof Uint8Array && solve() === 'right' ? 'PASS' : 'FAIL'; }";
+            expect((await grade(spoof, strict)).output).toBe("PASS");
+        });
     });
 
     // L16: a wrong solution that patches built-ins or globals the harness uses must still fail.

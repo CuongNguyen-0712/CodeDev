@@ -68,8 +68,9 @@ describe("per-learner concurrent code run cap (M6)", () => {
         const run = executeTests(job("u1"));
         await vi.waitFor(() => expect(pending).toHaveLength(1));
         const [ttl] = [...held.values()];
-        expect(ttl).toBeGreaterThan(60);
-        expect(ttl).toBeLessThanOrEqual(150);
+        // jobBudgetMs(1 test, 1000 ms) = 68 s; Vercel may run it twice with 15 s each on top.
+        expect(ttl).toBeGreaterThanOrEqual(2 * (68 + 15));
+        expect(ttl).toBeLessThanOrEqual(400);
         pending[0].resolve(ok());
         await run;
     });

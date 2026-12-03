@@ -189,7 +189,7 @@ function cleanSlot(user) {
 
 function prepareSlot(user, job) {
     fs.mkdirSync(user.dir, { mode: 0o700 });
-    spawnSync("/usr/bin/mount", ["-t", "tmpfs", "-o", `${SLOT_TMPFS},uid=${user.uid},gid=${user.gid}`, "tmpfs", user.dir], { stdio: "ignore" });
+    const mounted = spawnSync("/usr/bin/mount", ["-t", "tmpfs", "-o", `${SLOT_TMPFS},uid=${user.uid},gid=${user.gid}`, "tmpfs", user.dir], { stdio: "ignore" }).status === 0;
     fs.chownSync(user.dir, user.uid, user.gid);
     const own = (p) => fs.chownSync(p, user.uid, user.gid);
     const write = (name, content) => {
@@ -201,6 +201,7 @@ function prepareSlot(user, job) {
     own(path.join(user.dir, "tmp"));
     if (job.mode === "stdio") write(job.lang.file, job.code);
     if (job.language === "csharp") write("main.runtimeconfig.json", fs.readFileSync("/opt/codedev/csharp/main.runtimeconfig.json"));
+    return mounted;
 }
 
 function userEnv(user) {
@@ -360,10 +361,11 @@ async function runFunction(user, job, test) {
     const job = readJob(jobId);
     const unlock = lockSlot(user);
 
-    const response = { compile: null, results: {} };
+    // slotTmpfs: false = the per-slot tmpfs could not be mounted (expected under compose, not on Vercel).
+    const response = { compile: null, slotTmpfs: null, results: {} };
     try {
         cleanSlot(user);
-        prepareSlot(user, job);
+        response.slotTmpfs = prepareSlot(user, job);
         response.compile = job.mode === "function" ? { ok: true, error: null, timeMs: 0 } : await compile(user, job);
         for (const test of job.tests) {
             response.results[test.id] = !response.compile.ok

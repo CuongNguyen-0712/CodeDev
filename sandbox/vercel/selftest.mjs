@@ -196,12 +196,13 @@ test("memory limit: function mode cannot hold 1 GB of ArrayBuffers", async () =>
 test("file count: many small files hit the inode limit and the slot still works", async () => {
     const code = "import os\nn=0\ntry:\n    while n<200000:\n        open(f'f{n}','w').close(); n+=1\nexcept OSError as e: print(e.errno)\nprint(n)";
     const r = await job("run04", { language: "python", timeLimitMs: 10000, code, tests: [{ id: "a", input: "" }] });
+    assert.equal(typeof r.slotTmpfs, "boolean");
     const lines = text(one(r)).split("\n");
     assert.equal(lines[0], "28", `no ENOSPC: ${lines.join(" ")}`);
     assert.ok(Number(lines[1]) < 200000, `created ${lines[1]} files`);
     const again = await job("run04", { language: "python", code: "open('x','w').write('1'); print(open('x').read())", tests: [{ id: "a", input: "" }] });
     assert.equal(text(one(again)), "1");
-    return `${lines[1]} files`;
+    return `${lines[1]} files, slot tmpfs ${r.slotTmpfs ? "mounted" : "not mounted"}`;
 });
 
 test("Go cache: shared std cache is read-only and covers net/http", async () => {

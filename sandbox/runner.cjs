@@ -26,10 +26,15 @@ const { Script } = require("node:vm");
 // Captured before user code runs: user code can replace globals (`globalThis.JSON = ...`), so the
 // runner (below) and the harness (as parameters of its factory) only use these references.
 const { JSON, Object, Function, Array, Promise, String, Error, Math, setTimeout } = globalThis;
+// Rule: every ECMAScript global plus the Node web APIs a harness may use. A global missing here is
+// still read live by the harness, so add it before a harness relies on it.
 const HARNESS_GLOBALS = [
-    "Object", "Array", "Number", "Boolean", "String", "Symbol", "BigInt", "Date", "Promise", "RegExp",
-    "Error", "TypeError", "RangeError", "JSON", "Math", "Reflect", "Proxy", "Intl", "Map", "Set", "WeakMap", "WeakSet",
-    "parseInt", "parseFloat", "isNaN", "isFinite", "encodeURIComponent", "decodeURIComponent",
+    "Object", "Function", "Array", "Number", "Boolean", "String", "Symbol", "BigInt", "Date", "Promise", "RegExp",
+    "Error", "TypeError", "RangeError", "SyntaxError", "ReferenceError", "EvalError", "URIError", "AggregateError",
+    "JSON", "Math", "Reflect", "Proxy", "Intl", "Map", "Set", "WeakMap", "WeakSet", "WeakRef", "FinalizationRegistry", "Iterator",
+    "ArrayBuffer", "SharedArrayBuffer", "DataView", "Atomics", "Int8Array", "Uint8Array", "Uint8ClampedArray", "Int16Array",
+    "Uint16Array", "Int32Array", "Uint32Array", "Float32Array", "Float64Array", "BigInt64Array", "BigUint64Array",
+    "parseInt", "parseFloat", "isNaN", "isFinite", "encodeURI", "decodeURI", "encodeURIComponent", "decodeURIComponent",
     "setTimeout", "clearTimeout", "setInterval", "clearInterval", "setImmediate", "clearImmediate", "queueMicrotask",
     "structuredClone", "atob", "btoa", "Buffer", "URL", "URLSearchParams", "DOMException", "AbortController", "AbortSignal",
     "Event", "EventTarget", "TextEncoder", "TextDecoder", "ReadableStream", "WritableStream", "TransformStream",
@@ -165,6 +170,21 @@ for (const name of ["kill", "_kill", "binding", "_linkedBinding", "dlopen", "_de
     } catch { /* not present on this platform */ }
 }
 
+// The nonce is in this process's memory: nothing may read it back. --permission already denies the
+// inspector and /proc/self/*; v8 heap snapshots, object queries, V8 flags (natives syntax) and the
+// diagnostic report are removed here, on the module object and on its ESM namespace
+// (import("node:v8")), then process.getBuiltinModule goes too.
+const lockDown = (target, names) => {
+    for (const name of names) {
+        try {
+            Object.defineProperty(target, name, { value: undefined, writable: false, configurable: false });
+        } catch { /* already locked */ }
+    }
+};
+lockDown(require("node:v8"), ["getHeapSnapshot", "writeHeapSnapshot", "queryObjects", "setFlagsFromString", "setHeapSnapshotNearHeapLimit"]);
+require("node:module").syncBuiltinESMExports();
+lockDown(process, ["report", "getBuiltinModule"]);
+
 (async () => {
     try {
         // A top-level `return` in the user code would replace what its factory hands to the harness.
@@ -193,10 +213,14 @@ for (const name of ["kill", "_kill", "binding", "_linkedBinding", "dlopen", "_de
         }
 
         // The user code gets what the harness declares for it (e.g. `memo`), then hands over its bindings.
-        const given = toUser.filter((_, i) => shared[i] !== undefined);
+        // Only functions: the harness's data (expected cases, counters) stays private. They are parameters
+        // of an outer function and the user code runs in an inner one, so its own top-level declarations
+        // of the same names shadow them instead of failing as redeclarations.
+        const isShared = (value) => typeof value === "function";
+        const given = toUser.filter((_, i) => isShared(shared[i]));
         const fromUserValues = new Function(...given,
-            code + "\n;\nreturn [typeof __source !== \"undefined\" ? __source : undefined, ..." + valuesOf(fromUser) + "];"
-        )(...shared.filter((value) => value !== undefined));
+            "return (function () {\n" + code + "\n;\nreturn [typeof __source !== \"undefined\" ? __source : undefined, ..." + valuesOf(fromUser) + "];\n})();"
+        )(...shared.filter(isShared));
         bindUser(fromUserValues);
         const exported = { entry: entry ? fromUserValues[1 + fromUser.indexOf(entry)] ?? null : null, harness: harnessFn };
 

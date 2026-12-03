@@ -75,7 +75,7 @@ large, 503 + `Retry-After` when `MAX_CONCURRENCY` jobs run and `MAX_QUEUE` wait.
 | Network | `internal` network: no egress, no host, no metadata endpoint, cannot reach redis/postgres or the app (the app talks to it through `sandbox-gateway`, never on this network); no published port |
 | Secrets | the sandbox gets only `CODE_RUNNER_TOKEN`; no database, auth or storage credentials. No Docker socket anywhere |
 | Process (per test) | `node --frozen-intrinsics --permission`: no file system access (except reading `runner.cjs`), no child processes, no worker threads, no native addons; empty environment; `--max-old-space-size` = challenge limit; SIGKILL after the time limit + 1 s start-up |
-| Runner | `process.kill`, `process.binding`, `dlopen`... removed before user code (same uid could otherwise signal the server or other runs); result read only from the line carrying a per-run nonce on fd 3 (user output cannot pass for it); logs, output and stderr capped |
+| Runner | `process.kill`, `process.binding`, `dlopen`... removed before user code (same uid could otherwise signal the server or other runs); nothing can read the runner's memory back (v8 heap snapshots, `queryObjects`, `setFlagsFromString`, `process.report` and `process.getBuiltinModule` removed; the inspector and `/proc/self/*` denied by `--permission`); result read only from the line carrying a per-run nonce on fd 3 (user output cannot pass for it); logs, output and stderr capped |
 | Server | token checked with `timingSafeEqual`, body ≤ 512 KB, source ≤ 64 KB, input ≤ 128 KB per test, bounded concurrency and queue (backpressure), graceful drain on SIGTERM |
 
 Verified by `__tests__/sandbox/runner.integration.test.js` (process layer) and by running the
@@ -99,6 +99,10 @@ internet, 169.254.169.254, the host and `redis` all unreachable), `CapEff` 0, re
   still share one realm and pass live objects and functions to each other, so user code can still
   misbehave through what it is handed (a returned object's getters, a callback). Closing that needs a
   full membrane between two realms; not planned.
+- Harness authors (L16): the harness reaches user code only through the names it mentions (the entry,
+  helpers, `__source`); user code reaches only the harness's top-level *functions* it mentions (a provided
+  `memo`), never its data. Globals the harness uses must be in `HARNESS_GLOBALS` (sandbox/runner.cjs:
+  every ECMAScript global plus the listed web APIs); any other global is read live and user code can replace it.
 - CPU-heavy code is limited by the per-test time limit, `prlimit --cpu` and `cpus: 2`.
 - Production on Vercel cannot reach a Docker sandbox. Enabling server grading there needs the
   sandbox hosted somewhere reachable over TLS (keep the token secret, restrict by network).
