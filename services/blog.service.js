@@ -5,6 +5,7 @@ import { userDb } from "@/db/user.db";
 import { BLOG_LIMITS, coverImage, extractImageUrls, makeExcerpt, postSlug, readingMinutes } from "@/lib/blog/text.mjs";
 import { MAJOR_SLUGS, majorTopics } from "@/lib/blog/majors.mjs";
 import { mediaOrigins } from "@/lib/media/mediaOrigins.mjs";
+import { scheduleBlogPublish } from "@/lib/blog/publishEvent";
 import { checkScheduleAt } from "@/lib/blog/scheduleCheck.mjs";
 import { nextStatus } from "@/lib/blog/status.mjs";
 import { withTransaction } from "@/lib/dbTransaction";
@@ -96,6 +97,7 @@ async function applyWrite(client, { user, current, input, scheduleAt = null, reg
 // After the transaction: revalidate, tell the author about rewards, shape the reply (extra: fields only commit returns).
 async function finishWrite(userId, result, extra = {}) {
     revalidateAfter(result);
+    if (result.status === "scheduled" && result.scheduledAt) await scheduleBlogPublish(result.scheduledAt);
     const { id, slug, status, reward } = result;
     const out = { id, slug, status, ...extra };
     if (!reward) return out;
