@@ -74,7 +74,9 @@ export const blogScheduledPublish = inngest.createFunction(
     { id: "blog-scheduled-publish", triggers: [{ cron: "0 * * * *" }, { event: "blog/post.scheduled" }], concurrency: 1, retries: 2 },
     async ({ event, step }) => {
         const at = event?.data?.at;
-        if (at && new Date(at).getTime() > Date.now()) await step.sleepUntil("wait-until-due", at);
+        // 5s past the time, as announcement.db.js allows: a clock a little ahead of the database
+        // would otherwise wake up before the post is due and leave it to the hourly cron.
+        if (at && new Date(at).getTime() > Date.now()) await step.sleepUntil("wait-until-due", new Date(new Date(at).getTime() + 5000).toISOString());
 
         let published = 0;
         for (let batch = 0; batch < MAX_BATCHES; batch++) {

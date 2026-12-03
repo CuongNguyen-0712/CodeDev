@@ -57,7 +57,7 @@ describe("blogScheduledPublish", () => {
     it("waits until a future time, then publishes; a stale event publishes nothing", async () => {
         const at = new Date(Date.now() + HOUR).toISOString();
         const out = await run({ data: { at } });
-        expect(step.sleepUntil).toHaveBeenCalledWith("wait-until-due", at);
+        expect(step.sleepUntil).toHaveBeenCalledWith("wait-until-due", new Date(new Date(at).getTime() + 5000).toISOString());
         expect(publishDue).toHaveBeenCalledTimes(1);
         expect(out).toEqual({ published: 0 });
     });
