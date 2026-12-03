@@ -90,6 +90,7 @@ export default function PaymentsPage() {
             <TabBar tabs={TABS} value={tab} onChange={(key) => update({ tab: key, status: "" })} label="Payments view" />
 
             <Toolbar
+                active={[effectiveStatus, filters.from || filters.to].filter(Boolean).length}
                 search={<ListSearch className="" value={provider} normalize={providerKey} onChange={(value) => update({ provider: value })} label="Filter by provider" placeholder="Provider" maxLength={30} inputClassName="w-40" delay={300} />}
                 filters={<>
                 <Select value={effectiveStatus || "any"} onValueChange={(value) => update({ status: value === "any" ? "" : value })}>

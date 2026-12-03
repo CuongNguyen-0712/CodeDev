@@ -101,6 +101,7 @@ export default function UserList() {
             <TabBar tabs={TABS} value={tab} onChange={(key) => update({ tab: key })} counts={counts} label="Account state" />
 
             <Toolbar
+                active={[role, joinedFrom || joinedTo].filter(Boolean).length}
                 search={<ListSearch className="" value={q} normalize={trim} onChange={(value) => update({ q: value })} label="Search users" placeholder="Username, email or id" delay={300} />}
                 filters={<>
                 <Select value={role || "any"} onValueChange={(value) => update({ role: value === "any" ? "" : value })}>

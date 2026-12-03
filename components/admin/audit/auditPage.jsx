@@ -128,6 +128,7 @@ export default function AuditPage() {
                 actions={<>{filtered && <Button variant="outline" size="sm" onClick={clear}>Clear filters</Button>}<ExportLink kind="audit" filters={filters} /></>}
             />
             <Toolbar
+                active={[filters.action, filters.target, filters.actor, filters.targetId, custom, !custom && filters.range !== "7d"].filter(Boolean).length}
                 search={<ListSearch className="" value={filters.q} onChange={(value) => update({ q: value })} label="Action, target id or actor" delay={300} />}
                 filters={<>
                     <Select value={custom ? "custom" : filters.range} onValueChange={(value) => update({ range: value, from: "", to: "" })}>

@@ -167,7 +167,7 @@ export default function EnrollmentsPage() {
 
     return (
         <>
-            <Toolbar filters={<>
+            <Toolbar active={[course, user].filter(Boolean).length} filters={<>
                 <Select value={course || "any"} onValueChange={(value) => update({ course: value === "any" ? "" : value })}>
                     <SelectTrigger className="w-64" aria-label="Filter by course"><SelectValue /></SelectTrigger>
                     <SelectContent>

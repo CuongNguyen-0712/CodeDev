@@ -89,7 +89,7 @@ export default function BarChart({ data, label, height = 180, className, formatL
             <div
                 aria-live="polite"
                 className={cn(
-                    "pointer-events-none absolute z-10 -translate-y-full rounded-md border border-border bg-popover px-2.5 py-1.5 text-xs whitespace-nowrap text-popover-foreground shadow-sm",
+                    "pointer-events-none absolute z-10 w-max -translate-y-full rounded-md border border-border bg-popover px-2.5 py-1.5 text-xs whitespace-nowrap text-popover-foreground shadow-sm [&_p]:[overflow-wrap:normal]",
                     shown ? tipAlign : "sr-only"
                 )}
                 style={shown ? { left: tipCenter, top: tipTop } : undefined}

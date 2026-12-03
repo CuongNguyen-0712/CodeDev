@@ -164,6 +164,7 @@ export default function RunList() {
             <TabBar tabs={TABS} value={tab} onChange={(key) => update({ tab: key })} counts={first?.counts} label="Run state" />
 
             <Toolbar
+                active={[language, type, user, challenge, windowed && (from || to)].filter(Boolean).length}
                 search={<ListSearch className="" value={q} normalize={trim} onChange={(value) => update({ q: value })} label="Search by run id" delay={300} />}
                 filters={<>
                 {user && <ScopeChip kind="Learner" label={runs[0]?.username ?? user} onClear={() => update({ user: "" })} />}

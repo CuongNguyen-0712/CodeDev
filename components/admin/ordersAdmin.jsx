@@ -177,6 +177,7 @@ export default function OrdersAdmin() {
 
     const filterBar = (
         <Toolbar
+            active={[status, filters.from || filters.to, user].filter(Boolean).length}
             search={<ListSearch className="" value={q} onChange={(value) => update({ q: value })} label="Order id or buyer username" delay={300} />}
             filters={<>
             {user && <ScopeChip kind="Buyer" label={data[0]?.username ?? user} onClear={() => update({ user: "" })} />}
