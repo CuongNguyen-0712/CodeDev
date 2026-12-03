@@ -443,12 +443,9 @@
     }
 
     /* Long unbroken strings (URLs, ids, usernames) wrap instead of widening the page.
-       Table cells use anywhere: break-word does not shrink a column's minimum width. */
-    :where(h1, h2, h3, h4, h5, h6, p, li, dd, dt, blockquote, figcaption, label) {
-        overflow-wrap: break-word;
-    }
-
-    :where(td, th) {
+       anywhere, not break-word: break-word leaves the min-content width at the whole string, so a
+       fit-content box (flex items-start, table cell) still grows to it. Words that fit never break. */
+    :where(h1, h2, h3, h4, h5, h6, p, li, dd, dt, blockquote, figcaption, label, td, th) {
         overflow-wrap: anywhere;
     }
 
