@@ -35,6 +35,12 @@ function urlForImage(source) {
 }
 
 
+// Only http(s), mailto and site-relative links; javascript:, data: and protocol-relative (//) are dropped.
+const safeHref = (raw) => {
+    const href = typeof raw === "string" ? raw.trim() : "";
+    return /^(https?:|mailto:)/i.test(href) || (href.startsWith("/") && !href.startsWith("//")) ? href : null;
+};
+
 function Callout({ value }) {
     const t = useTranslations("shell.portableText");
     const { type, content, title } = value || {};
@@ -215,7 +221,8 @@ export default function PortableTextRenderer({ value, types = null }) {
                     underline: ({ children }) => <u className="lesson_underline">{children}</u>,
                     "strike-through": ({ children }) => <del className="lesson_strike">{children}</del>,
                     link: ({ value, children }) => {
-                        const href = value?.href || "#";
+                        const href = safeHref(value?.href);
+                        if (!href) return <>{children}</>;
                         const isExternal = href.startsWith("http://") || href.startsWith("https://");
                         return (
                             <a
