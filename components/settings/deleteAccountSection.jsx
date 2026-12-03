@@ -1,13 +1,15 @@
 'use client';
 
 import { useId, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 
+import { authClient } from "@/clients/auth.client";
 import { userClient } from "@/clients/user.client";
 import { userQueries } from "@/queries/user.query";
-import { useLogOut } from "@/mutations/auth.mutation";
+import { markSigningOut } from "@/lib/authSignal";
+import { LANDING_PATH, leaveSignedOut } from "@/lib/authNavigation";
 
 import { ErrorReload } from "@/components/ui/error";
 
@@ -43,7 +45,8 @@ function DeleteAccountDialog({ hasPassword, onClose }) {
     const [confirm, setConfirm] = useState("");
     const [errors, setErrors] = useState({});
     const [busy, setBusy] = useState(false);
-    const logout = useLogOut();
+    const queryClient = useQueryClient();
+    const sessionId = session?.user?.sessionId;
 
     const handleDelete = async () => {
         const next = {};
@@ -53,9 +56,13 @@ function DeleteAccountDialog({ hasPassword, onClose }) {
         if (Object.keys(next).length) return;
 
         setBusy(true);
+        // The server ends every session of the account: without this flag the session watcher takes that for a
+        // remote revocation and opens the "Session ended" error page.
+        markSigningOut();
         try {
             await userClient.deleteAccount({ confirm: confirm.trim(), password: hasPassword ? password : undefined });
         } catch (err) {
+            markSigningOut(false);
             setBusy(false);
             const message = err?.message || t("failed");
             // The server's code; apiClient's `code` can be axios' own (ERR_BAD_REQUEST).
@@ -64,8 +71,9 @@ function DeleteAccountDialog({ hasPassword, onClose }) {
             setErrors({ [field]: code === "LAST_SUPER_ADMIN" ? t("lastSuperAdmin") : message });
             return;
         }
-        // The server already ended every session of the deleted account.
-        logout.mutate();
+        // The server already ended every session: clear this tab's cookies (as the session watcher does), then leave.
+        await authClient.clearEndedSession(sessionId);
+        leaveSignedOut(queryClient, { target: LANDING_PATH, sessionId, userId: session?.user?.id });
     };
 
     const clear = (key) => { if (errors[key] || errors.form) setErrors({}); };
