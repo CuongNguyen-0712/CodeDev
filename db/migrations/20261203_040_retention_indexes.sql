@@ -21,6 +21,7 @@ BEGIN
     END IF;
     -- Retention: the IP address may be cleared (never changed to another value) once it is old enough.
     IF TG_OP = 'UPDATE' AND NEW.ip_address IS NULL AND OLD.ip_address IS NOT NULL
+       AND OLD.created_at < now() - interval '180 days'
        AND NEW.actor_id IS NOT DISTINCT FROM OLD.actor_id
        AND NEW.reason IS NOT DISTINCT FROM OLD.reason
        AND NEW.before IS NOT DISTINCT FROM OLD.before

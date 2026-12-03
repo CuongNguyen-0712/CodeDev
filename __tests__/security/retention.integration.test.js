@@ -49,7 +49,8 @@ describe.skipIf(!hasDb)("retention jobs (PostgreSQL)", () => {
         await expect(sql(`UPDATE identity.audit_log SET ip_address = '9.9.9.9' WHERE id = $1`, [id])).rejects.toThrow(/append-only/);
         await expect(sql(`UPDATE identity.audit_log SET ip_address = NULL, reason = 'x' WHERE id = $1`, [id])).rejects.toThrow(/append-only/);
         await expect(sql(`DELETE FROM identity.audit_log WHERE id = $1`, [id])).rejects.toThrow(/append-only/);
-        await sql(`UPDATE identity.audit_log SET ip_address = NULL WHERE id = $1`, [id]);
+        // A recent row keeps its IP: only rows past the 180-day retention may lose it.
+        await expect(sql(`UPDATE identity.audit_log SET ip_address = NULL WHERE id = $1`, [id])).rejects.toThrow(/append-only/);
     });
 
     it("deletes dead letters older than 30 days, open or resolved, in batches", async () => {
