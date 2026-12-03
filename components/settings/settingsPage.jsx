@@ -28,6 +28,7 @@ import PreferencesSection from "@/components/settings/preferencesSection";
 import PrivacySection from "@/components/settings/privacySection";
 import BlockedPeopleSection from "@/components/settings/blockedPeopleSection";
 import WebPushSection from "@/components/settings/webPushSection";
+import DeleteAccountSection from "@/components/settings/deleteAccountSection";
 import AvatarCropDialog from "@/components/settings/avatarCropDialog";
 import AvatarHistory from "@/components/settings/avatarHistory";
 import { InputGroup, TextAreaGroup } from "@/components/ui/input";
@@ -715,6 +716,14 @@ export default function SettingsPage({ viewerId }) {
                         description={tSections("sessions.description")}
                     >
                         <SessionsSection />
+                    </SettingsSection>
+
+                    <SettingsSection
+                        id="settings-delete"
+                        title={tSections("delete.title")}
+                        description={tSections("delete.description")}
+                    >
+                        <DeleteAccountSection />
                     </SettingsSection>
                 </div>
             )}

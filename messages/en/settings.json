@@ -24,7 +24,8 @@
     "privacy": { "title": "Privacy", "description": "Who can see your profile, your courses and your place on the leaderboard." },
     "blocked": { "title": "Blocked people", "description": "People you blocked cannot message you. Unblock someone to let them write to you again." },
     "signIn": { "title": "Sign-in methods", "description": "Ways you can sign in to this account. Keep at least one." },
-    "sessions": { "title": "Active sessions", "description": "Devices signed in to your account. Sign out any you do not recognise." }
+    "sessions": { "title": "Active sessions", "description": "Devices signed in to your account. Sign out any you do not recognise." },
+    "delete": { "title": "Delete account", "description": "Remove your personal data from CodeDev for good." }
   },
   "photo": {
     "chooseImage": "Choose image",
@@ -225,5 +226,21 @@
   "meta": {
     "title": "Settings | CodeDev",
     "description": "Manage your account settings and preferences"
+  },
+  "deleteAccount": {
+    "loading": "Loading sign-in methods",
+    "loadError": "Could not load your sign-in methods",
+    "hint": "Your profile, messages, uploads, drafts and code are deleted, and every device is signed out. Purchase records are kept without your name. This cannot be undone.",
+    "open": "Delete account",
+    "title": "Delete @{username} permanently?",
+    "description": "Your personal data is deleted now and cannot be recovered. Published blog posts stay, shown as a deleted user.",
+    "recentSignIn": "Your account has no password, so it can be deleted only within 10 minutes of signing in. If that was longer ago, sign out and sign in again first.",
+    "password": "Current password",
+    "typeToConfirm": "Type {username} to confirm",
+    "typeError": "Type {username} to confirm.",
+    "passwordRequired": "Enter your password.",
+    "failed": "Could not delete your account. Please try again.",
+    "cancel": "Cancel",
+    "confirm": "Delete my account"
   }
 }
