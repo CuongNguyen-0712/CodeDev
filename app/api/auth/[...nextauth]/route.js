@@ -15,7 +15,7 @@ import {
 import { auditAuth, withAuthAudit } from "@/lib/authAudit";
 import { readAuthToken } from "@/lib/session";
 import { verifiedProviderEmail } from "@/lib/oauthEmail";
-import { splitDisplayName, usernameBase } from "@/lib/username";
+import { capName, splitDisplayName, usernameBase } from "@/lib/username";
 import { accountLinkService } from "@/services/accountLink.service";
 import { authService } from "@/services/auth.service";
 
@@ -103,7 +103,7 @@ async function providerSignIn({ user, account, profile }) {
 
     const fallbackName = provider === "github" ? profile?.login : email.split("@")[0];
     const names = provider === "google" && profile?.given_name
-        ? { surname: profile.family_name || profile.given_name, name: profile.given_name }
+        ? { surname: capName(profile.family_name || profile.given_name), name: capName(profile.given_name) }
         : splitDisplayName(profile?.name, fallbackName);
 
     try {
