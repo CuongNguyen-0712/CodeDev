@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 
+import { errorResponse } from "@/lib/error/apiError";
 import { readLinkCookie, clearLinkCookie } from "@/lib/authCookies";
+import { assertSameOrigin } from "@/lib/requestGuard";
 import { maskEmail } from "@/lib/utils";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -22,8 +24,13 @@ export async function GET() {
     }, { headers: NO_STORE });
 }
 
-/** DELETE /api/auth/link — cancels the pending link. */
-export async function DELETE() {
-    await clearLinkCookie();
-    return NextResponse.json({ success: true }, { headers: NO_STORE });
+/** DELETE /api/auth/link — cancels the pending link. Same origin only, like the other link routes (audit B3-N4). */
+export async function DELETE(req) {
+    try {
+        assertSameOrigin(req);
+        await clearLinkCookie();
+        return NextResponse.json({ success: true }, { headers: NO_STORE });
+    } catch (error) {
+        return errorResponse(error, "api/auth/link");
+    }
 }
