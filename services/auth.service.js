@@ -16,7 +16,8 @@ import { TOKEN, AUTH_ERROR } from "@/constants/auth";
 import { AUTH } from "@/lib/authConfig";
 import { redis } from "@/lib/cache";
 import { cacheKeys } from "@/lib/cacheKeys";
-import { auditAuth } from "@/lib/authAudit";
+import { auditAuth, logAuthCause } from "@/lib/authAudit";
+import { retryRead } from "@/lib/retryRead";
 import { dispatchAuthOutbox, ensureAuthOutboxWorker } from "@/services/authOutbox.service";
 
 // Revoked / expired sessions are remembered briefly to spare PostgreSQL repeated lookups.
@@ -302,8 +303,9 @@ export const authService = {
 
         let row;
         try {
-            row = await sessionDb.getSessionState({ sessionId });
-        } catch {
+            row = await retryRead(() => sessionDb.getSessionState({ sessionId }), { onRetry: (e) => logAuthCause("session_check", e) });
+        } catch (error) {
+            logAuthCause("session_check", error);
             auditAuth("session.check.failed", { sessionId, stage: "postgres", reason: "unavailable", retryable: true });
             throw new ApiError("Authentication is temporarily unavailable, please try again shortly.", 503, {
                 code: AUTH_ERROR.AUTH_UNAVAILABLE,

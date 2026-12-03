@@ -245,9 +245,21 @@ describe.skipIf(!hasDb)("session lifecycle (PostgreSQL)", () => {
         expect(await authService.getSessionStatus(sessionId)).toMatchObject({ status: "active", userId });
 
         await redis.del(`session:${sessionId}`);
-        const spy = vi.spyOn(sessionDb, "getSessionState").mockRejectedValueOnce(new Error("connection refused"));
+        const spy = vi.spyOn(sessionDb, "getSessionState").mockRejectedValue(new Error("connection refused"));
         await expect(authService.getSessionStatus(sessionId)).rejects.toMatchObject({ status: 503, errorCode: "AUTH_UNAVAILABLE" });
         spy.mockRestore();
+    });
+
+    it("one failed PostgreSQL read is retried: the session stays active", async () => {
+        const { sessionId } = await newSession();
+        await redis.del(`session:${sessionId}`);
+        const log = vi.spyOn(console, "error").mockImplementation(() => {});
+        const spy = vi.spyOn(sessionDb, "getSessionState").mockRejectedValueOnce(new Error("connection terminated"));
+        expect(await authService.getSessionStatus(sessionId)).toMatchObject({ status: "active", userId });
+        expect(spy).toHaveBeenCalledTimes(2);
+        expect(log).toHaveBeenCalledWith("[auth] unavailable", expect.objectContaining({ stage: "session_check", message: "connection terminated" }));
+        spy.mockRestore();
+        log.mockRestore();
     });
     it("retention deletes sessions that ended long ago with their tokens, and keeps live ones", async () => {
         const old = await newSession();
