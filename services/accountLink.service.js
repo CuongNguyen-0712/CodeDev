@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 
 import { accountPurgeDb } from "@/db/accountPurge.db";
 import { emailTokenDb } from "@/db/emailToken.db";
+import { sessionDb } from "@/db/session.db";
 import { userDb } from "@/db/user.db";
 import { ApiError } from "@/lib/error/apiError";
 import { auditAuth } from "@/lib/authAudit";
@@ -28,6 +29,8 @@ import AccountEmailTemplate from "@/components/templates/accountEmailTemplate";
 
 export const PROVIDER_LABEL = { github: "GitHub", google: "Google" };
 const LINK_TTL_SEC = 30 * 60;
+// An OAuth-only account deletes itself only this soon after signing in (no password to re-enter).
+const REAUTH_WINDOW_MS = 10 * 60 * 1000;
 const hashToken = (token) => hashRefreshToken(`link-account|${token}`);
 // Mail has no viewer time zone: "13 Nov 2026, 10:00 UTC".
 const formatWhen = (value) =>
@@ -239,6 +242,47 @@ export const accountLinkService = {
 
         auditAuth("account.purged", { userId, sessionId, ip, reason: "user_requested", count: result.files });
         // As the maintenance job does: sessions to Redis, files to storage, ended team chats' files to the chat job.
+        await dispatchAuthOutbox(result.outboxIds);
+        await queueAttachmentDelete(result.chatFiles);
+    },
+
+    /**
+     * Settings > Delete account (audit B5-1): any account, anonymized in place (accountPurgeDb.anonymizeUser).
+     * With a password the owner re-enters it, counted against the sign-in locks with the sign-in error; an
+     * OAuth-only account must have signed in within REAUTH_WINDOW_MS instead.
+     */
+    deleteAccount: async ({ userId, username, sessionId, password, ip = null }) => {
+        const methods = await userDb.listSignInMethods({ userId });
+        if (methods.some((m) => m.provider === "credentials" && m.has_password)) {
+            const wrong = () => new ApiError("Invalid credentials, try again", 403, { code: "INVALID_CREDENTIALS", expose: true });
+            // As the sign-in form: nobody legitimate sends more, and it is refused before any lock key or compare.
+            if (typeof password !== "string" || !password || password.length > 1024) throw wrong();
+
+            const pair = `${username}|${ip}`;
+            const [pairLock, accountLock] = await Promise.all([failureGuards.loginIp.status(pair), failureGuards.login.status(username)]);
+            const lock = pairLock.locked ? pairLock : accountLock;
+            if (lock.locked) {
+                throw new ApiError("Too many attempts. Please wait and try again.", 429, { code: "RATE_LIMITED", expose: true, retryAfter: lock.retryAfter });
+            }
+            const user = await authService.checkPassword({ username, password });
+            if (user?.id !== userId) {
+                await Promise.all([failureGuards.loginIp.fail(pair), failureGuards.login.fail(username)]);
+                auditAuth("account.delete.failed", { userId, sessionId, ip, reason: "invalid_credentials" });
+                throw wrong();
+            }
+            await failureGuards.loginIp.reset(pair);
+        } else {
+            const signedInAt = await sessionDb.signedInAt({ sessionId, userPublicId: userId });
+            if (!signedInAt || new Date(signedInAt).getTime() < Date.now() - REAUTH_WINDOW_MS) {
+                throw new ApiError("Sign in again, then delete your account within 10 minutes.", 403, { code: "REAUTH_REQUIRED", expose: true });
+            }
+        }
+
+        const result = await accountPurgeDb.anonymizeUser({ userPublicId: userId });
+        if (result.status !== "deleted") throw new ApiError("This account is already deleted.", 409, { code: "NOT_DELETABLE", expose: true });
+
+        auditAuth("account.deleted", { userId, sessionId, ip, reason: "user_requested", count: result.files });
+        await invalidateUserCache(userId);
         await dispatchAuthOutbox(result.outboxIds);
         await queueAttachmentDelete(result.chatFiles);
     },

@@ -269,6 +269,16 @@ export const sessionDb = {
         return res.rows[0] || null;
     },
 
+    /** When this live session of the user signed in (a row is created at sign-in only; refresh keeps it), or null. */
+    signedInAt: async ({ sessionId, userPublicId }) => {
+        const res = await sql(
+            `SELECT s.created_at FROM identity.sessions s JOIN identity.users u ON u.id = s.user_id
+             WHERE s.id = $1 AND u.public_id = $2 AND s.revoked_at IS NULL;`,
+            [sessionId, userPublicId]
+        );
+        return res.rows[0]?.created_at ?? null;
+    },
+
     listSessions: async ({ userPublicId }) => {
         const res = await sql(
             `SELECT
