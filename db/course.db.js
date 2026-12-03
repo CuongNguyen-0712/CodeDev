@@ -39,6 +39,7 @@ export const courseDb = {
         params.push(courseId)
         conditions.push(`c.id = (select id from catalog.course where public_id = $${params.length})`)
         // Published courses for everyone; an unpublished (not archived) course only for its owners.
+        // Keep in sync with getVisibleCommentCourse below.
         conditions.push(`c.is_deleted = false`)
         conditions.push(userId
             ? `(c.publish_status = 'published' OR (c.publish_status = 'unpublished'
@@ -638,7 +639,8 @@ export const courseDb = {
         return await sql(query, params);
     },
 
-    /** Public id of the comment's course, only when the viewer may see that course (published, or unpublished with access). */
+    /** Public id of the comment's course, only when the viewer may see that course (published, or unpublished with access).
+     *  Keep the visibility predicate in sync with the course list query near the top of this file. */
     getVisibleCommentCourse: async ({ userId, commentId }) => {
         const { rows } = await sql(
             `SELECT c.public_id

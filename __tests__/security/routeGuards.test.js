@@ -3,6 +3,7 @@ import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // Static check: every API route goes through the shared guards or is a reviewed exception.
+// Accepted limit: checks match per file, not per export, and a comment containing `csrf: true` would satisfy the regex.
 const API_DIR = join(process.cwd(), "app", "api");
 
 // Route dirs (relative to app/api) that run their own protocol-level auth.
