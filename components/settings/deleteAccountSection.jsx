@@ -61,7 +61,7 @@ function DeleteAccountDialog({ hasPassword, onClose }) {
             // The server's code; apiClient's `code` can be axios' own (ERR_BAD_REQUEST).
             const code = err?.data?.code ?? err?.code;
             const field = { CONFIRMATION_REQUIRED: "confirm", INVALID_CREDENTIALS: "password" }[code] || "form";
-            setErrors({ [field]: message });
+            setErrors({ [field]: code === "LAST_SUPER_ADMIN" ? t("lastSuperAdmin") : message });
             return;
         }
         // The server already ended every session of the deleted account.

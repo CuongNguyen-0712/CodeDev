@@ -241,6 +241,7 @@
     "passwordRequired": "Nhập mật khẩu của bạn.",
     "failed": "Không xóa được tài khoản. Vui lòng thử lại.",
     "cancel": "Hủy",
-    "confirm": "Xóa tài khoản của tôi"
+    "confirm": "Xóa tài khoản của tôi",
+    "lastSuperAdmin": "Bạn là super admin cuối cùng đang hoạt động. Hãy trao vai trò này cho người khác trước khi xóa tài khoản."
   }
 }

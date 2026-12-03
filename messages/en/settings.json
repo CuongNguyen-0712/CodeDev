@@ -241,6 +241,7 @@
     "passwordRequired": "Enter your password.",
     "failed": "Could not delete your account. Please try again.",
     "cancel": "Cancel",
-    "confirm": "Delete my account"
+    "confirm": "Delete my account",
+    "lastSuperAdmin": "You are the last active super admin. Give the role to someone else before deleting your account."
   }
 }
