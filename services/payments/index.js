@@ -1,4 +1,4 @@
-import { isProductionEnv } from "@/lib/appEnv.mjs";
+import { appEnv, isProductionEnv } from "@/lib/appEnv.mjs";
 import { ApiError } from "@/lib/error/apiError";
 import { ORDER_TTL_MINUTES, orderUrl } from "@/services/payments/config";
 import { payosProvider } from "@/services/payments/payos";
@@ -55,7 +55,12 @@ const mockProvider = {
     name: "mock",
     secret: () => process.env.PAYMENT_MOCK_WEBHOOK_SECRET || "",
     isEnabled() {
-        return !isProductionEnv() && !["preview", "production"].includes(process.env.VERCEL_ENV) && this.secret().length >= 16;
+        // Off on Vercel production and on previews, except the preview that is staging (docs/environments.md).
+        // shortcut: Vercel applies Preview env vars to every preview deployment, so APP_ENV=staging there
+        // enables mock on PR previews too; scope APP_ENV to the staging branch in Vercel to narrow it.
+        const vercel = process.env.VERCEL_ENV;
+        const vercelOk = vercel !== "production" && (vercel !== "preview" || appEnv() === "staging");
+        return !isProductionEnv() && vercelOk && this.secret().length >= 16;
     },
     async createCheckout({ orderId, paymentId }) {
         return {

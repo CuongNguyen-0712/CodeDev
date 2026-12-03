@@ -25,6 +25,14 @@ describe("mock payment provider is off on Vercel preview and production", () => 
         process.env.VERCEL_ENV = v;
         expect(getWebhookProvider("mock")).toBeNull();
     });
+    it("enabled on a Vercel preview that is the staging environment (APP_ENV=staging)", () => {
+        Object.assign(process.env, { VERCEL_ENV: "preview", APP_ENV: "staging" });
+        expect(getWebhookProvider("mock")).not.toBeNull();
+    });
+    it("still disabled for APP_ENV=staging on VERCEL_ENV=production", () => {
+        Object.assign(process.env, { VERCEL_ENV: "production", APP_ENV: "staging" });
+        expect(getWebhookProvider("mock")).toBeNull();
+    });
     it("still enabled for VERCEL_ENV=development", () => {
         process.env.VERCEL_ENV = "development";
         expect(getWebhookProvider("mock")).not.toBeNull();
