@@ -118,6 +118,7 @@
     "@vercel/cli-config": "^0.4.0",
     "inngest": {
       "zod": "$zod"
-    }
+    },
+    "cross-spawn": "^7.1.2"
   }
 }
