@@ -121,4 +121,17 @@ HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
 CMD ["node", "/opt/codedev/server.mjs"]
 
 # ------------------------------------------------------------ default target: the Vercel Sandbox image
+FROM node:24.11.1-bookworm-slim AS python-runner-node
+FROM python:3.13.9-slim-bookworm AS python-runner
+RUN apt-get update && apt-get install -y --no-install-recommends sudo procps libstdc++6 && \
+    rm -rf /var/lib/apt/lists/* && useradd -m -d /vercel -s /bin/bash ubuntu && \
+    echo 'ubuntu ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/ubuntu && chmod 0440 /etc/sudoers.d/ubuntu
+COPY --from=python-runner-node /usr/local/bin/node /usr/local/bin/node
+WORKDIR /opt/build
+COPY vercel/install-python-runner.sh vercel/run-job vercel/selftest.mjs ./
+RUN sh install-python-runner.sh ubuntu /usr/local/bin/python3 && rm -rf /opt/build
+ENV HOME=/vercel SHELL=/bin/bash
+USER ubuntu
+WORKDIR /vercel
+
 FROM runner

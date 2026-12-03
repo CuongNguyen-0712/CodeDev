@@ -53,7 +53,7 @@
           "rawQuery": true,
           "editorMode": "code",
           "format": "time_series",
-          "rawSql": "SELECT bucket AS time, status AS metric, SUM(runs) AS value FROM metrics.code_runs_5m WHERE $__timeFilter(bucket) GROUP BY 1, 2 ORDER BY 1"
+          "rawSql": "SELECT bucket AS time, concat(sandbox, ' / ', status) AS metric, SUM(runs) AS value FROM metrics.code_runs_5m WHERE $__timeFilter(bucket) GROUP BY 1, 2 ORDER BY 1"
         }
       ],
       "fieldConfig": {
@@ -159,7 +159,7 @@
           "rawQuery": true,
           "editorMode": "code",
           "format": "time_series",
-          "rawSql": "SELECT bucket AS time, language AS metric, MAX(run_p95_sec) AS value FROM metrics.code_runs_5m WHERE $__timeFilter(bucket) GROUP BY 1, 2 ORDER BY 1"
+          "rawSql": "SELECT bucket AS time, concat(sandbox, ' / ', language) AS metric, MAX(run_p95_sec) AS value FROM metrics.code_runs_5m WHERE $__timeFilter(bucket) GROUP BY 1, 2 ORDER BY 1"
         }
       ],
       "fieldConfig": {

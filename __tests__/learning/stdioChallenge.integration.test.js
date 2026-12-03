@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { loadEnv } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 /**
  * A Python (stdio) coding challenge through the app's service layer, end to end: workspace,
@@ -82,6 +82,39 @@ describe.skipIf(!ready)("python stdio challenge through the service layer", () =
 
     // No Inngest in tests: the run is graded inside the call and comes back finished.
     const run = (code, kind = "manual") => challengeService.queueCodeRun({ userId: user.publicId, challengeId: challenge.id, code, kind });
+
+    it("refuses a stalled sandbox and still admits a run to another sandbox", async () => {
+        const { codeRunDb } = await import("@/db/codeRun.db");
+        const { inngest } = await import("@/lib/inngest");
+        const { ulid } = await import("ulid");
+        const blocked = `backlog-${user.publicId}`;
+        const free = `ready-${user.publicId}`;
+        const stalledId = `run_${ulid().toLowerCase()}`;
+        const sender = vi.spyOn(inngest, "send").mockResolvedValue({ ids: [] });
+        const other = String(generateSonyflake());
+        const username = `other_${user.publicId}`;
+        try {
+            vi.stubEnv("WORKFLOW_INNGEST_EVENT_KEY", "test-only");
+            vi.stubEnv("CODE_RUNNER_PROVIDER", "vercel");
+            vi.stubEnv("CODE_RUNNER_POOL_SIZE", "1");
+            vi.stubEnv("CODE_RUNNER_SANDBOXES", JSON.stringify({ python: blocked }));
+            await sql("INSERT INTO identity.users(id, public_id, username, email) VALUES ($1,$2,$2,$3)", [other, username, username + "@test.invalid"]);
+            await codeRunDb.create({ publicId: stalledId, userDbId: other, challengeId: challenge.id,
+                runType: "manual", language: "python", code: "pass", sandbox: blocked, deadlineSec: 120 });
+            await sql("UPDATE challenge.code_runs SET queued_at = now() - interval '70 seconds' WHERE public_id = $1", [stalledId]);
+            await expect(run("pass")).rejects.toMatchObject({ status: 503 });
+            vi.stubEnv("CODE_RUNNER_SANDBOXES", JSON.stringify({ python: free }));
+            const accepted = await run("pass");
+            expect(accepted).toMatchObject({ status: "queued", position: 0 });
+            expect(sender).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ sandbox: free }) }));
+            await codeRunDb.finish({ publicId: accepted.runId, status: "cancelled" });
+        } finally {
+            await sql("DELETE FROM challenge.code_runs WHERE public_id=$1", [stalledId]);
+            await sql("DELETE FROM identity.users WHERE id=$1", [other]);
+            sender.mockRestore();
+            vi.unstubAllEnvs();
+        }
+    });
 
     it("runs the sample tests in the code runner (starter fails, solution passes)", async () => {
         const failing = await run(starter());

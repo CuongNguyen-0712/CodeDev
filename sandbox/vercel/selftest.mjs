@@ -41,6 +41,25 @@ const cases = [];
 const only = process.env.SELFTEST_ONLY ? new RegExp(process.env.SELFTEST_ONLY) : null;
 const test = (name, fn) => { if (!only || only.test(name)) cases.push({ name, fn }); };
 
+if (process.argv.includes("--python")) {
+    const writable = sh("sudo find / -xdev -type d -perm -0002 -print");
+    const shared = ["/tmp", "/var/tmp", "/dev/shm", "/run/lock"];
+    for (const dir of writable.split("\n").filter(Boolean)) {
+        assert.ok(shared.some((root) => dir === root || dir.startsWith(root + "/")), dir);
+    }
+    const spec = { language: "python", code: 'import sys; print(sys.version_info[:2], input())', tests: [{ id: "a", input: "ok" }] };
+    for (const slot of ["run01", "run02", "run03", "run04"]) {
+        assert.equal(text(one(await job(slot, spec))), "(3, 13) ok");
+        const probe = "import os; print(os.getuid(), os.access('/vercel/jobs', os.R_OK), 0 in os.getgroups())";
+        assert.equal(text(one(await job(slot, { ...spec, code: probe }))), `${2000 + Number(slot.slice(-1))} False False`);
+    }
+    assert.equal(one(await job("run01", { ...spec, code: "def :" })).ok, false);
+    assert.equal(one(await job("run01", { ...spec, code: "import time; time.sleep(10)", timeLimitMs: 100 })).timedOut, true);
+    assert.equal(text(one(await job("run01", spec))), "(3, 13) ok");
+    console.log("PASS Python 3.13 on four slots, syntax error, timeout and slot reuse");
+    process.exit(0);
+}
+
 for (const [language, code] of Object.entries(PRIMES)) {
     test(`${language}: stdio, 2 tests, compiled once`, async () => {
         const r = await job("run01", { language, code, tests: [{ id: "a", input: "100\n" }, { id: "b", input: "200000\n" }] });

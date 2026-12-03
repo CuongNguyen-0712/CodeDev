@@ -109,6 +109,28 @@ internet, 169.254.169.254, the host and `redis` all unreachable), `CapEff` 0, re
 
 ## Vercel Sandbox (production)
 
+### Two named runners in codedevteam/codedev
+
+The deployment targeting the two provisioned VMs uses the following **server-side** project environment.
+
+```dotenv
+CODE_RUNNER_PROVIDER=vercel
+CODE_RUNNER_IMAGE=codedev-runner:v4
+CODE_RUNNER_IMAGES={"sandbox-py":"codedev-runner:py313-20261202"}
+CODE_RUNNER_SANDBOX=sandbox-node
+CODE_RUNNER_SANDBOXES={"python":"sandbox-py"}
+CODE_RUNNER_VCPUS=4
+CODE_RUNNER_POOL_SIZE=1
+```
+
+Both VMs are persistent, with 4 vCPUs, 8 GiB and deny-all networking in iad1. The existing Python VM runs 3.13.1. Its VCR rebuild uses Python 3.13.9; both passed the same four-slot tests. Build target `python-runner` in `sandbox/vercel/Dockerfile` with sandbox/ as context. Run `node /opt/codedev/selftest.mjs --python` in the resulting image. The published manifest digest is `sha256:297e1bb5fd70d82c5fc672287d9f189a2312432ee08afb63751fda187925fcbc`.
+
+Inngest groups jobs by the stored VM name and allows one job per learner. Redis leases four slots per VM. The app estimates admission per VM and reserves capacity within a short database transaction, with a global ceiling of 200 active rows. Admission 503s appear in app logs under `[code-run] admission refused` with the target and reason. The Grafana dashboard uses stored runs for wait, execution time and final status.
+
+Deploy the app with these values and confirm that Inngest has synchronized the function. Validate mixed traffic through Run/Submit and check the sandbox column on each run. Roll back using the previous deployment and its environment; allow jobs carrying either new name to finish.
+
+### Earlier single-runner deployment
+
 Live since 2026-10-20 (`lib/challenges/vercelRunner.js`, selected by `CODE_RUNNER_PROVIDER=vercel`):
 
 - **One shared, named, persistent sandbox** `codedev-runner-v4` (image `codedev-runner:v4` from VCR since
