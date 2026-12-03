@@ -427,8 +427,9 @@ export const courseDb = {
         params.push(courseId);
         conditions.push(`course_id = (select id from catalog.course where public_id = $${params.length})`);
 
-        // Only an active enrolment that has not been started can be withdrawn.
-        conditions.push(`status = 'enrolled'`, `is_deleted = false`);
+        // An active enrolment with no completed lesson can be withdrawn. Not `status`: opening the
+        // course page already makes it in_progress (learning_progress_content).
+        conditions.push(`COALESCE(progress, 0) = 0`, `status <> 'completed'`, `is_deleted = false`);
 
         const whereSQL = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 

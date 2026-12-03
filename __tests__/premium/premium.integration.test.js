@@ -436,15 +436,40 @@ describe.skipIf(!hasDb)("onboarding + premium courses (PostgreSQL)", () => {
         );
         expect(entitlement.source).toBe("free");
 
-        // Opening the course started it, and a started course cannot be withdrawn.
-        const blocked = await courseDb.postWithdraw({ userId: publicId, courseId: courses.free.publicId });
-        expect(blocked.rowCount).toBe(0);
+        // Opening the course marks it in_progress, but no lesson is completed: it can still be withdrawn.
+        const register = () => one(
+            `SELECT status::text, progress, is_deleted FROM learning.register WHERE user_id = $1 AND course_id = $2`,
+            [users.stranger.id, courses.free.id]
+        );
+        const setRegister = (status, progress) => sql(
+            `UPDATE learning.register SET status = $3::status_course_enum, progress = $4, is_deleted = false, deleted_at = NULL
+             WHERE user_id = $1 AND course_id = $2`,
+            [users.stranger.id, courses.free.id, status, progress]
+        );
+        const withdraw = () => courseDb.postWithdraw({ userId: publicId, courseId: courses.free.publicId });
 
-        // Withdrawing a course not started yet closes the lessons again (enrolment is required as well).
-        await sql(`UPDATE learning.register SET status = 'enrolled' WHERE user_id = $1 AND course_id = $2`, [users.stranger.id, courses.free.id]);
-        const withdrawn = await courseDb.postWithdraw({ userId: publicId, courseId: courses.free.publicId });
-        expect(withdrawn.rowCount).toBe(1);
+        expect(await register()).toMatchObject({ status: "in_progress", progress: 0, is_deleted: false });
+        expect((await withdraw()).rowCount).toBe(1);
+        // Withdrawing closes the lessons again (enrolment is required as well).
         await expectDbError(courseDb.getLearning({ userId: publicId, lessonId: courses.free.lessonId }), "CD403");
+
+        // Enrolling again revives the row as it was; still nothing completed, still withdrawable.
+        await courseDb.postRegister({ userId: publicId, courseId: courses.free.publicId });
+        expect(await register()).toMatchObject({ status: "in_progress", is_deleted: false });
+        expect((await withdraw()).rowCount).toBe(1);
+
+        // A NULL progress (old rows) counts as nothing completed.
+        await setRegister("in_progress", null);
+        expect((await withdraw()).rowCount).toBe(1);
+
+        // One completed lesson: the course can no longer be withdrawn.
+        await setRegister("in_progress", 1);
+        expect((await withdraw()).rowCount).toBe(0);
+
+        // A completed course is never withdrawn, even with no lesson counted.
+        await setRegister("completed", 0);
+        expect((await withdraw()).rowCount).toBe(0);
+        expect((await register()).is_deleted).toBe(false);
     });
 
     it("15. balances are never served stale from Redis after a redemption", async () => {

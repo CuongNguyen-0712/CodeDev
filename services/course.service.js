@@ -201,7 +201,7 @@ export const courseService = {
         const response = await courseDb.postWithdraw(data);
 
         if (!response || response.rowCount === 0) {
-            throw new Error('Only an enrolled course you have not started can be withdrawn');
+            throw new Error('A course with a completed lesson cannot be withdrawn');
         }
 
         await afterProgressChange({ userId: data.userId, courseId: data.courseId, reason: progressReasons.WITHDRAWN });
