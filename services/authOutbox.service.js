@@ -66,6 +66,11 @@ const handlers = {
         await accountLinkService.sendNotice(payload);
     },
 
+    "email.signup_attempt": async (payload) => {
+        const { accountLinkService } = await import("@/services/accountLink.service");
+        await accountLinkService.sendSignUpAttempt(payload);
+    },
+
     "session.revoked": async (payload, { attempts }) => {
         for (const sessionId of payload.sessionIds || []) {
             // A negative cache hit saves a database read.

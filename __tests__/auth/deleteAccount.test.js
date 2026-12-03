@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * accountLinkService.deleteAccount (audit B5-1): the owner re-enters the password, counted like a sign-in
  * (same lock, same error); a password-less (OAuth only) account needs a sign-in within the last 10 minutes.
  */
-const userDb = { listSignInMethods: vi.fn() };
+const userDb = { listSignInMethods: vi.fn(), publicIdByEmail: vi.fn() };
+const emailTokenDb = { enqueue: vi.fn(async () => "42") };
 const sessionDb = { signedInAt: vi.fn() };
 const accountPurgeDb = { anonymizeUser: vi.fn() };
 const authService = { checkPassword: vi.fn() };
@@ -15,7 +16,7 @@ const dispatchAuthOutbox = vi.fn(async () => {});
 vi.mock("@/db/user.db", () => ({ userDb }));
 vi.mock("@/db/session.db", () => ({ sessionDb }));
 vi.mock("@/db/accountPurge.db", () => ({ accountPurgeDb }));
-vi.mock("@/db/emailToken.db", () => ({ emailTokenDb: {} }));
+vi.mock("@/db/emailToken.db", () => ({ emailTokenDb }));
 vi.mock("@/services/auth.service", () => ({ authService }));
 vi.mock("@/services/authOutbox.service", () => ({ dispatchAuthOutbox }));
 vi.mock("@/lib/rateLimit", () => ({ failureGuards, rateLimiters: {} }));
@@ -137,5 +138,24 @@ describe("accountLinkService.confirmIdentity (shared by delete account and email
         sessionDb.signedInAt.mockResolvedValue(new Date(Date.now() - 11 * 60_000));
         await expect(accountLinkService.confirmIdentity({ ...base, action: "account.email_change" }))
             .rejects.toMatchObject({ status: 403, errorCode: "RECENT_SIGN_IN_REQUIRED" });
+    });
+});
+
+describe("accountLinkService.notifySignUpAttempt (audit B3-2)", () => {
+    beforeEach(() => vi.clearAllMocks());
+
+    it("queues a notice to the owner of the email, by public id (no address in the outbox)", async () => {
+        userDb.publicIdByEmail.mockResolvedValue("u9");
+        expect(await accountLinkService.notifySignUpAttempt({ email: "a@b.co", ip: "1.2.3.4" })).toBe(true);
+        expect(emailTokenDb.enqueue).toHaveBeenCalledWith("email.signup_attempt", expect.objectContaining({ userId: "u9", ip: "1.2.3.4" }));
+        expect(dispatchAuthOutbox).toHaveBeenCalledWith(["42"]);
+    });
+
+    it("sends nothing for an inactive or erased owner and never throws", async () => {
+        userDb.publicIdByEmail.mockResolvedValue(null);
+        expect(await accountLinkService.notifySignUpAttempt({ email: "a@b.co" })).toBe(true);
+        expect(emailTokenDb.enqueue).not.toHaveBeenCalled();
+        userDb.publicIdByEmail.mockRejectedValue(new Error("db down"));
+        expect(await accountLinkService.notifySignUpAttempt({ email: "a@b.co" })).toBe(false);
     });
 });

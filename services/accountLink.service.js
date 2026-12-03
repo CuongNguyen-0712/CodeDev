@@ -226,6 +226,39 @@ export const accountLinkService = {
         });
     },
 
+    /**
+     * Sign-up with an email that already has an account (audit B3-2): the sign-up answers as usual and the owner is
+     * told instead. Returns what a verification request would (queued or not). Never throws.
+     */
+    notifySignUpAttempt: async ({ email, ip = null }) => {
+        try {
+            const userId = await userDb.publicIdByEmail({ email });
+            // An inactive or erased owner gets nothing; the caller still answers as for a new account.
+            if (!userId) return true;
+            return await queue("email.signup_attempt", { userId, ip, at: new Date().toISOString() });
+        } catch (error) {
+            console.error("[account-link] could not queue email.signup_attempt:", error?.message);
+            return false;
+        }
+    },
+
+    /** Outbox handler for "email.signup_attempt". */
+    sendSignUpAttempt: async ({ userId, ip, at }) => {
+        const to = await userDb.getMailRecipient({ userId });
+        if (!to) return;
+
+        await mail(to.email, "Someone tried to sign up to CodeDev with your email", {
+            preview: "Your account is unchanged. You can sign in as usual.",
+            heading: "Sign-up attempt with your email",
+            lines: [
+                `Hi ${to.name?.trim() || "there"}, someone tried to create a new CodeDev account with this email on ${formatWhen(at)}${ip ? ` from IP ${ip}` : ""}.`,
+                "No account was created and nothing changed on yours. If it was you, sign in with your existing account instead.",
+            ],
+            note: "Not you? You can ignore this email.",
+            noteAction: { label: "Sign in", url: `${process.env.NEXTAUTH_URL}/auth` },
+        });
+    },
+
     /** `{ owner_username, email_verified, deletable, purge_after }` of a refused Connect (plan 12.4), or null. */
     linkConflict: ({ userId, provider, providerAccountId }) => userDb.getLinkConflict({ userId, provider, providerAccountId }),
 

@@ -125,20 +125,8 @@ export default function Signup({ active, changeForm, onSignedUp }) {
                 const status = error.status || error.response?.status || 500
                 const rawMessage = String(error.message || error.response?.data?.message || error.response?.data?.error || "")
 
-                // Smart error mapping: if email is already registered
-                if (rawMessage.toLowerCase().includes("email") || status === 409) {
-                    setStep(0)
-                    setValidation(prev => ({ ...prev, email: t("signup.emailTaken") }))
-                    setServerError({
-                        message: t("signup.emailExists"),
-                        actionLabel: t("signup.signInInstead"),
-                        onAction: changeForm,
-                    })
-                    return
-                }
-
-                // If username is taken
-                if (rawMessage.toLowerCase().includes("username")) {
+                // A taken username is the only "taken" answer: a taken email signs up like a new one (audit B3-2).
+                if (error.data?.code === "USERNAME_TAKEN" || rawMessage.toLowerCase().includes("username")) {
                     setStep(1)
                     setValidation(prev => ({ ...prev, username: t("signup.usernameTaken") }))
                     setServerError(t("signup.usernameTakenAlert"))
