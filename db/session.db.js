@@ -418,6 +418,16 @@ export const sessionDb = {
         return res.rows.map((r) => r.id);
     },
 
+    /** Retention (audit B5-4): outbox rows that failed for good (dead_at) `days` ago. Call until it is < limit. */
+    purgeDeadOutbox: async ({ days = 30, limit = 1000 } = {}) => {
+        const res = await sql(
+            `DELETE FROM identity.auth_outbox
+             WHERE id IN (SELECT id FROM identity.auth_outbox WHERE dead_at < now() - make_interval(days => $1) LIMIT $2);`,
+            [days, limit]
+        );
+        return res.rowCount;
+    },
+
     /** Drops expired recovery blobs and old processed outbox rows. Token history is kept. */
     cleanup: async ({ outboxRetentionDays = 7 } = {}) => {
         const recovery = await sql(

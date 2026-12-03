@@ -12,6 +12,16 @@ export const deadLetterDb = {
         );
     },
 
+    /** Retention (audit B5-4): rows older than `days`, resolved or not. Returns the count; call until it is < limit. */
+    purgeOld: async ({ days = 30, limit = 1000 } = {}) => {
+        const res = await sql(
+            `DELETE FROM ops.dead_letters
+             WHERE id IN (SELECT id FROM ops.dead_letters WHERE created_at < now() - make_interval(days => $1) LIMIT $2);`,
+            [days, limit]
+        );
+        return res.rowCount;
+    },
+
     list: async ({ open = true, limit = 50 } = {}) => {
         const res = await sql(
             `SELECT id::text, source, kind, ref, payload, error, attempts, created_at, resolved_at, resolution

@@ -146,6 +146,20 @@ export const adminDb = {
         );
     },
 
+    /** Retention (audit B5-3): clears the IP of audit rows older than `days`. Returns the count; call until it is < limit. */
+    scrubAuditIps: async ({ days = 180, limit = 1000 } = {}) => {
+        const res = await sql(
+            `UPDATE identity.audit_log SET ip_address = NULL
+             WHERE id IN (
+                 SELECT id FROM identity.audit_log
+                 WHERE ip_address IS NOT NULL AND created_at < now() - make_interval(days => $1)
+                 LIMIT $2
+             )`,
+            [days, limit]
+        );
+        return res.rowCount;
+    },
+
     audit: async (client, { actorId, action, targetType, targetId, reason = null, before = null, after = null, ip = null }) => {
         await client.query(
             `INSERT INTO identity.audit_log (actor_id, action, target_type, target_id, reason, before, after, ip_address)
