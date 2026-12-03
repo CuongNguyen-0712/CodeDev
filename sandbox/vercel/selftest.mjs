@@ -181,6 +181,19 @@ test("memory limit: function mode cannot hold 1 GB of ArrayBuffers", async () =>
     assert.match(one(r).error, /Memory limit exceeded|allocation failed/i);
 });
 
+// L17: the slot's work dir has an inode (file count) limit, so many small files cannot exhaust the disk
+// shared by every slot. Per-slot tmpfs where run-job may mount (Vercel VM), else the compose tmpfs.
+test("file count: many small files hit the inode limit and the slot still works", async () => {
+    const code = "import os\nn=0\ntry:\n    while n<200000:\n        open(f'f{n}','w').close(); n+=1\nexcept OSError as e: print(e.errno)\nprint(n)";
+    const r = await job("run04", { language: "python", timeLimitMs: 10000, code, tests: [{ id: "a", input: "" }] });
+    const lines = text(one(r)).split("\n");
+    assert.equal(lines[0], "28", `no ENOSPC: ${lines.join(" ")}`);
+    assert.ok(Number(lines[1]) < 200000, `created ${lines[1]} files`);
+    const again = await job("run04", { language: "python", code: "open('x','w').write('1'); print(open('x').read())", tests: [{ id: "a", input: "" }] });
+    assert.equal(text(one(again)), "1");
+    return `${lines[1]} files`;
+});
+
 test("Go cache: shared std cache is read-only and covers net/http", async () => {
     assert.equal(sh("stat -c %U /opt/gocache"), "root");
     const r = await job("run02", { language: "go", code: "package main\nimport (\"fmt\";\"net/http\";\"net/http/httptest\";\"os\")\nfunc main(){w:=httptest.NewRecorder();http.NotFound(w,nil);fmt.Println(w.Code==404&&os.WriteFile(\"/opt/gocache/x\",[]byte(\"x\"),0644)!=nil)}", tests: [{ id: "a", input: "" }] });

@@ -70,7 +70,7 @@ large, 503 + `Retry-After` when `MAX_CONCURRENCY` jobs run and `MAX_QUEUE` wait.
 
 | Layer | Setting |
 |---|---|
-| Container (compose `sandbox`) | read-only root, tmpfs `/tmp` `/var/tmp` `/run` `/vercel/jobs` (`noexec`) and `/work` (exec, 768 MB), `no-new-privileges`, `cap_drop: ALL` + `cap_add` SETUID, SETGID, CHOWN, DAC_OVERRIDE, FOWNER, KILL (server.mjs/run-job are root to switch to the slot users), `pids_limit: 256`, 2 GB memory, 2 CPUs, `nofile` 256 |
+| Container (compose `sandbox`) | read-only root, tmpfs `/tmp` `/var/tmp` `/run` `/vercel/jobs` (`noexec`) and `/work` (exec, 768 MB, 65 536 inodes), each with a size and `nr_inodes` limit, `no-new-privileges`, `cap_drop: ALL` + `cap_add` SETUID, SETGID, CHOWN, DAC_OVERRIDE, FOWNER, KILL (server.mjs/run-job are root to switch to the slot users), `pids_limit: 256`, 2 GB memory, 2 CPUs, `nofile` 256 |
 | Slot (per job, run-job) | learner code and compilers run as `run01..run0N` (no capabilities, `CapEff` 0), own work dir (0700), `prlimit` (64 processes, 128 files, CPU seconds, address space for C/C++/Rust/Python), wall-clock kill; job file, server environment and other slots unreadable (checked 2026-10-20) |
 | Network | `internal` network: no egress, no host, no metadata endpoint, cannot reach redis/postgres or the app (the app talks to it through `sandbox-gateway`, never on this network); no published port |
 | Secrets | the sandbox gets only `CODE_RUNNER_TOKEN`; no database, auth or storage credentials. No Docker socket anywhere |
@@ -194,6 +194,9 @@ or `{ "error": "..." }` (bad job, `slot is busy`).
 - CPU limit: soft `ceil(limit) + 1` s, hard one second more. The soft limit sends SIGXCPU, which
   counts as a timeout (`timedOut: true`) just like the wall-clock kill; the two race. With soft = hard
   the kernel sends SIGKILL instead, which cannot be told apart from other kills (v4 and older).
+- `/work/<slot>` is its own tmpfs (128 MB, 8192 inodes) where run-job may mount (root in the Vercel VM;
+  not verified on Vercel yet); without CAP_SYS_ADMIN (compose) the mount is skipped and the compose
+  `/work` tmpfs limits apply, shared by the slots. The shared temp dirs have no per-slot limit on Vercel.
 - Before and after a job: every process of the slot user is killed (`kill -1` as that user, which
   a fork bomb cannot outrun), its work directory and its files in the shared temp dirs are removed.
 - Go: the image pre-builds the whole standard library (`go build std`, `net/http` and

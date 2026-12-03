@@ -171,13 +171,14 @@ services:
     # spawn as another uid, chown and clean the slot's files, kill the slot's processes.
     cap_add: [SETUID, SETGID, CHOWN, DAC_OVERRIDE, FOWNER, KILL]
     tmpfs:
-      - /tmp:rw,noexec,nosuid,nodev,size=64m
-      - /var/tmp:rw,noexec,nosuid,nodev,size=16m
-      - /run:rw,noexec,nosuid,nodev,size=1m,mode=0755
-      - /vercel/jobs:rw,noexec,nosuid,nodev,size=8m,mode=0700
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,nr_inodes=8192
+      - /var/tmp:rw,noexec,nosuid,nodev,size=16m,nr_inodes=2048
+      - /run:rw,noexec,nosuid,nodev,size=1m,nr_inodes=256,mode=0755
+      - /vercel/jobs:rw,noexec,nosuid,nodev,size=8m,nr_inodes=1024,mode=0700
       # Compiled programs run from the slot's work dir (Go jobs also keep their own build cache
-      # entries there; the pre-built std cache is read in place from the image).
-      - /work:rw,exec,nosuid,nodev,size=768m,mode=0711
+      # entries there; the pre-built std cache is read in place from the image). nr_inodes caps the
+      # file count shared by all slots (L17); run-job cannot mount a tmpfs per slot without CAP_SYS_ADMIN.
+      - /work:rw,exec,nosuid,nodev,size=768m,nr_inodes=65536,mode=0711
     # Compilers and the JVM start many threads; run-job also caps each slot user at 64.
     pids_limit: 256
     mem_limit: 2g

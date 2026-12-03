@@ -50,6 +50,10 @@ const OUTPUT_FILE_BYTES = 16 * 1024 * 1024;
 // range counts), so its margin is large; selftest.mjs fails if a runtime no longer starts.
 const NODE_DATA_MB = 640;
 const GO_DATA_MB = 128;
+// Per-slot tmpfs for /work/<slot> (L17): size and file count, so one job cannot fill the disk or the
+// inodes the other slots share. Mounting needs CAP_SYS_ADMIN (root in the Vercel VM); without it
+// (compose drops it) the job uses the compose `/work` tmpfs, which has its own size and nr_inodes.
+const SLOT_TMPFS = "size=128m,nr_inodes=8192,mode=0700,nosuid,nodev";
 
 const LANGS = {
     javascript: { file: "main.js", run: (mb) => ["/usr/local/bin/node", `--max-old-space-size=${mb}`, "main.js"], data: NODE_DATA_MB },
@@ -176,6 +180,7 @@ function killUser(user) {
 
 function cleanSlot(user) {
     killUser(user);
+    spawnSync("/usr/bin/umount", ["-l", user.dir], { stdio: "ignore" });
     fs.rmSync(user.dir, { recursive: true, force: true });
     for (const dir of SHARED_TMP) {
         if (fs.existsSync(dir)) spawnSync("/usr/bin/find", [dir, "-xdev", "-mindepth", "1", "-user", String(user.uid), "-delete"]);
@@ -184,6 +189,7 @@ function cleanSlot(user) {
 
 function prepareSlot(user, job) {
     fs.mkdirSync(user.dir, { mode: 0o700 });
+    spawnSync("/usr/bin/mount", ["-t", "tmpfs", "-o", `${SLOT_TMPFS},uid=${user.uid},gid=${user.gid}`, "tmpfs", user.dir], { stdio: "ignore" });
     fs.chownSync(user.dir, user.uid, user.gid);
     const own = (p) => fs.chownSync(p, user.uid, user.gid);
     const write = (name, content) => {
