@@ -70,3 +70,21 @@ describe("staging config warnings", () => {
         expect(w.some((m) => /AUTH_ACCEPT_LEGACY_JWT|PAYMENT_MOCK|INNGEST_SERVE/.test(m))).toBe(false);
     });
 });
+
+describe("production secret strength and client IP source", () => {
+    const strong = "s".repeat(32);
+    const ok = { ...good, CLIENT_IP_HEADER: "x-real-ip" };
+
+    it("warns on a CRON_SECRET, AUTH_CRON_SECRET or HEALTH_TOKEN shorter than 32 characters", () => {
+        for (const name of ["CRON_SECRET", "AUTH_CRON_SECRET", "HEALTH_TOKEN"]) {
+            expect(warn({ ...ok, [name]: "short" }, name)).toHaveLength(1);
+            expect(warn({ ...ok, [name]: strong }, `${name} is shorter`)).toEqual([]);
+        }
+    });
+
+    it("warns when neither VERCEL nor CLIENT_IP_HEADER is set", () => {
+        expect(warn(good, "CLIENT_IP_HEADER")).toHaveLength(1);
+        expect(warn({ ...good, VERCEL: "1" }, "CLIENT_IP_HEADER")).toEqual([]);
+        expect(warn(ok, "CLIENT_IP_HEADER")).toEqual([]);
+    });
+});
