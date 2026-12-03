@@ -74,7 +74,7 @@ large, 503 + `Retry-After` when `MAX_CONCURRENCY` jobs run and `MAX_QUEUE` wait.
 | Slot (per job, run-job) | learner code and compilers run as `run01..run0N` (no capabilities, `CapEff` 0), own work dir (0700), `prlimit` (64 processes, 128 files, CPU seconds, address space for C/C++/Rust/Python), wall-clock kill; job file, server environment and other slots unreadable (checked 2026-10-20) |
 | Network | `internal` network: no egress, no host, no metadata endpoint, cannot reach redis/postgres or the app (the app talks to it through `sandbox-gateway`, never on this network); no published port |
 | Secrets | the sandbox gets only `CODE_RUNNER_TOKEN`; no database, auth or storage credentials. No Docker socket anywhere |
-| Process (per test) | `node --permission`: no file system access (except reading `runner.cjs`), no child processes, no worker threads, no native addons; empty environment; `--max-old-space-size` = challenge limit; SIGKILL after the time limit + 1 s start-up |
+| Process (per test) | `node --frozen-intrinsics --permission`: no file system access (except reading `runner.cjs`), no child processes, no worker threads, no native addons; empty environment; `--max-old-space-size` = challenge limit; SIGKILL after the time limit + 1 s start-up |
 | Runner | `process.kill`, `process.binding`, `dlopen`... removed before user code (same uid could otherwise signal the server or other runs); result read only from the line carrying a per-run nonce on fd 3 (user output cannot pass for it); logs, output and stderr capped |
 | Server | token checked with `timingSafeEqual`, body ≤ 512 KB, source ≤ 64 KB, input ≤ 128 KB per test, bounded concurrency and queue (backpressure), graceful drain on SIGTERM |
 
@@ -93,6 +93,12 @@ internet, 169.254.169.254, the host and `redis` all unreachable), `CapEff` 0, re
   container per execution would need Docker daemon access, which is deliberately not granted.
 - The Node permission model does not restrict network access in Node 24; the internal network
   is what blocks it. Do not attach the sandbox to another network.
+- JavaScript grading integrity (L16): built-ins are frozen (`--frozen-intrinsics`, plus the web APIs the
+  harness uses, frozen by runner.cjs), and the harness runs in its own scope with globals captured before
+  user code runs, sharing only the names one side mentions (the entry, `__source`, helpers). The two
+  still share one realm and pass live objects and functions to each other, so user code can still
+  misbehave through what it is handed (a returned object's getters, a callback). Closing that needs a
+  full membrane between two realms; not planned.
 - CPU-heavy code is limited by the per-test time limit, `prlimit --cpu` and `cpus: 2`.
 - Production on Vercel cannot reach a Docker sandbox. Enabling server grading there needs the
   sandbox hosted somewhere reachable over TLS (keep the token secret, restrict by network).

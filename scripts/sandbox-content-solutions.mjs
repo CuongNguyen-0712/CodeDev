@@ -29,7 +29,7 @@ function runTest({ code, harness, entry, input, timeLimitMs, memoryLimitMb }) {
     return new Promise((resolve) => {
         const nonce = randomBytes(24).toString("hex");
         const child = spawn(process.execPath, [
-            "--permission", `--allow-fs-read=${RUNNER}`, `--max-old-space-size=${memoryLimitMb}`,
+            "--frozen-intrinsics", "--permission", `--allow-fs-read=${RUNNER}`, `--max-old-space-size=${memoryLimitMb}`,
             "--max-semi-space-size=4", "--stack-size=984", "--disable-proto=delete", RUNNER,
         ], { env: {}, stdio: ["pipe", "ignore", "pipe", "pipe"], windowsHide: true });
         let fd3 = "";

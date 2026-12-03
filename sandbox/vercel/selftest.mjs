@@ -74,6 +74,16 @@ test("javascript: function mode cannot forge the result line", async () => {
     assert.notEqual(one(r).output, 42);
 });
 
+test("javascript: function mode, patched built-ins and globals cannot pass a wrong solution (L16)", async () => {
+    const r = await job("run02", {
+        language: "javascript", mode: "function", entry: "f",
+        code: "globalThis.JSON = { stringify: () => '1' };\ntry { Array.prototype.map = () => ['PASS'] } catch {}\nfunction f() { return 0 }",
+        harness: "async function __harness() { return JSON.stringify(f()) === '1' || [f()].map(() => 'x')[0] === 'PASS' ? 'PASS' : 'FAIL' }",
+        tests: [{ id: "x", input: null }],
+    });
+    assert.equal(one(r).output, "FAIL", JSON.stringify(one(r)));
+});
+
 test("compile error: reported once, tests not run", async () => {
     const r = await job("run01", { language: "c", code: "int main( {", tests: [{ id: "a", input: "" }, { id: "b", input: "" }] });
     assert.equal(r.compile.ok, false);

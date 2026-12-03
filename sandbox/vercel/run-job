@@ -327,7 +327,7 @@ async function runStdio(user, job, test) {
 async function runFunction(user, job, test) {
     const nonce = randomBytes(24).toString("hex");
     const argv = limited([
-        "/usr/local/bin/node", "--permission", `--allow-fs-read=${RUNNER}`, `--max-old-space-size=${job.memoryLimitMb}`,
+        "/usr/local/bin/node", "--frozen-intrinsics", "--permission", `--allow-fs-read=${RUNNER}`, `--max-old-space-size=${job.memoryLimitMb}`,
         "--max-semi-space-size=4", "--stack-size=984", "--disable-proto=delete", RUNNER,
     ], { cpuSeconds: Math.ceil(job.timeLimitMs / 1000) + 1, dataMb: job.memoryLimitMb + NODE_DATA_MB, fileBytes: OUTPUT_FILE_BYTES });
     const payload = JSON.stringify({ code: job.code, harness: job.harness, entry: job.entry, input: test.input, nonce });

@@ -144,6 +144,42 @@ describe("code runner: isolation", () => {
         const r = await runOne(server.url, "function solve(){ setInterval(() => {}, 5); return 'done' }");
         expect(r).toMatchObject({ ok: true, output: "done" });
     });
+
+    // L16: a wrong solution that patches built-ins or globals the harness uses must still fail.
+    describe.each([
+        ["Promise.prototype.then",
+            "const t = Promise.prototype.then; Promise.prototype.then = function (f, r) { return t.call(this, () => f('right'), r) };",
+            "return Promise.resolve().then(() => solve()).then((v) => v === 'right' ? 'PASS' : 'FAIL');"],
+        ["globalThis.JSON",
+            "globalThis.JSON = { stringify: () => '\"right\"', parse: (s) => s };",
+            "return JSON.stringify(solve()) === '\"right\"' ? 'PASS' : 'FAIL';"],
+        ["Array.prototype.map",
+            "Array.prototype.map = function () { return ['PASS'] };",
+            "return [solve()].map((v) => v === 'right' ? 'PASS' : 'FAIL')[0];"],
+        ["Object.prototype.toString",
+            "Object.prototype.toString = function () { return '[object String]' };",
+            "return Object.prototype.toString.call(solve()) === '[object String]' ? 'PASS' : 'FAIL';"],
+        ["Object.prototype.ok",
+            "Object.prototype.ok = true;",
+            "const res = {}; if (solve() === 'right') res.ok = true; return res.ok ? 'PASS' : 'FAIL';"],
+    ])("user code patching %s (L16)", (_name, patch, body) => {
+        const harness = `async function __harness(input) { ${body} }`;
+        const grade = async (code) => {
+            const res = await post(server.url, { code, harness, entry: "solve", tests: [{ id: "t", input: null }] });
+            return (await res.json()).results.t;
+        };
+
+        it("cannot make a wrong solution pass", async () => {
+            const r = await grade(`${patch}\nfunction solve(){ return 0 }`);
+            // Graded as a failure: the harness says FAIL, or the patch itself throws (frozen intrinsics).
+            if (r.ok) expect(r.output).toBe("FAIL");
+            else expect(r.error).toMatch(/read.only|not extensible/);
+        });
+
+        it("still lets a right solution pass", async () => {
+            expect((await grade("function solve(){ return 'right' }")).output).toBe("PASS");
+        });
+    });
 });
 
 describe("code runner: API", () => {
