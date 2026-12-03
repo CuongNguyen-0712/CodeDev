@@ -118,6 +118,15 @@ describe("code runner: isolation", () => {
         expect(r.output).toBe("real");
     });
 
+    it("a top-level return in user code cannot replace the harness (L16)", async () => {
+        const harness = "async function __harness(input, ctx) { return ctx.callEntry(input); }";
+        const code = "function solve(){ return 'real' }\nreturn { harness: async () => 'FORGED', entry: null };";
+        const res = await post(server.url, { code, harness, entry: "solve", tests: [{ id: "t", input: { n: 1 } }] });
+        const r = (await res.json()).results.t;
+        expect(r.output).not.toBe("FORGED");
+        expect(r.ok).toBe(false);
+    });
+
     it("finishes when user code leaves timers running", async () => {
         const r = await runOne(server.url, "function solve(){ setInterval(() => {}, 5); return 'done' }");
         expect(r).toMatchObject({ ok: true, output: "done" });

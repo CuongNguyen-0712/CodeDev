@@ -17,6 +17,7 @@
  */
 const fs = require("node:fs");
 const { performance } = require("node:perf_hooks");
+const { Script } = require("node:vm");
 
 const MAX_LOGS = 50;
 const MAX_LOG_CHARS = 1000;
@@ -114,6 +115,11 @@ for (const name of ["kill", "_kill", "binding", "_linkedBinding", "dlopen", "_de
 
 (async () => {
     try {
+        // The harness shares the function scope with the user code (it reads its globals), so a top-level
+        // `return` in the user code would replace the factory result. Compiled alone as a script, that is
+        // a SyntaxError ("Illegal return statement"); compiling does not run anything.
+        new Script(String(code));
+
         const factory = new Function(
             code + "\n;\n" + (harness || "") + "\n;\n" +
             "return {" +
