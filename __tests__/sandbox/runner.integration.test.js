@@ -127,6 +127,19 @@ describe("code runner: isolation", () => {
         expect(r.ok).toBe(false);
     });
 
+    it.each([
+        ["assignment", "function solve(){ return 'real' }\n__harness = async () => 'FORGED';"],
+        ["var", "function solve(){ return 'real' }\nvar __harness = async () => 'FORGED';"],
+        ["function declaration", "function solve(){ return 'real' }\nfunction __harness(){ return 'FORGED' }"],
+        ["globalThis", "function solve(){ return 'real' }\nglobalThis.__harness = async () => 'FORGED';"],
+    ])("user code cannot overwrite the harness binding (%s) (L16)", async (_name, code) => {
+        const harness = "async function __harness(input, ctx) { return 'GRADED:' + ctx.callEntry(input); }";
+        const res = await post(server.url, { code, harness, entry: "solve", tests: [{ id: "t", input: { n: 1 } }] });
+        const r = (await res.json()).results.t;
+        expect(r.output).not.toBe("FORGED");
+        expect(r.output).toBe("GRADED:real");
+    });
+
     it("finishes when user code leaves timers running", async () => {
         const r = await runOne(server.url, "function solve(){ setInterval(() => {}, 5); return 'done' }");
         expect(r).toMatchObject({ ok: true, output: "done" });

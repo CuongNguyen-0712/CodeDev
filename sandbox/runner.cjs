@@ -18,6 +18,7 @@
 const fs = require("node:fs");
 const { performance } = require("node:perf_hooks");
 const { Script } = require("node:vm");
+const { randomBytes } = require("node:crypto");
 
 const MAX_LOGS = 50;
 const MAX_LOG_CHARS = 1000;
@@ -120,10 +121,13 @@ for (const name of ["kill", "_kill", "binding", "_linkedBinding", "dlopen", "_de
         // a SyntaxError ("Illegal return statement"); compiling does not run anything.
         new Script(String(code));
 
+        // The harness binding gets a per-run name user code cannot guess, so it cannot assign to,
+        // redeclare or shadow it (same function scope as the user code).
+        const harnessName = "__harness_" + randomBytes(12).toString("hex");
         const factory = new Function(
-            code + "\n;\n" + (harness || "") + "\n;\n" +
+            code + "\n;\n" + String(harness || "").replace(/\b__harness\b/g, harnessName) + "\n;\n" +
             "return {" +
-            "  harness: typeof __harness === \"function\" ? __harness : null," +
+            "  harness: typeof " + harnessName + " === \"function\" ? " + harnessName + " : null," +
             "  entry: " + (entry ? "(typeof " + entry + " !== \"undefined\" ? " + entry + " : null)" : "null") +
             "};"
         );
