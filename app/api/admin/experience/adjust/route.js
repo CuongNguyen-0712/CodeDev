@@ -5,10 +5,10 @@ import { adminPointsAdjustSchema, parseOrThrow, readJson } from "@/lib/validatio
 import { adminService } from "@/services/admin.service";
 
 // Adds / removes a user's EXP (ledger entry 'adjustment' + audit log, once per idempotency key).
-// Same permission and input shape as the points adjustment.
+// Own permission (experience.adjust); same input shape as the points adjustment.
 export const POST = apiRoute(
     async ({ req, userId }) => {
-        const actor = await requirePermission(userId, ["admin.read", "points.adjust"]);
+        const actor = await requirePermission(userId, ["admin.read", "experience.adjust"]);
         await requireRecentAuth(actor);
         const input = parseOrThrow(adminPointsAdjustSchema, await readJson(req));
         return adminService.adjustExperience({ actor, input, ip: RateLimiter.getClientIp(req) });
