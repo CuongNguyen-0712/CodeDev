@@ -14,7 +14,7 @@ const withLink = (href) => [{
 const anchor = (href) => render(<PortableTextRenderer value={withLink(href)} />).container.querySelector("a");
 
 describe("link marks only render safe hrefs (L14)", () => {
-    it.each(["javascript:alert(1)", "JaVaScRiPt:alert(1)", " javascript:alert(1)", "data:text/html,<script>1</script>", "//evil.com", "vbscript:x", ""])(
+    it.each(["javascript:alert(1)", "JaVaScRiPt:alert(1)", " javascript:alert(1)", "data:text/html,<script>1</script>", "//evil.com", "vbscript:x", "", "/\\evil.com", "/\t/evil.com", "/\n/evil.com"])(
         "renders text without a link for %j",
         (href) => {
             const { container } = render(<PortableTextRenderer value={withLink(href)} />);
@@ -22,6 +22,10 @@ describe("link marks only render safe hrefs (L14)", () => {
             expect(container.textContent).toContain("click");
         }
     );
+
+    it("marks an upper-case HTTPS link as external (noopener)", () => {
+        expect(anchor("HTTPS://example.com")?.getAttribute("rel")).toBe("noopener noreferrer");
+    });
 
     it.each(["https://example.com/a", "http://example.com", "mailto:a@b.co", "/courses/x", "/"])("keeps %j", (href) => {
         expect(anchor(href)?.getAttribute("href")).toBe(href);

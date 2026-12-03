@@ -37,8 +37,9 @@ function urlForImage(source) {
 
 // Only http(s), mailto and site-relative links; javascript:, data: and protocol-relative (//) are dropped.
 const safeHref = (raw) => {
-    const href = typeof raw === "string" ? raw.trim() : "";
-    return /^(https?:|mailto:)/i.test(href) || (href.startsWith("/") && !href.startsWith("//")) ? href : null;
+    // Browsers drop tab/CR/LF inside a URL and read a backslash as "/", so "/\x" and "/<TAB>/x" mean "//x".
+    const href = typeof raw === "string" ? raw.replace(/[\t\n\r]/g, "").trim() : "";
+    return /^(https?:|mailto:)/i.test(href) || (href.startsWith("/") && !/^\/[/\\]/.test(href)) ? href : null;
 };
 
 function Callout({ value }) {
@@ -223,7 +224,7 @@ export default function PortableTextRenderer({ value, types = null }) {
                     link: ({ value, children }) => {
                         const href = safeHref(value?.href);
                         if (!href) return <>{children}</>;
-                        const isExternal = href.startsWith("http://") || href.startsWith("https://");
+                        const isExternal = /^https?:/i.test(href);
                         return (
                             <a
                                 href={href}
