@@ -131,6 +131,8 @@ export default function VerifyRequired() {
             setCooldown(COOLDOWN_SEC)
         } catch (err) {
             if (err?.code === "INVALID_CREDENTIALS") setPasswordError(t("verifyRequired.wrongPassword"))
+            // The password check's lock (sign-in failures), not the email's.
+            else if (err?.code === "RATE_LIMITED") setPasswordError(err.message)
             else setEmailError(err?.message || t("verifyRequired.updateFailed"))
         } finally {
             setSaving(false)
