@@ -88,7 +88,7 @@ describe("accountLinkService.deleteAccount", () => {
     it("an OAuth-only account needs a sign-in within the last 10 minutes", async () => {
         userDb.listSignInMethods.mockResolvedValue(oauthOnly);
         sessionDb.signedInAt.mockResolvedValue(new Date(Date.now() - 11 * 60_000));
-        await expect(accountLinkService.deleteAccount(base)).rejects.toMatchObject({ status: 403, errorCode: "REAUTH_REQUIRED" });
+        await expect(accountLinkService.deleteAccount(base)).rejects.toMatchObject({ status: 403, errorCode: "RECENT_SIGN_IN_REQUIRED" });
         expect(sessionDb.signedInAt).toHaveBeenCalledWith({ sessionId: "s1", userPublicId: "u1" });
         expect(accountPurgeDb.anonymizeUser).not.toHaveBeenCalled();
 

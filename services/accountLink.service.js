@@ -29,7 +29,7 @@ import AccountEmailTemplate from "@/components/templates/accountEmailTemplate";
 
 export const PROVIDER_LABEL = { github: "GitHub", google: "Google" };
 const LINK_TTL_SEC = 30 * 60;
-// An OAuth-only account deletes itself only this soon after signing in (no password to re-enter).
+// An OAuth-only account deletes itself only this soon after signing in (no password to re-enter). Not REAUTH_REQUIRED: lib/axios.js reads that code as an admin step-up.
 const REAUTH_WINDOW_MS = 10 * 60 * 1000;
 const hashToken = (token) => hashRefreshToken(`link-account|${token}`);
 // Mail has no viewer time zone: "13 Nov 2026, 10:00 UTC".
@@ -274,7 +274,7 @@ export const accountLinkService = {
         } else {
             const signedInAt = await sessionDb.signedInAt({ sessionId, userPublicId: userId });
             if (!signedInAt || new Date(signedInAt).getTime() < Date.now() - REAUTH_WINDOW_MS) {
-                throw new ApiError("Sign in again, then delete your account within 10 minutes.", 403, { code: "REAUTH_REQUIRED", expose: true });
+                throw new ApiError("Sign in again, then delete your account within 10 minutes.", 403, { code: "RECENT_SIGN_IN_REQUIRED", expose: true });
             }
         }
 
