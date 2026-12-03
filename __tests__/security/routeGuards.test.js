@@ -58,7 +58,7 @@ describe("API route guards", () => {
     it("ALLOWED_NO_CSRF has no stale entries", () => {
         const stale = ALLOWED_NO_CSRF.filter((id) => {
             const r = routes.find((x) => x.id === id);
-            return !r || /csrf:s*true/.test(r.src);
+            return !r || /csrf:\s*true/.test(r.src);
         });
         expect(stale).toEqual([]);
     });

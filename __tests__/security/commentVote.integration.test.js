@@ -12,7 +12,7 @@ const hasDb = Boolean(process.env.DATABASE_URL);
 const TAG = `cv${Date.now().toString(36)}${crypto.randomBytes(2).toString("hex")}`;
 
 let sql, dbPool, courseService, generateSonyflake;
-let voter, pub, draft, pubComment, draftComment;
+let voter, pub, draft, pubComment, draftComment, hiddenComment, deletedComment;
 const courseIds = [];
 
 const one = async (text, params) => (await sql(text, params)).rows[0];
@@ -39,6 +39,10 @@ describe.skipIf(!hasDb)("comment vote channel and visibility (PostgreSQL)", () =
         courseIds.push(pub.id, draft.id);
         pubComment = await makeComment(pub);
         draftComment = await makeComment(draft);
+        hiddenComment = await makeComment(pub);
+        deletedComment = await makeComment(pub);
+        await sql(`UPDATE community.comment SET is_hidden = true WHERE public_id = $1`, [hiddenComment]);
+        await sql(`UPDATE community.comment SET is_deleted = true WHERE public_id = $1`, [deletedComment]);
     });
 
     afterAll(async () => {
@@ -62,6 +66,15 @@ describe.skipIf(!hasDb)("comment vote channel and visibility (PostgreSQL)", () =
             .rejects.toMatchObject({ status: 404, message: "Comment not found" });
         await expect(courseService.postVotingComment({ userId: voter.publicId, commentId: crypto.randomUUID(), vote: "upvote" }))
             .rejects.toMatchObject({ status: 404, message: "Comment not found" });
+        expect(publish).not.toHaveBeenCalled();
+    });
+
+    it("refuses a hidden or deleted comment like a missing one", async () => {
+        publish.mockClear();
+        for (const commentId of [hiddenComment, deletedComment]) {
+            await expect(courseService.postVotingComment({ userId: voter.publicId, commentId, vote: "upvote" }))
+                .rejects.toMatchObject({ status: 404, message: "Comment not found" });
+        }
         expect(publish).not.toHaveBeenCalled();
     });
 });
