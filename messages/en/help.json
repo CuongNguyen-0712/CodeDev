@@ -24,7 +24,7 @@
     },
     "withdraw": {
       "q": "Can I leave a course I enrolled in?",
-      "a": "Yes, as long as you have not started it. In My learning, open the actions menu on the course row and choose Withdraw. Once you start a course, it stays in your list with your progress saved."
+      "a": "Yes, as long as you have not completed a lesson in it. In My learning, open the actions menu on the course row and choose Withdraw. Once you complete a lesson, the course stays in your list with your progress saved."
     },
     "challenge-grading": {
       "q": "How are coding challenges graded?",

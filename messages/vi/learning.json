@@ -45,7 +45,7 @@
     "addFavorite": "Thêm vào yêu thích",
     "removeFavorite": "Bỏ khỏi yêu thích",
     "withdraw": "Rút khỏi khóa học",
-    "withdrawHint": "Chỉ khi bạn chưa bắt đầu học",
+    "withdrawHint": "Chỉ khi bạn chưa hoàn thành bài học nào",
     "withdrawTitle": "Rút khỏi khóa học này?",
     "withdrawDescription": "Bạn sắp rút khỏi khóa học <name>{title}</name>. Tiến độ của bạn vẫn được lưu.",
     "withdrew": "Đã rút khỏi khóa học {title}.",

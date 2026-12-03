@@ -45,7 +45,7 @@
     "addFavorite": "Add to favorites",
     "removeFavorite": "Remove from favorites",
     "withdraw": "Withdraw",
-    "withdrawHint": "Only before you start",
+    "withdrawHint": "Only before you complete a lesson",
     "withdrawTitle": "Withdraw from this course?",
     "withdrawDescription": "You are about to withdraw from <name>{title}</name>. Your progress will be saved.",
     "withdrew": "Withdrew from {title}.",

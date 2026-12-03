@@ -78,8 +78,8 @@ export default function LearningCourse({ item, index = 0 }) {
         ? Math.min(100, Math.max(0, Math.round((completedLessons / totalLessons) * 100)))
         : 0
 
-    // Only a course that has not been started can be withdrawn.
-    const canWithdraw = item.status === 'enrolled'
+    // Same rule as courseDb.postWithdraw: nothing completed yet. Opening the course is not "started".
+    const canWithdraw = completedLessons === 0 && item.status !== 'completed'
     const isFavorited = Boolean(item.is_favorite)
     const isFavoritePending = favoriteMutation.isPending || unfavoriteMutation.isPending
 

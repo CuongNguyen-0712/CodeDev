@@ -24,7 +24,7 @@
     },
     "withdraw": {
       "q": "Tôi có thể rút khỏi khóa học đã đăng ký không?",
-      "a": "Có, miễn là bạn chưa bắt đầu học. Trong Góc học tập, mở menu thao tác ở dòng của khóa học và chọn Rút khỏi khóa học. Khi đã bắt đầu, khóa học sẽ ở lại trong danh sách của bạn cùng tiến độ đã lưu."
+      "a": "Có, miễn là bạn chưa hoàn thành bài học nào. Trong Góc học tập, mở menu thao tác ở dòng của khóa học và chọn Rút khỏi khóa học. Khi đã hoàn thành một bài học, khóa học sẽ ở lại trong danh sách của bạn cùng tiến độ đã lưu."
     },
     "challenge-grading": {
       "q": "Bài tập lập trình được chấm điểm thế nào?",
