@@ -59,11 +59,25 @@ describe("refresh re-reads the role", () => {
         expect(writeSessionCookie.mock.calls[0][0]).toMatchObject({ role: "user", permissions: [] });
     });
 
-    it("fails closed on a database error: 503 AUTH_UNAVAILABLE, nothing rotated or minted, the session kept", async () => {
-        loadActor.mockRejectedValue(Object.assign(new Error("connection terminated"), { code: "57P01" }));
+    it("one failed role read is retried: 200, rotated exactly once", async () => {
+        loadActor.mockRejectedValueOnce(new Error("connection terminated")).mockResolvedValueOnce({ roles: ["user"], permissions: new Set() });
 
         const res = await POST(request());
 
+        expect(res.status).toBe(200);
+        expect(loadActor).toHaveBeenCalledTimes(2);
+        expect(authService.rotateRefreshToken).toHaveBeenCalledTimes(1);
+    });
+
+    it("fails closed on a database error: 503 AUTH_UNAVAILABLE, nothing rotated or minted, the session kept", async () => {
+        loadActor.mockRejectedValue(Object.assign(new Error("connection terminated"), { code: "57P01" }));
+        const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+        const res = await POST(request());
+
+        expect(loadActor).toHaveBeenCalledTimes(2);
+        expect(log).toHaveBeenCalledWith("[auth] unavailable", expect.objectContaining({ stage: "actor", code: "57P01" }));
+        log.mockRestore();
         expect(res.status).toBe(503);
         expect(await res.json()).toMatchObject({ success: false, code: "AUTH_UNAVAILABLE" });
         expect(res.headers.get("retry-after")).toBe("1");

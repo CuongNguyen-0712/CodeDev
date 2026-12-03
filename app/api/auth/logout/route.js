@@ -1,4 +1,4 @@
-import { withAuthAudit, auditAuth } from "@/lib/authAudit";
+import { withAuthAudit, auditAuth, logAuthCause } from "@/lib/authAudit";
 import { after, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/session";
 
@@ -42,6 +42,7 @@ async function handlePOST(req) {
         return NextResponse.json({ success: true }, { status: 200, headers: { "Cache-Control": "no-store" } });
     } catch (error) {
         if (!(error instanceof ApiError)) {
+            logAuthCause(stage, error);
             auditAuth("logout.failed", { stage, reason: "unavailable", retryable: true });
             error = new ApiError("Authentication temporarily unavailable.", 503, { code: "AUTH_UNAVAILABLE", expose: true, retryAfter: 1 });
         }

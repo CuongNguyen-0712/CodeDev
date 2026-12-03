@@ -1,4 +1,5 @@
-import { withAuthAudit, auditAuth } from "@/lib/authAudit";
+import { withAuthAudit, auditAuth, logAuthCause } from "@/lib/authAudit";
+import { retryRead } from "@/lib/retryRead";
 import { NextResponse } from "next/server";
 
 import { ApiError, errorResponse } from "@/lib/error/apiError";
@@ -67,7 +68,7 @@ async function handlePOST(req) {
         // Role and permissions follow PostgreSQL, so a demoted user loses them here. Read before the rotation:
         // a failed read must not mint a token with the old privileges (audit L4), and leaves nothing to undo.
         stage = "actor";
-        const actor = await loadActor(token.id);
+        const actor = await retryRead(() => loadActor(token.id), { onRetry: (e) => logAuthCause("actor", e) });
         const access = {
             role: actor?.roles.includes(token.role) ? token.role : (actor?.roles[0] ?? "user"),
             permissions: actor ? [...actor.permissions] : [],
@@ -117,6 +118,7 @@ async function handlePOST(req) {
         }, { status: 200, headers: { ...NO_STORE, ...limit.headers } });
     } catch (error) {
         if (!(error instanceof ApiError)) {
+            logAuthCause(stage, error);
             auditAuth("refresh.failed", { stage, reason: "unavailable", retryable: true });
             error = new ApiError("Authentication temporarily unavailable.", 503, { code: "AUTH_UNAVAILABLE", expose: true, retryAfter: 1 });
         }
