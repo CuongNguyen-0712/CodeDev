@@ -10,7 +10,8 @@
  *   - every account signs in with the shared password STAGING_PASSWORD (from the env file);
  *     OAuth links are removed (they point at real Google / GitHub accounts);
  *   - sessions, refresh tokens, email tokens, the auth outbox and dead letters are deleted;
- *   - private messages and feedback text are replaced, audit_log IP addresses cleared.
+ *   - private messages, posts, comments, notifications, feedback, file names and URLs, code snapshots and the
+ *     audit log's IP / before / after / reason are replaced or cleared (scripts/anonymizeColumns.mjs).
  * Refuses to run against the database of .env.production, and against any database that is not local
  * (localhost, 127.0.0.1, ::1, a compose service name) unless --i-know-this-is-not-production is passed;
  * it does not depend on .env.production existing (scripts/anonymizeGuard.mjs, audit B5-7).
@@ -20,6 +21,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
+import { REWRITES, rewriteSql } from "./anonymizeColumns.mjs";
 import { anonymizeRefusal, hostOf } from "./anonymizeGuard.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -85,11 +87,13 @@ try {
 
     await run("chat messages", `UPDATE community.chat_message SET body = '[removed on staging]' WHERE body <> ''`);
     await run("chat reports", `UPDATE community.chat_report SET reason = '[removed on staging]'`);
-    await run("feedback", `UPDATE community.feedback SET feedback = '[removed on staging]'`);
+
+    // Free text, URLs and code (audit B5-5); the append-only audit log is rewritten below with its trigger lifted.
+    for (const rewrite of REWRITES.filter((r) => !r.appendOnly)) await run(rewrite.table, rewriteSql(rewrite));
 
     // audit_log is append-only (trigger); the table owner lifts it for this one update.
     await db.query(`ALTER TABLE identity.audit_log DISABLE TRIGGER trg_audit_log_append_only`);
-    await run("audit IP addresses", `UPDATE identity.audit_log SET ip_address = NULL WHERE ip_address IS NOT NULL`);
+    for (const rewrite of REWRITES.filter((r) => r.appendOnly)) await run(rewrite.table, rewriteSql(rewrite));
     await db.query(`ALTER TABLE identity.audit_log ENABLE TRIGGER trg_audit_log_append_only`);
 
     const left = (await db.query(`SELECT count(*)::int AS n FROM identity.users WHERE email NOT LIKE '%@staging.codedev.test'`)).rows[0].n;
