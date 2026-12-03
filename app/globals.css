@@ -442,6 +442,22 @@
         text-wrap: pretty;
     }
 
+    /* Long unbroken strings (URLs, ids, usernames) wrap instead of widening the page.
+       Table cells use anywhere: break-word does not shrink a column's minimum width. */
+    :where(h1, h2, h3, h4, h5, h6, p, li, dd, dt, blockquote, figcaption, label) {
+        overflow-wrap: break-word;
+    }
+
+    :where(td, th) {
+        overflow-wrap: anywhere;
+    }
+
+    /* No preflight: a list with any class is a styled component list, so drop browser markers
+       (also inside portals, outside .admin-shell). list-disc / list-decimal utilities still win. */
+    :where(ul, ol)[class] {
+        list-style: none;
+    }
+
     body {
         display: flex;
         align-items: center;

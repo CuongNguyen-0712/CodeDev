@@ -52,11 +52,11 @@ export default function LessonBrief({ lessonId, scenario, environmentSetup }) {
 
                     {environmentSetup.dockerImage && (
                         <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-                            <LuContainer className="size-3.5" aria-hidden="true" />
-                            <span>
+                            <LuContainer className="size-3.5 shrink-0" aria-hidden="true" />
+                            <span className="min-w-0">
                                 {t.rich("docker", {
                                     image: environmentSetup.dockerImage,
-                                    code: (chunks) => <code className="font-mono text-foreground">{chunks}</code>,
+                                    code: (chunks) => <code className="font-mono break-all text-foreground">{chunks}</code>,
                                 })}
                             </span>
                         </p>
