@@ -8,11 +8,12 @@ import { useApp } from "@/contexts/appContext";
 import { useAdmin } from "@/components/admin/adminContext";
 import { adminQueries } from "@/queries/premium.query";
 import PageHeader from "@/components/admin/shell/pageHeader";
+import LoadMore from "@/components/admin/ui/loadMore";
 import Panel from "@/components/admin/ui/panel";
 import Toolbar from "@/components/admin/ui/toolbar";
 import RelTime from "@/components/admin/ui/relTime";
 import { OrdersFinding } from "@/components/admin/ui/pageFindings";
-import { formatDateTime, formatMoney, formatNumber } from "@/components/admin/ui/format";
+import { formatDateTime, formatMoney } from "@/components/admin/ui/format";
 import DetailSheet from "@/components/admin/ui/detailSheet";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { useAdminRefund } from "@/mutations/premium.mutation";
@@ -226,14 +227,7 @@ export default function OrdersAdmin() {
         </Panel>
 
         {!isPending && !isError && data.length > 0 && (
-            <div className="mt-4 flex items-center justify-center gap-3">
-                <span className="text-sm text-muted-foreground">{formatNumber(data.length)} of {formatNumber(total)}</span>
-                {query.hasNextPage && (
-                    <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
-                    </Button>
-                )}
-            </div>
+            <LoadMore shown={data.length} total={total} hasMore={query.hasNextPage} loading={query.isFetchingNextPage} onMore={() => query.fetchNextPage()} />
         )}
 
         <OrderSheet id={opened} onClose={() => setOpened(null)} />

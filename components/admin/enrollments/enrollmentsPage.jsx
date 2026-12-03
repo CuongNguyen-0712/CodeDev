@@ -8,13 +8,14 @@ import { adminClient } from "@/clients/premium.client";
 import { useApp } from "@/contexts/appContext";
 import { useAdmin } from "@/components/admin/adminContext";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
+import LoadMore from "@/components/admin/ui/loadMore";
 import Panel from "@/components/admin/ui/panel";
 import Toolbar from "@/components/admin/ui/toolbar";
 import RowAction from "@/components/admin/ui/rowAction";
 import StatusDot from "@/components/admin/ui/statusDot";
 import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import { DateField, toLocalValue } from "@/components/admin/ui/dateField";
-import { formatDate, formatNumber, formatRelative } from "@/components/admin/ui/format";
+import { formatDate, formatRelative } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import { Field, FieldLabel } from "@/components/shadcn/field";
@@ -195,13 +196,8 @@ export default function EnrollmentsPage() {
                 )}
             </Panel>
 
-            {query.hasNextPage && (
-                <div className="mt-4 flex items-center justify-center gap-3">
-                    <span className="text-sm text-muted-foreground">{formatNumber(items.length)} shown</span>
-                    <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
-                    </Button>
-                </div>
+            {items.length > 0 && (
+                <LoadMore shown={items.length} hasMore={query.hasNextPage} loading={query.isFetchingNextPage} onMore={() => query.fetchNextPage()} />
             )}
 
             <ConfirmDialog

@@ -15,6 +15,7 @@ import { Button } from "@/components/shadcn/button";
 import DetailSheet from "@/components/admin/ui/detailSheet";
 import { cn } from "@/lib/utils";
 import { plural } from "@/components/admin/ui/finding";
+import LoadMore from "@/components/admin/ui/loadMore";
 import Panel from "@/components/admin/ui/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
@@ -172,10 +173,8 @@ export default function AuditPage() {
                     label="Audit entries"
                     busy={query.isPending}
                     className="min-w-0 overflow-hidden"
-                    footer={query.hasNextPage && (
-                        <div className="text-center">
-                            <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>{query.isFetchingNextPage ? "Loading…" : "Load older"}</Button>
-                        </div>
+                    footer={entries.length > 0 && (
+                        <LoadMore className="" shown={entries.length} hasMore={query.hasNextPage} loading={query.isFetchingNextPage} onMore={() => query.fetchNextPage()} label="Load older" />
                     )}
                 >
                     {query.isPending ? (

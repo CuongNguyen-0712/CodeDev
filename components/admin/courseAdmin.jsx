@@ -1,6 +1,7 @@
 'use client';
 
 import Link from "next/link";
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { adminQueries } from "@/queries/premium.query";
@@ -10,6 +11,7 @@ import ListErrorLine from "@/components/admin/ui/listErrorLine";
 import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
 import ListSearch, { matches } from "@/components/admin/ui/listSearch";
 import StatusDot from "@/components/admin/ui/statusDot";
+import LoadMore, { useClientPage } from "@/components/admin/ui/loadMore";
 import Panel from "@/components/admin/ui/panel";
 import Toolbar from "@/components/admin/ui/toolbar";
 import { formatMoney, formatNumber } from "@/components/admin/ui/format";
@@ -50,13 +52,15 @@ export default function CourseAdmin() {
     const { data, isPending, isError, refetch } = useQuery(adminQueries.courses());
     const [{ q, status, access }, update] = useUrlFilters({ q: 100, status: STATUSES, access: ACCESS_MODELS });
 
-    const courses = data?.courses || [];
-    const shown = courses.filter((course) => (!status || course.publishStatus === status) && (!access || course.accessModel === access)
-        && matches(q, course.title, course.id, course.publishStatus, course.accessModel));
+    const courses = data?.courses;
+    // Memoised: useClientPage starts over when the filtered list changes identity.
+    const shown = useMemo(() => (courses || []).filter((course) => (!status || course.publishStatus === status) && (!access || course.accessModel === access)
+        && matches(q, course.title, course.id, course.publishStatus, course.accessModel)), [courses, status, access, q]);
+    const page = useClientPage(shown);
 
     return (
         <>
-            {courses.length > 0 && (
+            {courses?.length > 0 && (
                 <Toolbar search={<ListSearch className="" value={q} onChange={(value) => update({ q: value })} label="Search courses by title, slug or status" shown={shown.length} total={courses.length} noun="courses" delay={300}>
                     <Select value={status || "any"} onValueChange={(value) => update({ status: value === "any" ? "" : value })}>
                         <SelectTrigger className="w-40" aria-label="Filter by status"><SelectValue /></SelectTrigger>
@@ -81,13 +85,14 @@ export default function CourseAdmin() {
                 ) : isError ? (
                     <ListErrorLine noun="courses" onRetry={() => refetch()} />
                 ) : shown.length === 0 ? (
-                    <EmptyLine>{!courses.length ? "No courses yet." : q.trim() ? `No course matches “${q.trim()}”.` : "No course matches these filters."}</EmptyLine>
+                    <EmptyLine>{!courses?.length ? "No courses yet." : q.trim() ? `No course matches “${q.trim()}”.` : "No course matches these filters."}</EmptyLine>
                 ) : (
                     <ul className="divide-y divide-border">
-                        {shown.map((course) => <CourseRow key={course.id} course={course} />)}
+                        {page.visible.map((course) => <CourseRow key={course.id} course={course} />)}
                     </ul>
                 )}
             </Panel>
+            {shown.length > 0 && <LoadMore shown={page.shown} total={page.total} hasMore={page.hasMore} onMore={page.more} />}
         </>
     );
 }

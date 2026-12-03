@@ -225,7 +225,7 @@ export default function SystemPage() {
 
     if (query.isPending) return <><PageHeader title="System" actions={actions} /><div className="space-y-4"><Skeleton className="h-24 w-full rounded-lg" /><Skeleton className="h-40 w-full rounded-lg" /></div></>;
     if (query.isError || !data) {
-        return <><PageHeader title="System" actions={actions} /><p className="rounded-lg border border-border p-4 text-sm">Couldn&apos;t load the system status. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p></>;
+        return <><PageHeader title="System" actions={actions} /><Panel label="System status" bare><ListErrorLine noun="system status" onRetry={() => query.refetch()} /></Panel></>;
     }
 
     const { health, queue, outbox, database, grafanaUrl } = data;

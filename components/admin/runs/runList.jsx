@@ -13,6 +13,9 @@ import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import { useAdmin } from "@/components/admin/adminContext";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import PageHeader from "@/components/admin/shell/pageHeader";
+import LoadMore from "@/components/admin/ui/loadMore";
+import { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import ListErrorLine from "@/components/admin/ui/listErrorLine";
 import Panel from "@/components/admin/ui/panel";
 import Toolbar from "@/components/admin/ui/toolbar";
 import Finding, { plural } from "@/components/admin/ui/finding";
@@ -185,9 +188,9 @@ export default function RunList() {
                 {query.isPending ? (
                     <ul className="divide-y divide-border">{Array.from({ length: 5 }, (_, index) => <li key={index} className="px-4 py-3"><Skeleton className="h-10 w-full" /></li>)}</ul>
                 ) : query.isError ? (
-                    <p className="p-4 text-sm">Couldn&apos;t load runs. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p>
+                    <ListErrorLine noun="runs" onRetry={() => query.refetch()} />
                 ) : runs.length === 0 ? (
-                    <p className="p-4 text-sm text-muted-foreground">{q || (tab !== "active" && (from || to || user || challenge)) ? "No run matches this search or these filters." : tab === "active" ? "No run is waiting or running." : "No run in this state in the last 7 days."}</p>
+                    <EmptyLine>{q || (tab !== "active" && (from || to || user || challenge)) ? "No run matches this search or these filters." : tab === "active" ? "No run is waiting or running." : "No run in this state in the last 7 days."}</EmptyLine>
                 ) : (
                     <>
                     {can("coderun.cancel") && cancellable.length > 0 && <SelectAll selection={selection} ids={cancellable} />}
@@ -204,10 +207,8 @@ export default function RunList() {
                 run={(_action, ids, reason) => bulkCancel.mutateAsync({ ids, reason })}
             />
 
-            {query.hasNextPage && (
-                <div className="mt-4 flex justify-center">
-                    <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>{query.isFetchingNextPage ? "Loading…" : "Load more"}</Button>
-                </div>
+            {runs.length > 0 && (
+                <LoadMore shown={runs.length} hasMore={query.hasNextPage} loading={query.isFetchingNextPage} onMore={() => query.fetchNextPage()} />
             )}
 
             <ConfirmDialog
