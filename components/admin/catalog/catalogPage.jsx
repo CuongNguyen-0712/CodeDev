@@ -152,7 +152,7 @@ export default function CatalogPage() {
                 }}
             >
                 {["create", "rename"].includes(dialog?.action) && (
-                    <div className="grid gap-4 @xl:grid-cols-2">
+                    <div className="grid gap-4 @md:grid-cols-2">
                         <Field>
                             <FieldLabel htmlFor="catalog-name">Name</FieldLabel>
                             <Input id="catalog-name" value={form.name} maxLength={120} onChange={(event) => setForm({ ...form, name: event.target.value })} />
@@ -169,7 +169,7 @@ export default function CatalogPage() {
                                     <FieldLabel htmlFor="catalog-name-vi">Name (Vietnamese)</FieldLabel>
                                     <Input id="catalog-name-vi" value={form.nameVi} maxLength={120} onChange={(event) => setForm({ ...form, nameVi: event.target.value })} />
                                 </Field>
-                                <Field className="@xl:col-span-2">
+                                <Field className="@md:col-span-2">
                                     <FieldLabel htmlFor="catalog-description-vi">Description (Vietnamese)</FieldLabel>
                                     <Textarea id="catalog-description-vi" value={form.descriptionVi} maxLength={1000} onChange={(event) => setForm({ ...form, descriptionVi: event.target.value })} className="h-24 resize-none field-sizing-fixed" />
                                 </Field>

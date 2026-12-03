@@ -13,7 +13,7 @@ import Toolbar from "@/components/admin/ui/toolbar";
 import RelTime from "@/components/admin/ui/relTime";
 import { OrdersFinding } from "@/components/admin/ui/pageFindings";
 import { formatDateTime, formatMoney, formatNumber } from "@/components/admin/ui/format";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
+import DetailSheet from "@/components/admin/ui/detailSheet";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { useAdminRefund } from "@/mutations/premium.mutation";
 
@@ -59,73 +59,70 @@ function OrderSheet({ id, onClose }) {
     const { data, isPending, isError, refetch } = useQuery(adminQueries.order(id));
     const order = data?.order;
     return (
-        <Sheet open={Boolean(id)} onOpenChange={(open) => !open && onClose()}>
-            <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
-                <SheetHeader>
-                    <SheetTitle className="text-base">Order</SheetTitle>
-                    <SheetDescription className="break-all font-mono text-xs">{id}</SheetDescription>
-                </SheetHeader>
-                <div className="space-y-5 px-4 pb-6">
-                    {isPending && <Skeleton className="h-40 w-full" />}
-                    {isError && <ErrorReload refetch={refetch} />}
-                    {order && (
-                        <>
-                            <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-y-2 text-sm">
-                                <dt className="text-muted-foreground">Status</dt>
-                                <dd><Badge variant={STATUS_VARIANT[order.status] || "muted"}>{order.status}</Badge>{order.failure_reason && <span className="ml-2 text-xs text-muted-foreground">{order.failure_reason}</span>}</dd>
-                                <dt className="text-muted-foreground">Buyer</dt>
-                                <dd className="min-w-0 break-words">
-                                    <Link href={`/admin/users/${encodeURIComponent(order.user_public_id)}`} className="text-primary-ink hover:underline">{order.username}</Link>
-                                    <span className="block text-xs text-muted-foreground">{order.email}</span>
-                                </dd>
-                                <dt className="text-muted-foreground">Method</dt><dd>{order.payment_method === "points" ? "Points" : "Online payment"}</dd>
-                                <dt className="text-muted-foreground">Total</dt><dd className="tabular-nums">{order.payment_method === "points" ? `${order.points_total ?? 0} pts` : formatMoney(order.amount_minor, order.currency)}</dd>
-                                {[["created_at", "Created"], ["paid_at", "Paid"], ["failed_at", "Failed"], ["cancelled_at", "Cancelled"], ["refunded_at", "Refunded"], ["expires_at", "Expires"]]
-                                    .filter(([key]) => order[key])
-                                    .map(([key, label]) => <Fragment key={key}><dt className="text-muted-foreground">{label}</dt><dd>{formatDateTime(order[key])}</dd></Fragment>)}
-                            </dl>
-                            <section aria-label="Items">
-                                <h3 className="mb-1 text-sm font-medium">Items</h3>
-                                <ul className="divide-y divide-border text-sm">
-                                    {data.items.map((item) => (
-                                        <li key={item.course_id} className="flex justify-between gap-3 py-1.5">
-                                            <Link href={`/admin/courses/${encodeURIComponent(item.course_id)}`} className="min-w-0 truncate hover:underline">{item.title}</Link>
-                                            <span className="tabular-nums text-muted-foreground">{itemPrice(item, order)}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </section>
-                            <section aria-label="Payments">
-                                <h3 className="mb-1 text-sm font-medium">Payments</h3>
-                                {data.payments.length === 0 ? <p className="text-sm text-muted-foreground">No payment attempt.</p> : (
-                                    <ul className="divide-y divide-border text-sm">
-                                        {data.payments.map((payment) => (
-                                            <li key={payment.id} className="py-1.5">
-                                                <span className="flex justify-between gap-3"><span>{payment.provider} · {payment.status}</span><span className="tabular-nums">{formatMoney(payment.amount_minor, payment.currency)}</span></span>
-                                                <span className="block break-all font-mono text-xs text-muted-foreground">{payment.provider_ref || payment.id}{payment.failure_code ? ` · ${payment.failure_code}` : ""}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                            </section>
-                            <section aria-label="Payment events">
-                                <h3 className="mb-1 text-sm font-medium">Payment events</h3>
-                                {data.events.length === 0 ? <p className="text-sm text-muted-foreground">No webhook received.</p> : (
-                                    <ul className="divide-y divide-border text-sm">
-                                        {data.events.map((event, index) => (
-                                            <li key={index} className="flex justify-between gap-3 py-1.5">
-                                                <span>{event.event_type} <span className="text-muted-foreground">· {event.result || "pending"}</span></span>
-                                                <span className="whitespace-nowrap text-muted-foreground">{formatDateTime(event.received_at)}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                            </section>
-                        </>
-                    )}
-                </div>
-            </SheetContent>
-        </Sheet>
+        <DetailSheet
+            open={Boolean(id)}
+            onOpenChange={(open) => !open && onClose()}
+            title="Order"
+            description={<span className="break-all font-mono text-xs">{id}</span>}
+        >
+            {isPending && <Skeleton className="h-40 w-full" />}
+            {isError && <ErrorReload refetch={refetch} />}
+            {order && (
+                <>
+                    <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-y-2 text-sm">
+                        <dt className="text-muted-foreground">Status</dt>
+                        <dd><Badge variant={STATUS_VARIANT[order.status] || "muted"}>{order.status}</Badge>{order.failure_reason && <span className="ml-2 text-xs text-muted-foreground">{order.failure_reason}</span>}</dd>
+                        <dt className="text-muted-foreground">Buyer</dt>
+                        <dd className="min-w-0 break-words">
+                            <Link href={`/admin/users/${encodeURIComponent(order.user_public_id)}`} className="text-primary-ink hover:underline">{order.username}</Link>
+                            <span className="block text-xs text-muted-foreground">{order.email}</span>
+                        </dd>
+                        <dt className="text-muted-foreground">Method</dt><dd>{order.payment_method === "points" ? "Points" : "Online payment"}</dd>
+                        <dt className="text-muted-foreground">Total</dt><dd className="tabular-nums">{order.payment_method === "points" ? `${order.points_total ?? 0} pts` : formatMoney(order.amount_minor, order.currency)}</dd>
+                        {[["created_at", "Created"], ["paid_at", "Paid"], ["failed_at", "Failed"], ["cancelled_at", "Cancelled"], ["refunded_at", "Refunded"], ["expires_at", "Expires"]]
+                            .filter(([key]) => order[key])
+                            .map(([key, label]) => <Fragment key={key}><dt className="text-muted-foreground">{label}</dt><dd>{formatDateTime(order[key])}</dd></Fragment>)}
+                    </dl>
+                    <section aria-label="Items">
+                        <h3 className="mb-1 text-sm font-medium">Items</h3>
+                        <ul className="divide-y divide-border text-sm">
+                            {data.items.map((item) => (
+                                <li key={item.course_id} className="flex justify-between gap-3 py-1.5">
+                                    <Link href={`/admin/courses/${encodeURIComponent(item.course_id)}`} className="min-w-0 truncate hover:underline">{item.title}</Link>
+                                    <span className="tabular-nums text-muted-foreground">{itemPrice(item, order)}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                    <section aria-label="Payments">
+                        <h3 className="mb-1 text-sm font-medium">Payments</h3>
+                        {data.payments.length === 0 ? <p className="text-sm text-muted-foreground">No payment attempt.</p> : (
+                            <ul className="divide-y divide-border text-sm">
+                                {data.payments.map((payment) => (
+                                    <li key={payment.id} className="py-1.5">
+                                        <span className="flex justify-between gap-3"><span>{payment.provider} · {payment.status}</span><span className="tabular-nums">{formatMoney(payment.amount_minor, payment.currency)}</span></span>
+                                        <span className="block break-all font-mono text-xs text-muted-foreground">{payment.provider_ref || payment.id}{payment.failure_code ? ` · ${payment.failure_code}` : ""}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </section>
+                    <section aria-label="Payment events">
+                        <h3 className="mb-1 text-sm font-medium">Payment events</h3>
+                        {data.events.length === 0 ? <p className="text-sm text-muted-foreground">No webhook received.</p> : (
+                            <ul className="divide-y divide-border text-sm">
+                                {data.events.map((event, index) => (
+                                    <li key={index} className="flex justify-between gap-3 py-1.5">
+                                        <span>{event.event_type} <span className="text-muted-foreground">· {event.result || "pending"}</span></span>
+                                        <span className="whitespace-nowrap text-muted-foreground">{formatDateTime(event.received_at)}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </section>
+                </>
+            )}
+        </DetailSheet>
     );
 }
 

@@ -12,7 +12,7 @@ import { useUrlFilters } from "@/components/admin/ui/useUrlFilters";
 import ExportLink from "@/components/admin/ui/exportLink";
 import { formatDateTime, formatNumber } from "@/components/admin/ui/format";
 import { Button } from "@/components/shadcn/button";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
+import DetailSheet from "@/components/admin/ui/detailSheet";
 import { cn } from "@/lib/utils";
 import { plural } from "@/components/admin/ui/finding";
 import Panel from "@/components/admin/ui/panel";
@@ -80,7 +80,7 @@ function Diff({ before, after }) {
     const keys = [...new Set([...Object.keys(before || {}), ...Object.keys(after || {})])];
     if (keys.length === 0) return <p className="text-sm text-muted-foreground">No values recorded for this entry.</p>;
     return (
-        <Table variant="admin" stickyHead className="table-fixed">
+        <Table variant="admin" className="table-fixed">
             <TableHeader>
                 <TableRow className="hover:bg-transparent"><TableHead className="w-1/4">Field</TableHead><TableHead>Before</TableHead><TableHead>After</TableHead></TableRow>
             </TableHeader>
@@ -206,31 +206,28 @@ export default function AuditPage() {
                 </Panel>
             </div>
 
-            <Sheet open={Boolean(open)} onOpenChange={(value) => !value && setOpen(null)}>
-                <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
-                    {open && (
-                        <>
-                            <SheetHeader>
-                                <SheetTitle className="text-base">{open.action}</SheetTitle>
-                                <SheetDescription>{formatDateTime(open.created_at, { seconds: true })} by {open.actor || "system"}</SheetDescription>
-                            </SheetHeader>
-                            <div className="space-y-5 px-4 pb-6">
-                                <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-y-2 text-sm">
-                                    <dt className="text-muted-foreground">Target</dt>
-                                    <dd className="min-w-0 break-words">
-                                        {open.target_type} <span className="font-mono text-xs">{open.target_id}</span>
-                                        {TARGET_LINKS[open.target_type] && <> · <Link href={TARGET_LINKS[open.target_type](open.target_id)} className="text-primary-ink hover:underline">Open</Link></>}
-                                        {" · "}<button type="button" className="text-primary-ink hover:underline" onClick={() => { update({ target: open.target_type, targetId: open.target_id }); setOpen(null); }}>Only this target</button>
-                                    </dd>
-                                    <dt className="text-muted-foreground">Reason</dt><dd className="break-words">{open.reason || "—"}</dd>
-                                    <dt className="text-muted-foreground">IP address</dt><dd className="font-mono text-xs">{open.ip_address || "—"}</dd>
-                                </dl>
-                                <Diff before={open.before} after={open.after} />
-                            </div>
-                        </>
-                    )}
-                </SheetContent>
-            </Sheet>
+            <DetailSheet
+                open={Boolean(open)}
+                onOpenChange={(value) => !value && setOpen(null)}
+                title={open?.action}
+                description={open && <>{formatDateTime(open.created_at, { seconds: true })} by {open.actor || "system"}</>}
+            >
+                {open && (
+                    <>
+                        <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-y-2 text-sm">
+                            <dt className="text-muted-foreground">Target</dt>
+                            <dd className="min-w-0 break-words">
+                                {open.target_type} <span className="font-mono text-xs">{open.target_id}</span>
+                                {TARGET_LINKS[open.target_type] && <> · <Link href={TARGET_LINKS[open.target_type](open.target_id)} className="text-primary-ink hover:underline">Open</Link></>}
+                                {" · "}<button type="button" className="text-primary-ink hover:underline" onClick={() => { update({ target: open.target_type, targetId: open.target_id }); setOpen(null); }}>Only this target</button>
+                            </dd>
+                            <dt className="text-muted-foreground">Reason</dt><dd className="break-words">{open.reason || "—"}</dd>
+                            <dt className="text-muted-foreground">IP address</dt><dd className="font-mono text-xs">{open.ip_address || "—"}</dd>
+                        </dl>
+                        <Diff before={open.before} after={open.after} />
+                    </>
+                )}
+            </DetailSheet>
         </>
     );
 }

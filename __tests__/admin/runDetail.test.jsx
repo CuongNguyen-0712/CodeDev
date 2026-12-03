@@ -41,7 +41,8 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 describe("RunDetail", () => {
     it("names the run by its challenge and learner, with the full id in the facts", async () => {
         mount();
-        expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Run · Reverse a list");
+        // The loading header has its own h1 ("Loading run"), so wait for the loaded one by name.
+        expect((await screen.findByRole("heading", { level: 1, name: "Run · Reverse a list" })).textContent).toBe("Run · Reverse a list");
         expect(screen.getAllByText("minh").length).toBeGreaterThan(0);
         expect(screen.getByText(RUN_ID)).toBeTruthy();
         expect(screen.getByRole("button", { name: "Copy run id" })).toBeTruthy();
@@ -67,7 +68,7 @@ describe("RunDetail", () => {
     it("titles the error page with the route id", async () => {
         adminClient.getRun.mockRejectedValue(Object.assign(new Error("boom"), { status: 404 }));
         mount();
-        expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("r1");
+        expect((await screen.findByRole("heading", { level: 1, name: "r1" })).textContent).toBe("r1");
         expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
     });
 });

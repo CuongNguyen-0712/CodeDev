@@ -45,9 +45,9 @@ const NAV_BUTTON = [
 ].join(" ");
 
 const ENVIRONMENTS = {
-    production: { label: "Production", chip: "border-border bg-muted text-foreground", dot: "bg-foreground" },
-    staging: { label: "Staging", chip: "border-info/30 bg-info-soft text-info", dot: "bg-info" },
-    development: { label: "Development", chip: "border-success/30 bg-success-soft text-success", dot: "bg-success" },
+    production: { label: "Production", short: "Prod", chip: "border-border bg-muted text-foreground", dot: "bg-foreground" },
+    staging: { label: "Staging", short: "Stg", chip: "border-info/30 bg-info-soft text-info", dot: "bg-info" },
+    development: { label: "Development", short: "Dev", chip: "border-success/30 bg-success-soft text-success", dot: "bg-success" },
 };
 
 function NavItems({ items, activeKey, counts = {} }) {
@@ -280,9 +280,10 @@ export default function AdminShell({ permissions, environment, user, children })
                                 </Button>
                             </Hint>
                             <HelpMenu />
-                            <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold max-sm:px-2 max-sm:py-2", env.chip)} title={env.label}>
+                            <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold max-sm:px-2", env.chip)} title={env.label}>
                                 <span aria-hidden="true" className={cn("size-1.5 rounded-full", env.dot)} />
-                                {/* Narrow screens keep the dot only, so the breadcrumb keeps its room. */}
+                                {/* Narrow screens show the short form, so the breadcrumb keeps its room. */}
+                                <span aria-hidden="true" className="sm:hidden">{env.short}</span>
                                 <span className="max-sm:sr-only">{env.label}</span>
                             </span>
                         </header>

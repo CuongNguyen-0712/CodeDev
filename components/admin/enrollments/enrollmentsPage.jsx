@@ -17,7 +17,7 @@ import { DateField, toLocalValue } from "@/components/admin/ui/dateField";
 import { formatDate, formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
-import { Label } from "@/components/shadcn/label";
+import { Field, FieldLabel } from "@/components/shadcn/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import ListSearch, { trim } from "@/components/admin/ui/listSearch";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
@@ -106,19 +106,19 @@ function GrantForm({ user, courses }) {
     const course = courses.find((c) => c.id === courseId);
     return (
         <form onSubmit={(event) => { event.preventDefault(); if (courseId) setConfirming(true); }} className="mb-4 grid grid-cols-1 items-end gap-3 rounded-lg border border-border p-4 @xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-            <div className="space-y-1.5">
-                <Label htmlFor="grant-course">Grant access to</Label>
+            <Field>
+                <FieldLabel htmlFor="grant-course">Grant access to</FieldLabel>
                 <Select value={courseId || undefined} onValueChange={setCourseId}>
                     <SelectTrigger id="grant-course" className="w-full"><SelectValue placeholder="Choose a course" /></SelectTrigger>
                     <SelectContent>
                         {courses.filter((c) => c.publishStatus !== "archived").map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}
                     </SelectContent>
                 </Select>
-            </div>
-            <div className="space-y-1.5">
-                <Label htmlFor="grant-expiry">Expires on (optional)</Label>
+            </Field>
+            <Field>
+                <FieldLabel htmlFor="grant-expiry">Expires on (optional)</FieldLabel>
                 <DateField id="grant-expiry" value={expiresAt} onChange={setExpiresAt} min={toLocalValue(new Date(), false)} clearable placeholder="No end date" presets={[{ label: "30 days", days: 30 }, { label: "90 days", days: 90 }, { label: "1 year", days: 365 }]} />
-            </div>
+            </Field>
             <Button type="submit" disabled={!courseId || grant.isPending}>{grant.isPending ? "Granting..." : "Grant access"}</Button>
             <ConfirmDialog
                 open={confirming}

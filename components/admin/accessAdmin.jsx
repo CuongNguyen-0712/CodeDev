@@ -13,7 +13,7 @@ import { newIdempotencyKey, useAdminAdjustExperience, useAdminAdjustPoints } fro
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import { Button } from "@/components/shadcn/button";
 import { Input } from "@/components/shadcn/input";
-import { Label } from "@/components/shadcn/label";
+import { Field, FieldDescription, FieldLabel } from "@/components/shadcn/field";
 import { formatNumber } from "@/components/admin/ui/format";
 import ListSearch from "@/components/admin/ui/listSearch";
 import Panel from "@/components/admin/ui/panel";
@@ -184,17 +184,17 @@ export function AdjustBalance({ kind, user, onAdjusted }) {
             <div className="space-y-3">
             <p className="text-sm">Current: <span className="font-medium tabular-nums">{formatNumber(current)} {config.unit}</span></p>
             <form onSubmit={submit} className="space-y-3">
-                <div className="space-y-1.5">
-                    <Label htmlFor={`${id}-amount`}>Amount (negative to deduct)</Label>
+                <Field>
+                    <FieldLabel htmlFor={`${id}-amount`}>Amount (negative to deduct)</FieldLabel>
                     <Input id={`${id}-amount`} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d-]/g, ""))} className="w-40" />
                     {after !== null && (
-                        <p className={blocked ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>
+                        <FieldDescription className={blocked ? "text-destructive" : undefined}>
                             After: {formatNumber(after)} {config.unit}
                             {blocked ? " (not allowed: balances never go below 0)" : ""}
                             {config.floors && rawAfter < 0 ? " (EXP never goes below 0)" : ""}
-                        </p>
+                        </FieldDescription>
                     )}
-                </div>
+                </Field>
                 <Button type="submit" disabled={!valid || adjust.isPending || blocked}>
                     {adjust.isPending ? "Applying..." : "Apply adjustment"}
                 </Button>

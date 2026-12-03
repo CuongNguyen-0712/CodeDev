@@ -12,7 +12,7 @@ import { useApp } from "@/contexts/appContext";
 import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import { useAdmin } from "@/components/admin/adminContext";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
-import PageHeader from "@/components/admin/shell/pageHeader";
+import PageHeader, { PageHeaderSkeleton } from "@/components/admin/shell/pageHeader";
 import { useCrumbName } from "@/components/admin/shell/crumbName";
 import DangerZone from "@/components/admin/ui/dangerZone";
 import Finding from "@/components/admin/ui/finding";
@@ -337,7 +337,7 @@ export default function UserDetail({ userId }) {
     const fail = (error) => showAlert(error?.status || 500, error?.message || "The change was not saved");
     const done = (message) => () => { showAlert(200, message); refetch(); };
 
-    if (isPending) return <Panel label="Loading user" busy bare><ul><ListSkeleton /></ul></Panel>;
+    if (isPending) return <><PageHeaderSkeleton label="Loading user" /><Panel label="Loading user" busy bare><ul><ListSkeleton /></ul></Panel></>;
     if (isError || !user) {
         // The route id keeps an h1 for screen readers until the name is known.
         return <><PageHeader title={userId} /><Panel label="User" bare><ListErrorLine noun="user" onRetry={() => refetch()} /></Panel></>;
