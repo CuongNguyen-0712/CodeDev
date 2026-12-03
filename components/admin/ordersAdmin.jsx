@@ -8,12 +8,13 @@ import { useApp } from "@/contexts/appContext";
 import { useAdmin } from "@/components/admin/adminContext";
 import { adminQueries } from "@/queries/premium.query";
 import PageHeader from "@/components/admin/shell/pageHeader";
+import LoadMore from "@/components/admin/ui/loadMore";
 import Panel from "@/components/admin/ui/panel";
 import Toolbar from "@/components/admin/ui/toolbar";
 import RelTime from "@/components/admin/ui/relTime";
 import { OrdersFinding } from "@/components/admin/ui/pageFindings";
-import { formatDateTime, formatMoney, formatNumber } from "@/components/admin/ui/format";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/shadcn/sheet";
+import { formatDateTime, formatMoney } from "@/components/admin/ui/format";
+import DetailSheet from "@/components/admin/ui/detailSheet";
 import { Skeleton } from "@/components/shadcn/skeleton";
 import { useAdminRefund } from "@/mutations/premium.mutation";
 
@@ -24,7 +25,9 @@ import { Button } from "@/components/shadcn/button";
 import { Field, FieldLabel } from "@/components/shadcn/field";
 import { Input } from "@/components/shadcn/input";
 import RowAction from "@/components/admin/ui/rowAction";
-import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
 import StatusDot from "@/components/admin/ui/statusDot";
 import ListSearch from "@/components/admin/ui/listSearch";
@@ -59,73 +62,70 @@ function OrderSheet({ id, onClose }) {
     const { data, isPending, isError, refetch } = useQuery(adminQueries.order(id));
     const order = data?.order;
     return (
-        <Sheet open={Boolean(id)} onOpenChange={(open) => !open && onClose()}>
-            <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
-                <SheetHeader>
-                    <SheetTitle className="text-base">Order</SheetTitle>
-                    <SheetDescription className="break-all font-mono text-xs">{id}</SheetDescription>
-                </SheetHeader>
-                <div className="space-y-5 px-4 pb-6">
-                    {isPending && <Skeleton className="h-40 w-full" />}
-                    {isError && <ErrorReload refetch={refetch} />}
-                    {order && (
-                        <>
-                            <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-y-2 text-sm">
-                                <dt className="text-muted-foreground">Status</dt>
-                                <dd><Badge variant={STATUS_VARIANT[order.status] || "muted"}>{order.status}</Badge>{order.failure_reason && <span className="ml-2 text-xs text-muted-foreground">{order.failure_reason}</span>}</dd>
-                                <dt className="text-muted-foreground">Buyer</dt>
-                                <dd className="min-w-0 break-words">
-                                    <Link href={`/admin/users/${encodeURIComponent(order.user_public_id)}`} className="text-primary-ink hover:underline">{order.username}</Link>
-                                    <span className="block text-xs text-muted-foreground">{order.email}</span>
-                                </dd>
-                                <dt className="text-muted-foreground">Method</dt><dd>{order.payment_method === "points" ? "Points" : "Online payment"}</dd>
-                                <dt className="text-muted-foreground">Total</dt><dd className="tabular-nums">{order.payment_method === "points" ? `${order.points_total ?? 0} pts` : formatMoney(order.amount_minor, order.currency)}</dd>
-                                {[["created_at", "Created"], ["paid_at", "Paid"], ["failed_at", "Failed"], ["cancelled_at", "Cancelled"], ["refunded_at", "Refunded"], ["expires_at", "Expires"]]
-                                    .filter(([key]) => order[key])
-                                    .map(([key, label]) => <Fragment key={key}><dt className="text-muted-foreground">{label}</dt><dd>{formatDateTime(order[key])}</dd></Fragment>)}
-                            </dl>
-                            <section aria-label="Items">
-                                <h3 className="mb-1 text-sm font-medium">Items</h3>
-                                <ul className="divide-y divide-border text-sm">
-                                    {data.items.map((item) => (
-                                        <li key={item.course_id} className="flex justify-between gap-3 py-1.5">
-                                            <Link href={`/admin/courses/${encodeURIComponent(item.course_id)}`} className="min-w-0 truncate hover:underline">{item.title}</Link>
-                                            <span className="tabular-nums text-muted-foreground">{itemPrice(item, order)}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </section>
-                            <section aria-label="Payments">
-                                <h3 className="mb-1 text-sm font-medium">Payments</h3>
-                                {data.payments.length === 0 ? <p className="text-sm text-muted-foreground">No payment attempt.</p> : (
-                                    <ul className="divide-y divide-border text-sm">
-                                        {data.payments.map((payment) => (
-                                            <li key={payment.id} className="py-1.5">
-                                                <span className="flex justify-between gap-3"><span>{payment.provider} · {payment.status}</span><span className="tabular-nums">{formatMoney(payment.amount_minor, payment.currency)}</span></span>
-                                                <span className="block break-all font-mono text-xs text-muted-foreground">{payment.provider_ref || payment.id}{payment.failure_code ? ` · ${payment.failure_code}` : ""}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                            </section>
-                            <section aria-label="Payment events">
-                                <h3 className="mb-1 text-sm font-medium">Payment events</h3>
-                                {data.events.length === 0 ? <p className="text-sm text-muted-foreground">No webhook received.</p> : (
-                                    <ul className="divide-y divide-border text-sm">
-                                        {data.events.map((event, index) => (
-                                            <li key={index} className="flex justify-between gap-3 py-1.5">
-                                                <span>{event.event_type} <span className="text-muted-foreground">· {event.result || "pending"}</span></span>
-                                                <span className="whitespace-nowrap text-muted-foreground">{formatDateTime(event.received_at)}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                            </section>
-                        </>
-                    )}
-                </div>
-            </SheetContent>
-        </Sheet>
+        <DetailSheet
+            open={Boolean(id)}
+            onOpenChange={(open) => !open && onClose()}
+            title="Order"
+            description={<span className="break-all font-mono text-xs">{id}</span>}
+        >
+            {isPending && <Skeleton className="h-40 w-full" />}
+            {isError && <ErrorReload refetch={refetch} />}
+            {order && (
+                <>
+                    <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-y-2 text-sm">
+                        <dt className="text-muted-foreground">Status</dt>
+                        <dd><Badge variant={STATUS_VARIANT[order.status] || "muted"}>{order.status}</Badge>{order.failure_reason && <span className="ml-2 text-xs text-muted-foreground">{order.failure_reason}</span>}</dd>
+                        <dt className="text-muted-foreground">Buyer</dt>
+                        <dd className="min-w-0 break-words">
+                            <Link href={`/admin/users/${encodeURIComponent(order.user_public_id)}`} className="text-primary-ink hover:underline">{order.username}</Link>
+                            <span className="block text-xs text-muted-foreground">{order.email}</span>
+                        </dd>
+                        <dt className="text-muted-foreground">Method</dt><dd>{order.payment_method === "points" ? "Points" : "Online payment"}</dd>
+                        <dt className="text-muted-foreground">Total</dt><dd className="tabular-nums">{order.payment_method === "points" ? `${order.points_total ?? 0} pts` : formatMoney(order.amount_minor, order.currency)}</dd>
+                        {[["created_at", "Created"], ["paid_at", "Paid"], ["failed_at", "Failed"], ["cancelled_at", "Cancelled"], ["refunded_at", "Refunded"], ["expires_at", "Expires"]]
+                            .filter(([key]) => order[key])
+                            .map(([key, label]) => <Fragment key={key}><dt className="text-muted-foreground">{label}</dt><dd>{formatDateTime(order[key])}</dd></Fragment>)}
+                    </dl>
+                    <section aria-label="Items">
+                        <h3 className="mb-1 text-sm font-medium">Items</h3>
+                        <ul className="divide-y divide-border text-sm">
+                            {data.items.map((item) => (
+                                <li key={item.course_id} className="flex justify-between gap-3 py-1.5">
+                                    <Link href={`/admin/courses/${encodeURIComponent(item.course_id)}`} className="min-w-0 truncate hover:underline">{item.title}</Link>
+                                    <span className="tabular-nums text-muted-foreground">{itemPrice(item, order)}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                    <section aria-label="Payments">
+                        <h3 className="mb-1 text-sm font-medium">Payments</h3>
+                        {data.payments.length === 0 ? <p className="text-sm text-muted-foreground">No payment attempt.</p> : (
+                            <ul className="divide-y divide-border text-sm">
+                                {data.payments.map((payment) => (
+                                    <li key={payment.id} className="py-1.5">
+                                        <span className="flex justify-between gap-3"><span>{payment.provider} · {payment.status}</span><span className="tabular-nums">{formatMoney(payment.amount_minor, payment.currency)}</span></span>
+                                        <span className="block break-all font-mono text-xs text-muted-foreground">{payment.provider_ref || payment.id}{payment.failure_code ? ` · ${payment.failure_code}` : ""}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </section>
+                    <section aria-label="Payment events">
+                        <h3 className="mb-1 text-sm font-medium">Payment events</h3>
+                        {data.events.length === 0 ? <p className="text-sm text-muted-foreground">No webhook received.</p> : (
+                            <ul className="divide-y divide-border text-sm">
+                                {data.events.map((event, index) => (
+                                    <li key={index} className="flex justify-between gap-3 py-1.5">
+                                        <span>{event.event_type} <span className="text-muted-foreground">· {event.result || "pending"}</span></span>
+                                        <span className="whitespace-nowrap text-muted-foreground">{formatDateTime(event.received_at)}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </section>
+                </>
+            )}
+        </DetailSheet>
     );
 }
 
@@ -185,7 +185,7 @@ export default function OrdersAdmin() {
         {filterBar}
         <Panel bare label="Orders" busy={isPending}>
             {isPending ? (
-                <ul className="divide-y divide-border"><ListSkeleton /></ul>
+                <TableSkeleton bare rows={8} columns={5} label="Loading orders" />
             ) : isError ? (
                 <ListErrorLine noun="orders" onRetry={() => refetch()} />
             ) : data.length === 0 ? (
@@ -195,48 +195,53 @@ export default function OrdersAdmin() {
                     )}
                 </EmptyLine>
             ) : (
-                <ul className="divide-y divide-border">
-                    {data.map((order) => (
-                        <li key={order.id} className="flex items-center gap-2 pr-2 hover:bg-muted/60 focus-within:bg-muted/60">
-                            <button
-                                type="button"
-                                aria-label={`Open order ${order.course_title}, ${order.username}`}
-                                onClick={() => setOpened(order.id)}
-                                className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring @xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]"
-                            >
-                                <span className="min-w-0">
-                                    <span className="block truncate font-medium">{order.course_title}</span>
-                                    <span className="block truncate text-sm text-muted-foreground">
-                                        {order.username} · {order.payment_method === "points" ? "Points" : "Online payment"}
-                                    </span>
-                                </span>
-                                <span className="hidden @xl:block"><Status order={order} /></span>
-                                <span className="text-right text-sm text-muted-foreground">
-                                    <span className="block @xl:hidden"><Status order={order} /></span>
-                                    <span className="block tabular-nums text-foreground">
-                                        {order.payment_method === "points" ? `${order.points_total} pts` : formatMoney(order.amount_minor, order.currency)}
-                                    </span>
-                                    <RelTime plain value={order.created_at} className="block text-xs" />
-                                </span>
-                            </button>
-                            {can("order.refund") && canRefund(order) && (
-                                <RowAction icon={LuUndo2} label="Refund" target={`${order.username}, ${order.course_title}`} tone="danger" disabled={refund.isPending} onClick={() => setRefunding(order)} />
-                            )}
-                        </li>
-                    ))}
-                </ul>
+                <Table variant="admin" stickyHead>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead scope="col" className="px-4">Course</TableHead>
+                            <TableHead scope="col" className="px-4 @max-2xl:hidden">Buyer</TableHead>
+                            <TableHead scope="col" className="px-4 @max-3xl:hidden">Method</TableHead>
+                            <TableHead scope="col" className="px-4">Status</TableHead>
+                            <TableHead scope="col" className="px-4 text-right">Total</TableHead>
+                            <TableHead scope="col" className="px-4 text-right @max-xl:hidden">Created</TableHead>
+                            {can("order.refund") && <TableHead scope="col" className="px-2"><span className="sr-only">Actions</span></TableHead>}
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {data.map((order) => (
+                            <TableRow key={order.id} onClick={() => setOpened(order.id)} className="cursor-pointer">
+                                <TableCell className="max-w-0 px-4">
+                                    <button
+                                        type="button"
+                                        aria-label={`Open order ${order.course_title}, ${order.username}`}
+                                        onClick={(event) => { event.stopPropagation(); setOpened(order.id); }}
+                                        className="block w-full truncate rounded-sm text-left font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    >
+                                        {order.course_title}
+                                    </button>
+                                    <span className="block truncate text-xs text-muted-foreground @2xl:hidden">{order.username} · {order.payment_method === "points" ? "Points" : "Online payment"}</span>
+                                </TableCell>
+                                <TableCell className="px-4 @max-2xl:hidden">{order.username}</TableCell>
+                                <TableCell className="px-4 text-muted-foreground @max-3xl:hidden">{order.payment_method === "points" ? "Points" : "Online payment"}</TableCell>
+                                <TableCell className="px-4"><Status order={order} /></TableCell>
+                                <TableCell className="px-4 text-right tabular-nums">
+                                    {order.payment_method === "points" ? `${order.points_total} pts` : formatMoney(order.amount_minor, order.currency)}
+                                </TableCell>
+                                <TableCell className="px-4 text-right text-muted-foreground @max-xl:hidden"><RelTime plain value={order.created_at} /></TableCell>
+                                {can("order.refund") && (
+                                    <TableCell className="px-2 text-right" onClick={(event) => event.stopPropagation()}>
+                                        {canRefund(order) && <RowAction icon={LuUndo2} label="Refund" target={`${order.username}, ${order.course_title}`} tone="danger" disabled={refund.isPending} onClick={() => setRefunding(order)} />}
+                                    </TableCell>
+                                )}
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
             )}
         </Panel>
 
         {!isPending && !isError && data.length > 0 && (
-            <div className="mt-4 flex items-center justify-center gap-3">
-                <span className="text-sm text-muted-foreground">{formatNumber(data.length)} of {formatNumber(total)}</span>
-                {query.hasNextPage && (
-                    <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
-                    </Button>
-                )}
-            </div>
+            <LoadMore shown={data.length} total={total} hasMore={query.hasNextPage} loading={query.isFetchingNextPage} onMore={() => query.fetchNextPage()} />
         )}
 
         <OrderSheet id={opened} onClose={() => setOpened(null)} />

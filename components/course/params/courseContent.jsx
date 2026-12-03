@@ -303,10 +303,10 @@ export function CourseContent({ course, courseId }) {
                 </dl>
             </section>
 
-            <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12">
+            <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12">
                 {/* Course info, first on phones so it sits under the header */}
                 {/* Tablets: cover and details side by side, so a full-width 16:9 cover does not push the course down. */}
-                <aside className="grid items-start gap-4 sm:grid-cols-2 lg:order-last lg:sticky lg:top-16 lg:flex lg:flex-col lg:items-stretch lg:self-start" aria-label={t("info")}>
+                <aside className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:order-last lg:sticky lg:top-16 lg:flex lg:flex-col lg:items-stretch lg:self-start" aria-label={t("info")}>
                     {course.image && <CourseCover src={course.image} />}
 
                     {/* Level, language, category and price are already in the header badges. */}

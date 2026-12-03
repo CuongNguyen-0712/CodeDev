@@ -5,26 +5,54 @@ import { cn } from "@/lib/utils";
  * Loading shapes for admin screens: they keep the frame the data will land in (a bordered card with
  * a header row and rows), so nothing jumps when it arrives. Announced once as "Loading".
  */
-export function TableSkeleton({ rows = 6, columns = 4, label = "Loading", className }) {
+export function TableSkeleton({ rows = 6, columns = 4, label = "Loading", className, bare = false }) {
+    const cell = (index, header) => (
+        <Skeleton
+            key={index}
+            className={cn(
+                header ? "h-3" : "h-3.5",
+                index === 0 ? (header ? "w-24" : "w-full max-w-sm") : index === columns - 1 ? "ml-auto w-16" : "w-20",
+                // Same breakpoints as the real tables: the middle columns drop on a phone.
+                index > 0 && index < columns - 1 && "@max-2xl:hidden",
+            )}
+        />
+    );
     return (
-        <div role="status" aria-label={label} className={cn("overflow-hidden rounded-lg border border-border bg-card shadow-sm dark:shadow-none", className)}>
-            <div className="flex gap-4 border-b border-border px-4 py-2.5">
-                {Array.from({ length: columns }, (_, index) => (
-                    <Skeleton key={index} className={cn("h-3", index === 0 ? "w-32" : "w-16", index >= 2 && "@max-2xl:hidden", index === columns - 1 && index > 0 && "ml-auto")} />
-                ))}
+        <div role="status" aria-label={label} className={cn(!bare && "overflow-hidden rounded-lg border border-border bg-card shadow-sm dark:shadow-none", className)}>
+            <div className="flex items-center gap-6 border-b border-border bg-muted/40 px-4 py-2.5">
+                {Array.from({ length: columns }, (_, index) => (index === 0 ? <span key={index} className="min-w-0 flex-1">{cell(index, true)}</span> : cell(index, true)))}
             </div>
             <ul className="divide-y divide-border">
-                {Array.from({ length: rows }, (_, index) => (
-                    <li key={index} className="flex items-center gap-4 px-4 py-3">
-                        <span className="min-w-0 flex-1 space-y-1.5">
-                            <Skeleton className="h-3.5" style={{ width: `${70 - (index % 3) * 15}%` }} />
-                            <Skeleton className="h-3 w-1/3" />
-                        </span>
-                        <Skeleton className="h-5 w-16 rounded-full @max-2xl:hidden" />
-                        <Skeleton className="h-8 w-8 rounded-md" />
+                {Array.from({ length: rows }, (_, row) => (
+                    <li key={row} className="flex items-center gap-6 px-4 py-3">
+                        {Array.from({ length: columns }, (_, index) => (index === 0
+                            ? <span key={index} className="min-w-0 flex-1 space-y-1.5"><Skeleton className="h-3.5" style={{ width: `${75 - (row % 3) * 12}%` }} /><Skeleton className="h-3 w-1/4 @2xl:hidden" /></span>
+                            : cell(index, false)))}
                     </li>
                 ))}
             </ul>
+            <span className="sr-only">{label}</span>
+        </div>
+    );
+}
+
+/** A settings card: title, description, then label/value rows, as `SettingsPanel` draws them. */
+export function SettingsPanelSkeleton({ rows = 3, label = "Loading settings" }) {
+    return (
+        <div role="status" aria-label={label} className="overflow-hidden rounded-lg border border-border bg-card shadow-sm dark:shadow-none">
+            <div className="space-y-2 border-b border-border px-4 py-3">
+                <Skeleton className="h-5 w-32" />
+                <Skeleton className="h-4 w-72 max-w-full" />
+            </div>
+            <div className="divide-y divide-border">
+                {Array.from({ length: rows }, (_, index) => (
+                    <div key={index} className="flex items-center justify-between gap-4 px-4 py-3">
+                        <Skeleton className="h-4 w-28" />
+                        <Skeleton className="h-4 w-40" />
+                    </div>
+                ))}
+            </div>
+            <div className="border-t border-border px-4 py-3"><Skeleton className="h-4 w-64 max-w-full" /></div>
             <span className="sr-only">{label}</span>
         </div>
     );

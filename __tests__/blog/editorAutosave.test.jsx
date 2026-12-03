@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { Activity } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render as rtlRender, screen } from "@testing-library/react";
 
@@ -248,13 +249,62 @@ describe("undo", () => {
 });
 
 describe("/blog/new", () => {
-    it("creates the draft on the first keystroke and moves to its edit page", async () => {
+    afterEach(() => window.history.replaceState(null, "", "/"));
+
+    it("creates the draft on the first keystroke and rewrites the address without leaving the page", async () => {
+        window.history.replaceState(null, "", "/vi/blog/new");
         await render(<PostEditor />);
         expect(actions.createDraftAction).not.toHaveBeenCalled();
-        fireEvent.change(bodyField(), { target: { value: "H" } });
+        const body = bodyField();
+        body.focus();
+        fireEvent.change(body, { target: { value: "H" } });
         await act(() => vi.advanceTimersByTimeAsync(0));
         expect(actions.createDraftAction).toHaveBeenCalledTimes(1);
-        expect(router.replace).toHaveBeenCalledWith("/blog/edit/pst_new");
+        expect(window.location.pathname).toBe("/vi/blog/edit/pst_new");
+        // No navigation: the same field stays mounted and focused, so the caret is not lost mid-word.
+        expect(router.replace).not.toHaveBeenCalled();
+        expect(bodyField()).toBe(body);
+        expect(document.activeElement).toBe(body);
+    });
+
+    it("opens empty when the router shows the page again (Activity), not with the last post", async () => {
+        const page = (mode) => <TooltipProvider><Activity mode={mode}><PostEditor /></Activity></TooltipProvider>;
+        const view = rtlRender(page("visible"));
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        fireEvent.change(bodyField(), { target: { value: "first post" } });
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        expect(actions.createDraftAction).toHaveBeenCalledTimes(1);
+
+        view.rerender(page("hidden"));
+        await act(() => vi.advanceTimersByTimeAsync(2000));
+        view.rerender(page("visible"));
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        expect(bodyField().value).toBe("");
+        // The next keystroke starts a new draft instead of writing into the first one.
+        fireEvent.change(bodyField(), { target: { value: "second" } });
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        expect(actions.createDraftAction).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe("a page the router kept hidden", () => {
+    it("still autosaves when shown again, from the version it last saved", async () => {
+        const page = (mode) => <TooltipProvider><Activity mode={mode}><PostEditor id="pst_1" /></Activity></TooltipProvider>;
+        const view = rtlRender(page("visible"));
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        fireEvent.change(bodyField(), { target: { value: "line two" } });
+        await act(() => vi.advanceTimersByTimeAsync(1600));
+        expect(actions.saveDraftAction).toHaveBeenCalledTimes(1);
+        await act(() => vi.advanceTimersByTimeAsync(0));
+
+        view.rerender(page("hidden"));
+        await act(() => vi.advanceTimersByTimeAsync(100));
+        view.rerender(page("visible"));
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        fireEvent.change(bodyField(), { target: { value: "line three" } });
+        await act(() => vi.advanceTimersByTimeAsync(1600));
+        expect(actions.saveDraftAction).toHaveBeenCalledTimes(2);
+        expect(actions.saveDraftAction).toHaveBeenLastCalledWith(expect.objectContaining({ id: "pst_1", expectedVersion: 4, body: "line three" }));
     });
 });
 

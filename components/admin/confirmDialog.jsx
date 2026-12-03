@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
+import { cn } from "@/lib/utils";
+
 import {
     AlertDialog,
     AlertDialogAction,
@@ -13,6 +15,7 @@ import {
     AlertDialogTitle,
 } from "@/components/shadcn/alert-dialog";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/shadcn/field";
+import { Input } from "@/components/shadcn/input";
 import { Textarea } from "@/components/shadcn/textarea";
 
 const MIN_REASON = 10;   // same as adminReason in lib/validation/premium.js
@@ -62,11 +65,14 @@ export function ConfirmDialog({
         handleOpenChange(false);
     };
 
+    const body = Boolean(children || reasonLabel || confirmPhrase || error);
+
     return (
         <AlertDialog open={open} onOpenChange={handleOpenChange}>
             {/* Radix focuses Cancel on open (and autoFocus loses to it inside another dialog), so a typed
                 space would cancel: start in the reason box instead. */}
-            <AlertDialogContent onOpenAutoFocus={(event) => {
+            {/* Capped at 85dvh: the fields scroll between a fixed header and footer, so the buttons stay visible. */}
+            <AlertDialogContent className={cn("max-h-[85dvh]", body && "grid-rows-[auto_minmax(0,1fr)_auto]")} onOpenAutoFocus={(event) => {
                 const box = reasonLabel && document.getElementById(`${id}-reason`);
                 if (box) { event.preventDefault(); box.focus(); }
             }}>
@@ -74,38 +80,42 @@ export function ConfirmDialog({
                     <AlertDialogTitle>{title}</AlertDialogTitle>
                     <AlertDialogDescription>{description}</AlertDialogDescription>
                 </AlertDialogHeader>
-                {children}
-                {reasonLabel && (
-                    <Field data-invalid={Boolean(error) || undefined}>
-                        <FieldLabel htmlFor={`${id}-reason`}>{reasonLabel}</FieldLabel>
-                        <Textarea
-                            id={`${id}-reason`}
-                            value={reason}
-                            onChange={(event) => { setReason(event.target.value); if (error) setError(""); }}
-                            aria-invalid={Boolean(error) || undefined}
-                            aria-describedby={`${id}-reason-hint`}
-                            maxLength={500}
-                            className="h-24 resize-none field-sizing-fixed"
-                        />
-                        {error ? <FieldError id={`${id}-reason-hint`}>{error}</FieldError> : (
-                            <FieldDescription id={`${id}-reason-hint`}>Kept in the audit log. At least {minReason} characters.</FieldDescription>
-                        )}
-                    </Field>
+                {body && (
+                    <div className="@container -mx-1 min-h-0 space-y-4 overflow-y-auto px-1 py-0.5">
+                    {children}
+                    {reasonLabel && (
+                        <Field data-invalid={Boolean(error) || undefined}>
+                            <FieldLabel htmlFor={`${id}-reason`}>{reasonLabel}</FieldLabel>
+                            <Textarea
+                                id={`${id}-reason`}
+                                value={reason}
+                                onChange={(event) => { setReason(event.target.value); if (error) setError(""); }}
+                                aria-invalid={Boolean(error) || undefined}
+                                aria-describedby={`${id}-reason-hint`}
+                                maxLength={500}
+                                className="h-24 resize-none field-sizing-fixed"
+                            />
+                            {error ? <FieldError id={`${id}-reason-hint`}>{error}</FieldError> : (
+                                <FieldDescription id={`${id}-reason-hint`}>Kept in the audit log. At least {minReason} characters.</FieldDescription>
+                            )}
+                        </Field>
+                    )}
+                    {confirmPhrase && (
+                        <Field>
+                            <FieldLabel htmlFor={`${id}-phrase`}>Type <span className="font-mono">{confirmPhrase}</span> to confirm</FieldLabel>
+                            <Input
+                                id={`${id}-phrase`}
+                                value={phrase}
+                                onChange={(event) => { setPhrase(event.target.value); if (error) setError(""); }}
+                                autoComplete="off"
+                                spellCheck={false}
+                                className="font-mono"
+                            />
+                        </Field>
+                    )}
+                    {error && !reasonLabel && <FieldError>{error}</FieldError>}
+                    </div>
                 )}
-                {confirmPhrase && (
-                    <Field>
-                        <FieldLabel htmlFor={`${id}-phrase`}>Type <span className="font-mono">{confirmPhrase}</span> to confirm</FieldLabel>
-                        <input
-                            id={`${id}-phrase`}
-                            value={phrase}
-                            onChange={(event) => { setPhrase(event.target.value); if (error) setError(""); }}
-                            autoComplete="off"
-                            spellCheck={false}
-                            className="h-9 w-full rounded-md border border-input bg-background px-3 font-mono text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                        />
-                    </Field>
-                )}
-                {error && !reasonLabel && <FieldError>{error}</FieldError>}
                 <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction variant={destructive ? "destructive" : "default"} onClick={confirm} disabled={confirmDisabled}>{confirmLabel}</AlertDialogAction>

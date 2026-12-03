@@ -139,7 +139,13 @@ function Form({ post, trusted, handedOff = false }) {
     const clearError = (key) => setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
 
     // The first keystroke on /blog/new creates the draft; the edit page then takes it over (useDraftAutosave hands it on).
-    const autosave = useDraftAutosave({ postId: post?.id ?? null, initialDraft: initial, onCreated: (id) => router.replace(`/blog/edit/${id}`) });
+    // The first save on /blog/new only rewrites the address (Next keeps native history calls in step with its router):
+    // a navigation would mount the edit page and drop the caret mid-word. A reload then opens /blog/edit/<id>.
+    const autosave = useDraftAutosave({
+        postId: post?.id ?? null,
+        initialDraft: initial,
+        onCreated: (id) => window.history.replaceState(null, "", `${window.location.pathname.replace(/\/blog\/new\/?$/, `/blog/edit/${id}`)}${window.location.search}`),
+    });
     const { change, flush, saveNow, resolveConflict, blockedReason } = autosave;
     useEffect(() => { change({ title, body, tags, coverUrl }); }, [change, title, body, tags, coverUrl]);
     useEffect(() => {
@@ -632,6 +638,24 @@ function Form({ post, trusted, handedOff = false }) {
     );
 }
 
+/**
+ * Counts how many times this page was shown again. Under cacheComponents the router keeps a page you left as a hidden
+ * React Activity tree: its effects are cleaned up when it hides and run again when it shows, with its state intact.
+ * For /blog/new that state is the last post written, so a new visit must start a new form.
+ */
+function useVisit() {
+    const [visit, setVisit] = useState(0);
+    const hidden = useRef(false);
+    useEffect(() => {
+        if (hidden.current) {
+            hidden.current = false;
+            setVisit((n) => n + 1);
+        }
+        return () => { hidden.current = true; };
+    }, []);
+    return visit;
+}
+
 // `id` is the post public id when editing; without it the form starts empty.
 export default function PostEditor({ id }) {
     const t = useTranslations("blog.editor");
@@ -640,6 +664,7 @@ export default function PostEditor({ id }) {
     // A draft just created on /blog/new opens at once from what is on screen, while the server copy loads.
     const [handoff] = useState(() => (id ? draftHandoff(id) : null));
     const seeded = handoff && { id, status: "draft", draft: { ...handoff, committedVersion: 0 } };
+    const visit = useVisit();
 
     if (mine.isPending || (id && post.isPending && !seeded)) {
         // The page's shape: top bar, toolbar, then the title and a few lines in the writing column.
@@ -682,6 +707,6 @@ export default function PostEditor({ id }) {
             </div>
         );
     }
-    // Keyed by id: another post is another autosave queue.
-    return <Form key={id ?? "new"} post={id ? post.data ?? seeded : null} trusted={mine.data?.trusted ?? false} handedOff={!!handoff} />;
+    // Keyed by id: another post is another autosave queue. /blog/new also counts its visits, so it always opens empty.
+    return <Form key={id ?? `new-${visit}`} post={id ? post.data ?? seeded : null} trusted={mine.data?.trusted ?? false} handedOff={!!handoff} />;
 }

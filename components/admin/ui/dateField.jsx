@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/shadcn/button";
 import { Calendar } from "@/components/shadcn/calendar";
-import { Input } from "@/components/shadcn/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/shadcn/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 
 import { LuCalendar } from "react-icons/lu";
 
@@ -26,6 +26,14 @@ export function parseLocal(value) {
 
 export function toLocalValue(date, withTime) {
     return withTime ? `${dayKey(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}` : dayKey(date);
+}
+
+const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+
+/** Minutes in steps of 5, plus `current` when it is off-step (09:21 stays 09:21, never rounded). */
+export function minuteOptions(current) {
+    const steps = Array.from({ length: 12 }, (_, index) => index * 5);
+    return Number.isInteger(current) && current % 5 !== 0 ? [...steps, current].sort((a, b) => a - b) : steps;
 }
 
 const LABEL = { day: "numeric", month: "short", year: "numeric" };
@@ -114,14 +122,22 @@ export function DateField({ id, value, onChange, withTime = false, min, presets 
                         {withTime && (
                             <>
                                 <label htmlFor={`${id}-time`} className="text-xs text-muted-foreground">Time</label>
-                                <Input
-                                    id={`${id}-time`}
-                                    type="time"
-                                    step={300}
-                                    value={selected ? `${pad(selected.getHours())}:${pad(selected.getMinutes())}` : ""}
-                                    onChange={(event) => setTime(event.target.value)}
-                                    className="h-8 w-28 tabular"
-                                />
+                                {/* Two selects, not type="time": that one follows the OS locale (shows "09:21 CH"). */}
+                                <div className="flex items-center gap-1">
+                                    <Select value={selected ? pad(selected.getHours()) : ""} onValueChange={(hour) => setTime(`${hour}:${pad(selected?.getMinutes() ?? 0)}`)}>
+                                        <SelectTrigger id={`${id}-time`} size="sm" className="w-[4.5rem] tabular"><SelectValue placeholder="--" /></SelectTrigger>
+                                        <SelectContent className="max-h-60">
+                                            {HOURS.map((hour) => <SelectItem key={hour} value={pad(hour)} className="tabular">{pad(hour)}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                    <span aria-hidden="true" className="text-muted-foreground">:</span>
+                                    <Select value={selected ? pad(selected.getMinutes()) : ""} onValueChange={(minute) => setTime(`${pad(selected?.getHours() ?? 9)}:${minute}`)}>
+                                        <SelectTrigger aria-label="Minute" size="sm" className="w-[4.5rem] tabular"><SelectValue placeholder="--" /></SelectTrigger>
+                                        <SelectContent className="max-h-60">
+                                            {minuteOptions(selected?.getMinutes()).map((minute) => <SelectItem key={minute} value={pad(minute)} className="tabular">{pad(minute)}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
                             </>
                         )}
                         <span className="flex-1" />

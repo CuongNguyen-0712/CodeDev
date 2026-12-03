@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { adminClient } from "@/clients/premium.client";
@@ -10,6 +10,7 @@ import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import { useAdmin } from "@/components/admin/adminContext";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import PageHeader from "@/components/admin/shell/pageHeader";
+import LoadMore, { useClientPage } from "@/components/admin/ui/loadMore";
 import Panel from "@/components/admin/ui/panel";
 import Toolbar from "@/components/admin/ui/toolbar";
 import Finding, { plural } from "@/components/admin/ui/finding";
@@ -67,7 +68,9 @@ export default function CatalogPage() {
     });
     const coded = query.data?.coded;
     const unused = query.data ? query.data.items.filter((item) => item.courses === 0).length : null;
-    const items = query.data ? query.data.items.filter((item) => matches(q, item.name, item.code)) : [];
+    const all = query.data?.items;
+    const items = useMemo(() => (all || []).filter((item) => matches(q, item.name, item.code)), [all, q]);
+    const page = useClientPage(items, 50, `${kind}|${q}`);
 
     return (
         <>
@@ -104,7 +107,7 @@ export default function CatalogPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {items.map((item) => (
+                            {page.visible.map((item) => (
                                 <TableRow key={item.id}>
                                     <TableCell className="max-w-0 truncate px-3 @xl:px-4">{item.name}</TableCell>
                                     {coded && <TableCell className="px-4 font-mono text-xs @max-2xl:hidden">{item.code}</TableCell>}
@@ -123,6 +126,7 @@ export default function CatalogPage() {
                     </Table>
                 )}
             </Panel>
+            {items.length > 0 && <LoadMore shown={page.shown} total={page.total} hasMore={page.hasMore} onMore={page.more} />}
 
             <ConfirmDialog
                 open={Boolean(dialog)}
@@ -152,7 +156,7 @@ export default function CatalogPage() {
                 }}
             >
                 {["create", "rename"].includes(dialog?.action) && (
-                    <div className="grid gap-4 @xl:grid-cols-2">
+                    <div className="grid gap-4 @md:grid-cols-2">
                         <Field>
                             <FieldLabel htmlFor="catalog-name">Name</FieldLabel>
                             <Input id="catalog-name" value={form.name} maxLength={120} onChange={(event) => setForm({ ...form, name: event.target.value })} />
@@ -169,7 +173,7 @@ export default function CatalogPage() {
                                     <FieldLabel htmlFor="catalog-name-vi">Name (Vietnamese)</FieldLabel>
                                     <Input id="catalog-name-vi" value={form.nameVi} maxLength={120} onChange={(event) => setForm({ ...form, nameVi: event.target.value })} />
                                 </Field>
-                                <Field className="@xl:col-span-2">
+                                <Field className="@md:col-span-2">
                                     <FieldLabel htmlFor="catalog-description-vi">Description (Vietnamese)</FieldLabel>
                                     <Textarea id="catalog-description-vi" value={form.descriptionVi} maxLength={1000} onChange={(event) => setForm({ ...form, descriptionVi: event.target.value })} className="h-24 resize-none field-sizing-fixed" />
                                 </Field>

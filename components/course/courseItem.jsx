@@ -116,7 +116,7 @@ export const CourseItem = ({ item, priority = false }) => {
     ];
 
     return (
-        <article className="group/course flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground transition-[border-color,box-shadow,translate] duration-(--duration-fast) ease-spring hover:border-primary/50 hover:shadow-sm motion-safe:hover:-translate-y-0.5">
+        <article className="group/course flex h-full w-full flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground transition-[border-color,box-shadow,translate] duration-(--duration-fast) ease-spring hover:border-primary/50 hover:shadow-sm motion-safe:hover:-translate-y-0.5">
             {/* Decorative duplicate of the title link below. */}
             <Link href={`/course/${item.id}`} tabIndex={-1} aria-hidden="true" className="block aspect-video overflow-hidden border-b bg-muted">
                 <CoverImage
@@ -141,7 +141,8 @@ export const CourseItem = ({ item, priority = false }) => {
                         />
                     </span>
                     <div className="min-w-0 flex-1">
-                        <h3 className="text-sm leading-snug font-semibold">
+                        {/* Two lines reserved so one- and two-line titles take the same room. */}
+                        <h3 className="min-h-[2lh] text-sm leading-snug font-semibold">
                             <Link
                                 href={`/course/${item.id}`}
                                 // The course page is fully cached (lib/cachedData), so Partial Prefetching
@@ -193,56 +194,59 @@ export const CourseItem = ({ item, priority = false }) => {
                     </p>
                 )}
 
-                <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-md border bg-border">
-                    {stats.map((stat) => (
-                        <div key={stat.key} className="bg-card px-2.5 py-1.5">
-                            <dt className="text-xs text-muted-foreground">{stat.label}</dt>
-                            <dd className="text-sm font-medium tabular">{stat.value}</dd>
-                        </div>
-                    ))}
-                </dl>
+                {/* Stats and actions sit together at the card's bottom, level across a grid row. */}
+                <div className="mt-auto flex flex-col gap-3.5">
+                    <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-md border bg-border">
+                        {stats.map((stat) => (
+                            <div key={stat.key} className="bg-card px-2.5 py-1.5">
+                                <dt className="text-xs text-muted-foreground">{stat.label}</dt>
+                                <dd className="text-sm font-medium tabular">{stat.value}</dd>
+                            </div>
+                        ))}
+                    </dl>
 
-                <div className="mt-auto flex items-center gap-2 pt-0.5">
-                    {status === 'authenticated' && (
+                    <div className="flex items-center gap-2 pt-0.5">
+                        {status === 'authenticated' && (
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant={isEnrolled ? 'soft' : 'default'}
+                                className="flex-1"
+                                onClick={() => handleSubmit(item.id)}
+                                disabled={isBusy}
+                            >
+                                {isBusy ? (
+                                    <LuLoaderCircle className="animate-spin" aria-hidden="true" />
+                                ) : isEnrolled ? (
+                                    <LuArrowRight aria-hidden="true" />
+                                ) : canEnrollHere ? (
+                                    <LuPlus aria-hidden="true" />
+                                ) : (
+                                    <LuCrown aria-hidden="true" />
+                                )}
+                                {registerMutation.isPending
+                                    ? t('enrolling')
+                                    : isEnrolled && canEnrollHere
+                                        ? t('continue')
+                                        : !canEnrollHere
+                                            ? t('viewPricing')
+                                            : premium
+                                                ? t('start')
+                                                : t('enrollFree')}
+                            </Button>
+                        )}
+
                         <Button
-                            type="button"
+                            asChild
                             size="sm"
-                            variant={isEnrolled ? 'soft' : 'default'}
-                            className="flex-1"
-                            onClick={() => handleSubmit(item.id)}
-                            disabled={isBusy}
+                            variant="outline"
+                            className={status === 'authenticated' ? undefined : 'flex-1'}
                         >
-                            {isBusy ? (
-                                <LuLoaderCircle className="animate-spin" aria-hidden="true" />
-                            ) : isEnrolled ? (
-                                <LuArrowRight aria-hidden="true" />
-                            ) : canEnrollHere ? (
-                                <LuPlus aria-hidden="true" />
-                            ) : (
-                                <LuCrown aria-hidden="true" />
-                            )}
-                            {registerMutation.isPending
-                                ? t('enrolling')
-                                : isEnrolled && canEnrollHere
-                                    ? t('continue')
-                                    : !canEnrollHere
-                                        ? t('viewPricing')
-                                        : premium
-                                            ? t('start')
-                                            : t('enrollFree')}
+                            <Link href={`/course/${item.id}`} aria-label={t('viewDetails', { title: item.title })}>
+                                {t('details')}
+                            </Link>
                         </Button>
-                    )}
-
-                    <Button
-                        asChild
-                        size="sm"
-                        variant="outline"
-                        className={status === 'authenticated' ? undefined : 'flex-1'}
-                    >
-                        <Link href={`/course/${item.id}`} aria-label={t('viewDetails', { title: item.title })}>
-                            {t('details')}
-                        </Link>
-                    </Button>
+                    </div>
                 </div>
             </div>
         </article>

@@ -99,7 +99,8 @@ export default function BlogFilters({ filters, topics }) {
             {topics.length > 0 && (
                 <nav aria-labelledby="blog-topics-label" className="space-y-2">
                     <h2 id="blog-topics-label" className="hidden text-xs font-semibold text-muted-foreground lg:block">{t("byTopic")}</h2>
-                    <ul className="-mx-4 flex list-none flex-nowrap gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] *:shrink-0 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-col lg:gap-0 lg:p-0">
+                    {/* Below lg: one fixed-height row (44px, the pills tap area) that scrolls sideways with no visible scrollbar and never vertically. */}
+                    <ul className="-mx-4 flex h-11 list-none flex-nowrap items-center gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 [scrollbar-width:none] *:shrink-0 sm:-mx-6 sm:px-6 lg:mx-0 lg:h-auto lg:flex-col lg:items-stretch lg:gap-0 lg:overflow-visible lg:p-0 [&::-webkit-scrollbar]:hidden">
                         <li>
                             <Link href={blogHref({ sort, q })} onClick={(event) => onTopic(event, blogHref({ sort, q }), undefined)} aria-current={shownTag ? undefined : "page"} className={cn(ITEM, !shownTag && ITEM_ON)}>
                                 {t("allTopics")}

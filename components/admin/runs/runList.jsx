@@ -13,6 +13,11 @@ import { QUERY_TIMES, retryTransient } from "@/lib/queryTimes";
 import { useAdmin } from "@/components/admin/adminContext";
 import { ConfirmDialog } from "@/components/admin/confirmDialog";
 import PageHeader from "@/components/admin/shell/pageHeader";
+import LoadMore from "@/components/admin/ui/loadMore";
+import { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
+import ListErrorLine from "@/components/admin/ui/listErrorLine";
 import Panel from "@/components/admin/ui/panel";
 import Toolbar from "@/components/admin/ui/toolbar";
 import Finding, { plural } from "@/components/admin/ui/finding";
@@ -25,7 +30,6 @@ import ListSearch, { trim } from "@/components/admin/ui/listSearch";
 import { formatDuration, formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Button } from "@/components/shadcn/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
-import { Skeleton } from "@/components/shadcn/skeleton";
 import RowAction from "@/components/admin/ui/rowAction";
 import { cn } from "@/lib/utils";
 
@@ -72,31 +76,33 @@ export function QueueStrip({ queue }) {
 function RunRow({ run, canCancel, onCancel, selection }) {
     const active = run.status === "queued" || run.status === "running";
     return (
-        <li className="flex items-center gap-3 pl-4 hover:bg-muted/60">
-            {canCancel && (active ? <RowCheckbox selection={selection} id={run.id} title={`run ${run.id}`} /> : <span className="size-4 shrink-0" aria-hidden="true" />)}
-            <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-3 pr-4 @xl:grid-cols-[7rem_minmax(0,2fr)_minmax(0,1fr)_auto]">
-            <span className="hidden @xl:block"><StatusDot status={run.status} /></span>
-            <Link href={`/admin/runs/${encodeURIComponent(run.id)}`} className="min-w-0 focus-visible:underline focus-visible:outline-none">
-                <span className="flex min-w-0 items-center gap-2">
-                    <span className="truncate font-medium">{run.challenge_title}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">{run.language} · {run.run_type === "submit" ? "submit" : "run"}</span>
+        <TableRow>
+            {canCancel && (
+                <TableCell className="w-10 pr-0 pl-4">
+                    {active ? <RowCheckbox selection={selection} id={run.id} title={`run ${run.id}`} /> : <span className="block size-4" aria-hidden="true" />}
+                </TableCell>
+            )}
+            <TableCell className="max-w-0 px-4">
+                <Link href={`/admin/runs/${encodeURIComponent(run.id)}`} className="block truncate rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{run.challenge_title}</Link>
+                <span className="block truncate text-xs text-muted-foreground @2xl:hidden">
+                    {run.username} · {run.language} · {run.run_type === "submit" ? "submit" : "run"} · {formatRelative(run.queued_at)}
                 </span>
-                <span className="block truncate text-sm text-muted-foreground">
-                    <span className="font-mono text-xs">…{run.id.slice(-8)}</span> · {run.username}
-                    {run.tests_total > 0 && <> · {run.tests_passed} / {run.tests_total} tests</>}
-                </span>
-                <span className="block @xl:hidden"><StatusDot status={run.status} /></span>
-            </Link>
-            <span className="hidden text-sm text-muted-foreground @xl:block">
+            </TableCell>
+            <TableCell className="px-4 @max-2xl:hidden">{run.username}</TableCell>
+            <TableCell className="px-4 text-muted-foreground @max-2xl:hidden">{run.language} · {run.run_type === "submit" ? "submit" : "run"}</TableCell>
+            <TableCell className="px-4"><StatusDot status={run.status} /></TableCell>
+            <TableCell className="px-4 tabular-nums text-muted-foreground @max-3xl:hidden">{run.tests_total > 0 ? `${run.tests_passed} / ${run.tests_total}` : "-"}</TableCell>
+            <TableCell className="px-4 text-muted-foreground @max-3xl:hidden">
                 <span className="block">waited {formatDuration(run.waited_sec)}</span>
-                <span className="block">{run.ran_sec != null ? `ran ${formatDuration(run.ran_sec)}` : "not started"}</span>
-            </span>
-            <span className="flex items-center justify-end gap-3">
-                <span className="text-sm text-muted-foreground">{formatRelative(run.queued_at)}</span>
-                {active && canCancel && <RowAction icon={LuX} label="Cancel" target={`run ${run.id}`} tone="danger" onClick={() => onCancel(run)} />}
-            </span>
-            </div>
-        </li>
+                <span className="block text-xs">{run.ran_sec != null ? `ran ${formatDuration(run.ran_sec)}` : "not started"}</span>
+            </TableCell>
+            <TableCell className="px-4 text-right text-muted-foreground @max-2xl:hidden">{formatRelative(run.queued_at)}</TableCell>
+            {canCancel && (
+                <TableCell className="px-2 text-right">
+                    {active && <RowAction icon={LuX} label="Cancel" target={`run ${run.id}`} tone="danger" onClick={() => onCancel(run)} />}
+                </TableCell>
+            )}
+        </TableRow>
     );
 }
 
@@ -183,17 +189,32 @@ export default function RunList() {
 
             <Panel bare label="Runs" busy={query.isPending}>
                 {query.isPending ? (
-                    <ul className="divide-y divide-border">{Array.from({ length: 5 }, (_, index) => <li key={index} className="px-4 py-3"><Skeleton className="h-10 w-full" /></li>)}</ul>
+                    <TableSkeleton bare rows={6} columns={6} label="Loading runs" />
                 ) : query.isError ? (
-                    <p className="p-4 text-sm">Couldn&apos;t load runs. <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => query.refetch()}>Retry</button></p>
+                    <ListErrorLine noun="runs" onRetry={() => query.refetch()} />
                 ) : runs.length === 0 ? (
-                    <p className="p-4 text-sm text-muted-foreground">{q || (tab !== "active" && (from || to || user || challenge)) ? "No run matches this search or these filters." : tab === "active" ? "No run is waiting or running." : "No run in this state in the last 7 days."}</p>
+                    <EmptyLine>{q || (tab !== "active" && (from || to || user || challenge)) ? "No run matches this search or these filters." : tab === "active" ? "No run is waiting or running." : "No run in this state in the last 7 days."}</EmptyLine>
                 ) : (
                     <>
                     {can("coderun.cancel") && cancellable.length > 0 && <SelectAll selection={selection} ids={cancellable} />}
-                    <ul className="divide-y divide-border">
-                        {runs.map((run) => <RunRow key={run.id} run={run} canCancel={can("coderun.cancel")} onCancel={setCancelling} selection={selection} />)}
-                    </ul>
+                    <Table variant="admin" stickyHead>
+                        <TableHeader>
+                            <TableRow>
+                                {can("coderun.cancel") && <TableHead scope="col" className="w-10 pr-0 pl-4"><span className="sr-only">Select</span></TableHead>}
+                                <TableHead scope="col" className="px-4">Challenge</TableHead>
+                                <TableHead scope="col" className="px-4 @max-2xl:hidden">Learner</TableHead>
+                                <TableHead scope="col" className="px-4 @max-2xl:hidden">Language</TableHead>
+                                <TableHead scope="col" className="px-4">Status</TableHead>
+                                <TableHead scope="col" className="px-4 @max-3xl:hidden">Tests</TableHead>
+                                <TableHead scope="col" className="px-4 @max-3xl:hidden">Timing</TableHead>
+                                <TableHead scope="col" className="px-4 text-right @max-2xl:hidden">Queued</TableHead>
+                                {can("coderun.cancel") && <TableHead scope="col" className="px-2"><span className="sr-only">Actions</span></TableHead>}
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {runs.map((run) => <RunRow key={run.id} run={run} canCancel={can("coderun.cancel")} onCancel={setCancelling} selection={selection} />)}
+                        </TableBody>
+                    </Table>
                     </>
                 )}
             </Panel>
@@ -204,10 +225,8 @@ export default function RunList() {
                 run={(_action, ids, reason) => bulkCancel.mutateAsync({ ids, reason })}
             />
 
-            {query.hasNextPage && (
-                <div className="mt-4 flex justify-center">
-                    <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>{query.isFetchingNextPage ? "Loading…" : "Load more"}</Button>
-                </div>
+            {runs.length > 0 && (
+                <LoadMore shown={runs.length} hasMore={query.hasNextPage} loading={query.isFetchingNextPage} onMore={() => query.fetchNextPage()} />
             )}
 
             <ConfirmDialog

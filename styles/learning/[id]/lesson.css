@@ -52,6 +52,7 @@
         background: var(--muted);
         font-family: var(--font-code);
         font-size: 0.85em;
+        overflow-wrap: anywhere;
     }
 
     .lesson-prose .lesson_link {
@@ -60,6 +61,7 @@
         text-decoration: underline;
         text-decoration-color: color-mix(in oklab, var(--primary-ink) 35%, transparent);
         text-underline-offset: 0.2em;
+        overflow-wrap: anywhere;
     }
 
     .lesson-prose .lesson_link:hover {

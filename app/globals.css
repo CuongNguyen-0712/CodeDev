@@ -442,6 +442,19 @@
         text-wrap: pretty;
     }
 
+    /* Long unbroken strings (URLs, ids, usernames) wrap instead of widening the page.
+       anywhere, not break-word: break-word leaves the min-content width at the whole string, so a
+       fit-content box (flex items-start, table cell) still grows to it. Words that fit never break. */
+    :where(h1, h2, h3, h4, h5, h6, p, li, dd, dt, blockquote, figcaption, label, td, th) {
+        overflow-wrap: anywhere;
+    }
+
+    /* No preflight: a list with any class is a styled component list, so drop browser markers
+       (also inside portals, outside .admin-shell). list-disc / list-decimal utilities still win. */
+    :where(ul, ol)[class] {
+        list-style: none;
+    }
+
     body {
         display: flex;
         align-items: center;

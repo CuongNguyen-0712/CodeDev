@@ -73,8 +73,10 @@ function openQueue(s) {
 // Mount: own the session (and its queue), save on tab hide, retry when back online. Returns the unmount.
 function attach(s, notify) {
     clearTimeout(s.disposer);
+    s.attached = true;
     if (sessions.get(s.id) === s) sessions.delete(s.id);
     s.notify = notify;
+    // Also the way back for a page the router kept hidden (React Activity under cacheComponents): its queue was retired when it hid.
     if (s.id && !s.queue) s.queue = openQueue(s);
     const onHidden = () => { if (document.visibilityState === "hidden") s.queue?.flush(); };
     const onOnline = () => { if (s.queue?.status === "error") s.queue.flush(); };
@@ -84,13 +86,23 @@ function attach(s, notify) {
         document.removeEventListener("visibilitychange", onHidden);
         window.removeEventListener("online", onOnline);
         s.notify = () => {};
+        s.attached = false;
         // The queue is disposed a tick later, so a Strict Mode re-run or the edit page adopting a new draft can keep it.
         s.disposer = setTimeout(() => {
             if (sessions.get(s.id) === s) sessions.delete(s.id);
             const queue = s.queue;
+            if (!queue) return;
+            // Retired, not just stopped: a page shown again opens a new queue from the last saved version.
+            // Shown again while the last save was in flight: that mount keeps using this queue.
+            const retire = () => {
+                if (s.attached || s.queue !== queue) return;
+                s.version = queue.version;
+                queue.dispose();
+                s.queue = null;
+            };
             // Leaving with unsaved text: one last save before the queue stops (flush waits out a save in flight first).
-            if (queue && ["dirty", "error", "saving"].includes(queue.status)) queue.flush().finally(() => queue.dispose());
-            else queue?.dispose();
+            if (["dirty", "error", "saving"].includes(queue.status)) queue.flush().finally(retire);
+            else retire();
         }, 0);
     };
 }
@@ -106,7 +118,7 @@ export function useDraftAutosave({ postId, initialDraft, onCreated }) {
         const content = contentOf(initialDraft);
         return sessions.get(postId) ?? {
             id: postId ?? null, content, sent: content, version: initialDraft?.version ?? 0, savedAt: initialDraft?.savedAt ?? null,
-            queue: null, checkpoint: false, error: null, creating: null, localTimer: null, disposer: null, notify: () => {},
+            queue: null, checkpoint: false, error: null, creating: null, localTimer: null, disposer: null, attached: false, notify: () => {},
         };
     });
     const created = useRef(onCreated);

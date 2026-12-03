@@ -50,12 +50,12 @@ const staticFilters = (t, tCatalog) => [
 
 function CourseItemSkeleton() {
     return (
-        <div className="flex flex-col gap-4 overflow-hidden rounded-lg border bg-card p-4" aria-hidden="true">
+        <div className="flex h-full w-full flex-col gap-4 overflow-hidden rounded-lg border bg-card p-4" aria-hidden="true">
             <Skeleton className="-mx-4 -mt-4 aspect-video rounded-none" />
             <div className="flex items-start gap-3">
                 <Skeleton className="size-9 rounded-md" />
                 <div className="flex-1 space-y-1.5">
-                    <Skeleton className="h-4 w-4/5" />
+                    <Skeleton className="h-10 w-4/5" />
                     <Skeleton className="h-3 w-1/2" />
                 </div>
             </div>
@@ -63,10 +63,12 @@ function CourseItemSkeleton() {
                 <Skeleton className="h-5 w-20" />
                 <Skeleton className="h-5 w-12" />
             </div>
-            <Skeleton className="h-12 w-full" />
-            <div className="flex gap-2">
-                <Skeleton className="h-8 flex-1" />
-                <Skeleton className="h-8 w-20" />
+            <div className="mt-auto flex flex-col gap-4">
+                <Skeleton className="h-12 w-full" />
+                <div className="flex gap-2">
+                    <Skeleton className="h-8 flex-1" />
+                    <Skeleton className="h-8 w-20" />
+                </div>
             </div>
         </div>
     );
@@ -225,10 +227,10 @@ export default function CoursePage({ stats = null }) {
                     <ul className="grid list-none grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                         {isLoading
                             ? Array.from({ length: 6 }, (_, index) => (
-                                <li key={index}><CourseItemSkeleton /></li>
+                                <li key={index} className="flex"><CourseItemSkeleton /></li>
                             ))
                             : courses.map((item, index) => (
-                                <li key={item.id} className="animate-enter min-w-0" style={{ '--enter-index': index % 20 }}>
+                                <li key={item.id} className="animate-enter flex min-w-0" style={{ '--enter-index': index % 20 }}>
                                     {/* The first row's covers are the page's largest paint: load them first. */}
                                     <CourseItem item={item} priority={index < 2} />
                                 </li>

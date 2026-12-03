@@ -45,9 +45,9 @@ const NAV_BUTTON = [
 ].join(" ");
 
 const ENVIRONMENTS = {
-    production: { label: "Production", chip: "border-border bg-muted text-foreground", dot: "bg-foreground" },
-    staging: { label: "Staging", chip: "border-info/30 bg-info-soft text-info", dot: "bg-info" },
-    development: { label: "Development", chip: "border-success/30 bg-success-soft text-success", dot: "bg-success" },
+    production: { label: "Production", short: "Prod", chip: "border-border bg-muted text-foreground", dot: "bg-foreground" },
+    staging: { label: "Staging", short: "Stg", chip: "border-info/30 bg-info-soft text-info", dot: "bg-info" },
+    development: { label: "Development", short: "Dev", chip: "border-success/30 bg-success-soft text-success", dot: "bg-success" },
 };
 
 function NavItems({ items, activeKey, counts = {} }) {
@@ -196,7 +196,9 @@ export default function AdminShell({ permissions, environment, user, children })
     // The viewer's time zone is read after mount (the server renders UTC); dates re-render when it changes.
     const zone = useAdminTimeZoneStore((s) => s.zone);
     useEffect(() => useAdminTimeZoneStore.getState().hydrate(), []);
-    const settled = useSettled(`${pathname}|${zone}`, 1500);
+    // One view per screen: sections of a screen (settings) swap their content without remounting it.
+    const viewKey = `${pathname.replace(/^(\/admin\/settings)\/.*/, "$1")}|${zone}`;
+    const settled = useSettled(viewKey, 1500);
 
     return (
         <AdminProvider permissions={permissions} environment={environment}>
@@ -280,15 +282,16 @@ export default function AdminShell({ permissions, environment, user, children })
                                 </Button>
                             </Hint>
                             <HelpMenu />
-                            <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold max-sm:px-2 max-sm:py-2", env.chip)} title={env.label}>
+                            <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold max-sm:px-2", env.chip)} title={env.label}>
                                 <span aria-hidden="true" className={cn("size-1.5 rounded-full", env.dot)} />
-                                {/* Narrow screens keep the dot only, so the breadcrumb keeps its room. */}
+                                {/* Narrow screens show the short form, so the breadcrumb keeps its room. */}
+                                <span aria-hidden="true" className="sm:hidden">{env.short}</span>
                                 <span className="max-sm:sr-only">{env.label}</span>
                             </span>
                         </header>
                         {/* SidebarInset is already the page's <main>; this is the skip link's scroll target. */}
                         <div id="admin-main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto pb-[calc(3.5rem+env(safe-area-inset-bottom))] outline-none md:pb-0">
-                            {logout ? <div className="flex min-h-full"><LogoutStatus centered /></div> : <div key={`${pathname}|${zone}`} data-admin-view data-settled={settled ? "" : undefined} className="@container mx-auto w-full max-w-7xl px-4 py-6 md:px-6">{children}</div>}
+                            {logout ? <div className="flex min-h-full"><LogoutStatus centered /></div> : <div key={viewKey} data-admin-view data-settled={settled ? "" : undefined} className="@container mx-auto w-full max-w-7xl px-4 py-6 md:px-6">{children}</div>}
                         </div>
                         {!logout && <BottomBar permissions={permissions} activeKey={activeKey} counts={counts} />}
                     </SidebarInset>

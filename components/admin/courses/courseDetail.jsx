@@ -15,7 +15,7 @@ import CoursePricing from "@/components/admin/courses/coursePricing";
 import CourseRatings from "@/components/admin/courses/courseRatings";
 import { CourseDanger, CourseSettings } from "@/components/admin/courses/courseSettings";
 import CommentList from "@/components/admin/feedback/commentList";
-import PageHeader from "@/components/admin/shell/pageHeader";
+import PageHeader, { PageHeaderSkeleton } from "@/components/admin/shell/pageHeader";
 import { useCrumbName } from "@/components/admin/shell/crumbName";
 import Finding from "@/components/admin/ui/finding";
 import Panel from "@/components/admin/ui/panel";
@@ -173,7 +173,7 @@ export default function CourseDetail({ courseId }) {
     const editable = can("catalog.update");
     useCrumbName(query.data?.title);
 
-    if (query.isPending) return <Panel label="Loading course" busy bare><ul><ListSkeleton /></ul></Panel>;
+    if (query.isPending) return <><PageHeaderSkeleton label="Loading course" /><Panel label="Loading course" busy bare><ul><ListSkeleton /></ul></Panel></>;
     if (query.isError || !query.data) {
         // The route id keeps an h1 for screen readers until the title is known.
         return <><PageHeader title={courseId} /><Panel label="Course" bare><ListErrorLine noun="course" onRetry={() => query.refetch()} /></Panel></>;

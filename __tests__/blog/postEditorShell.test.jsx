@@ -92,10 +92,15 @@ describe("top bar and toolbar", () => {
     it("keeps the save status in the accessibility tree at every width; only Saved hides below md", async () => {
         render(<PostEditor id="pst_1" />);
         edit();
+        // Below md a state other than Saved is one visible mark; its words stay for screen readers and in the title.
         const unsaved = screen.getByText("Unsaved changes");
-        expect(unsaved.className).not.toMatch(/(^| )(sr-only|hidden)( |$)/);
+        const status = unsaved.parentElement;
+        expect(status.className).not.toMatch(/(^| )(sr-only|hidden)( |$)/);
+        expect(unsaved.className).toContain("max-md:sr-only");
+        expect(status.getAttribute("title")).toBe("Unsaved changes");
+        expect(status.querySelector("svg[aria-hidden=true]")).toBeTruthy();
         fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
-        const saved = await screen.findByText(/^Saved /);
+        const saved = (await screen.findByText(/^Saved /)).parentElement;
         expect(saved.className).toMatch(/(^| )sr-only( |$)/);
         expect(saved.className).toContain("md:not-sr-only");
         expect(saved.className).not.toMatch(/(^| )hidden( |$)/);

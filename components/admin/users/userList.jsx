@@ -17,10 +17,12 @@ import ExportLink from "@/components/admin/ui/exportLink";
 import DateRange, { urlDay } from "@/components/admin/ui/dateRange";
 import { formatDate, formatNumber, formatRelative } from "@/components/admin/ui/format";
 import { Badge } from "@/components/shadcn/badge";
-import { Button } from "@/components/shadcn/button";
 import ListSearch, { trim } from "@/components/admin/ui/listSearch";
 import ListErrorLine from "@/components/admin/ui/listErrorLine";
-import ListSkeleton, { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { EmptyLine } from "@/components/admin/ui/listSkeleton";
+import { TableSkeleton } from "@/components/admin/ui/adminSkeleton";
+import LoadMore from "@/components/admin/ui/loadMore";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 
 const TABS = [
@@ -41,28 +43,21 @@ const roleLabel = (code) => code.replace("_", " ");
 function UserRow({ user }) {
     const staff = user.roles.filter((code) => code !== "user" && code !== "student");
     return (
-        <li>
-            <Link
-                href={`/admin/users/${encodeURIComponent(user.id)}`}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none @xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]"
-            >
-                <span className="min-w-0">
-                    <span className="flex min-w-0 items-center gap-2">
-                        <span className="truncate font-medium">{user.username}</span>
-                        {staff.map((code) => (
-                            <Badge key={code} variant={code.endsWith("admin") ? "primary" : "muted"} className="capitalize">{roleLabel(code)}</Badge>
-                        ))}
-                    </span>
-                    <span className="block truncate text-sm text-muted-foreground">{user.email}</span>
+        <TableRow>
+            <TableCell className="max-w-0 px-4">
+                <span className="flex min-w-0 items-center gap-2">
+                    <Link href={`/admin/users/${encodeURIComponent(user.id)}`} className="truncate rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{user.username}</Link>
+                    {staff.map((code) => (
+                        <Badge key={code} variant={code.endsWith("admin") ? "primary" : "muted"} className="capitalize @max-2xl:hidden">{roleLabel(code)}</Badge>
+                    ))}
                 </span>
-                <span className="hidden @xl:block"><StatusDot status={user.state} /></span>
-                <span className="text-right text-sm text-muted-foreground">
-                    <span className="block @xl:hidden"><StatusDot status={user.state} /></span>
-                    <span className="block">{user.last_active_at ? formatRelative(user.last_active_at) : "Never signed in"}</span>
-                    <span className="block text-xs">Joined {formatDate(user.created_at)}</span>
-                </span>
-            </Link>
-        </li>
+                <span className="block truncate text-xs text-muted-foreground @2xl:hidden">{user.email}</span>
+            </TableCell>
+            <TableCell className="max-w-0 px-4 text-muted-foreground @max-2xl:hidden"><span className="block truncate">{user.email}</span></TableCell>
+            <TableCell className="px-4"><StatusDot status={user.state} /></TableCell>
+            <TableCell className="px-4 text-muted-foreground @max-3xl:hidden">{user.last_active_at ? formatRelative(user.last_active_at) : "Never"}</TableCell>
+            <TableCell className="px-4 text-right text-muted-foreground @max-xl:hidden">{formatDate(user.created_at)}</TableCell>
+        </TableRow>
     );
 }
 
@@ -128,25 +123,31 @@ export default function UserList() {
 
             <Panel bare label="Users" busy={query.isPending}>
                 {query.isPending ? (
-                    <ul className="divide-y divide-border"><ListSkeleton /></ul>
+                    <TableSkeleton bare rows={8} columns={5} label="Loading users" />
                 ) : query.isError ? (
                     <ListErrorLine noun="users" onRetry={() => query.refetch()} />
                 ) : users.length === 0 ? (
                     <EmptyLine>{q ? `No account matches “${q}”.` : filters.joinedFrom || filters.joinedTo ? "No account joined in these dates." : "No account in this state."}</EmptyLine>
                 ) : (
-                    <ul className="divide-y divide-border">
-                        {users.map((user) => <UserRow key={user.id} user={user} />)}
-                    </ul>
+                    <Table variant="admin" stickyHead>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead scope="col" className="px-4">User</TableHead>
+                                <TableHead scope="col" className="px-4 @max-2xl:hidden">Email</TableHead>
+                                <TableHead scope="col" className="px-4">State</TableHead>
+                                <TableHead scope="col" className="px-4 @max-3xl:hidden">Last seen</TableHead>
+                                <TableHead scope="col" className="px-4 text-right @max-xl:hidden">Joined</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {users.map((user) => <UserRow key={user.id} user={user} />)}
+                        </TableBody>
+                    </Table>
                 )}
             </Panel>
 
-            {query.hasNextPage && (
-                <div className="mt-4 flex items-center justify-center gap-3">
-                    <span className="text-sm text-muted-foreground">{formatNumber(users.length)} of {formatNumber(total)}</span>
-                    <Button variant="outline" size="sm" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage}>
-                        {query.isFetchingNextPage ? "Loading…" : "Load more"}
-                    </Button>
-                </div>
+            {users.length > 0 && (
+                <LoadMore shown={users.length} total={total} hasMore={query.hasNextPage} loading={query.isFetchingNextPage} onMore={() => query.fetchNextPage()} />
             )}
         </>
     );
