@@ -16,4 +16,13 @@ describe("credentials authorize", () => {
         await expect(authorize({ username: "user", password }, { headers: {} })).resolves.toEqual({ id: "u1" });
         expect(authService.login).toHaveBeenCalledWith(expect.objectContaining({ username: "user", password }));
     });
+
+    it.each([
+        ["username", "u".repeat(256), "pw"],
+        ["password", "user", "p".repeat(1025)],
+    ])("refuses an oversized %s like wrong credentials, before any lock or DB call", async (_, username, password) => {
+        authService.login.mockClear();
+        await expect(authorize({ username, password }, { headers: {} })).rejects.toThrow("INVALID_CREDENTIALS");
+        expect(authService.login).not.toHaveBeenCalled();
+    });
 });

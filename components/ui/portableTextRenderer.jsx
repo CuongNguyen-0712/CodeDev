@@ -35,11 +35,11 @@ function urlForImage(source) {
 }
 
 
-// Only http(s), mailto and site-relative links; javascript:, data: and protocol-relative (//) are dropped.
+// Only http(s), mailto, in-page (#) and site-relative links; javascript:, data: and protocol-relative (//) are dropped.
 const safeHref = (raw) => {
     // Browsers drop tab/CR/LF inside a URL and read a backslash as "/", so "/\x" and "/<TAB>/x" mean "//x".
     const href = typeof raw === "string" ? raw.replace(/[\t\n\r]/g, "").trim() : "";
-    return /^(https?:|mailto:)/i.test(href) || (href.startsWith("/") && !/^\/[/\\]/.test(href)) ? href : null;
+    return /^(https?:|mailto:)/i.test(href) || href.startsWith("#") || (href.startsWith("/") && !/^\/[/\\]/.test(href)) ? href : null;
 };
 
 function Callout({ value }) {

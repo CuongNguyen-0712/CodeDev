@@ -233,6 +233,10 @@ export const authOptions = {
                 if (!username || !password) {
                     throw new Error("INVALID_CREDENTIALS");
                 }
+                // Before any lock key or DB call: nobody legitimate has a longer username (varchar 255) or password.
+                if (username.length > 255 || password.length > 1024) {
+                    throw new Error("INVALID_CREDENTIALS");
+                }
 
                 const ip = RateLimiter.getClientIp(req);
 

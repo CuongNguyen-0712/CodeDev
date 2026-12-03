@@ -27,7 +27,7 @@ describe("link marks only render safe hrefs (L14)", () => {
         expect(anchor("HTTPS://example.com")?.getAttribute("rel")).toBe("noopener noreferrer");
     });
 
-    it.each(["https://example.com/a", "http://example.com", "mailto:a@b.co", "/courses/x", "/"])("keeps %j", (href) => {
+    it.each(["https://example.com/a", "http://example.com", "mailto:a@b.co", "/courses/x", "/", "#section"])("keeps %j", (href) => {
         expect(anchor(href)?.getAttribute("href")).toBe(href);
     });
 });
