@@ -10,11 +10,10 @@ import { LogoutStatus, useLogoutState } from "@/components/auth/logoutStatus";
 import { useLogOut } from "@/mutations/auth.mutation";
 import { LogoMark } from "@/components/ui/logo";
 import { Button } from "@/components/shadcn/button";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/shadcn/field";
+import CodeForm from "@/components/admin/mfa/codeForm";
 
 import { LuCheck, LuCopy } from "react-icons/lu";
 
-const inputClass = "h-10 w-full rounded-md border border-input bg-background px-3 font-mono text-base tracking-widest focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 const group = (secret) => secret.match(/.{1,4}/g).join(" ");
 
 function Shell({ title, description, children }) {
@@ -35,54 +34,6 @@ function Shell({ title, description, children }) {
                 </p>
             </div>
         </main>
-    );
-}
-
-function CodeForm({ label, hint, submitLabel, onSubmit, allowRecovery = false }) {
-    const [code, setCode] = useState("");
-    const [recovery, setRecovery] = useState(false);
-    const [error, setError] = useState("");
-    const [busy, setBusy] = useState(false);
-
-    const submit = async (event) => {
-        event.preventDefault();
-        setBusy(true);
-        setError("");
-        try {
-            await onSubmit(code.trim());
-        } catch (failure) {
-            setError(failure?.message || "That code is not valid.");
-            setBusy(false);
-        }
-    };
-
-    return (
-        <form onSubmit={submit} className="space-y-4">
-            <Field data-invalid={Boolean(error) || undefined}>
-                <FieldLabel htmlFor="mfa-code">{recovery ? "Recovery code" : label}</FieldLabel>
-                <input
-                    id="mfa-code"
-                    value={code}
-                    onChange={(event) => { setCode(event.target.value); if (error) setError(""); }}
-                    inputMode={recovery ? "text" : "numeric"}
-                    autoComplete="one-time-code"
-                    maxLength={recovery ? 20 : 6}
-                    aria-invalid={Boolean(error) || undefined}
-                    aria-describedby="mfa-code-hint"
-                    className={inputClass}
-                    autoFocus
-                />
-                {error
-                    ? <FieldError id="mfa-code-hint">{error}</FieldError>
-                    : <FieldDescription id="mfa-code-hint">{recovery ? "One of the codes you saved when you set this up. Each works once." : hint}</FieldDescription>}
-            </Field>
-            <div className="flex items-center justify-between gap-3">
-                {allowRecovery
-                    ? <button type="button" className="text-sm text-primary-ink hover:underline" onClick={() => { setRecovery(!recovery); setCode(""); setError(""); }}>{recovery ? "Use the app code" : "Use a recovery code"}</button>
-                    : <span />}
-                <Button type="submit" disabled={busy || code.trim().length < 6}>{busy ? "Checking…" : submitLabel}</Button>
-            </div>
-        </form>
     );
 }
 
