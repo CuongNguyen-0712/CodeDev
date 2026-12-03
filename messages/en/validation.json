@@ -1,5 +1,6 @@
 {
   "usernameRequired": "Username is required",
+  "usernameReserved": "This username is reserved",
   "usernameMax": "Must be at most 255 characters",
   "passwordRequired": "Password is required",
   "passwordMin": "Must be at least 8 characters",
@@ -7,6 +8,7 @@
   "surnameRequired": "Surname is required",
   "nameRequired": "Name is required",
   "emailRequired": "Email is required",
+  "emailReserved": "Use an email address you can receive mail at",
   "emailInvalid": "Email is invalid",
   "confirmPasswordRequired": "Confirm password is required",
   "confirmPasswordMismatch": "Confirm password must match password",

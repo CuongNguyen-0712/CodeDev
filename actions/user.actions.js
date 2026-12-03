@@ -11,7 +11,7 @@ import { emailVerificationService } from "@/services/emailVerification.service";
 import { ApiError } from "@/lib/error/apiError";
 import { rateLimiters } from "@/lib/rateLimit";
 import { runAction } from "@/lib/serverAction";
-import { EMAIL_PATTERN } from "@/lib/definition";
+import { EMAIL_PATTERN, isReservedEmail } from "@/lib/definition";
 
 // Lengths follow profile.info (varchar 30 / phone 10) and RFC 5321 for email. The profile image is set
 // only by uploadAvatarAction (server-chosen Cloudinary asset), so `image` and any other key is refused.
@@ -40,7 +40,7 @@ export async function updateUserProfileAction(data) {
         if (!isUpdate) {
             throw new ApiError("No data to update", 400);
         }
-        if (email && !EMAIL_PATTERN.test(email)) {
+        if (email && (!EMAIL_PATTERN.test(email) || isReservedEmail(email))) {
             throw new ApiError("Email is invalid", 422);
         }
         // An email belongs to one account: a verified owner keeps it, and an unverified one holds it

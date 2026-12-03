@@ -1,5 +1,6 @@
 {
   "usernameRequired": "Vui lòng nhập tên đăng nhập",
+  "usernameReserved": "Tên đăng nhập này đã được dành riêng",
   "usernameMax": "Tối đa 255 ký tự",
   "passwordRequired": "Vui lòng nhập mật khẩu",
   "passwordMin": "Phải có ít nhất 8 ký tự",
@@ -7,6 +8,7 @@
   "surnameRequired": "Vui lòng nhập họ",
   "nameRequired": "Vui lòng nhập tên",
   "emailRequired": "Vui lòng nhập email",
+  "emailReserved": "Hãy dùng địa chỉ email bạn nhận được thư",
   "emailInvalid": "Email không hợp lệ",
   "confirmPasswordRequired": "Vui lòng nhập lại mật khẩu",
   "confirmPasswordMismatch": "Mật khẩu nhập lại phải khớp với mật khẩu",
