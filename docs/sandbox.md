@@ -16,7 +16,9 @@ returns at once; the Inngest function `code-run` (jobs/codeRun.js) executes it (
 the steps 2-3 below) and grades it (step `finalize`: a sample failure ends without using an
 attempt, otherwise steps 5-6 in one go); the browser polls `getCodeRunAction`. Without Inngest the
 same two steps run inside the request. Each sandbox takes at most its slot count of runs (Inngest
-concurrency keyed by sandbox name), each learner one run at a time; inputs are capped at 384 KB
+concurrency keyed by sandbox name), each learner one queued run at a time and at most
+`CODE_RUN_USER_CAP` (default 2) jobs in a sandbox at once across Run, Submit and the queue (a Redis
+lease per job in `executeTests`, TTL = job budget + 30 s; 429 above it); inputs are capped at 384 KB
 per job and every job at 120 s (lib/challenges/limits.js). The two-step flow below remains for
 development without a runner.
 
