@@ -51,7 +51,7 @@ pool-a-2   95m          4%     610Mi           18%`, "terminal"),
         ]),
 
         flow("limits", {
-            alt: "A scheduler places api and courier-matcher pods on the node pool-a-1 by their requests, and a pod that no longer fits stays Pending. Then the kernel enforces limits: memory over the limit is OOMKilled with exit code 137, and CPU at the limit is throttled.",
+            alt: "A scheduler places api and courier-matcher pods on the node pool-a-1 by their requests, and a pod whose request is larger than what is left on the node stays Pending, even if the node is half empty. Then the kernel enforces limits: memory over the limit is OOMKilled with exit code 137, and CPU at the limit is throttled.",
             caption: "The scheduler counts requests; the kernel enforces limits.",
         }),
 

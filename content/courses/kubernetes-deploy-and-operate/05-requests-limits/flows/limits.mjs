@@ -18,9 +18,9 @@ export default {
     steps: [
         { caption: "The scheduler places a pod on a node only if the requests already there, plus this one, fit. It never reads live usage.",
           add: ["scheduler", "kernel"], connect: ["scheduler-pool", "scheduler-pending", "kernel-pool"] },
-        { caption: "Each pod reserves its request: an api pod 250m CPU and 512Mi, courier-matcher 200m and 256Mi.",
+        { caption: "Each pod reserves its request: an api pod 250m CPU and 512Mi, courier-matcher 200m and 256Mi. Together that is 700m of 1930m CPU and 1280Mi of 3.3Gi: the node still has room.",
           beats: [{ push: { row: "pool", item: "api1", from: "scheduler" } }, { push: { row: "pool", item: "api2" } }, { push: { row: "pool", item: "match" } }] },
-        { caption: "When the requests no longer fit, the next pod stays Pending, even if kubectl top shows the node half empty.",
+        { caption: "A pod stays Pending when its request is larger than what is left on the node, not when the node looks busy. Oversized requests, like ones copied from limits, fill a node on paper while kubectl top shows it half empty.",
           beats: [{ push: { row: "pending", item: "api3", from: "scheduler" } }, { mark: { item: "api3", state: "err", tone: "err" } }] },
         { caption: "A limit is enforced by the kernel. api1 goes over limits.memory: it is killed, reason OOMKilled, exit code 137, and restarted.",
           send: { from: "kernel", to: "pool", kind: "evt" }, effect: { node: "kernel", state: "err", label: "OOMKilled, exit 137" },

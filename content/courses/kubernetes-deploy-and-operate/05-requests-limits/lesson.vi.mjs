@@ -47,15 +47,15 @@ pool-a-2   95m          4%     610Mi           18%`, "terminal"),
         ]),
 
         flow("limits", {
-            alt: "Scheduler đặt các pod api và courier-matcher lên node pool-a-1 theo request của chúng, và pod nào không còn vừa sẽ ở trạng thái Pending. Sau đó kernel thực thi limit: bộ nhớ vượt limit bị OOMKilled với exit code 137, còn CPU chạm limit bị throttle.",
+            alt: "Scheduler đặt các pod api và courier-matcher lên node pool-a-1 theo request của chúng, và pod nào có request lớn hơn phần còn lại của node sẽ ở trạng thái Pending, dù node còn trống một nửa. Sau đó kernel thực thi limit: bộ nhớ vượt limit bị OOMKilled với exit code 137, còn CPU chạm limit bị throttle.",
             caption: "Scheduler đếm request; kernel thực thi limit.",
             text: {
                 title: "Request đặt pod, limit giám sát pod",
                 "rows.pending": "Pending",
                 "links.scheduler-pool": "vừa", "links.scheduler-pending": "không vừa", "links.kernel-pool": "limit",
                 "steps.0.caption": "Scheduler chỉ đặt một pod lên node nếu request của các pod đã có ở đó, cộng pod này, vẫn vừa. Nó không bao giờ đọc mức dùng thực tế.",
-                "steps.1.caption": "Mỗi pod giữ chỗ theo request của nó: một pod api 250m CPU và 512Mi, courier-matcher 200m và 256Mi.",
-                "steps.2.caption": "Khi request không còn vừa, pod kế tiếp ở trạng thái Pending, dù kubectl top cho thấy node còn trống một nửa.",
+                "steps.1.caption": "Mỗi pod giữ chỗ theo request của nó: một pod api 250m CPU và 512Mi, courier-matcher 200m và 256Mi. Cộng lại là 700m trên 1930m CPU và 1280Mi trên 3,3Gi: node vẫn còn chỗ.",
+                "steps.2.caption": "Một pod ở trạng thái Pending khi request của nó lớn hơn phần còn lại của node, chứ không phải khi node trông bận. Request quá lớn, như chép từ limit, làm đầy node trên giấy trong khi kubectl top cho thấy node còn trống một nửa.",
                 "steps.3.caption": "Limit do kernel thực thi. api1 vượt limits.memory: nó bị giết, reason OOMKilled, exit code 137, rồi được khởi động lại.",
                 "steps.4.caption": "Container chạm limits.cpu thì bị throttle: chậm hơn, không bao giờ bị giết.", "steps.4.effect": "CPU bị throttle", "steps.4.mark": "bị throttle",
             },
