@@ -5,7 +5,7 @@
  * assets.local.json (upload-media.mjs, local Payload target), nothing is written to Sanity.
  *
  * For every lesson of every written course (or the courses given): runs upload-media.mjs (local target), rebuilds lesson.payload.json
- * when it is missing or older than lesson.source.mjs / challenges.json / assets.local.json, then writes
+ * when it is missing or older than lesson.source.mjs / challenges.json / assets.local.json / flows/*.mjs, then writes
  * it to Payload with push-lesson-payload.mjs. Each lesson.<locale>.mjs (translated body) is built to
  * lesson.payload.<locale>.json the same way and pushed as its own document.
  *
@@ -52,11 +52,13 @@ for (const courseDir of courseDirs) {
     for (const dir of folders) {
         // The English body, then one build per translated narrative (lesson.<locale>.mjs -> lesson.payload.<locale>.json).
         const builds = [{ source: "lesson.source.mjs", out: "lesson.payload.json", extra: [] }];
+        const flowsDir = path.join(dir, "flows");
+        const flowFiles = fs.existsSync(flowsDir) ? fs.readdirSync(flowsDir).filter((f) => f.endsWith(".mjs")).map((f) => path.join("flows", f)) : [];
         for (const l of lessonLocales(dir)) builds.push({ source: `lesson.${l}.mjs`, out: `lesson.payload.${l}.json`, extra: ["--locale", l] });
         try {
             for (const b of builds) {
                 const target = args.includes("--rebuild") ? 0 : mtime(path.join(dir, b.out));
-                const newest = Math.max(...["lesson.source.mjs", b.source, "challenges.json", "assets.local.json"].map((f) => mtime(path.join(dir, f))));
+                const newest = Math.max(...["lesson.source.mjs", b.source, "challenges.json", "assets.local.json", ...flowFiles].map((f) => mtime(path.join(dir, f))));
                 if (!target || target < newest) {
                     node("build-lesson.mjs", [dir, "--target", "payload", ...b.extra]);
                     built++;
