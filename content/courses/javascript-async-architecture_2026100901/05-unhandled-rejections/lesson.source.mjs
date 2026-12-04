@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-js-2-2",
     title: "Eliminating unhandled rejections & leaks",
     slug: { _type: "slug", current: "eliminating-unhandled-rejections-and-leaks" },
@@ -40,9 +40,10 @@ submitButton.addEventListener("click", async () => {
 
         h2("2. What \"unhandled\" actually means"),
         p("A promise is **handled** once a rejection handler is attached to it - with `.then(f, onRejected)`, `.catch()`, `.finally()` (which passes the rejection on to the promise it returns), `await`, or by handing it to a combinator such as `Promise.all`, which attaches its own handlers. The runtime does not decide immediately whether a rejection is unhandled. It waits until the current task and its microtasks are finished, then looks at every promise that rejected in the meantime:"),
-        image("promise-rejection-lifecycle", {
-            alt: "A promise rejects. If a handler is attached before the current task and its microtasks finish, the rejection is handled. If not, it is unhandled: browsers fire an unhandledrejection event on window or the worker global and log Uncaught (in promise); Node.js since version 15 terminates the process by default. If a handler is attached later, browsers fire rejectionhandled and Node emits rejectionHandled.",
+        flow("rejection", {
+            alt: "A timeline with three lanes. Two promises reject inside one task. The one with a catch handler attached before the task and its microtasks end is handled. The other has none at that point, so unhandledrejection fires; a handler attached later only adds rejectionhandled.",
             caption: "The runtime gives you until the end of the current task to attach a handler. After that, the rejection is reported - even if you handle it a second later.",
+            poster: "promise-rejection-lifecycle",
         }),
         bullets([
             "**Browsers** fire `unhandledrejection` on `window` (or the worker's global scope) and log \"Uncaught (in promise)\" to the console. Error-tracking SDKs listen to this event, which is why every floating promise ends up on your bill.",

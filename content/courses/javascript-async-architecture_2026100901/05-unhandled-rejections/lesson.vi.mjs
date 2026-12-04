@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Loại bỏ unhandled rejection & rò rỉ",
     description:
         "Lời gọi fire-and-forget, forEach(async ...), event listener async và handler gắn quá muộn đều tạo ra những promise reject mà không ai lắng nghe. Bạn sẽ học khi nào runtime báo một lần reject là unhandled, cách chủ ý xử lý mọi promise chạy nền, dọn dẹp bằng finally, cài một lưới an toàn toàn cục, và để linter bắt các floating promise trước khi production bắt được.",
@@ -37,9 +37,22 @@ submitButton.addEventListener("click", async () => {
 
         h2("2. \"Unhandled\" thực sự có nghĩa là gì"),
         p("Một promise được **xử lý** (handled) khi đã có một handler cho lần reject gắn vào nó - bằng `.then(f, onRejected)`, `.catch()`, `.finally()` (chuyển tiếp lần reject cho promise mà nó trả về), `await`, hoặc bằng cách trao nó cho một combinator như `Promise.all`, combinator này tự gắn handler của nó. Runtime không quyết định ngay một lần reject có phải unhandled hay không. Nó chờ đến khi task hiện tại và các microtask của task đó xong, rồi xem xét mọi promise đã reject trong khoảng thời gian đó:"),
-        image("promise-rejection-lifecycle", {
-            alt: "Một promise reject. Nếu một handler được gắn trước khi task hiện tại và các microtask của nó xong, lần reject đó được xử lý. Nếu không, nó là unhandled: trình duyệt phát sự kiện unhandledrejection trên window hoặc global của worker và log Uncaught (in promise); Node.js từ phiên bản 15 mặc định kết thúc tiến trình. Nếu handler được gắn muộn hơn, trình duyệt phát rejectionhandled và Node phát rejectionHandled.",
+        flow("rejection", {
+            alt: "Một dòng thời gian với ba làn. Hai promise reject trong cùng một task. Promise có handler catch được gắn trước khi task và các microtask của nó kết thúc thì được xử lý. Promise kia lúc đó chưa có, nên unhandledrejection được phát; handler gắn muộn chỉ thêm rejectionhandled.",
             caption: "Runtime cho bạn thời hạn đến cuối task hiện tại để gắn handler. Sau đó, lần reject bị báo cáo - kể cả khi bạn xử lý nó một giây sau.",
+            poster: "promise-rejection-lifecycle",
+            text: {
+                title: "Khi một lần reject trở thành unhandled",
+                "lanes.early": "catch sớm",
+                "lanes.late": "catch muộn",
+                "events.0.label": "reject",
+                "events.1.label": "đã xử lý",
+                "events.2.label": "reject",
+                "spans.0.label": "task + microtask",
+                "steps.0.caption": "Hai promise reject trong cùng một task. Promise đầu có handler trước khi task và các microtask của nó kết thúc, nên được tính là đã xử lý.",
+                "steps.1.caption": "Promise thứ hai vẫn chưa có handler khi task và các microtask kết thúc. Runtime báo cáo nó: trình duyệt phát unhandledrejection.",
+                "steps.2.caption": "Gắn handler muộn không hủy được báo cáo. Lần reject đã được báo cáo rồi, và bạn nhận thêm rejectionhandled.",
+            },
         }),
         bullets([
             "**Trình duyệt** phát `unhandledrejection` trên `window` (hoặc global scope của worker) và log \"Uncaught (in promise)\" ra console. Các SDK theo dõi lỗi lắng nghe sự kiện này, đó là lý do mọi floating promise đều kết thúc trên hóa đơn của bạn.",
