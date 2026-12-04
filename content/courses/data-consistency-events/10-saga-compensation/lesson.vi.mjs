@@ -78,7 +78,7 @@ ORDER BY p.created_at;
         p("Bù trừ từ mới nhất về cũ nhất nghĩa là mọi trạng thái mà database đi qua đều là trạng thái mà luồng xuôi cũng có thể tạo ra: \"đã trả tiền, đã đăng ký học\", rồi \"đã trả tiền, chưa đăng ký học\", rồi \"không có gì\". Bù trừ theo thứ tự khác tạo ra những trạng thái mà luồng xuôi không bao giờ tạo ra - ví dụ một lượt đăng ký học đang hoạt động trong khi thanh toán của nó đã được hoàn tiền - và một saga **không có isolation**: các service khác đọc những trạng thái đó trong lúc bước bù trừ chạy. Service tiến độ, bảng xếp hạng và service chứng chỉ không biết một giao dịch mua đang bị hoàn tác."),
         flow("saga", {
             "alt": "Một service checkout chạy saga mua khóa học trên ba service. Payments thu tiền và Enrollments đăng ký, rồi Entitlements từ chối. Checkout bù trừ từ mới nhất: đăng ký bị hủy, sau đó khoản thanh toán được hoàn tiền.",
-            "caption": "Một saga kết thúc ở trạng thái được chấp nhận: ở đây là aborted, với mỗi bước đã xong được hoàn tác theo thứ tự ngược.",
+            "caption": "Ví dụ: một saga kết thúc ở một trạng thái cuối, ở đây là aborted, với mỗi bước đã xong được hoàn tác theo thứ tự ngược.",
             "text": {
                 "title": "Saga mua khóa học, đi tới rồi quay lui",
                 "steps.0.caption": "Saga checkout chạy pay, enroll, grant theo thứ tự và lưu vị trí hiện tại trong saga_instances.",
@@ -86,7 +86,7 @@ ORDER BY p.created_at;
                 "steps.1.effect": "đã thu tiền",
                 "steps.2.caption": "Bước 2, enroll: đăng ký được tạo.",
                 "steps.2.effect": "đã đăng ký",
-                "steps.3.caption": "Bước 3, grant: service entitlement từ chối. Saga được lưu là compensating trước lần hoàn tác đầu tiên.",
+                "steps.3.caption": "Ví dụ, bước 3, grant: service entitlement từ chối. Saga được lưu là compensating trước lần hoàn tác đầu tiên.",
                 "steps.3.effect": "bị từ chối",
                 "steps.4.caption": "Bù trừ chạy từ mới nhất: đăng ký chuyển sang cancelled.",
                 "steps.4.effect": "đã hủy",

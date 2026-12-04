@@ -81,7 +81,7 @@ ORDER BY p.created_at;
         p("Compensating newest-first means every state the database passes through is a state the forward flow could also have produced: \"paid, enrolled\", then \"paid, not enrolled\", then \"nothing\". Compensating in another order creates states the forward flow never does - for example an active enrollment whose payment was already refunded - and a saga has **no isolation**: other services read those states while the compensation runs. The progress service, the leaderboard and the certificate service do not know a purchase is being undone."),
         flow("saga", {
             "alt": "A checkout service runs a purchase saga against three services. Payments charges and Enrollments enrolls, then Entitlements refuses. Checkout compensates newest first: the enrollment is cancelled, then the payment is refunded.",
-            "caption": "A saga ends in an accepted state: here it is aborted, with each completed step undone in reverse order."
+            "caption": "Example run: a saga ends in a final state, here aborted, with each completed step undone in reverse order."
         }),
         p("Reverse order shortens the window; it does not close it. When an intermediate state must not be acted on, make it visible as one: create the enrollment as `pending` and switch it to `active` only when the saga completes. Readers that only trust `active` rows ignore it. This is called a **semantic lock**, and it is the usual countermeasure for the missing I in a saga."),
 

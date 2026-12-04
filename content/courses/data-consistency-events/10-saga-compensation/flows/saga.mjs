@@ -19,7 +19,7 @@ export default {
           send: { from: "checkout", to: "pay", kind: "req" }, effect: { node: "pay", state: "ok", label: "charged" } },
         { caption: "Step 2, enroll: the enrollment is created.",
           send: { from: "checkout", to: "enroll", kind: "req" }, effect: { node: "enroll", state: "ok", label: "enrolled" } },
-        { caption: "Step 3, grant: the entitlement service refuses. The saga is saved as compensating before the first undo.",
+        { caption: "Example run, step 3, grant: the entitlement service refuses. The saga is saved as compensating before the first undo.",
           send: { from: "checkout", to: "grant", kind: "req" }, effect: { node: "grant", state: "err", label: "refused" } },
         { caption: "Compensation runs newest first: the enrollment becomes cancelled.",
           send: { from: "checkout", to: "enroll", kind: "req" }, effect: { node: "enroll", state: "ok", label: "cancelled" } },
