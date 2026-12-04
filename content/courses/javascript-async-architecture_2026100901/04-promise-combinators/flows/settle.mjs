@@ -23,8 +23,8 @@ export default {
     ],
     spans: [{ lane: "calls", from: 0, to: 9000, label: "activity in flight" }],
     steps: [
-        { caption: "The offers service answers HTTP 500 at 80 ms. Promise.all rejects at once, and so does Promise.race: the first input to settle was a failure.", until: 120 },
+        { caption: "The offers service answers HTTP 500 at 80 ms. Promise.all rejects at once, and so does Promise.race: the first input to settle was a failure.", until: 100 },
         { caption: "Profile resolves at 120 ms and loyalty at 300 ms. Promise.any fulfils with profile, the first fulfilled value; allSettled keeps waiting.", until: 300 },
-        { caption: "Promise.allSettled settles only when the 9-second activity call does, then reports all four outcomes. Three healthy answers sat unused for nine seconds.", until: 9000, ms: 4000 },
+        { caption: "Promise.allSettled settles only when the 9-second activity call does, then reports all four outcomes. Two healthy answers sat unused for almost nine seconds.", until: 9000, ms: 4000 },
     ],
 };
