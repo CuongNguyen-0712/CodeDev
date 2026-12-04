@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-js-4-2",
     title: "Web Streams: parsing data as it arrives",
     slug: { _type: "slug", current: "web-streams-parsing-data-as-it-arrives" },
@@ -96,9 +96,10 @@ function ndjsonStream() {
 const rows = res.body
     .pipeThrough(new TextDecoderStream())       // Uint8Array -> string
     .pipeThrough(ndjsonStream());               // string -> row objects`, "ndjsonStream.js"),
-        image("ndjson-stream-pipeline", {
-            alt: "Pipeline from Export API through response.body, TextDecoderStream and an NDJSON transform to the consumer, with a backpressure arrow pointing back. Below, three raw chunks split inside the é character and inside rows, and the clean rows produced after decoding and line buffering.",
+        flow("ndjson", {
+            alt: "A pipeline from the Export API through TextDecoder and an NDJSON parser to a preview. A chunk ends inside the é character and inside a row; the decoder and the parser hold the incomplete parts, the next chunk completes them, and a whole row reaches the preview. A slow consumer slows the whole chain back toward the server.",
             caption: "Chunks split anywhere. The decoder holds incomplete bytes and the parser holds the incomplete line, so every row comes out whole - as soon as its newline arrives.",
+            poster: "ndjson-stream-pipeline",
         }),
         p("A production-grade parser also has to cope with what real files contain:"),
         bullets([

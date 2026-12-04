@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Web Streams: parse dữ liệu ngay khi nhận được",
     description:
         "Bản xem trước của một lần export dữ liệu analytics làm đơ tab với một response 380 MB, và bản viết lại theo kiểu streaming thì lặng lẽ làm mất hàng và làm hỏng tên. Bạn sẽ đọc body của fetch dưới dạng ReadableStream, decode UTF-8 an toàn qua các chunk, xây một TransformStream cho NDJSON, và để backpressure cùng việc hủy giữ cho bộ nhớ không tăng.",
@@ -93,9 +93,27 @@ function ndjsonStream() {
 const rows = res.body
     .pipeThrough(new TextDecoderStream())       // Uint8Array -> string
     .pipeThrough(ndjsonStream());               // string -> row objects`, "ndjsonStream.js"),
-        image("ndjson-stream-pipeline", {
-            alt: "Pipeline từ Export API qua response.body, TextDecoderStream và một transform NDJSON đến bên tiêu thụ, với một mũi tên backpressure chỉ ngược lại. Bên dưới là ba chunk thô bị cắt giữa ký tự é và giữa các hàng, cùng các hàng sạch được tạo ra sau khi decode và buffer theo dòng.",
+        flow("ndjson", {
+            alt: "Một pipeline từ Export API qua TextDecoder và một parser NDJSON đến một preview. Một chunk kết thúc giữa ký tự é và giữa một hàng; decoder và parser giữ các phần chưa đủ, chunk kế tiếp hoàn tất chúng, và một hàng nguyên vẹn đến preview. Một bên tiêu thụ chậm làm cả chuỗi chậm lại, ngược về phía server.",
             caption: "Chunk bị cắt ở bất kỳ đâu. Decoder giữ các byte chưa đủ và parser giữ dòng chưa xong, nên mọi hàng ra đều nguyên vẹn - ngay khi ký tự xuống dòng của nó về tới.",
+            poster: "ndjson-stream-pipeline",
+            text: {
+                title: "Chunk bị cắt ở bất kỳ đâu, hàng ra vẫn nguyên vẹn",
+                "links.api-decoder": "byte",
+                "links.decoder-parser": "văn bản",
+                "links.parser-preview": "hàng",
+                "steps.0.caption": "fetch resolve khi headers về tới. Body là một stream các chunk Uint8Array, được lấp đầy trong lúc quá trình tải vẫn tiếp tục.",
+                "steps.1.caption": "Một chunk kết thúc giữa một ký tự như é. Decoder giữ các byte chưa đủ cho chunk sau.",
+                "steps.1.effect": "giữ nửa ký tự é",
+                "steps.2.caption": "Văn bản kết thúc giữa một hàng. Parser chỉ giữ phần văn bản sau ký tự xuống dòng cuối cùng trong buffer.",
+                "steps.2.effect": "giữ một dòng dở",
+                "steps.3.caption": "Chunk kế tiếp hoàn tất dòng đó, nên hàng ra nguyên vẹn ngay khi ký tự xuống dòng của nó về tới.",
+                "steps.3.beats.0.effect": "é đã đủ",
+                "steps.3.beats.1.effect": "1 hàng nguyên vẹn",
+                "steps.3.beats.2.effect": "đã nhận hàng",
+                "steps.4.caption": "Một bên tiêu thụ chậm chỉ đơn giản là đọc ít hơn. Các hàng đợi đầy, pull() không được gọi, và sự chậm lại truyền ngược về phía server.",
+                "steps.4.effect": "đọc chậm",
+            },
         }),
         p("Một parser đủ chuẩn production còn phải xử lý được những gì file thật chứa:"),
         bullets([
