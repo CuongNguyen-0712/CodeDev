@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     _id: "lesson-bjm-3-1",
     title: "Poison message & a growing queue: one bad job blocks 80,000",
     slug: { _type: "slug", current: "poison-message-growing-queue" },
@@ -76,6 +76,10 @@ grader duration p50 before 09:02: 80 ms; sandbox CPU since 09:02: 2%`, "queue br
 
         h2("4. Hypothesis: a poison message with nowhere to go"),
         p("A **poison message** is a message that fails every time it is processed, because the problem is in the message (or in how the code handles it), not in the environment. A truncated report, a payload with a schema version the code does not know, a reference to a deleted user, an input that hits a bug in the parser. Retrying it changes nothing: the same bytes meet the same code."),
+        flow("poison", {
+            alt: "A producer sends four messages into the jobs queue. The worker finishes m1, then fails on m2, which stays at the head. After three retries m2 moves to the jobs.dlq dead-letter queue and m3 and m4 are processed.",
+            caption: "One message that always fails holds up everything behind it until it is moved out of the queue.",
+        }),
         p("A poison message on its own is a small problem: one learner gets no grade. It becomes an outage only when three conditions meet, and C shows all three:"),
         numbered([
             "**It never stops being retried.** `attempts: 0` means unlimited. The message has no way out of the queue except success, and success is impossible.",

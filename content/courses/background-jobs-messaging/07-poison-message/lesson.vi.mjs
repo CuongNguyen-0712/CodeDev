@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     title: "Poison message & hàng đợi phình to: một job hỏng chặn 80.000 job",
     description:
         "Một báo cáo kiểm thử bị cắt cụt đến hàng đợi chấm bài lúc 09:01 và tới trưa đã có 80.000 bài nộp chờ chấm điểm. Bạn sẽ đi qua tình huống của khóa học như kỹ sư trực: đọc dashboard hàng đợi, log của worker, cấu hình thử lại và chính message đó, gọi tên nguyên nhân (một poison message, thử lại không giới hạn và head-of-line blocking), loại bỏ hai lời giải thích mà ai cũng nghĩ tới đầu tiên (quá ít worker, trình chấm chậm), chọn một bản sửa giới hạn thiệt hại của bất kỳ message hỏng nào - số lần thử tối đa, một dead-letter queue, một cảnh báo - và chứng minh nó bằng một lần phát lại.",
@@ -73,6 +73,22 @@ grader duration p50 before 09:02: 80 ms; sandbox CPU since 09:02: 2%`, "queue br
 
         h2("4. Giả thuyết: một poison message không có lối ra"),
         p("Một **poison message** là một message thất bại mỗi lần được xử lý, vì vấn đề nằm trong message (hoặc trong cách code xử lý nó), không nằm trong môi trường. Một báo cáo bị cắt cụt, một payload có phiên bản schema mà code không biết, một tham chiếu tới một người dùng đã bị xóa, một đầu vào chạm vào bug trong parser. Thử lại nó không thay đổi gì: cùng những byte đó gặp cùng đoạn code đó."),
+        flow("poison", {
+            alt: "Một producer gửi bốn message vào queue jobs. Worker xử lý xong m1, rồi thất bại với m2 và m2 vẫn nằm ở đầu hàng. Sau ba lần retry, m2 được chuyển sang dead-letter queue jobs.dlq và m3, m4 được xử lý tiếp.",
+            caption: "Một message luôn thất bại giữ chân mọi message phía sau cho đến khi nó được chuyển ra khỏi queue.",
+            text: {
+                title: "Poison message trong một queue",
+                "steps.0.caption": "Producer gửi 4 message. Mỗi message rơi vào một ô của queue jobs.",
+                "steps.1.caption": "Worker nhận m1 ở đầu queue và xử lý xong. Các message phía sau dịch lên.",
+                "steps.1.beats.0.effect": "nhận m1", "steps.1.beats.1.effect": "đang xử lý", "steps.1.beats.2.effect": "xong",
+                "steps.2.caption": "m2 là poison message: worker xử lý lỗi, m2 vẫn nằm ở đầu queue.",
+                "steps.2.effect": "thất bại",
+                "steps.3.caption": "Retry 3 lần. m3 và m4 phía sau phải chờ dù không có lỗi.",
+                "steps.3.hold": "đang chờ",
+                "steps.3.beats.0.effect": "retry 1/3", "steps.3.beats.1.effect": "retry 2/3", "steps.3.beats.2.effect": "retry 3/3",
+                "steps.4.caption": "Hết lượt retry: m2 chuyển sang jobs.dlq, queue chạy tiếp.",
+            },
+        }),
         p("Bản thân một poison message là một vấn đề nhỏ: một người học không nhận được điểm. Nó chỉ trở thành sự cố ngừng dịch vụ khi ba điều kiện gặp nhau, và C cho thấy cả ba:"),
         numbered([
             "**Nó không bao giờ thôi bị thử lại.** `attempts: 0` nghĩa là không giới hạn. Message không có cách nào rời hàng đợi ngoài thành công, và thành công là không thể.",
