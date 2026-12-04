@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { U, project } from "@/lib/flow/geometry.mjs";
-import { EVENT, INTRO, LANE_W, laneLayout, stayedTimers } from "@/lib/flow/lanes.mjs";
+import { EVENT, INTRO, LANE_W, TAG_BACK, laneLayout, stayedTimers } from "@/lib/flow/lanes.mjs";
 import { badgeWidth, tagWidth } from "@/lib/flow/tags.mjs";
 import Block3d, { Tag, back, clamp, ease, f, mixed, rpoly } from "./flowBlock3d";
 
@@ -103,7 +103,7 @@ export default function LaneScene({ flow, scene: live, lift = 0, fade = null, re
             {/* lane tags at the left ends, dropping in after the strips */}
             <g>
                 {flow.lanes.map((l, i) => {
-                    const p = project([0, laneY(i) + LW]), w = tagWidth(l.label), pp = intro(i, n, 300);
+                    const p = project([-TAG_BACK, laneY(i) + LW]), w = tagWidth(l.label), pp = intro(i, n, 300);
                     return pp > 0 && <Tag key={l.id} kind={l.tone} square text={l.label} at={[p.x - TAG_GAP - w / 2, p.y]} dy={-(1 - back(pp)) * 14} opacity={f(pp * out)} />;
                 })}
             </g>

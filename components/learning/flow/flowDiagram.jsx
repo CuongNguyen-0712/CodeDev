@@ -4,10 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { animate, useInView, useMotionValue, useMotionValueEvent, useReducedMotion } from "motion/react";
 import { LuChevronLeft, LuChevronRight, LuMaximize, LuMinimize, LuPause, LuPlay, LuRotateCcw } from "react-icons/lu";
-import { viewBox } from "@/lib/flow/geometry.mjs";
+import { project, viewBox } from "@/lib/flow/geometry.mjs";
 import { beatsOf, withSend } from "@/lib/flow/cells.mjs";
 import { engineFor } from "@/lib/flow/engine.mjs";
-import { laneLayout } from "@/lib/flow/lanes.mjs";
+import { LANE_W, laneLayout } from "@/lib/flow/lanes.mjs";
 import { placeTags } from "@/lib/flow/tags.mjs";
 import { LINK_KINDS } from "@/lib/flow/validate.mjs";
 import LaneScene from "./flowLanes";
@@ -27,7 +27,8 @@ export default function FlowDiagram({ value }) {
     const timeline = value.type === "timeline", engine = engineFor(value), { stepAt, restTime, sceneAt } = engine; // module constants, so `engine` is stable
     const tl = useMemo(() => engine.build(value), [engine, value]);
     const tags = useMemo(() => (timeline ? null : placeTags(value)), [value, timeline]);
-    const vb = useMemo(() => (timeline ? laneLayout(value).viewBox : viewBox(value.nodes, value.rows)), [value, timeline]);
+    const lanes = useMemo(() => (timeline ? laneLayout(value) : null), [value, timeline]);
+    const vb = useMemo(() => (lanes ? lanes.viewBox : viewBox(value.nodes, value.rows)), [value, lanes]);
 
     const clock = useMotionValue(reduced ? restTime(tl, 0) : 0);
     const liftValue = useMotionValue(0);
@@ -103,6 +104,19 @@ export default function FlowDiagram({ value }) {
     }, [playing, run, tl, clock]);
 
     const scene = sceneAt(tl, time), step = scene.step, last = tl.steps.length - 1;
+
+    // A phone scrolls the picture (see .flow_svg): a scene opens on its middle, a timeline keeps its playhead in view.
+    const scroller = useRef(null);
+    useEffect(() => {
+        const el = scroller.current;
+        if (!timeline && el && el.scrollWidth > el.clientWidth) el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+    }, [timeline]);
+    useEffect(() => {
+        const el = scroller.current;
+        if (!lanes || !el || el.scrollWidth <= el.clientWidth) return;
+        const x = ((project([lanes.gx(scene.ms), -(LANE_W / 2 + 0.1)]).x - vb.x) / vb.width) * el.scrollWidth, w = el.clientWidth;
+        if (x < el.scrollLeft + 0.2 * w || x > el.scrollLeft + 0.8 * w) el.scrollLeft = x - 0.4 * w;
+    }, [lanes, vb, scene.ms]);
 
     const seek = (ms, play) => {
         // jump, not set: it stops a running clock animation first. With set, that animation's next frame
@@ -210,7 +224,7 @@ export default function FlowDiagram({ value }) {
                         {full ? button(t("flowExitFullscreen"), toggleFull, LuMinimize) : button(t("flowFullscreen"), toggleFull, LuMaximize)}
                     </div>
                 </div>
-                <div className="flow_scroller" tabIndex={0} role="group" aria-label={value.title}>
+                <div className="flow_scroller" ref={scroller} tabIndex={0} role="group" aria-label={value.title}>
                     {/* Never narrower than 0.8 scale: a phone scrolls instead of shrinking the text. */}
                     <svg className="flow_svg" role="img" aria-label={value.alt} viewBox={`${vb.x} ${vb.y} ${vb.width} ${vb.height}`} style={{ "--flow-min-width": `${Math.round(vb.width * 0.8)}px` }}>
                         {timeline ? <LaneScene flow={value} scene={scene} lift={lift} fade={fade} reduced={reduced} /> : <FlowScene flow={value} scene={scene} tags={tags} lift={lift} fade={fade} />}
