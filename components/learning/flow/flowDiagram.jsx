@@ -95,8 +95,9 @@ export default function FlowDiagram({ value }) {
         [t("flowLegendResources"), Object.entries(RESOURCE_TAG).filter(([k]) => value.nodes.some((n) => n.resource?.kind === k))
             .map(([k, tag]) => [k, `flow_tag flow_tag_sq flow_tag_${tag}`, resourceWords[k]])],
     ].filter(([, items]) => items.length > 0);
+    // aria-disabled, not disabled: a disabled button drops keyboard focus at the first or last step.
     const button = (label, onClick, Icon, disabled = false) => (
-        <button type="button" className="flow_button" aria-label={label} title={label} onClick={onClick} disabled={disabled}>
+        <button type="button" className="flow_button" aria-label={label} title={label} onClick={disabled ? undefined : onClick} aria-disabled={disabled || undefined}>
             <Icon fontSize={14} aria-hidden="true" />
         </button>
     );

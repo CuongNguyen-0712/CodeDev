@@ -74,8 +74,8 @@
         color: var(--foreground);
         cursor: pointer;
     }
-    .flow_button:hover:not(:disabled) { background: var(--accent); }
-    .flow_button:disabled { opacity: 0.4; cursor: default; }
+    .flow_button:hover:not([aria-disabled="true"]) { background: var(--accent); }
+    .flow_button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 
     .flow_button:focus-visible,
     .flow_scroller:focus-visible {

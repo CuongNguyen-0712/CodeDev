@@ -33,11 +33,19 @@ it("with reduced motion shows no Play or Replay, and Next moves one step", async
     expect(screen.getByRole("list", { name: "Steps" }).querySelector('[aria-current="step"]').textContent).toBe("Second");
     expect(screen.getByText(/saved/)).toBeTruthy();          // the state badge is words, not colour
 });
-it("Previous is disabled on the first step and Next on the last", async () => {
+it("Previous is aria-disabled on the first step and Next on the last, and keeps focus", async () => {
     renderFlow(value);
-    expect(screen.getByRole("button", { name: "Previous step" }).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Next step" }));
-    expect(screen.getByRole("button", { name: "Next step" }).disabled).toBe(true);
+    const prev = screen.getByRole("button", { name: "Previous step" }), next = screen.getByRole("button", { name: "Next step" });
+    expect(prev.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(prev);                                    // ignored: still step 1
+    expect(screen.getByText("Step 1 of 2")).toBeTruthy();
+    next.focus();
+    fireEvent.click(next);
+    expect(next.getAttribute("aria-disabled")).toBe("true");
+    expect(next.disabled).toBe(false);                        // a disabled button would drop focus
+    expect(document.activeElement).toBe(next);
+    fireEvent.click(next);
+    expect(screen.getByText("Step 2 of 2")).toBeTruthy();
 });
 it("labels the legend in words, never with raw kind ids", () => {
     const flow = { ...value, links: [{ ...value.links[0], kind: "http", label: "HTTPS" }] };
