@@ -64,7 +64,7 @@ it("draws a single node with no links", () => {
 });
 
 const three = { ...value, steps: [...value.steps, { caption: "Third", send: { from: "b", to: "a", kind: "res" } }] };
-const segments = () => within(screen.getByRole("group", { name: "Steps" })).getAllByRole("button");
+const segments = () => within(screen.getByRole("group", { name: "Step progress" })).getAllByRole("button");
 
 it("the progress segments are buttons that jump, with one tab stop on the current step", () => {
     renderFlow(value);
@@ -105,17 +105,21 @@ it("Full screen asks for full screen on the figure and follows fullscreenchange"
     setFullscreen(true);
     const request = vi.fn(() => Promise.resolve());
     HTMLElement.prototype.requestFullscreen = request;
-    const { container } = renderFlow(value);
-    fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
-    expect(request).toHaveBeenCalledTimes(1);
-    expect(request.mock.contexts[0]).toBe(container.querySelector("figure"));
-    setFullscreen(true, container.querySelector("figure"));
-    fireEvent(document, new Event("fullscreenchange"));
-    expect(screen.getByRole("button", { name: "Exit full screen" })).toBeTruthy();
-    setFullscreen(true);
-    fireEvent(document, new Event("fullscreenchange"));
-    expect(screen.getByRole("button", { name: "Full screen" })).toBeTruthy();
-    delete HTMLElement.prototype.requestFullscreen;
+    try {
+        const { container } = renderFlow(value);
+        fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+        expect(request).toHaveBeenCalledTimes(1);
+        expect(request.mock.contexts[0]).toBe(container.querySelector("figure"));
+        setFullscreen(true, container.querySelector("figure"));
+        fireEvent(document, new Event("fullscreenchange"));
+        expect(screen.getByRole("button", { name: "Exit full screen" })).toBeTruthy();
+        setFullscreen(true);
+        fireEvent(document, new Event("fullscreenchange"));
+        expect(screen.getByRole("button", { name: "Full screen" })).toBeTruthy();
+    } finally {
+        delete HTMLElement.prototype.requestFullscreen;
+        setFullscreen(undefined);
+    }
 });
 it("shows no Full screen button where full screen is not allowed", () => {
     setFullscreen(false);

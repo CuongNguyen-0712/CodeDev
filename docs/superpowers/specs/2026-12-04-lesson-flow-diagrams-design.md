@@ -208,8 +208,20 @@ fails below the minimum. It covers light and dark, and a store label under the t
 - A flow is an ordered list of steps. Each step has a duration and a caption.
 - One clock drives everything. The picture at time `t` is a pure function of `t`, so pause,
   replay and jumping to a step need no extra state.
-- Controls in the figure header: Play/Pause, Replay, Previous step, Next step.
+- Controls in the figure header: Play/Pause, Replay, Previous step, Next step, Full screen.
 - Under the picture: the current step number and caption, and one progress segment per step.
+  Each segment is a button that jumps to its step.
+- A jump (Previous, Next, a progress segment) does not snap. The step counter changes at once.
+  The travelling dot, flow dashes, state badge, ring and spinner fade out within 180 ms.
+  Blocks, arrows and tags that are on one side of the jump only fade over 250 ms. The picture
+  then holds still for 250 ms, and the clock plays from the start of the target step.
+- Jumps coalesce: each one counts from the last requested step, so N presses of Next move N
+  steps. Only the latest jump's fade and hold run. A press for the step already being jumped to
+  does nothing. Play and Replay cancel a running jump. Pause lets it finish and keeps the clock
+  stopped at the target step; Play resumes from there.
+- Full screen (Fullscreen API) puts the whole figure on the card surface. The picture grows to
+  the height left by the header, caption, progress and legend rows, and its text grows with it.
+  Esc leaves full screen. The button is absent where full screen is not allowed.
 - Starts playing once when at least half of it scrolls into view. Ends on the last step and
   stays there. It does not loop.
 - Replay: every block lifts away, the clock returns to 0, the first step drops them in again.
@@ -218,12 +230,18 @@ fails below the minimum. It covers light and dark, and a store label under the t
 ### Reduced motion and access
 
 - With `prefers-reduced-motion: reduce` nothing moves on its own. The figure shows the
-  finished scene of the current step; Previous and Next change steps without transitions.
+  finished scene of the current step. Previous, Next and the progress segments change steps
+  at once, with no fade, hold or play.
 - The SVG has `role="img"` and the block's `alt` as its accessible name.
 - All step captions are in the DOM as an ordered list; the current one is marked and
   announced politely when the learner changes step by hand (not during autoplay).
 - Controls are real buttons, reachable and operable by keyboard, with translated labels
   (`shell.portableText` namespace, where the renderer's other strings live).
+- The progress segments are a group named "Step progress", one button per step ("Go to step
+  n"), with `aria-current="step"` on the current one. Only the current segment is in the tab
+  order. Left and Right jump to the previous and next step, Home and End to the first and
+  last, and the focus moves with the jump. Each button is at least 1.5rem tall around the
+  4px bar.
 
 ### Small screens
 

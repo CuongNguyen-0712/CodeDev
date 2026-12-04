@@ -95,7 +95,9 @@ export default function FlowDiagram({ value }) {
     const scene = sceneAt(tl, time), step = scene.step, last = tl.steps.length - 1;
 
     const seek = (ms, play) => {
-        clock.set(ms);
+        // jump, not set: it stops a running clock animation first. With set, that animation's next frame
+        // (or its stop() in the effect cleanup) writes the old time back over the seek.
+        clock.jump(ms);
         setTime(ms);
         setWantPlay(play);
         setRun((n) => n + 1);
@@ -104,6 +106,7 @@ export default function FlowDiagram({ value }) {
     const current = () => stepAt(tl, clock.get());
     const go = (i) => {
         i = Math.max(0, Math.min(last, i));
+        if (!reduced && jumpValue.get() < JUMP && i === current()) return; // already on its way there: keep the running fade and hold
         const lifted = liftValue.get() !== 0; // marks are hidden while Replay lifts the scene
         cancelLift();
         if (reduced) {
@@ -131,11 +134,12 @@ export default function FlowDiagram({ value }) {
         liftValue.set(0);
         seek(0, true);
     };
+    // Pause lets a running jump finish its fade and hold, and the clock stays at the step; Play skips the rest of it.
     const togglePlay = () => {
         cancelLift();
+        if (wantPlay) return setWantPlay(false);
         cancelJump();
-        if (wantPlay) setWantPlay(false);
-        else if (time >= tl.total) seek(0, true);
+        if (time >= tl.total) seek(0, true);
         else setWantPlay(true);
     };
 
@@ -202,7 +206,7 @@ export default function FlowDiagram({ value }) {
                     {/* Announced only when the learner changes step by hand, never during autoplay. */}
                     <span className="sr-only" aria-live="polite">{announce}</span>
                 </div>
-                <div className="flow_steps" role="group" aria-label={t("flowSteps")}>
+                <div className="flow_steps" role="group" aria-label={t("flowProgress")}>
                     {tl.steps.map((_, i) => (
                         <button key={i} type="button" className={i <= step ? "flow_step_on" : undefined} aria-label={t("flowGoTo", { n: i + 1 })}
                             aria-current={i === step ? "step" : undefined} tabIndex={i === step ? 0 : -1} onClick={() => go(i)} onKeyDown={onStepKey} />

@@ -158,6 +158,7 @@
     "flowStep": "Step {n} of {total}",
     "flowSteps": "Steps",
     "flowGoTo": "Go to step {n}",
+    "flowProgress": "Step progress",
     "flowFullscreen": "Full screen",
     "flowExitFullscreen": "Exit full screen",
     "flowLegendDots": "Moving",

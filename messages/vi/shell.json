@@ -158,6 +158,7 @@
     "flowStep": "Bước {n} / {total}",
     "flowSteps": "Các bước",
     "flowGoTo": "Tới bước {n}",
+    "flowProgress": "Tiến độ các bước",
     "flowFullscreen": "Toàn màn hình",
     "flowExitFullscreen": "Thoát toàn màn hình",
     "flowLegendDots": "Đang đi",

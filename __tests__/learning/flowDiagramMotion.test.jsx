@@ -13,6 +13,13 @@ window.IntersectionObserver = class {
     disconnect() {}
 };
 
+// motion's animate, wrapped so a test can check that every animation the player started was stopped.
+const started = [];
+vi.mock("motion/react", async (importOriginal) => {
+    const motion = await importOriginal();
+    return { ...motion, animate: (...args) => { const controls = motion.animate(...args); started.push(vi.spyOn(controls, "stop")); return controls; } };
+});
+
 const { default: FlowDiagram } = await import("@/components/learning/flow/flowDiagram");
 
 afterEach(() => { cleanup(); visible = false; });
@@ -75,12 +82,44 @@ it("in view, Pause during a jump leaves the clock stopped at the step", async ()
     expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
     expect(screen.getByText("Step 2 of 4")).toBeTruthy();
 });
-it("no timer fires after unmount", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+it("unmounting during a jump stops its animation", () => {
     const { unmount } = render(<FlowDiagram value={four} />);
+    started.length = 0;
     fireEvent.click(screen.getByRole("button", { name: "Next step" }));
+    expect(started).toHaveLength(1);                           // the jump's fade and hold
+    expect(started[0]).not.toHaveBeenCalled();
     unmount();
-    await wait(700);
-    expect(error).not.toHaveBeenCalled();
-    error.mockRestore();
+    expect(started[0]).toHaveBeenCalled();
+});
+
+// Steps 2 to 5 last 3 s each, so a playing clock stays inside the step it jumped to.
+const five = { ...value, steps: [value.steps[0], ...[2, 3, 4, 5].map((n) => ({ caption: `S${n}`, ms: 3000, send: { from: "a", to: "b", kind: "req" } }))] };
+
+it("in view, a second jump after the first has started playing lands on its step", async () => {
+    visible = true;
+    render(<FlowDiagram value={five} />);
+    fireEvent.click(screen.getByRole("button", { name: "Go to step 5" }));
+    await wait(900);                                           // past the hold: the clock plays from step 5
+    expect(screen.getByText("Step 5 of 5")).toBeTruthy();
+    // A browser paints a frame between the click and React's effects; the old clock animation ticks in it.
+    await act(async () => {
+        screen.getByRole("button", { name: "Go to step 2" }).click();
+        await new Promise((r) => requestAnimationFrame(r));
+    });
+    expect(screen.getByText("Step 2 of 5")).toBeTruthy();
+    await wait(900);
+    expect(screen.getByText("Step 2 of 5")).toBeTruthy();
+});
+it("in view, Previous after Next has started playing goes back a step", async () => {
+    visible = true;
+    render(<FlowDiagram value={five} />);
+    fireEvent.click(screen.getByRole("button", { name: "Next step" }));
+    await wait(900);
+    await act(async () => {
+        screen.getByRole("button", { name: "Previous step" }).click();
+        await new Promise((r) => requestAnimationFrame(r));
+    });
+    expect(screen.getByText("Step 1 of 5")).toBeTruthy();
+    await wait(900);
+    expect(screen.getByText("Step 1 of 5")).toBeTruthy();
 });
