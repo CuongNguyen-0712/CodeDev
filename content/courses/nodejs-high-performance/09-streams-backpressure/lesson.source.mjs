@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-nodejs-hp-3-3",
     title: "Streams & backpressure",
     slug: { _type: "slug", current: "streams-backpressure" },
@@ -71,9 +71,10 @@ for (const chunk of chunks) {
     }
 }
 dest.end();`),
-        image("backpressure-pipeline", {
-            alt: "A database cursor, a CSV transform, gzip and the HTTP response connected left to right. The response buffer is full at 16 KB, write() returns false, and a dashed arrow carries backpressure back to the cursor until 'drain' fires.",
-            caption: "Data flows right, backpressure flows left. The slow client sets the pace and memory stays at a few buffers.",
+        flow("drain", {
+            alt: "A fast cursor writes chunks into a response buffer of 4 slots while a slow client reads them out. The buffer fills, write() returns false, the cursor waits, the client flushes the buffer, and drain lets the cursor write again.",
+            caption: "The slow client sets the pace: a full buffer stops the producer until drain fires.",
+            poster: "backpressure-pipeline",
         }),
         callout("error", "Ignoring the return value is a memory leak with extra steps",
             "If you keep calling write() after it returned false, every chunk is still accepted and queued. The process does not crash at the point of the bug; it slowly grows until the container is OOM-killed - usually only for the biggest export and the slowest client, which is why it passes every test on localhost."),

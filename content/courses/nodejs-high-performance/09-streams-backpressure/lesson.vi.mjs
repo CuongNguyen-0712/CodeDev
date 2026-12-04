@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Stream & backpressure",
     description:
         "Bản export sổ cái cuối tháng nạp một triệu hàng vào bộ nhớ và pod bị OOM-kill. Thay vào đó, bạn sẽ stream các hàng từ một cursor database tới client, hiểu highWaterMark, việc write() trả về false và event 'drain', rồi dùng pipeline() và for await để lỗi và việc ngắt kết nối dọn dẹp mọi thứ.",
@@ -68,9 +68,22 @@ for (const chunk of chunks) {
     }
 }
 dest.end();`),
-        image("backpressure-pipeline", {
-            alt: "Một cursor database, một transform CSV, gzip và HTTP response nối với nhau từ trái sang phải. Buffer của response đầy ở 16 KB, write() trả về false, và một mũi tên nét đứt mang backpressure ngược về cursor cho tới khi 'drain' phát ra.",
-            caption: "Dữ liệu chảy sang phải, backpressure chảy sang trái. Client chậm đặt nhịp và bộ nhớ giữ ở mức vài buffer.",
+        flow("drain", {
+            alt: "Một cursor nhanh ghi các chunk vào buffer của response có 4 ô trong khi một client chậm đọc chúng ra. Buffer đầy, write() trả về false, cursor chờ, client xả buffer, và drain cho phép cursor ghi tiếp.",
+            caption: "Client chậm đặt nhịp: buffer đầy sẽ dừng bên ghi cho tới khi drain phát ra.",
+            poster: "backpressure-pipeline",
+            text: {
+                "title": "Backpressure: write() và drain",
+                "rows.buffer": "buffer",
+                "steps.0.caption": "Một cursor nhanh ghi các chunk vào buffer của response, trong khi một client chậm đọc chúng ra. Buffer được vẽ với 4 ô.",
+                "steps.1.caption": "Chunk kế tiếp làm buffer đầy tới highWaterMark: write() trả về false.",
+                "steps.2.caption": "Bên ghi phải dừng và chờ drain. Không có gì được xếp thêm, nên bộ nhớ giữ ở mức vài buffer.",
+                "steps.2.hold": "đầy",
+                "steps.2.effect": "chờ drain",
+                "steps.3.caption": "Client chậm đọc, và buffer được xả từ đầu hàng.",
+                "steps.4.caption": "Buffer đã trống, nên drain phát ra và bên ghi ghi tiếp.",
+            "steps.4.beats.0.effect": "drain, ghi tiếp",
+            },
         }),
         callout("error", "Bỏ qua giá trị trả về là một memory leak có thêm vài bước",
             "Nếu bạn cứ tiếp tục gọi write() sau khi nó đã trả về false, mọi chunk vẫn được chấp nhận và xếp vào hàng đợi. Tiến trình không crash ngay tại chỗ có bug; nó lớn dần chậm rãi cho tới khi container bị OOM-kill - thường chỉ với bản export lớn nhất và client chậm nhất, đó là lý do nó qua được mọi bài kiểm thử trên localhost."),
