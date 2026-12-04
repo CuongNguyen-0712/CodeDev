@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     _id: "lesson-dce-3-2",
     title: "Replay events from an offset without doubling",
     slug: { _type: "slug", current: "replay-events-without-doubling" },
@@ -61,6 +61,10 @@ LIMIT 3;
             "**Inbox by event id** (lesson 2.2). Store every applied event id with the change; skip known ids. Works in any order, at the cost of one row per event.",
             "**A high-water mark per partition.** Store the last applied offset of each partition **in the same transaction** as the state change; skip any event at or below it. One row per partition, and it tells you exactly where to resume.",
         ]),
+        flow("mark", {
+            "alt": "A partition holds events o101 to o106 and projection_offsets says the last applied offset is 103. After a replay from the start, the consumer skips o101 to o103, applies o104, o105 and o106, and moves the mark to 106.",
+            "caption": "With the mark stored in the same transaction as the score, a replay from the start applies each event once. The offsets are an example."
+        }),
         callout("warning", "A high-water mark needs in-order processing",
             "\"Skip everything at or below the last offset\" assumes offsets are applied in order within a partition. If a consumer processes a partition concurrently (lesson 3.1) and offset 105 finishes before 104, the mark jumps to 105 and 104 is skipped forever. With concurrency inside a partition, use an inbox by event id instead."),
         p("Whatever you choose, keep **side effects out of the projection**. A handler that also sends the \"You reached the top 10\" email or pays the weekly reward will do it again on every replay. Projections only write their own tables; jobs that act on them read the projection."),

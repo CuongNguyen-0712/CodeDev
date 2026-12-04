@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     title: "Replay event từ một offset mà không nhân đôi",
     description:
         "Để lấy lại số điểm bị mất do một lỗi, một kỹ sư đã đặt lại consumer bảng xếp hạng về thứ Hai và mọi điểm số kiếm được từ thứ Hai đều bị nhân đôi. Bạn sẽ học vì sao replay là thao tác bình thường với một read model, cách làm nó an toàn bằng việc lưu offset đã áp dụng cuối cùng của mỗi partition trong cùng transaction với trạng thái, vì sao cách đó chỉ hiệu quả khi xử lý theo thứ tự, làm sao một lần replay chồng lên việc tiêu thụ trực tiếp vẫn đúng, và cách dựng lại một projection thành version mới rồi chỉ chuyển sang nó khi nó đã bắt kịp.",
@@ -58,6 +58,23 @@ LIMIT 3;
             "**Inbox theo event id** (bài 2.2). Lưu mọi event id đã áp dụng cùng với thay đổi; bỏ qua các id đã biết. Hiệu quả với mọi thứ tự, đổi lại mỗi event một hàng.",
             "**Một high-water mark cho mỗi partition.** Lưu offset đã áp dụng cuối cùng của mỗi partition **trong cùng transaction** với thay đổi trạng thái; bỏ qua mọi event bằng hoặc thấp hơn nó. Mỗi partition một hàng, và nó cho bạn biết chính xác nơi tiếp tục.",
         ]),
+        flow("mark", {
+            "alt": "Một partition chứa các event o101 đến o106 và projection_offsets cho biết offset đã áp dụng cuối cùng là 103. Sau một lần replay từ đầu, consumer bỏ qua o101 đến o103, áp dụng o104, o105 và o106, rồi dời mốc lên 106.",
+            "caption": "Khi mốc được lưu trong cùng transaction với điểm số, một lần replay từ đầu áp dụng mỗi event đúng một lần. Các offset chỉ là ví dụ.",
+            "text": {
+                "title": "Replay với high-water mark",
+                "links.part-consumer": "đọc",
+                "steps.0.caption": "Leaderboard đọc một partition. Bảng projection_offsets đã ghi offset áp dụng cuối cùng là 103.",
+                "steps.1.caption": "Sau một lần replay, group được reset về đầu. Các event ở hoặc dưới mốc bị bỏ qua: câu claim không trả về hàng nào.",
+                "steps.1.beats.0.effect": "bỏ qua",
+                "steps.1.beats.1.effect": "bỏ qua",
+                "steps.1.beats.2.effect": "bỏ qua",
+                "steps.2.caption": "o104 nằm trên mốc. Claim thành công và điểm số thay đổi trong cùng transaction.",
+                "steps.2.beats.1.effect": "điểm + mốc 104",
+                "steps.3.caption": "o105 và o106 đi theo cách tương tự. Mỗi event được áp dụng một lần, dù replay bắt đầu từ đầu.",
+                "steps.3.beats.2.effect": "mốc 106"
+            }
+        }),
         callout("warning", "High-water mark cần xử lý theo thứ tự",
             "\"Bỏ qua mọi thứ bằng hoặc thấp hơn offset cuối cùng\" giả định rằng các offset được áp dụng theo thứ tự trong một partition. Nếu một consumer xử lý đồng thời một partition (bài 3.1) và offset 105 xong trước 104, mốc nhảy lên 105 và 104 bị bỏ qua mãi mãi. Khi có xử lý đồng thời bên trong một partition, hãy dùng inbox theo event id thay thế."),
         p("Dù bạn chọn cách nào, hãy giữ **side effect bên ngoài projection**. Một handler đồng thời gửi email \"Bạn đã vào top 10\" hay trả thưởng tuần sẽ làm lại việc đó ở mỗi lần replay. Projection chỉ ghi vào các bảng của chính nó; các job hành động dựa trên chúng thì đọc projection."),
