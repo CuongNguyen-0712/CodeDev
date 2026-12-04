@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-k8s-3-1",
     title: "Gateway API: TLS and path routing",
     slug: { _type: "slug", current: "kubernetes-gateway-api-tls-path-routing" },
@@ -56,6 +56,11 @@ spec:
             "**Filters.** `RequestRedirect` answers with a redirect (`scheme: https`, `statusCode: 301`). `URLRewrite` with `ReplacePrefixMatch` swaps the matched prefix, so `/api/orders` reaches the backend as `/orders`.",
             "**`backendRefs` names a Service port.** `port: 80` is the Service's port; the Service forwards to its `targetPort`. A reference to a Service or port that does not exist makes the route answer 500 for that rule.",
         ]),
+
+        flow("gateway", {
+            alt: "A customer request reaches the Gateway's HTTPS listener, which terminates TLS. The attached HTTPRoute matches /api/health with PathPrefix /api and sends it to the api rewritten as /health. /apiary-docs does not match and goes to web. A plain http request gets a 301 redirect.",
+            caption: "The listener takes the connection, the route's path match picks the backend.",
+        }),
 
         h2("Apply it in the project"),
         p("One file, `k8s/routes.yaml`, in the repository. The Gateway has an HTTPS listener with the site certificate and an HTTP listener that only redirects; `site` serves ricerocket.vn and its `/api` calls; `api` serves the partner host:"),

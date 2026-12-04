@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Gateway API: TLS và định tuyến theo path",
     description:
         "Cluster của Rice Rocket vẫn định tuyến qua controller ingress-nginx của cộng đồng, vốn đã bị cho nghỉ hưu, và một annotation của nó đã lặng lẽ gửi một trang marketing tới api. Bạn sẽ học các vai trò trong Gateway API - GatewayClass, Gateway, HTTPRoute - listener có TLS, cách route gắn vào, cách chọn một path match và cách redirect và rewrite hoạt động, rồi viết các route cho ricerocket.vn.",
@@ -52,6 +52,22 @@ spec:
             "**Filter.** `RequestRedirect` trả lời bằng một redirect (`scheme: https`, `statusCode: 301`). `URLRewrite` với `ReplacePrefixMatch` thay phần prefix đã khớp, nên `/api/orders` tới backend dưới dạng `/orders`.",
             "**`backendRefs` chỉ ra một port của Service.** `port: 80` là port của Service; Service chuyển tiếp tới `targetPort` của nó. Một tham chiếu tới Service hoặc port không tồn tại khiến route trả lời 500 cho rule đó.",
         ]),
+
+        flow("gateway", {
+            alt: "Một request của khách đến listener HTTPS của Gateway, nơi kết thúc TLS. HTTPRoute được gắn vào khớp /api/health với PathPrefix /api và gửi tới api sau khi viết lại thành /health. /apiary-docs không khớp và đi tới web. Một request http thường nhận về redirect 301.",
+            caption: "Listener nhận kết nối, path match của route chọn backend.",
+            text: {
+                title: "Một request gặp Gateway",
+                "nodes.client": "Khách hàng",
+                "links.gw-route": "được gắn",
+                "steps.0.caption": "Gateway có một listener HTTPS và một listener HTTP. HTTPRoute site được gắn vào listener HTTPS và có hai rule.",
+                "steps.1.caption": "Một khách hàng gọi https://ricerocket.vn/api/health. Listener HTTPS kết thúc TLS bằng chứng chỉ ricerocket-tls.", "steps.1.effect": "đã kết thúc TLS",
+                "steps.2.caption": "Route được chấp nhận cho ricerocket.vn. Rule đầu tiên, PathPrefix /api, khớp /api/health.",
+                "steps.3.caption": "URLRewrite đổi prefix, nên request tới api dưới dạng /health.",
+                "steps.4.caption": "Một khách khác gọi /apiary-docs. PathPrefix so khớp theo segment: /api không khớp /apiary-docs, nên rule / gửi nó tới web.",
+                "steps.5.caption": "Một request http:// thường đến listener HTTP, nơi chỉ redirect: một 301 sang https.", "steps.5.effect": "301 sang https",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         p("Một file, `k8s/routes.yaml`, trong repository. Gateway có một listener HTTPS với chứng chỉ của site và một listener HTTP chỉ để redirect; `site` phục vụ ricerocket.vn và các lời gọi `/api` của nó; `api` phục vụ host dành cho đối tác:"),

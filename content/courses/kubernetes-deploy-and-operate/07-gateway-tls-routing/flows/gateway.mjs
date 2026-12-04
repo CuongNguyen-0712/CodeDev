@@ -1,0 +1,31 @@
+export default {
+    title: "A request meets the Gateway",
+    keep: ["Gateway public", "HTTPRoute site", "web", "api", "PathPrefix /api", "/api", "/", "HTTPS", "GET /health", "GET /apiary-docs"],
+    nodes: [
+        { id: "client", kind: "actor", label: "Customer", at: [0, 2] },
+        { id: "gw", kind: "service", label: "Gateway public", icon: "lock", at: [2, 2] },
+        { id: "route", kind: "service", label: "HTTPRoute site", icon: "repeat", at: [4, 2] },
+        { id: "api", kind: "service", label: "api", icon: "server", at: [6, 2] },
+        { id: "web", kind: "service", label: "web", icon: "globe", at: [6, 4] },
+    ],
+    links: [
+        { from: "client", to: "gw", kind: "http", label: "HTTPS", both: true },
+        { from: "gw", to: "route", kind: "http", label: "attached" },
+        { from: "route", to: "api", kind: "http", label: "/api" },
+        { from: "route", to: "web", kind: "http", label: "/" },
+    ],
+    steps: [
+        { caption: "The Gateway has an HTTPS listener and an HTTP one. The site HTTPRoute is attached to the HTTPS listener and has two rules.",
+          add: ["client", "gw", "route", "api", "web"], connect: ["client-gw", "gw-route", "route-api", "route-web"] },
+        { caption: "A customer requests https://ricerocket.vn/api/health. The HTTPS listener terminates TLS with the ricerocket-tls certificate.",
+          send: { from: "client", to: "gw", kind: "req" }, effect: { node: "gw", state: "recv", label: "TLS terminated" } },
+        { caption: "The route is accepted for ricerocket.vn. Its first rule, PathPrefix /api, matches /api/health.",
+          send: { from: "gw", to: "route", kind: "req" }, effect: { node: "route", state: "work", label: "PathPrefix /api" } },
+        { caption: "URLRewrite swaps the prefix, so the request reaches the api as /health.",
+          send: { from: "route", to: "api", kind: "req" }, effect: { node: "api", state: "ok", label: "GET /health" } },
+        { caption: "Another customer requests /apiary-docs. PathPrefix works on segments: /api does not match /apiary-docs, so the / rule sends it to web.",
+          send: { from: "route", to: "web", kind: "req" }, effect: { node: "web", state: "ok", label: "GET /apiary-docs" } },
+        { caption: "A plain http:// request arrives on the HTTP listener, which only redirects: a 301 to https.",
+          send: { from: "gw", to: "client", kind: "res" }, effect: { node: "client", state: "ok", label: "301 to https" } },
+    ],
+};
