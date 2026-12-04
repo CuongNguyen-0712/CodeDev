@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Rolling update, maxSurge và rollback",
     description:
         "Một lần release giờ ăn trưa đưa api của Rice Rocket từ 6 pod đang phục vụ xuống còn 5, một image bị crash được release dưới tag `latest`, và một rollout bị kẹt làm treo pipeline 10 phút. Bạn sẽ học cách Deployment controller thay thế pod (maxSurge, maxUnavailable, minReadySeconds), cách nó báo một rollout bị kẹt, và cách rollback về một phiên bản bạn gọi được tên.",
@@ -56,6 +56,21 @@ spec:
             "**Rollout bị kẹt được báo, không được hoàn tác.** Nếu rollout không tiến triển trong `progressDeadlineSeconds` (mặc định 600), điều kiện `Progressing` chuyển thành `False` với lý do `ProgressDeadlineExceeded` và `kubectl rollout status` thoát với exit code khác 0. Kubernetes không tự rollback; pipeline hoặc một người phải chạy `kubectl rollout undo`.",
             "**Lịch sử gọi được tên.** `revisionHistoryLimit` (mặc định 10) là số ReplicaSet cũ được giữ lại cho `kubectl rollout undo`. Mỗi revision chỉ hữu ích tới mức tag image của nó: `1.5.1` hoặc một digest chỉ đúng một build, `latest` chỉ bất cứ thứ gì được push sau cùng. Annotation `kubernetes.io/change-cause` hiện ra trong `kubectl rollout history`.",
         ]),
+
+        flow("rollout", {
+            alt: "Hai hàng sáu ô, ReplicaSet cũ và ReplicaSet mới. Một pod mới được thêm, trở thành available, rồi mới bỏ một pod cũ; chu kỳ lặp lại cho tới khi ReplicaSet mới có 6 pod và ReplicaSet cũ có 0.",
+            caption: "Với maxSurge 1 và maxUnavailable 0, api luôn có 6 pod available trong lúc bị thay thế.",
+            text: {
+                title: "Rolling update, từng pod một",
+                "links.deploy-oldrs": "giảm", "links.deploy-newrs": "tăng", "rows.oldrs": "ReplicaSet cũ", "rows.newrs": "ReplicaSet mới",
+                "steps.0.caption": "api chạy 6 pod cũ, tất cả đều ready. maxSurge là 1 và maxUnavailable là 0.",
+                "steps.1.caption": "Image mới tạo một ReplicaSet mới và surge thêm một pod: có 7 pod, nhưng chỉ 6 pod cũ là available.", "steps.1.beats.1.mark": "đang khởi động",
+                "steps.2.caption": "Pod mới đạt readiness và giữ ready đủ minReadySeconds (10): nó available, vậy có 7 pod available.", "steps.2.beats.0.mark": "available",
+                "steps.3.caption": "Chỉ lúc này một pod cũ mới bị bỏ: 6 available, không bao giờ ít hơn.",
+                "steps.4.caption": "Chu kỳ lặp lại: surge một pod mới, chờ nó available, bỏ một pod cũ.",
+                "steps.5.caption": "ReplicaSet cũ về 0 và ReplicaSet mới đạt 6/6. Nó được giữ lại như một revision cho kubectl rollout undo.", "steps.5.beats.0.mark": "6/6 available",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         p("Khóa học CI đã gắn tag phiên bản cho mọi image. Giờ Deployment rollout mỗi lần một pod, tính một pod sau 10 giây sẵn sàng, báo rollout bị kẹt sau 5 phút và giữ 5 revision:"),

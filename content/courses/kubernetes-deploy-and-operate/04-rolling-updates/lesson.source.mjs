@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-k8s-2-1",
     title: "Rolling updates, maxSurge and rollbacks",
     slug: { _type: "slug", current: "kubernetes-rolling-updates-maxsurge-rollbacks" },
@@ -60,6 +60,11 @@ spec:
             "**A stuck rollout is reported, not undone.** If the rollout makes no progress for `progressDeadlineSeconds` (default 600), the `Progressing` condition turns `False` with reason `ProgressDeadlineExceeded` and `kubectl rollout status` exits non-zero. Kubernetes does not roll back by itself; the pipeline or a person runs `kubectl rollout undo`.",
             "**History you can name.** `revisionHistoryLimit` (default 10) is how many old ReplicaSets are kept for `kubectl rollout undo`. Each revision is only as useful as its image tag: `1.5.1` or a digest names one build, `latest` names whatever was pushed last. The `kubernetes.io/change-cause` annotation shows in `kubectl rollout history`.",
         ]),
+
+        flow("rollout", {
+            alt: "Two rows of six slots, the old ReplicaSet and the new one. A new pod is added, becomes available, and only then one old pod is removed; the cycle repeats until the new ReplicaSet holds 6 pods and the old one 0.",
+            caption: "With maxSurge 1 and maxUnavailable 0, the api always has 6 available pods while it is replaced.",
+        }),
 
         h2("Apply it in the project"),
         p("The CI course already tags every image with its version. The Deployment now rolls out one pod at a time, counts a pod after 10 seconds of readiness, reports a stuck rollout after 5 minutes and keeps 5 revisions:"),
