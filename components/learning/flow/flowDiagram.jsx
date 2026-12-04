@@ -32,7 +32,7 @@ export default function FlowDiagram({ value }) {
     const ref = useRef(null);
     const started = useInView(ref, { amount: 0.5, once: true });
     const inView = useInView(ref);
-    const [hidden, setHidden] = useState(false);
+    const [hidden, setHidden] = useState(() => document.hidden);
     const [wantPlay, setWantPlay] = useState(false);
     const [run, setRun] = useState(0); // bumped on every seek so a playing clock restarts from the new time
     const [announce, setAnnounce] = useState("");
