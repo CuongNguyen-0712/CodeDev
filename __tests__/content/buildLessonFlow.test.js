@@ -102,3 +102,23 @@ describe("build-lesson flow()", () => {
         expect(buildError(dir, "--locale", "vi")).toMatch(/flow "f" \(vi\): text is required/);
     });
 });
+
+const CELLS = `export default { title: "Q", keep: ["enqueue", "deliver", "m1"],
+  nodes: [{ id: "a", kind: "service", label: "API", at: [0, 3] }, { id: "w", kind: "service", label: "Wk", at: [6, 3] }],
+  rows: [{ id: "jobs", label: "jobs", tone: "event", at: [3.5, 3], dir: "-x", size: 3 }],
+  items: [{ id: "m1", label: "m1" }],
+  links: [{ from: "a", to: "jobs", kind: "event", label: "enqueue" }, { from: "jobs", to: "w", kind: "job", label: "deliver" }],
+  steps: [{ caption: "start", add: ["a", "w"], connect: ["a-jobs", "jobs-w"] }, { caption: "push", push: { row: "jobs", item: "m1", from: "a" } }] };`;
+const viText = (item) => `{ title: "Q", "nodes.a": "API", "nodes.w": "Thợ", "rows.jobs": "việc", "items.m1": "${item}", "steps.0.caption": "bắt đầu", "steps.1.caption": "xếp" }`;
+
+describe("build-lesson cell flows", () => {
+    it("builds a cell flow and its vi translation", () => {
+        const dir = lesson({ flows: { f: CELLS }, source: SRC("f"), vi: `export default ({ flow }) => ({ title: "T", content: [flow("f", { alt: "A", text: ${viText("t1")} })] });` });
+        build(dir, "--locale", "vi");
+        expect(read(dir, "lesson.sanity.vi.json").content[0].items[0].label).toBe("t1");
+    });
+    it("fails the build when a vi item label is longer than 6 characters", () => {
+        const dir = lesson({ flows: { f: CELLS }, source: SRC("f"), vi: `export default ({ flow }) => ({ title: "T", content: [flow("f", { alt: "A", text: ${viText("tin nhắn")} })] });` });
+        expect(buildError(dir, "--locale", "vi")).toMatch(/longer than 6 characters/);
+    });
+});
