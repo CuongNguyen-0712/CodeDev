@@ -148,7 +148,7 @@ async function* filter(source, predicate) {
 const rows = take(map(filter(paginate(fetchOrdersPage), isFlagged), toRow), 50);
 for await (const row of rows) table.append(row);`, "pipeline.js"),
         flow("pull", {
-            alt: "A chain of for await, take(50), paginate and the Orders API. next() travels toward the API, which is asked for page 1 only on the first pull, then for pages 2 and 3 as the consumer needs more rows. When take has its 50 rows, return() reaches paginate; pages 4 to 1,900 are never requested.",
+            alt: "A chain of for await, take(50), filter and map, paginate and the Orders API. next() travels toward the API, which is asked for page 1 only on the first pull, then for pages 2 and 3 as the consumer needs more rows. When take has its 50 rows, return() reaches paginate; pages 4 to 1,900 are never requested.",
             caption: "The consumer drives the pipeline. When take() has its 50 rows, the early exit propagates down the chain and no further page is requested.",
             poster: "lazy-pagination-pull",
         }),
