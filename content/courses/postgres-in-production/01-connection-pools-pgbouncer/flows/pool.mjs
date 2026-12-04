@@ -21,7 +21,7 @@ export default {
         { caption: "The quick fix: PgBouncer in transaction mode. The pods connect to it instead of the database.",
           disconnect: ["pods-db"], add: ["pgb"], connect: ["pods-pgb", "pgb-db"] },
         { caption: "PgBouncer accepts all the client connections, up to max_client_conn 400.",
-          send: { from: "pods", to: "pgb", kind: "req" }, effect: { node: "pgb", state: "recv", label: "240 clients" } },
+          send: { from: "pods", to: "pgb", kind: "req" }, effect: { node: "pgb", state: "recv", label: "up to 240 clients" } },
         { caption: "It keeps only default_pool_size 40 server connections and lends one to a client for one transaction. The rest queue: slower, not broken.",
           send: { from: "pgb", to: "db", kind: "req" }, effect: { node: "db", state: "ok", label: "40 server conns" } },
     ],
