@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import outbox from "@/content/courses/nodejs-high-performance/06-transactional-outbox/flows/outbox.mjs";
 import { engineFor } from "@/lib/flow/engine.mjs";
-import { buildLanes, laneLayout, lanesAt, lanesRestTime, stepAt as laneStepAt } from "@/lib/flow/lanes.mjs";
+import { project } from "@/lib/flow/geometry.mjs";
+import { badgeWidth } from "@/lib/flow/tags.mjs";
+import { LANE_W, buildLanes, laneLayout, lanesAt, lanesRestTime, stepAt as laneStepAt } from "@/lib/flow/lanes.mjs";
 import { buildTimeline, restTime, sceneAt, stepAt } from "@/lib/flow/timeline.mjs";
 import { translateFlow, validateFlow } from "@/lib/flow/validate.mjs";
 
@@ -94,6 +96,15 @@ describe("laneLayout", () => {
             const l = laneLayout(f);
             expect(l.viewBox.width).toBeLessThanOrEqual(870); expect(l.len).toBeGreaterThan(2);
             expect(l.gx(2000)).toBeCloseTo(l.len); expect(l.laneY(2)).toBeCloseTo(1.5);
+        }
+    });
+    it("leaves room for the playhead's time badge at the end of the span", () => {
+        for (const span of [2000, 20000]) {
+            const f = pilot(); f.span = span; f.tick = span / 4;
+            const { len, viewBox: vb } = laneLayout(f);
+            const right = project([len, -(LANE_W / 2 + 0.1)]).x + badgeWidth(`${span} ms`) / 2;
+            expect(right).toBeLessThanOrEqual(vb.x + vb.width);
+            expect(vb.width).toBeLessThanOrEqual(870);
         }
     });
 });

@@ -157,3 +157,20 @@ it("a labelled event's ring badge does not fade out before the persistent badge 
     const badge = [...container.querySelectorAll("text.flow_badge_text")].find((x) => x.textContent.includes("API call"));
     expect(+badge.parentNode.getAttribute("opacity")).toBeGreaterThanOrEqual(0.99);
 });
+
+it("once the intro is over, every tick label and lane tag is fully drawn", async () => {
+    const { default: LaneScene } = await import("@/components/learning/flow/flowLanes");
+    const { buildLanes, lanesAt, lanesRestTime } = await import("@/lib/flow/lanes.mjs");
+    const flow = { type: "timeline", title: "t", span: 2000, tick: 500,
+        lanes: Array.from({ length: 5 }, (_, i) => ({ id: `l${i}`, label: `lane${i}`, tone: "http" })),
+        events: [{ lane: "l0", at: 100 }], steps: [{ caption: "a", until: 2000 }] };
+    const tl = buildLanes(flow);
+    const { container } = render(<svg><LaneScene flow={flow} scene={lanesAt(tl, lanesRestTime(tl, 0))} /></svg>);
+    const ticks = [...container.querySelectorAll("text.flow_floor")].filter((t) => / ms$/.test(t.textContent));
+    expect(ticks.map((t) => t.textContent)).toEqual(["0 ms", "500 ms", "1000 ms", "1500 ms", "2000 ms"]);
+    for (const t of ticks) expect(+t.parentNode.getAttribute("opacity")).toBeGreaterThanOrEqual(0.99);
+    const tags = [...container.querySelectorAll("g.flow_stag")];
+    expect(tags).toHaveLength(5);
+    for (const g of tags) expect(+g.getAttribute("opacity")).toBeGreaterThanOrEqual(0.99);
+    for (const p of container.querySelectorAll("path.flow_strip")) expect(+p.getAttribute("opacity")).toBeGreaterThanOrEqual(0.99);
+});

@@ -26,7 +26,8 @@ export default function LaneScene({ flow, scene: live, lift = 0, fade = null, re
     };
     const out = 1 - lift, e0 = fade ? 1 : scene.enter, was = fade?.from;
     const marks = reduced ? null : fade ? fade.from : lift === 0 ? scene : null, k = fade ? fade.k : 1;
-    const intro = (ms) => clamp((e0 * INTRO - ms) / 300);
+    // j of count fades in over 300 ms, starts spread from `start` so the last one ends with the intro.
+    const intro = (j, count, start) => clamp((e0 * INTRO - start - (INTRO - 300 - start) * (count > 1 ? j / (count - 1) : 0)) / 300);
 
     // The union of what the two scenes show: a value on both sides moves, on one side only it fades (mixed).
     const merge = (list, id, value) => {
@@ -70,9 +71,9 @@ export default function LaneScene({ flow, scene: live, lift = 0, fade = null, re
 
             {/* ground: lane strips, ticks, spans, timers, skips, event shadows and rings */}
             <g>
-                {flow.lanes.map((l, i) => <path key={l.id} className={`flow_strip flow_tone_${l.tone}`} d={strip(0, len, l.id)} opacity={f(intro(i * 120) * out)} />)}
-                {ticks.map((m) => {
-                    const o = clamp((e0 * INTRO - 400 - (m / flow.span) * 300) / 300) * out;
+                {flow.lanes.map((l, i) => <path key={l.id} className={`flow_strip flow_tone_${l.tone}`} d={strip(0, len, l.id)} opacity={f(intro(i, n, 0) * out)} />)}
+                {ticks.map((m, j) => {
+                    const o = intro(j, ticks.length, 100) * out;
                     if (o <= 0) return null;
                     const a = at(m, flow.lanes[0].id, -LW - 0.08), b = at(m, flow.lanes[n - 1].id, LW + 0.08), l = at(m + flow.span * 0.002, flow.lanes[n - 1].id, LW + 0.22);
                     return (
@@ -102,7 +103,7 @@ export default function LaneScene({ flow, scene: live, lift = 0, fade = null, re
             {/* lane tags at the left ends, dropping in after the strips */}
             <g>
                 {flow.lanes.map((l, i) => {
-                    const p = project([0, laneY(i) + LW]), w = tagWidth(l.label), pp = clamp((e0 * INTRO - 300 - i * 120) / 300);
+                    const p = project([0, laneY(i) + LW]), w = tagWidth(l.label), pp = intro(i, n, 300);
                     return pp > 0 && <Tag key={l.id} kind={l.tone} square text={l.label} at={[p.x - TAG_GAP - w / 2, p.y]} dy={-(1 - back(pp)) * 14} opacity={f(pp * out)} />;
                 })}
             </g>
