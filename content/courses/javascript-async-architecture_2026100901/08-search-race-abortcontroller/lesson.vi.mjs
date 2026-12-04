@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Race condition khi tìm kiếm & AbortController",
     description:
         "Response không về theo thứ tự bạn gửi request. Bạn sẽ học vì sao một response tìm kiếm cũ và chậm ghi đè lên một response mới hơn, sửa nó bằng pattern request mới nhất thắng (latest-request-wins) dựa trên AbortController, chuyển sang request id khi công việc không hủy được, và đảm bảo không gì được render sau khi component đã biến mất.",
@@ -34,6 +34,24 @@ input.addEventListener("input", async () => {
         image("search-race-timeline", {
             alt: "Dòng thời gian của hai request. reac bắt đầu ở 0 ms và mất 900 ms; react bắt đầu ở 150 ms và mất 200 ms. Không có hủy, màn hình hiện kết quả react ở 350 ms và bị kết quả reac cũ ghi đè ở 900 ms. Với latest-request-wins, request reac bị abort ở 150 ms khi react bắt đầu, và kết quả react ở lại trên màn hình.",
             caption: "Không có hủy, response cuối cùng thắng. Với latest-request-wins, request cuối cùng thắng.",
+        }),
+        flow("stale", {
+            alt: "Một dòng thời gian 900 ms. Request reac bắt đầu ở 0 ms và mất 900 ms; request react bắt đầu ở 150 ms và mất 200 ms. Không có abort, kết quả react hiện ở 350 ms và kết quả reac cũ ghi đè lên chúng ở 900 ms. Có abort, reac bị hủy ở 150 ms và kết quả react được giữ lại.",
+            caption: "Không hủy request thì phản hồi cuối cùng thắng. Với latest-request-wins, request cuối cùng thắng.",
+            text: {
+                "title": "Phản hồi chậm thắng",
+                "lanes.screen": "không abort",
+                "lanes.abort": "có abort",
+                "events.0.label": "bắt đầu",
+                "events.1.label": "bắt đầu",
+                "events.3.label": "phản hồi",
+                "events.4.label": "kết quả react",
+                "events.5.label": "kết quả react",
+                "events.6.label": "reac cũ", "spans.0.label": "request chậm", "spans.1.label": "request nhanh",
+                "steps.0.caption": "Người dùng gõ reac, rồi react ở 150 ms. Request reac mất 900 ms, request react mất 200 ms. Với latest-request-wins, reac bị abort ở 150 ms.",
+                "steps.1.caption": "Phản hồi react đến trước, ở 350 ms, và cả hai màn hình hiện kết quả react.",
+                "steps.2.caption": "Không hủy request, phản hồi reac cũ đến ở 900 ms và ghi đè màn hình. Có abort, nó không bao giờ đến, và kết quả react được giữ lại.",
+            },
         }),
         p("Còn một cái giá thứ hai, lặng lẽ hơn: request cho \"reac\" vẫn tiếp tục tải 80 KB của nó sau khi người dùng đã chuyển sang từ khóa khác. Trên kết nối chậm, các request cũ tranh băng thông với request quan trọng, khiến request hiện tại chậm hơn và cuộc đua càng dễ xảy ra."),
         callout("info", "Đây không phải một điểm kỳ quặc của JavaScript",
