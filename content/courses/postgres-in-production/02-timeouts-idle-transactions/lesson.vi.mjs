@@ -42,19 +42,19 @@ rocket=# SELECT pid, usename, state, wait_event_type, now() - state_change AS in
         ]),
 
         flow("idle", {
-            alt: "Dòng thời gian tính bằng giây với ba làn. Session 31337 khóa một hàng order rồi nằm idle trong một transaction. Hai checkout khác xếp hàng phía sau lock của nó, ở giây 8 và giây 17. Ở giây 30, timeout idle-in-transaction terminate session và cả hai chạy tiếp.",
-            caption: "Một session idle vẫn giữ lock của nó: chỉ timeout, bằng cách terminate nó, mới cho các session khác đi qua.",
+            alt: "Dòng thời gian tính bằng giây với ba làn. Session 31337 khóa một hàng order rồi nằm idle trong một transaction. Hai checkout khác xếp hàng phía sau lock của nó, ở giây 8 và giây 17. Ở giây 30, timeout idle-in-transaction chấm dứt session và cả hai chạy tiếp.",
+            caption: "Một session idle vẫn giữ lock của nó: chỉ timeout, bằng cách chấm dứt nó, mới cho các session khác đi qua.",
             text: {
                 "title": "Một transaction idle giữ lock",
-                "events.3.label": "bị terminate",
+                "events.3.label": "bị chấm dứt",
                 "events.4.label": "chạy tiếp",
                 "events.5.label": "chạy tiếp",
                 "spans.1.label": "chờ lock",
                 "spans.2.label": "chờ lock",
                 "steps.0.caption": "Một checkout khóa hàng order bằng SELECT ... FOR UPDATE, rồi chờ nhà cung cấp thanh toán. Session của nó ở trạng thái idle in transaction và vẫn giữ lock.",
                 "steps.1.caption": "Các checkout khác của cùng đơn hàng xếp hàng phía sau: pid 31401 ở giây 8, pid 31402 ở giây 17. wait_event_type của chúng là Lock.",
-                "steps.2.caption": "Với idle_in_transaction_session_timeout = '30s', database terminate session idle ở giây 30, rollback transaction của nó và giải phóng lock.",
-                "steps.3.caption": "Các checkout đang chờ chạy tiếp. pg_cancel_backend sẽ không đổi được gì: session không chạy truy vấn nào, nên chỉ terminate mới giải phóng lock của nó.",
+                "steps.2.caption": "Với idle_in_transaction_session_timeout = '30s', database chấm dứt session idle ở giây 30, rollback transaction của nó và nhả lock.",
+                "steps.3.caption": "Các checkout đang chờ chạy tiếp. pg_cancel_backend sẽ không đổi được gì: session không chạy truy vấn nào, nên chỉ chấm dứt nó mới nhả lock của nó.",
             },
         }),
 
