@@ -112,7 +112,7 @@
     .flow_steps > button:not(.flow_step_on):hover::before { background: color-mix(in srgb, var(--flow-accent) 45%, var(--border)); }
 
     /* Full screen in the page: the figure covers the viewport and the picture scales to the height left by the bar, caption, progress and legend. */
-    .flow_figure.flow_full { position: fixed; inset: 0; z-index: 100; margin: 0; padding: 0.75rem; background: var(--card); }
+    .flow_figure.flow_full { position: fixed; inset: 0; z-index: 100; margin: 0; padding: 0 0 0.5rem; background: var(--card); }
     .flow_figure.flow_full .flow_frame { display: flex; flex: 1; flex-direction: column; min-height: 0; border: 0; border-radius: 0; }
     .flow_figure.flow_full .flow_scroller { position: relative; flex: 1; min-height: 0; overflow: hidden; }
     .flow_figure.flow_full .flow_svg { position: absolute; inset: 0; height: 100%; min-width: 0; } /* the view box keeps it centred */
