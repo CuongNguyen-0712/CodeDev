@@ -84,7 +84,7 @@ export async function saveJob(job, patch) {
         h2("3. Ordering per record, concurrency across records"),
         p("Two edits of the same job must reach the server in order, one at a time - otherwise \"on-site\" can overtake \"done\". Edits of different jobs are independent, so they can be sent in parallel. That gives the sync client its shape: **one lane per record**, and a shared limit on how many lanes run at once (the same idea as the worker pool from lesson 2.3)."),
         flow("sync", {
-            alt: "Edits from the job form are written to an IndexedDB outbox in order. The sync client sends job-17 and job-18 first, because maxInFlight is 2, and job-21 when a slot frees. The jobs API deduplicates by mutation id and successful mutations leave the outbox. job-30 gets a 503, so it stays in the outbox for the next flush.",
+            alt: "Edits from the job form are written to an IndexedDB outbox in order. The sync client sends job-17 and job-18 first, because maxInFlight is 2, and job-21 and job-30 as soon as each slot frees. The jobs API deduplicates by mutation id and successful mutations leave the outbox. job-30 gets a 503, so it stays in the outbox for the next flush.",
             caption: "One lane per record keeps edits of a job in order and maxInFlight bounds the lanes; successes leave the outbox, transient failures stay.",
             poster: "sync-client-architecture",
         }),
