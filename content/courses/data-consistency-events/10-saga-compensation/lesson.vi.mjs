@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     title: "Saga: bù trừ cho một bước thất bại",
     description:
         "Một người học trả 349.000 VND cho một khóa học premium, bước đăng ký học thất bại, và tiền vẫn bị capture mà không có quyền truy cập, cũng không được hoàn tiền. Bạn sẽ học khi nào một transaction cục bộ vẫn là câu trả lời đúng, saga là gì (một chuỗi transaction cục bộ, mỗi transaction có một bước bù trừ), vì sao các bước bù trừ chạy theo thứ tự ngược lại và phải idempotent, vì sao email biên nhận đi sau cùng và không bao giờ được bù trừ, cách một orchestrator lưu trạng thái của nó để một lần crash được tiếp tục thay vì bắt đầu lại từ đầu, và cách kiểm thử mọi điểm crash.",
@@ -76,6 +76,24 @@ ORDER BY p.created_at;
         p("Đó là lý do biên nhận là bước cuối cùng. Một email không thể bù trừ - bạn có thể gửi email thứ hai nói \"hãy bỏ qua email đầu\", còn tệ hơn - nên nó phải đi sau mọi bước còn có thể thất bại và kích hoạt bù trừ. Và khi chính biên nhận thất bại, câu trả lời đúng là thử lại sau, không phải hoàn tiền một giao dịch mua mà người học đã có: khóa học vẫn dùng được, chỉ có email đến muộn."),
         h3("Vì sao theo thứ tự ngược lại"),
         p("Bù trừ từ mới nhất về cũ nhất nghĩa là mọi trạng thái mà database đi qua đều là trạng thái mà luồng xuôi cũng có thể tạo ra: \"đã trả tiền, đã đăng ký học\", rồi \"đã trả tiền, chưa đăng ký học\", rồi \"không có gì\". Bù trừ theo thứ tự khác tạo ra những trạng thái mà luồng xuôi không bao giờ tạo ra - ví dụ một lượt đăng ký học đang hoạt động trong khi thanh toán của nó đã được hoàn tiền - và một saga **không có isolation**: các service khác đọc những trạng thái đó trong lúc bước bù trừ chạy. Service tiến độ, bảng xếp hạng và service chứng chỉ không biết một giao dịch mua đang bị hoàn tác."),
+        flow("saga", {
+            "alt": "Một service checkout chạy saga mua khóa học trên ba service. Payments thu tiền và Enrollments đăng ký, rồi Entitlements từ chối. Checkout bù trừ từ mới nhất: đăng ký bị hủy, sau đó khoản thanh toán được hoàn tiền.",
+            "caption": "Một saga kết thúc ở trạng thái được chấp nhận: ở đây là aborted, với mỗi bước đã xong được hoàn tác theo thứ tự ngược.",
+            "text": {
+                "title": "Saga mua khóa học, đi tới rồi quay lui",
+                "steps.0.caption": "Saga checkout chạy pay, enroll, grant theo thứ tự và lưu vị trí hiện tại trong saga_instances.",
+                "steps.1.caption": "Bước 1, pay: khoản thanh toán được thu.",
+                "steps.1.effect": "đã thu tiền",
+                "steps.2.caption": "Bước 2, enroll: đăng ký được tạo.",
+                "steps.2.effect": "đã đăng ký",
+                "steps.3.caption": "Bước 3, grant: service entitlement từ chối. Saga được lưu là compensating trước lần hoàn tác đầu tiên.",
+                "steps.3.effect": "bị từ chối",
+                "steps.4.caption": "Bù trừ chạy từ mới nhất: đăng ký chuyển sang cancelled.",
+                "steps.4.effect": "đã hủy",
+                "steps.5.caption": "Sau đó khoản thanh toán được hoàn tiền. Saga kết thúc ở aborted, và khoản hoàn tiền nằm cạnh khoản thu trong lịch sử.",
+                "steps.5.effect": "đã hoàn tiền"
+            }
+        }),
         p("Thứ tự ngược lại thu hẹp cửa sổ đó; nó không đóng được cửa sổ. Khi một trạng thái trung gian không được phép bị hành động dựa vào, hãy làm cho nó hiện rõ là trạng thái trung gian: tạo lượt đăng ký học ở trạng thái `pending` và chỉ chuyển nó sang `active` khi saga hoàn tất. Những bên đọc chỉ tin các hàng `active` sẽ bỏ qua nó. Đây được gọi là **semantic lock**, và là biện pháp đối phó thông dụng cho chữ I còn thiếu trong một saga."),
 
         h2("4. Orchestration: một nơi biết giao dịch mua đang ở đâu"),

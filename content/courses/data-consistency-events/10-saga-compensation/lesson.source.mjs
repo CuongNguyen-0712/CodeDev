@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     _id: "lesson-dce-4-1",
     title: "Sagas: compensating a failed step",
     slug: { _type: "slug", current: "sagas-compensating-a-failed-step" },
@@ -79,6 +79,10 @@ ORDER BY p.created_at;
         p("That is why the receipt is the last step. An email cannot be compensated - you could send a second email saying \"ignore the first one\", which is worse - so it must come after every step that could still fail and trigger compensations. And when the receipt itself fails, the right answer is to retry it later, not to refund a purchase the learner already has: the course works, only the email is late."),
         h3("Why reverse order"),
         p("Compensating newest-first means every state the database passes through is a state the forward flow could also have produced: \"paid, enrolled\", then \"paid, not enrolled\", then \"nothing\". Compensating in another order creates states the forward flow never does - for example an active enrollment whose payment was already refunded - and a saga has **no isolation**: other services read those states while the compensation runs. The progress service, the leaderboard and the certificate service do not know a purchase is being undone."),
+        flow("saga", {
+            "alt": "A checkout service runs a purchase saga against three services. Payments charges and Enrollments enrolls, then Entitlements refuses. Checkout compensates newest first: the enrollment is cancelled, then the payment is refunded.",
+            "caption": "A saga ends in an accepted state: here it is aborted, with each completed step undone in reverse order."
+        }),
         p("Reverse order shortens the window; it does not close it. When an intermediate state must not be acted on, make it visible as one: create the enrollment as `pending` and switch it to `active` only when the saga completes. Readers that only trust `active` rows ignore it. This is called a **semantic lock**, and it is the usual countermeasure for the missing I in a saga."),
 
         h2("4. Orchestration: one place that knows where the purchase is"),
