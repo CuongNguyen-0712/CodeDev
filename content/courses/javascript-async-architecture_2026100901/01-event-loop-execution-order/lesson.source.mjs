@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-js-1-1",
     title: "Call stack, task queues & execution order",
     slug: { _type: "slug", current: "call-stack-task-queues-execution-order" },
@@ -63,9 +63,10 @@ while (performance.now() - start < 200) {}
             "**Maybe render.** If it is time for a new frame (typically every 16.7 ms at 60 Hz), run `requestAnimationFrame` callbacks, then style, layout and paint.",
             "Go back to step 1.",
         ]),
-        image("event-loop-queues", {
-            alt: "Diagram of the call stack, the host's Web APIs feeding a task queue, a microtask queue, and the three steps of one turn of the event loop: run one task, run every microtask, render if a frame is due.",
-            caption: "Microtasks always run before the next task. In the incident, showModal is a microtask and renderBalance is a task.",
+        flow("queues", {
+            alt: "The call stack runs confirmTopUp. store.set queues a render task and the await queues a showModal microtask. The microtask runs first and reads the old balance; the render task runs afterwards and writes $250.",
+            caption: "Microtasks always run before the next task. In the incident, showModal is a microtask and render is a task.",
+            poster: "event-loop-queues",
         }),
         h3("What goes where"),
         bullets([

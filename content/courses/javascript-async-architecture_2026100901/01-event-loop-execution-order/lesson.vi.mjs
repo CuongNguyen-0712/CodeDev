@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Call stack, task queue & thứ tự thực thi",
     description:
         "Một lần nạp tiền thành công, và modal xác nhận ghi \"New balance: $0.00\". Bạn sẽ học cách call stack, task queue, microtask queue và bước render quyết định cái gì chạy khi nào, vì sao setTimeout(fn, 0) không có nghĩa là \"ngay sau dòng này\", và tự xây một event loop tất định để chứng minh điều đó.",
@@ -60,9 +60,21 @@ while (performance.now() - start < 200) {}
             "**Có thể render.** Nếu đã đến lúc cho một frame mới (thường mỗi 16,7 ms ở 60 Hz), chạy các callback `requestAnimationFrame`, rồi style, layout và paint.",
             "Quay lại bước 1.",
         ]),
-        image("event-loop-queues", {
-            alt: "Sơ đồ call stack, các Web API của host đổ vào một task queue, một microtask queue, và ba bước của một vòng event loop: chạy một task, chạy mọi microtask, render nếu đến hạn một frame.",
-            caption: "Microtask luôn chạy trước task kế tiếp. Trong sự cố, showModal là một microtask và renderBalance là một task.",
+        flow("queues", {
+            alt: "Call stack chạy confirmTopUp. store.set xếp một task render và await xếp một microtask showModal. Microtask chạy trước và đọc số dư cũ; task render chạy sau đó và ghi $250.",
+            caption: "Microtask luôn chạy trước task kế tiếp. Trong sự cố, showModal là một microtask và render là một task.",
+            poster: "event-loop-queues",
+            text: {
+                title: "Phát lại sự cố nạp tiền",
+                "links.tasks-stack": "task kế tiếp",
+                "steps.0.caption": "Task mạng đang chạy trên call stack: confirmTopUp đã nhận phản hồi của API.",
+                "steps.1.caption": "store.set gọi wrapper của subscriber, wrapper này chỉ xếp một task vào hàng: setTimeout(render, 0).",
+                "steps.2.caption": "await analytics.track(...) nhận một promise đã resolve sẵn, nên phần còn lại của hàm được xếp thành một microtask.",
+                "steps.3.caption": "Task kết thúc và microtask checkpoint chạy trước task kế tiếp: showModal đọc balanceEl.textContent, vốn vẫn giữ văn bản cũ.",
+                "steps.3.effect": "đọc số dư cũ",
+                "steps.4.caption": "Chỉ ở một task sau đó render mới ghi $250 vào phần tử số dư đang nằm sau modal.",
+                "steps.4.effect": "render ghi $250",
+            },
         }),
         h3("Cái gì vào đâu"),
         bullets([
