@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { linkSegment } from "@/lib/flow/geometry.mjs";
-import { MARGIN, TAG_H, placeTags, tagWidth } from "@/lib/flow/tags.mjs";
+import { H, linkSegment } from "@/lib/flow/geometry.mjs";
+import { MARGIN, TAG_H, placeTags, resourceText, tagWidth } from "@/lib/flow/tags.mjs";
 
 const box = ([cx, cy], w) => [cx - w / 2, cy - TAG_H / 2, cx + w / 2, cy + TAG_H / 2];
 const byId = (flow) => Object.fromEntries(flow.nodes.map((n) => [n.id, n]));
@@ -10,7 +10,7 @@ function clearOfLines(flow, placed) {
     const segs = flow.links.map((l) => linkSegment(nodes[l.from], nodes[l.to]));
     const boxes = [
         ...flow.links.map((l) => box(placed.link[`${l.from}-${l.to}`], tagWidth(l.label))),
-        ...Object.entries(placed.resource).map(([id, c]) => box(c, tagWidth(nodes[id].resource?.label ?? nodes[id].label))),
+        ...Object.entries(placed.resource).map(([id, c]) => box(c, tagWidth(resourceText(flow, id)))),
     ];
     for (const [x1, y1, x2, y2] of boxes) for (const s of segs) for (let i = 0; i <= 100; i++) {
         const x = s.x1 + (s.x2 - s.x1) * i / 100, y = s.y1 + (s.y2 - s.y1) * i / 100;
@@ -32,6 +32,8 @@ const row = {
     steps: [{ caption: "c", add: ["a", "b", "c"], connect: ["a-b", "b-c"], resource: { b: "topups + outbox" } }],
 };
 
+const svc = (id, at) => ({ id, kind: "service", label: id, at });
+
 describe("flow tag placement", () => {
     it("places every tag of a three-node flow clear of every arrow", () => {
         const placed = placeTags(row);
@@ -45,12 +47,35 @@ describe("flow tag placement", () => {
         const placed = placeTags(row), nodes = byId(row);
         const boxes = [
             ...row.links.map((l) => box(placed.link[`${l.from}-${l.to}`], tagWidth(l.label))),
-            ...Object.entries(placed.resource).map(([id, c]) => box(c, tagWidth(nodes[id].resource?.label ?? nodes[id].label))),
+            ...Object.entries(placed.resource).map(([id, c]) => box(c, tagWidth(resourceText(row, id)))),
         ];
         for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
             const [a, b] = [boxes[i], boxes[j]];
             expect(a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]).toBe(false);
         }
+    });
+
+    it("sizes a resource tag for the longest label it gets in any step", () => {
+        // Block at [1, 0] starts 44 px right of the store's axis: a 1-char tag fits the first spot, a 20-char one does not.
+        const flow = (label) => ({
+            nodes: [{ id: "a", kind: "store", label: "DB", at: [0, 0], resource: { kind: "table", label: "t" } }, svc("z", [1, 0])],
+            links: [],
+            steps: [{ caption: "c", add: ["a", "z"], resource: label && { a: label } }],
+        });
+        expect(resourceText(flow("x".repeat(20)), "a")).toBe("x".repeat(20));
+        const short = placeTags(flow()), long = placeTags(flow("x".repeat(20)));
+        expect(short.resource.a[1]).toBe(H + 24);
+        expect(long.resource.a[1]).toBeGreaterThan(short.resource.a[1]);
+        expect(long.unplaced).toEqual([]);
+    });
+
+    it("moves a link tag off a spot that crosses another arrow", () => {
+        // Two links cross at their midpoints, so the first spot (above, at 50%) sits on the other arrow.
+        const nodes = [svc("a", [0, 2]), svc("b", [4, 2]), svc("c", [2, 0]), svc("d", [2, 4])];
+        const flow = { nodes, links: [{ from: "a", to: "b", kind: "http", label: "x" }, { from: "c", to: "d", kind: "http", label: "x" }], steps: [] };
+        const placed = placeTags(flow);
+        expect(placed.unplaced).toEqual([]);
+        expect(clearOfLines(flow, placed)).toBe(true);
     });
 
     it("reports a tag that has no free spot", () => {
