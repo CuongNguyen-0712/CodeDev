@@ -40,7 +40,7 @@ LIMIT 50 OFFSET $2;          -- $2 = (page - 1) * 50`, "api: GET /admin/orders?p
         ]),
 
         flow("pages", {
-            alt: "Ba hàng đơn hàng. Bảng có o4 tới o1 và trang 1 đọc o4 và o3. Sau khi o5 và o6 tới, OFFSET 2 bỏ qua o6 và o5 rồi đọc lại o4 và o3, trong khi keyset seek sau o3 và đọc o2 và o1.",
+            alt: "Ba dãy đơn hàng. Bảng có o4 tới o1 và trang 1 đọc o4 và o3. Sau khi o5 và o6 tới, OFFSET 2 bỏ qua o6 và o5 rồi đọc lại o4 và o3, trong khi keyset seek sau o3 và đọc o2 và o1.",
             caption: "OFFSET đếm hàng từ trên xuống nên đơn mới làm lệch các trang của nó; keyset bắt đầu sau hàng cuối đã thấy.",
             text: {
                 "title": "Phân trang OFFSET và keyset",
