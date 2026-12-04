@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     title: "Thứ tự theo aggregate key",
     description:
         "Consumer tiến độ được cho chạy đồng thời để giảm lag, và tiến độ của người học bắt đầu đi lùi: hai event của một người học chạy cùng lúc và event cũ hơn xong sau cùng. Bạn sẽ học broker giữ thứ tự ở đâu (một partition của Kafka, một message group của SQS FIFO, một queue RabbitMQ với một consumer) và ở đâu thì không, vì sao key phải là aggregate mà thứ tự có ý nghĩa với nó, khi nào bạn hoàn toàn không cần thứ tự, cách giữ thứ tự theo key trong một consumer đồng thời mà không bị head-of-line blocking, và cách số thứ tự theo key để lộ ra các khoảng hở.",
@@ -66,6 +66,16 @@ WHERE p.learner_id = 'u_17' AND p.course_id = 'redis-patterns';
         callout("info", "Kiểm tra chi tiết của broker bạn dùng",
             "Mỗi broker ghi rõ bảo đảm thứ tự của riêng nó và các ngoại lệ (thử lại, thay đổi số partition, phân phối lại sau visibility timeout). Hãy đọc tài liệu hiện hành của broker bạn đang chạy; bài này dùng ý tưởng chung - thứ tự theo key - mà cả ba đều hỗ trợ."),
         p("Vì vậy câu hỏi thiết kế đầu tiên là **key là gì**. Nó phải là **aggregate** mà thứ tự có ý nghĩa với nó: thứ có các event phải được áp dụng tuần tự. Với tiến độ, đó là người học (hoặc lượt đăng ký học); với một thanh toán, đó là payment id. Dùng event id hay một giá trị ngẫu nhiên làm key sẽ rải các event của một người học ra nhiều partition và từ bỏ thứ tự trước cả khi consumer bắt đầu."),
+        flow("keys", {
+            "alt": "Một producer gửi các event có key vào hai partition. Cả hai event của người học u_17 (90% rồi 100%) được hash vào partition p4. Một event của người học khác rơi vào p3. Consumer đọc p4 theo thứ tự: 90% trước, rồi 100%.",
+            "caption": "Cùng một key luôn rơi vào cùng một partition, nên các event của một người học giữ nguyên thứ tự được tạo ra.",
+            "text": {
+                "title": "Cùng key, cùng partition",
+                "steps.0.caption": "Key là id người học. Người học u_17 đi từ 90% lên 100%, và cả hai event được hash vào cùng một partition, p4.",
+                "steps.1.caption": "Event của một người học khác rơi vào partition khác. Hai partition không có thứ tự với nhau.",
+                "steps.2.caption": "Consumer đọc p4 từ đầu: 90% trước, rồi 100%. Lần ghi cuối là giá trị mới nhất."
+            }
+        }),
         callout("warning", "Thay đổi số partition sẽ di chuyển key",
             "Với hash(key) mod N, thêm partition sẽ gửi các event mới của một người học tới một partition khác với các event cũ chưa được tiêu thụ. Trong một thời gian, hai partition chạy đua với nhau. Hãy lên kế hoạch số partition từ trước, hoặc xử lý hết topic trước khi thay đổi nó."),
 

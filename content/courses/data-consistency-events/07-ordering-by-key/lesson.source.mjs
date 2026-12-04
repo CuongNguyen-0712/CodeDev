@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     _id: "lesson-dce-3-1",
     title: "Ordering per aggregate key",
     slug: { _type: "slug", current: "ordering-per-aggregate-key" },
@@ -69,6 +69,10 @@ WHERE p.learner_id = 'u_17' AND p.course_id = 'redis-patterns';
         callout("info", "Check the details of your broker",
             "Each broker documents its own ordering guarantee and its exceptions (retries, partition count changes, redelivery after a visibility timeout). Read the current documentation of the one you run; this lesson uses the common idea - order per key - that all three support."),
         p("So the first design question is **what the key is**. It must be the **aggregate** the order matters for: the thing whose events must be applied in sequence. For progress that is the learner (or the enrollment); for a payment it is the payment id. Keying by event id or by a random value spreads one learner's events over many partitions and gives up ordering before the consumer even starts."),
+        flow("keys", {
+            "alt": "A producer sends keyed events to two partitions. Both events of learner u_17 (90% then 100%) hash to partition p4. An event of another learner lands in p3. The consumer reads p4 in order: 90% first, then 100%.",
+            "caption": "The same key always lands in the same partition, so one learner's events stay in the order they were produced."
+        }),
         callout("warning", "Changing the number of partitions moves keys",
             "With hash(key) mod N, adding partitions sends a learner's new events to a different partition than their unconsumed old ones. For a while the two partitions race. Plan partition counts ahead, or drain the topic before changing them."),
 
