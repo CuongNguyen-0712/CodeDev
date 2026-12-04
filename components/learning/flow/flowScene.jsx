@@ -10,7 +10,7 @@ const ICON = { globe: LuGlobe, repeat: LuRepeat, wallet: LuWallet, server: LuSer
 const DOT = { req: "var(--flow-accent)", res: "var(--success)", evt: "var(--warning)" };
 const STATE = { recv: "var(--flow-accent)", work: "var(--flow-accent)", ok: "var(--success)", err: "var(--destructive)" };
 const MARK = { recv: "↓", work: "⋯", ok: "✓", err: "✕" };
-const RESOURCE_TAG = { table: "sql", topic: "event" };
+export const RESOURCE_TAG = { table: "sql", topic: "event" }; // a resource tag shares the colour of its link kind
 const HL = 12, HW = 5.5, DROP = 280, PHONE = 52;
 
 const clamp = (v) => Math.max(0, Math.min(1, v));

@@ -7,7 +7,8 @@ import { LuChevronLeft, LuChevronRight, LuPause, LuPlay, LuRotateCcw } from "rea
 import { viewBox } from "@/lib/flow/geometry.mjs";
 import { placeTags } from "@/lib/flow/tags.mjs";
 import { buildTimeline, restTime, sceneAt } from "@/lib/flow/timeline.mjs";
-import FlowScene from "./flowScene";
+import { LINK_KINDS } from "@/lib/flow/validate.mjs";
+import FlowScene, { RESOURCE_TAG } from "./flowScene";
 import "@/styles/learning/flow.css";
 
 // Animated isometric flow in a lesson. One motion value (ms) is the clock; the picture is sceneAt(timeline, clock).
@@ -118,11 +119,14 @@ export default function FlowDiagram({ value }) {
                 <div className="flow_steps" aria-hidden="true">
                     {tl.steps.map((_, i) => <span key={i} className={i <= step ? "flow_step_on" : undefined} />)}
                 </div>
-                {sends.size > 0 && (
-                    <div className="flow_legend" aria-hidden="true">
-                        {DOT_KINDS.filter((k) => sends.has(k)).map((k) => <span key={k} className={`flow_legend_item flow_dot_${k}`}>{k}</span>)}
-                    </div>
-                )}
+                {/* Kind identifiers, not words: the same in every language (no legend copy in shell.portableText). */}
+                <div className="flow_legend" aria-hidden="true">
+                    {DOT_KINDS.filter((k) => sends.has(k)).map((k) => <span key={k} className={`flow_legend_item flow_dot_${k}`}>{k}</span>)}
+                    {LINK_KINDS.filter((k) => value.links.some((l) => l.kind === k)).map((k) => <span key={k} className={`flow_tag flow_tag_${k}`}>{k}</span>)}
+                    {Object.entries(RESOURCE_TAG).filter(([k]) => value.nodes.some((n) => n.resource?.kind === k)).map(([k, tag]) => (
+                        <span key={k} className={`flow_tag flow_tag_sq flow_tag_${tag}`}>{k}</span>
+                    ))}
+                </div>
             </div>
             {value.caption && <figcaption className="lesson_image_caption">{value.caption}</figcaption>}
         </figure>
