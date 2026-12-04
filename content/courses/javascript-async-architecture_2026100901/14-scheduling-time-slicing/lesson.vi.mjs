@@ -54,13 +54,10 @@ export function yieldToMain() {
             "await Promise.resolve() hay queueMicrotask() trả quyền điều khiển cho microtask queue, không phải cho trình duyệt. Việc render và input phải chờ đến khi microtask queue rỗng, nên một vòng lặp await một promise đã resolve giữa các phần tử vẫn là một long task."),
         h3("Chia lát cắt theo hạn chót, không theo số phần tử"),
         p("Nhường lượt sau mỗi phần tử thì phản hồi tốt nhưng chậm: mỗi lần nhường tốn một lần chuyển task, và các phần tử có chi phí rất khác nhau. Nhường sau mỗi N phần tử thì mong manh: 100 hàng nhẹ mất 2 ms, 100 hàng có biểu đồ mất 300 ms. Cách vững chắc là một **ngân sách thời gian**: chạy các phần tử cho đến khi lát cắt đã dùng hết ngân sách, rồi nhường lượt và bắt đầu một lát cắt mới."),
-        image("time-slicing-main-thread", {
-            alt: "Hai dòng thời gian của main thread. Trước: một long task 400 ms làm click handler và paint bị trễ khoảng 365 ms. Sau: cùng công việc được chia thành các lát cắt 45 ms cho phép cú click chạy và paint trong khoảng 50 ms.",
-            caption: "Chia lát cắt không làm công việc nhanh hơn. Nó tạo chỗ cho input và frame giữa các lát cắt.",
-        }),
         flow("slices", {
             alt: "Một dòng thời gian 450 ms. Một cú click đến ở 35 ms. Một task 400 ms duy nhất chỉ chạy cú click ở 400 ms. Cùng công việc đó chia thành các lát 45 ms kết thúc lát đầu ở 45 ms và cú click chạy trong khoảng trống.",
             caption: "Chia lát không làm công việc nhanh hơn. Nó tạo chỗ cho cú click giữa các lát.",
+            poster: "time-slicing-main-thread",
             text: {
                 "title": "Một cú click trong lúc task 400 ms",
                 "lanes.task": "một task",

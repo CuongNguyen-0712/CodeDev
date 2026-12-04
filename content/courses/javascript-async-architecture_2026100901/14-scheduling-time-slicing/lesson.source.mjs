@@ -57,13 +57,10 @@ export function yieldToMain() {
             "await Promise.resolve() or queueMicrotask() gives control back to the microtask queue, not to the browser. Rendering and input wait until the microtask queue is empty, so a loop that awaits a resolved promise between items is still one long task."),
         h3("Slice by deadline, not by item count"),
         p("Yielding after every item is responsive but slow: each yield costs a task switch, and items have very different costs. Yielding every N items is fragile: 100 cheap rows take 2 ms, 100 rows with charts take 300 ms. The robust approach is a **time budget**: run items until the slice has used its budget, then yield and start a fresh slice."),
-        image("time-slicing-main-thread", {
-            alt: "Two main-thread timelines. Before: one 400 ms long task delays the click handler and paint by about 365 ms. After: the same work split into 45 ms slices lets the click run and paint within about 50 ms.",
-            caption: "Slicing does not make the work faster. It makes room for input and frames between slices.",
-        }),
         flow("slices", {
             alt: "A timeline over 450 ms. A click arrives at 35 ms. A single 400 ms task runs the click only at 400 ms. The same work in 45 ms slices ends its first slice at 45 ms and the click runs in the gap.",
             caption: "Slicing does not make the work faster. It makes room for the click between slices.",
+            poster: "time-slicing-main-thread",
         }),
         code("javascript", `
 async function processRows(rows) {
