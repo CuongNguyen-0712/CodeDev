@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-k8s-2-3",
     title: "Horizontal Pod Autoscaler on real load",
     slug: { _type: "slug", current: "kubernetes-horizontal-pod-autoscaler-real-load" },
@@ -64,6 +64,11 @@ spec:
             "**`behavior` paces the changes.** `scaleUp.policies` cap how fast pods are added (`type: Percent, value: 100, periodSeconds: 60` = at most double per minute); `scaleDown.stabilizationWindowSeconds` makes the HPA use the highest recommendation of that window before removing pods (default 300 seconds). A window of 0 follows every dip and flaps.",
             "**One owner for the pod count.** Once an HPA scales a Deployment, `spec.replicas` in the manifest is a fight: every `kubectl apply` writes it back, and the HPA needs a while to correct it. Leave `replicas` out of the manifest and let the HPA own it.",
         ]),
+
+        flow("hpa", {
+            alt: "An HPA sets the replicas of the api Deployment. At the peak it computes 11 pods from 240% utilization against a 70% target and scales 3 to 6 to 11. After the peak a 300 second window keeps the pods, then they are removed back toward 3.",
+            caption: "The formula decides the size, the scaleUp policy sets the pace, and the scaleDown window stops flapping.",
+        }),
 
         h2("Apply it in the project"),
         p("Each pod reserves 250m CPU, so 70% is 175m per pod; the night load of about 450m sits at 60% on 3 pods and the peak of 1.8 cores needs 11. The Deployment no longer sets `replicas`:"),

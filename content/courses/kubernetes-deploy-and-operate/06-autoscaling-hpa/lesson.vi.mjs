@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Horizontal Pod Autoscaler với tải thật",
     description:
         "Autoscaler đầu tiên của Rice Rocket hiện `<unknown>/70%` và không bao giờ scale, một lần release giữa giờ cao điểm trưa cắt 9 pod xuống còn 3, và sau giờ cao điểm số pod dao động lên xuống mỗi phút. Bạn sẽ học cách HorizontalPodAutoscaler tính số pod (mức sử dụng so với request, dung sai, giới hạn), cách các window trong behavior chặn việc dao động, và vì sao Deployment phải thôi đặt replicas.",
@@ -60,6 +60,22 @@ spec:
             "**`behavior` điều chỉnh nhịp thay đổi.** `scaleUp.policies` đặt trần cho tốc độ thêm pod (`type: Percent, value: 100, periodSeconds: 60` = tối đa gấp đôi mỗi phút); `scaleDown.stabilizationWindowSeconds` khiến HPA dùng khuyến nghị cao nhất trong window đó trước khi bỏ pod (mặc định 300 giây). Window bằng 0 sẽ chạy theo mọi lần tải giảm nhẹ và dao động liên tục.",
             "**Chỉ một chủ sở hữu cho số pod.** Khi một HPA đã scale một Deployment, `spec.replicas` trong manifest trở thành một cuộc giằng co: mỗi lần `kubectl apply` ghi đè nó về giá trị trong file, và HPA cần một lúc để sửa lại. Hãy bỏ `replicas` khỏi manifest và để HPA sở hữu nó.",
         ]),
+
+        flow("hpa", {
+            alt: "Một HPA đặt số replicas của Deployment api. Ở giờ cao điểm nó tính ra 11 pod từ mức dùng 240% so với target 70% và scale từ 3 lên 6 rồi 11. Sau cao điểm một cửa sổ 300 giây giữ pod lại, rồi các pod bị bỏ dần về 3.",
+            caption: "Công thức quyết định kích thước, policy scaleUp đặt nhịp, và cửa sổ scaleDown ngăn flapping.",
+            text: {
+                title: "HPA định cỡ api như thế nào",
+                "rows.pods": "pod api",
+                "links.hpa-deploy": "replicas", "links.deploy-pods": "pod",
+                "steps.0.caption": "api chạy 3 pod. HPA giữ minReplicas 3 và maxReplicas 12.",
+                "steps.1.caption": "Giờ cao điểm 11:00: 3 pod dùng 240% CPU request so với target 70%. Cứ 15 giây HPA tính ceil(3 x 240 / 70) = 11.", "steps.1.effect": "cần 11 pod",
+                "steps.2.caption": "Policy scaleUp cho phép tối đa gấp đôi mỗi phút: 3 pod thành 6.",
+                "steps.3.caption": "Phút sau HPA đi từ 6 lên 11, nơi mức dùng là 65% request, nằm trong dung sai 10% quanh 70%.", "steps.3.beats.5.effect": "65%/70%: giữ 11",
+                "steps.4.caption": "Cao điểm qua đi và CPU tụt. Cửa sổ scaleDown 300 giây khiến HPA dùng khuyến nghị cao nhất trong 5 phút qua, nên không pod nào bị bỏ.", "steps.4.effect": "cao nhất trong 5 phút", "steps.4.hold": "giữ",
+                "steps.5.caption": "Sau 5 phút yên tĩnh, khuyến nghị cao nhất thấp hơn, và các pod dư bị bỏ dần về 3. Cửa sổ 0 sẽ chạy theo mọi lần tụt và bị flapping.",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         p("Mỗi pod giữ chỗ 250m CPU, nên 70% là 175m mỗi pod; tải ban đêm khoảng 450m nằm ở mức 60% trên 3 pod và đỉnh 1,8 core cần 11 pod. Deployment không còn đặt `replicas`:"),
