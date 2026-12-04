@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { animate, useInView, useMotionValue, useMotionValueEvent, useReducedMotion } from "motion/react";
 import { LuChevronLeft, LuChevronRight, LuMaximize, LuMinimize, LuPause, LuPlay, LuRotateCcw } from "react-icons/lu";
 import { viewBox } from "@/lib/flow/geometry.mjs";
+import { beatsOf, withSend } from "@/lib/flow/cells.mjs";
 import { engineFor } from "@/lib/flow/engine.mjs";
 import { laneLayout } from "@/lib/flow/lanes.mjs";
 import { placeTags } from "@/lib/flow/tags.mjs";
@@ -165,13 +166,14 @@ export default function FlowDiagram({ value }) {
     const fade = jumping && from ? { from: from.scene, p: Math.min(1, jumpMs / FADE), k: from.marks ? Math.max(0, 1 - jumpMs / OUT) : 0 } : null;
 
     // Legend: only the kinds this flow uses, one group per kind of mark, a group only when it has items.
-    const sends = new Set(value.steps.map((s) => s.send?.kind).filter(Boolean));
+    const sent = value.steps.flatMap((s) => beatsOf(s).map(withSend)).map((b) => b.send).filter(Boolean);
+    const sends = new Set(sent.map((x) => x.kind));
     const dotWords = { req: t("flowLegendReq"), res: t("flowLegendRes"), evt: t("flowLegendEvt") };
     const linkWords = { http: t("flowLegendHttp"), sql: t("flowLegendSql"), event: t("flowLegendEvent"), job: t("flowLegendJob") };
     const resourceWords = { table: t("flowLegendTable"), topic: t("flowLegendTopic") };
     // Tones a cells flow uses: its rows, and any a move or mark recolours an item with.
     const toneWords = { ...linkWords, muted: t("flowLegendMuted") };
-    const tones = [...new Set([...(value.rows ?? []).map((r) => r.tone), ...value.steps.flatMap((s) => (s.beats ?? [s]).flatMap((b) => [b.move?.tone, b.mark?.tone]))].filter(Boolean))];
+    const tones = [...new Set([...(value.rows ?? []).map((r) => r.tone), ...value.steps.flatMap((s) => beatsOf(s).flatMap((b) => [b.move?.tone, b.mark?.tone]))].filter(Boolean))];
     const chip = (tone, label) => [`${tone}:${label}`, `flow_tag flow_tag_sq flow_tag_${tone}`, label];
     const legend = timeline ? [
         [t("flowLegendLanes"), value.lanes.map((l) => chip(l.tone, l.label))],
@@ -182,7 +184,7 @@ export default function FlowDiagram({ value }) {
         [t("flowLegendCells"), tones.map((tone) => chip(tone, toneWords[tone]))],
         [t("flowLegendDots"), [
             ...DOT_KINDS.filter((k) => sends.has(k)).map((k) => [k, `flow_legend_item flow_dot_${k}`, dotWords[k]]),
-            ...(value.steps.some((s) => s.send?.lost) ? [["lost", "flow_legend_item flow_dot_lost", t("flowLegendLost")]] : []),
+            ...(sent.some((x) => x.lost) ? [["lost", "flow_legend_item flow_dot_lost", t("flowLegendLost")]] : []),
         ]],
         [t("flowLegendLinks"), LINK_KINDS.filter((k) => value.links.some((l) => l.kind === k)).map((k) => [k, `flow_tag flow_tag_${k}`, linkWords[k]])],
         [t("flowLegendResources"), Object.entries(RESOURCE_TAG).filter(([k]) => value.nodes.some((n) => n.resource?.kind === k))

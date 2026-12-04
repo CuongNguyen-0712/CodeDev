@@ -161,3 +161,18 @@ it("a cells flow lists its tones under Cells", () => {
     expect(legend).toContain("message");
     expect(legend).not.toContain("Lanes");
 });
+it("the legend lists dots sent inside beats and implied by push.from / pop.to", async () => {
+    const { default: poison } = await import("@/content/courses/background-jobs-messaging/07-poison-message/flows/poison.mjs");
+    // only step 3's beats carry a req and only push.from / pop.to carry evt; a step-level send would hide the gap
+    const beatsOnly = { ...poison, steps: poison.steps.map(({ send, ...s }) => s) };
+    const { container } = renderFlow({ _type: "flowDiagram", name: "p", alt: "A", ...JSON.parse(JSON.stringify(beatsOnly)) });
+    const legend = container.querySelector(".flow_legend");
+    expect(legend.querySelector(".flow_dot_evt")).not.toBeNull();
+    expect(legend.querySelector(".flow_dot_req")).not.toBeNull();
+});
+it("a timeline flow with reduced motion keeps spans and ended timers drawn at step 2", () => {
+    const { container } = renderFlow(timeline);
+    fireEvent.click(screen.getByRole("button", { name: "Next step" }));
+    expect(container.querySelectorAll(".flow_span").length).toBe(1);          // throttle locked 100-500
+    expect(container.querySelectorAll(".flow_timer").length).toBe(4);         // resets at 100, 220, 330 cut short, 450 ran out; the one at 900 has no length yet
+});

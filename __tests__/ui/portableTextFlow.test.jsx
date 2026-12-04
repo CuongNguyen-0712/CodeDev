@@ -56,3 +56,15 @@ it("keeps the same image and flow nodes when re-rendered with the same content",
     expect(img.isConnected).toBe(true);
     expect(figure.isConnected).toBe(true);
 });
+
+// Timeline flows have lanes, not nodes; cells flows have rows on top of nodes. Both must reach the flow chunk.
+it("renders a timeline flow (lanes, no nodes) through the lesson renderer", async () => {
+    const { default: debounce } = await import("@/content/courses/frontend-web-performance/03-debounce-throttle/flows/debounce.mjs");
+    const { container } = render(<PortableTextRenderer value={[{ _type: "flowDiagram", _key: "t", alt: "A", ...JSON.parse(JSON.stringify(debounce)) }]} />);
+    await waitFor(() => { if (!container.querySelector(".flow_figure")) throw new Error("flow not loaded"); }, { timeout: 5000 });
+});
+it("renders a cells flow (rows and items) through the lesson renderer", async () => {
+    const { default: poison } = await import("@/content/courses/background-jobs-messaging/07-poison-message/flows/poison.mjs");
+    const { container } = render(<PortableTextRenderer value={[{ _type: "flowDiagram", _key: "c", alt: "A", ...JSON.parse(JSON.stringify(poison)) }]} />);
+    await waitFor(() => { if (!container.querySelector(".flow_figure")) throw new Error("flow not loaded"); }, { timeout: 5000 });
+});

@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { U, project } from "@/lib/flow/geometry.mjs";
-import { EVENT, INTRO, LANE_W, laneLayout } from "@/lib/flow/lanes.mjs";
+import { EVENT, INTRO, LANE_W, laneLayout, stayedTimers } from "@/lib/flow/lanes.mjs";
 import { badgeWidth, tagWidth } from "@/lib/flow/tags.mjs";
 import Block3d, { Tag, back, clamp, ease, f, mixed, rpoly } from "./flowBlock3d";
 
@@ -13,7 +13,9 @@ const key = (e) => `${e.lane}@${e.at}`;
 
 // fade: { from: scene before the jump, p: 0..1 cross-fade of what differs, k: 1..0 opacity of from's rings }.
 // reduced: no rings or badges; every landed event stands in its final colour.
-export default function LaneScene({ flow, scene, lift = 0, fade = null, reduced = false }) {
+export default function LaneScene({ flow, scene: live, lift = 0, fade = null, reduced = false }) {
+    // Reduced motion shows the finished record: timers that were cut short or ran out stay, as spans do.
+    const scene = reduced ? { ...live, timers: stayedTimers(flow, live.ms) } : live;
     const uid = useId().replace(/[^\w-]/g, "");
     const { len, gx, laneY, viewBox: vb } = laneLayout(flow);
     const n = flow.lanes.length, tone = Object.fromEntries(flow.lanes.map((l, i) => [l.id, { tone: l.tone, i }]));
