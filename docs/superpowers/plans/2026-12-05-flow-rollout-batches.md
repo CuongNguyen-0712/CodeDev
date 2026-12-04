@@ -31,9 +31,10 @@ family (81 rows), so these come first:
 
 - The "0 ms" tick label sits under the last lane tag.
 - At 375 px the scroller opens at the left edge, away from where the action is.
-- A test that loads every `content/courses/**/flows/*.mjs`. At each step's rest time it checks
-  that every label is fully drawn and every badge and tag lies inside the viewBox. Each new flow
-  is then covered without new test code.
+- Tests that load every `content/courses/**/flows/*.mjs`: the width budget; for timelines, every
+  strip, tick label and lane tag fully drawn at each step's rest time; for every flow, a non-empty
+  picture at every step through the lesson renderer (no fallback). Frame and overlap checks need
+  real layout, so the browser harness does those. Each new flow is covered without new test code.
 
 ## Batch 1: round 1's 13 lessons (already approved, each replaces an image)
 
