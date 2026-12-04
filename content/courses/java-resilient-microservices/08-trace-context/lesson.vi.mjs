@@ -36,14 +36,14 @@ courier-matcher  traceId=e2a4c6b8d0f1a3c5e7b9d1f3a5c7e9b1                       
 
         flow("traceparent", {
             alt: "Một request checkout đi qua order-service, payment-service và card-processor. Bước nhảy đầu mang traceparent, nhưng một helper HttpURLConnection viết tay làm rơi nó nên card-processor bắt đầu một trace mới; với RestClient được instrument thì trace id đi xuyên suốt.",
-            caption: "Một client dựng bằng tay không gửi traceparent, nên trace đứt ở bước nhảy đó.",
+            caption: "Một client dựng bằng tay không gửi traceparent, nên trace đứt ở chặng đó.",
             text: {
                 "title": "Một trace bị client viết tay làm rơi",
-                "steps.0.caption": "Một lượt checkout đi qua ba service. Mỗi bước nhảy đều phải mang header traceparent.",
+                "steps.0.caption": "Một lượt checkout đi qua ba service. Mỗi chặng đều phải mang header traceparent.",
                 "steps.1.caption": "order-service gọi payment-service với traceparent: trace id 4bf92f35..., và span id của chính nó làm parent id.",
                 "steps.2.caption": "payment-service gọi card processor bằng một helper HttpURLConnection cũ: không có traceparent nào rời khỏi service.",
                 "steps.2.effect": "trace mới 9c1e0d7a",
-                "steps.3.caption": "Cách sửa: dựng RestClient từ builder được auto-configure. Micrometer Tracing ghi header, với parent id mới cho bước nhảy này.",
+                "steps.3.caption": "Cách sửa: dựng RestClient từ builder được auto-configure. Micrometer Tracing ghi header, với parent id mới cho chặng này.",
             },
         }),
 
