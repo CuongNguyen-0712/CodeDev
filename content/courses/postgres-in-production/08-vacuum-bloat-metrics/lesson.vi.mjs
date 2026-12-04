@@ -39,11 +39,11 @@ FROM pg_stat_user_tables WHERE relname = 'courier_locations';
 
         flow("vacuum", {
             alt: "Một file tám slot chứa bốn hàng của tài xế. Bốn lần cập nhật thêm các phiên bản hàng mới và đánh dấu bản cũ là đã chết. Vacuum giải phóng các slot đã chết, hai phiên bản mới dùng lại chúng, và file giữ nguyên kích thước.",
-            caption: "Vacuum làm cho chỗ chết dùng lại được bên trong file; nó không trả chỗ đó lại.",
+            caption: "Vacuum làm cho chỗ do hàng chết để lại dùng lại được bên trong file; nó không trả chỗ đó lại.",
             text: {
                 "title": "Hàng đã chết, vacuum và file",
                 "steps.0.caption": "File của bảng giữ một phiên bản hàng cho mỗi tài xế trong 4 tài xế. Tám slot là đủ cho câu chuyện này.",
-                "steps.1.caption": "Mỗi lần cập nhật vị trí ghi một phiên bản hàng mới và đánh dấu bản cũ là đã chết. Reader có snapshot cũ hơn có thể vẫn cần nó, nên nó còn đó.",
+                "steps.1.caption": "Mỗi lần cập nhật vị trí ghi một phiên bản hàng mới và đánh dấu bản cũ là đã chết. Các bên đọc có snapshot cũ hơn có thể vẫn cần nó, nên nó còn đó.",
                 "steps.1.beats.0.mark": "đã chết",
                 "steps.1.beats.1.mark": "đã chết",
                 "steps.1.beats.2.mark": "đã chết",
