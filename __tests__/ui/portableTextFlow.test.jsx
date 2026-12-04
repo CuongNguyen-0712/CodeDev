@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import fs from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render, waitFor } from "@testing-library/react";
 
@@ -28,4 +29,12 @@ it("shows the poster when the flow throws while drawing", async () => {
 it("skips a poster from a foreign origin", () => {
     const { container } = render(<PortableTextRenderer value={[{ _type: "flowDiagram", _key: "k", alt: "A", poster: { ...poster, url: "https://evil.example/d.png" }, nodes: [], steps: [] }]} />);
     expect(container.querySelector("img")).toBeNull();
+});
+it("holds 20rem while the flow chunk loads when there is no poster", () => {
+    const value = { _type: "flowDiagram", _key: "k", alt: "A", nodes: [{ id: "a", kind: "service", label: "A", at: [0, 0] }], links: [], steps: [{ caption: "c", add: ["a"] }] };
+    const { container } = render(<PortableTextRenderer value={[value]} />);
+    expect(container.querySelector('[style*="min-height"]')?.style.minHeight).toBe("20rem");
+});
+it("loads no flow engine with the lesson: flowBlock imports nothing from lib/flow", () => {
+    expect(fs.readFileSync("components/learning/flow/flowBlock.jsx", "utf8")).not.toMatch(/from\s+["'][^"']*lib\/flow/);
 });

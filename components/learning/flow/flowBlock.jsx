@@ -2,7 +2,6 @@
 
 import { Component, createContext, useContext } from "react";
 import dynamic from "next/dynamic";
-import { viewBox } from "@/lib/flow/geometry.mjs";
 
 // The only flow code in the lesson bundle: motion, the engine and flow.css load with flowDiagram.jsx.
 const Fallback = createContext(null);
@@ -19,11 +18,8 @@ class Boundary extends Component {
     }
 }
 
-// Space held while the chunk loads when there is no poster: the picture's own aspect ratio.
-function EmptyBox({ nodes }) {
-    const { width, height } = viewBox(nodes);
-    return <div className="w-full" style={Number.isFinite(width / height) ? { aspectRatio: `${width} / ${height}` } : undefined} />;
-}
+// Space held while the chunk loads when there is no poster. Plain: the geometry would pull lib/flow into every lesson.
+const EmptyBox = () => <div className="w-full" style={{ minHeight: "20rem" }} />;
 
 export default function FlowBlock({ value, fallback }) {
     const ok = (list) => Array.isArray(list) && list.length > 0;
@@ -31,7 +27,7 @@ export default function FlowBlock({ value, fallback }) {
 
     return (
         <Boundary fallback={fallback}>
-            <Fallback.Provider value={fallback ?? <EmptyBox nodes={value.nodes} />}>
+            <Fallback.Provider value={fallback ?? <EmptyBox />}>
                 <FlowDiagram value={value} />
             </Fallback.Provider>
         </Boundary>

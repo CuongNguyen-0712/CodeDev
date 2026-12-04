@@ -37,6 +37,14 @@ export default function FlowDiagram({ value }) {
     const [wantPlay, setWantPlay] = useState(false);
     const [run, setRun] = useState(0); // bumped on every seek so a playing clock restarts from the new time
     const [announce, setAnnounce] = useState("");
+    // Replay lifts the scene away, then restarts. A step or Play chosen meanwhile cancels the restart.
+    const replayId = useRef(0), liftAnim = useRef(null);
+    const cancelLift = () => {
+        replayId.current++;
+        liftAnim.current?.stop();
+        liftValue.set(0);
+    };
+    useEffect(() => () => { replayId.current++; liftAnim.current?.stop(); }, []);
 
     useEffect(() => {
         const sync = () => setHidden(document.hidden);
@@ -70,16 +78,26 @@ export default function FlowDiagram({ value }) {
         setRun((n) => n + 1);
     };
     const go = (i) => {
+        cancelLift();
         seek(reduced ? restTime(tl, i) : tl.steps[i].start, !reduced);
         setAnnounce(`${t("flowStep", { n: i + 1, total: tl.steps.length })}. ${value.steps[i].caption}`);
     };
     const replay = async () => {
+        cancelLift();
+        const id = replayId.current;
         setWantPlay(false);
-        await animate(liftValue, 1, { duration: LIFT_S, ease: "easeIn" });
+        liftAnim.current = animate(liftValue, 1, { duration: LIFT_S, ease: "easeIn" });
+        await liftAnim.current;
+        if (replayId.current !== id) return;
         liftValue.set(0);
         seek(0, true);
     };
-    const togglePlay = () => (wantPlay ? setWantPlay(false) : time >= tl.total ? seek(0, true) : setWantPlay(true));
+    const togglePlay = () => {
+        cancelLift();
+        if (wantPlay) setWantPlay(false);
+        else if (time >= tl.total) seek(0, true);
+        else setWantPlay(true);
+    };
 
     // Legend: only the kinds this flow uses, one group per kind of mark, a group only when it has items.
     const sends = new Set(value.steps.map((s) => s.send?.kind).filter(Boolean));
@@ -114,7 +132,7 @@ export default function FlowDiagram({ value }) {
                         {button(t("flowNext"), () => go(step + 1), LuChevronRight, step === last)}
                     </div>
                 </div>
-                <div className="flow_scroller" tabIndex={0} role="group" aria-label={value.alt}>
+                <div className="flow_scroller" tabIndex={0} role="group" aria-label={value.title}>
                     {/* Never narrower than 0.8 scale: a phone scrolls instead of shrinking the text. */}
                     <svg className="flow_svg" role="img" aria-label={value.alt} viewBox={`${vb.x} ${vb.y} ${vb.width} ${vb.height}`} style={{ minWidth: Math.round(vb.width * 0.8) }}>
                         <FlowScene flow={value} scene={scene} tags={tags} lift={lift} />

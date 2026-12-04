@@ -21,6 +21,7 @@ const value = { _type: "flowDiagram", name: "f", alt: "Two blocks", title: "T",
 it("draws an image named by alt, with every caption in a list", () => {
     renderFlow(value);
     expect(screen.getByRole("img", { name: "Two blocks" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "T" })).toBeTruthy();     // the scroller is named by the title, not alt again
     expect(within(screen.getByRole("list", { name: "Steps" })).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["First", "Second"]);
 });
 it("with reduced motion shows no Play or Replay, and Next moves one step", async () => {
