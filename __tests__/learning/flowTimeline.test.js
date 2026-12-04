@@ -89,4 +89,52 @@ describe("flow timeline", () => {
         const t2 = buildTimeline({ ...flow, steps: [{ caption: "only" }] });
         expect(t2.total).toBe(1500); expect(sceneAt(t2, 700).dot).toBe(null);
     });
+
+    it("keeps the outbox step starts and durations", async () => {
+        const { default: outbox } = await import("@/content/courses/nodejs-high-performance/06-transactional-outbox/flows/outbox.mjs");
+        expect(buildTimeline(outbox).steps.map(({ start, ms }) => [start, ms])).toEqual(
+            [[0, 2360], [2360, 1900], [4260, 1500], [5760, 1900], [7660, 2300], [9960, 1500], [11460, 1800], [13260, 1900], [15160, 1900], [17060, 1900], [18960, 1500], [20460, 1900], [22360, 1900], [24260, 1900], [26160, 1900]],
+        );
+    });
+
+    describe("beats", () => {
+        const send = { from: "jobs", to: "w", kind: "req" };
+        const bflow = {
+            nodes: [{ id: "w", kind: "service", at: [4, 0] }],
+            rows: [{ id: "jobs", label: "jobs", tone: "ok", at: [0, 0], dir: "x", size: 4 }],
+            links: [{ from: "jobs", to: "w", kind: "req", label: "job" }],
+            steps: [{ caption: "retry", beats: [1, 2, 3].map((n) => ({ send, effect: { node: "w", state: "ok", label: `try ${n}` } })) }],
+        };
+        const bt = buildTimeline(bflow), beat = 1900; // baseMs of a { send, effect } beat in round 1
+        const st = bt.steps[0].start;
+
+        it("a step lasts the sum of its beats", () => {
+            expect(bt.steps[0].ms).toBe(3 * beat);
+            expect(bt.steps[0].beats).toEqual([0, 1, 2].map((k) => ({ start: st + k * beat, ms: beat })));
+            expect(tl.steps[1].beats).toEqual([{ start: start(1), ms: 1900 }]);
+        });
+
+        it("the dot and effect follow the current beat", () => {
+            const dot = sceneAt(bt, st + beat + 0.3 * beat).dot;
+            expect(dot).toMatchObject({ link: "jobs-w", reverse: false });
+            expect(dot.at).toBeCloseTo(0.5, 5);
+            expect(sceneAt(bt, st + 2 * beat + 0.8 * beat).nodes.w.stateLabel).toBe("try 3");
+        });
+
+        it("restTime falls inside the last beat", () => {
+            const t = restTime(bt, 0);
+            expect(t).toBeGreaterThanOrEqual(st + 2 * beat);
+            expect(sceneAt(bt, t).nodes.w.stateLabel).toBe("try 3");
+        });
+
+        it("a step ms is split evenly over its beats", () => {
+            const t2 = buildTimeline({ ...bflow, steps: [{ ms: 3000, beats: [{ send }, { send }, {}] }] });
+            expect(t2.steps[0].beats.map((b) => b.ms)).toEqual([1000, 1000, 1000]);
+        });
+
+        it("a send between a row and a node puts a dot on the row link", () => {
+            const t2 = buildTimeline({ ...bflow, steps: [{ send }] });
+            expect(sceneAt(t2, 400).dot).toMatchObject({ link: "jobs-w", kind: "req" });
+        });
+    });
 });
