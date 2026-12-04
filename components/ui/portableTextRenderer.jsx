@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { PortableText } from "@portabletext/react";
 import createImageUrlBuilder from "@sanity/image-url";
@@ -195,68 +195,74 @@ function VideoEmbed({ value }) {
     );
 }
 
+// Renderers live at module scope: functions made during render would be new component types each time,
+// so React would remount every block on any parent re-render (resetting a flow, dropping its full screen).
+function FlowDiagramType({ value }) {
+    return <FlowBlock value={value} fallback={value?.poster ? <MediaImage value={{ ...value.poster, alt: value.alt, caption: value.caption }} /> : null} />;
+}
+
+function LinkMark({ value, children }) {
+    const href = safeHref(value?.href);
+    if (!href) return <>{children}</>;
+    const isExternal = /^https?:/i.test(href);
+    return (
+        <a
+            href={href}
+            target={isExternal ? "_blank" : undefined}
+            rel={isExternal ? "noopener noreferrer" : undefined}
+            className="lesson_link"
+        >
+            {children}
+            {isExternal && <LuExternalLink className="lesson_external_icon" />}
+        </a>
+    );
+}
+
+const BASE_TYPES = {
+    codeBlock: ({ value }) => <CodeBlock value={value} />,
+    callout: ({ value }) => <Callout value={value} />,
+    image: ({ value }) => <ImageBlock value={value} />,
+    cloudinaryImage: ({ value }) => <MediaImage value={value} />,
+    video: ({ value }) => <VideoEmbed value={value} />,
+    flowDiagram: FlowDiagramType,
+    challengeEmbed: () => null,
+};
+
+const BASE_COMPONENTS = {
+    marks: {
+        strong: ({ children }) => <strong className="lesson_strong">{children}</strong>,
+        em: ({ children }) => <em className="lesson_em">{children}</em>,
+        code: ({ children }) => <code className="lesson_inline_code">{children}</code>,
+        underline: ({ children }) => <u className="lesson_underline">{children}</u>,
+        "strike-through": ({ children }) => <del className="lesson_strike">{children}</del>,
+        link: LinkMark,
+    },
+    block: {
+        h1: ({ children }) => <h1 className="lesson_h1">{children}</h1>,
+        h2: ({ children }) => <h2 className="lesson_h2">{children}</h2>,
+        h3: ({ children }) => <h3 className="lesson_h3">{children}</h3>,
+        h4: ({ children }) => <h4 className="lesson_h4">{children}</h4>,
+        normal: ({ children }) => <p className="lesson_p">{children}</p>,
+        blockquote: ({ children }) => <blockquote className="lesson_quote">{children}</blockquote>,
+    },
+    list: {
+        bullet: ({ children }) => <ul className="lesson_ul">{children}</ul>,
+        number: ({ children }) => <ol className="lesson_ol">{children}</ol>,
+    },
+    listItem: {
+        bullet: ({ children }) => <li className="lesson_li_bullet">{children}</li>,
+        number: ({ children }) => <li className="lesson_li_number">{children}</li>,
+    },
+};
+
 // `types`: extra block renderers supplied by the page (e.g. `challengeEmbed` in a lesson).
+// Pass a module-level object: a new one each render remounts the blocks.
 // Unknown block types without a renderer are skipped.
 export default function PortableTextRenderer({ value, types = null }) {
+    const components = useMemo(() => ({ ...BASE_COMPONENTS, types: { ...BASE_TYPES, ...types } }), [types]);
     if (!value || (Array.isArray(value) && value.length === 0)) {
         return null;
     }
 
-    return (
-        <PortableText
-            value={value}
-            onMissingComponent={false}
-            components={{
-                types: {
-                    codeBlock: ({ value }) => <CodeBlock value={value} />,
-                    callout: ({ value }) => <Callout value={value} />,
-                    image: ({ value }) => <ImageBlock value={value} />,
-                    cloudinaryImage: ({ value }) => <MediaImage value={value} />,
-                    video: ({ value }) => <VideoEmbed value={value} />,
-                    flowDiagram: ({ value }) => <FlowBlock value={value} fallback={value?.poster ? <MediaImage value={{ ...value.poster, alt: value.alt, caption: value.caption }} /> : null} />,
-                    challengeEmbed: () => null,
-                    ...types,
-                },
-                marks: {
-                    strong: ({ children }) => <strong className="lesson_strong">{children}</strong>,
-                    em: ({ children }) => <em className="lesson_em">{children}</em>,
-                    code: ({ children }) => <code className="lesson_inline_code">{children}</code>,
-                    underline: ({ children }) => <u className="lesson_underline">{children}</u>,
-                    "strike-through": ({ children }) => <del className="lesson_strike">{children}</del>,
-                    link: ({ value, children }) => {
-                        const href = safeHref(value?.href);
-                        if (!href) return <>{children}</>;
-                        const isExternal = /^https?:/i.test(href);
-                        return (
-                            <a
-                                href={href}
-                                target={isExternal ? "_blank" : undefined}
-                                rel={isExternal ? "noopener noreferrer" : undefined}
-                                className="lesson_link"
-                            >
-                                {children}
-                                {isExternal && <LuExternalLink className="lesson_external_icon" />}
-                            </a>
-                        );
-                    },
-                },
-                block: {
-                    h1: ({ children }) => <h1 className="lesson_h1">{children}</h1>,
-                    h2: ({ children }) => <h2 className="lesson_h2">{children}</h2>,
-                    h3: ({ children }) => <h3 className="lesson_h3">{children}</h3>,
-                    h4: ({ children }) => <h4 className="lesson_h4">{children}</h4>,
-                    normal: ({ children }) => <p className="lesson_p">{children}</p>,
-                    blockquote: ({ children }) => <blockquote className="lesson_quote">{children}</blockquote>,
-                },
-                list: {
-                    bullet: ({ children }) => <ul className="lesson_ul">{children}</ul>,
-                    number: ({ children }) => <ol className="lesson_ol">{children}</ol>,
-                },
-                listItem: {
-                    bullet: ({ children }) => <li className="lesson_li_bullet">{children}</li>,
-                    number: ({ children }) => <li className="lesson_li_number">{children}</li>,
-                },
-            }}
-        />
-    );
+    return <PortableText value={value} onMissingComponent={false} components={components} />;
 }

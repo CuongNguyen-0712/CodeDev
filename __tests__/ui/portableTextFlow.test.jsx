@@ -38,3 +38,21 @@ it("holds 20rem while the flow chunk loads when there is no poster", () => {
 it("loads no flow engine with the lesson: flowBlock imports nothing from lib/flow", () => {
     expect(fs.readFileSync("components/learning/flow/flowBlock.jsx", "utf8")).not.toMatch(/from\s+["'][^"']*lib\/flow/);
 });
+
+// A parent re-render (a resize, a refetch) must not remount lesson blocks: a remount resets a flow and drops full screen.
+it("keeps the same image and flow nodes when re-rendered with the same content", async () => {
+    const flow = { _type: "flowDiagram", _key: "f", alt: "A", title: "T", nodes: [{ id: "a", kind: "service", label: "A", at: [0, 0] }], links: [], steps: [{ caption: "c", add: ["a"] }] };
+    const image = { _type: "cloudinaryImage", _key: "i", url: "https://res.cloudinary.com/x/i.png", alt: "I" };
+    const content = () => [JSON.parse(JSON.stringify(image)), JSON.parse(JSON.stringify(flow))];
+    const { container, rerender } = render(<PortableTextRenderer value={content()} />);
+    const figure = await waitFor(() => {
+        const el = container.querySelector(".flow_figure");
+        if (!el) throw new Error("flow not loaded");
+        return el;
+    }, { timeout: 5000 });
+    const img = container.querySelector('img[alt="I"]');
+    expect(img).toBeTruthy();
+    rerender(<PortableTextRenderer value={content()} />);
+    expect(img.isConnected).toBe(true);
+    expect(figure.isConnected).toBe(true);
+});
