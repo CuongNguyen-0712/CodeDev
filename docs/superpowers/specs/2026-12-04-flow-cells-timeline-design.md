@@ -1,6 +1,6 @@
 # Flow diagrams, round 2: cells and timelines
 
-Date: 2026-12-04. Status: draft, waiting for approval.
+Date: 2026-12-04. Status: Implemented (round 2): cells and timelines, pilots in poison-message and debounce-throttle.
 Builds on: `docs/superpowers/specs/2026-12-04-lesson-flow-diagrams-design.md` (round 1, shipped on
 `feat/lesson-flow-diagrams`). Everything round 1 says still holds unless this file changes it.
 
@@ -299,3 +299,11 @@ Further lessons from the survey come in later batches, each reviewed on its own.
 - Trees and stacks, if later lessons need them.
 - Round 1's open items (loading box height, badge over tag, browser-side validation,
   payload-sync staleness test, real-time test, outbox poster, autoplay tests) are unchanged.
+
+## Changes made during the build
+
+- `mark` has no `tone: "err"`; `state: "err"` tints the item.
+- Labelled timeline events keep a persistent badge once landed, in both motion modes.
+- The step-0 drop-in lead (700 ms) sits outside the step's `ms`.
+- An explicit timeline step `ms` must be at least 600.
+- Poison layout (grid units): producer at [-1, 1], worker at [5, 1], `jobs` row at [3.5, 1] (dir `-x`, size 5), `jobs.dlq` row at [3.5, 3] (dir `-x`, size 3).

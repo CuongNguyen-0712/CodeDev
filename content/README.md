@@ -49,6 +49,34 @@ characters, an effect label at most 24; the picture is at most 870 units wide (k
 `resource`; a `connect` needs both nodes already added, and a node can only be `remove`d after its links are `disconnect`ed.
 `keep` and `text` are described above. `payload-sync.mjs` rebuilds a lesson when any `flows/*.mjs` file changes.
 
+**Cells (queues, buffers).** Optional `rows` and `items` on a flow, validated by `lib/flow/validate.mjs`; example:
+`background-jobs-messaging/07-poison-message/flows/poison.mjs`.
+- `rows`: `{ id, label, tone, at: [gx, gy], dir, size }`. `id` as a node id and not shared with a node; `label` and `tone` (`http`, `sql`, `event`, `job`, `muted`) required;
+  `at` in half grid units (`3.5` is fine); `dir` is `+x`, `-x`, `+y` or `-y`; `size` is `n` or `[cols, rows]`, at most 8 slots along a row and 4 rows.
+  A tray must not overlap a node or another tray. A row is always on stage; a link may start or end at a row id.
+- `items`: `{ id, label }`, id like a node id, label required and at most 6 characters.
+- Cell actions, one of each per beat, each an object: `push { row, item, from? }` (item takes the first free slot; `from` is a node and adds the dot);
+  `pop { row, to? }` (head leaves, the rest move up; `to` adds the dot); `put { row, slot, item }` and `clear { row, slot }` (a slot is an index or `[col, row]`);
+  `move { item, row, slot?, tone? }` (arc to a free slot, or `slot`); `mark { item, state, label?, tone? }` (`state` is `recv`, `work`, `ok` or `err`; `state: "err"` tints the item; mark has no `tone: "err"`; label at most 24 characters).
+  A beat may also hold round 1's `send` and `effect`, but only one send in all (`push.from` and `pop.to` count as one).
+  `hold { row, label }` is step-level, not in a beat: the row's items after the head show `work` with the label for the whole step.
+- Beats: a step with `beats: [...]` holds `send`, `effect` and the cell actions inside the beats, never on the step itself. A beat's `ms` is optional;
+  the step's `ms` is split evenly over its beats. Any beat or step `ms` must still fit the cell motion (landing 650, shift 500, arc 900 ms, plus 300 rest), or the build says `ms ... is shorter than its cell motion`.
+- Colour and recv: an item takes its row's tone, or the `tone` of a `move` / `mark`; it shows a recv ring when it lands.
+  Slots must exist (`slot` inside `size`), a `pop` needs an item at the head, a `push` needs a free slot, a `put` an empty one, and every item must be on stage before it is moved or marked.
+- Translation keys add `rows.<id>`, `items.<id>`, `steps.<i>.hold`, `steps.<i>.beats.<j>.effect` and `steps.<i>.beats.<j>.mark` (a step without beats keeps `steps.<i>.effect` and `steps.<i>.mark`).
+
+**Timelines (time on one axis).** A flow with `type: "timeline"` replaces nodes, links and rows; validated by `lib/flow/lanes.mjs`; example:
+`frontend-web-performance/03-debounce-throttle/flows/debounce.mjs`.
+- `span` (ms, positive) and `tick` (must divide `span`) set the floor axis; `title` and `keep` as above.
+- `lanes`: 1 to 5 of `{ id, label, tone }`, unique ids like node ids. Long labels shrink the timeline; the picture must stay within 870 units.
+- `events`: `{ lane, at, state?, label? }`, `at` from 0 to `span`; `state` (`recv`, `work`, `ok`, `err`) rings the event once landed; a `label` becomes a badge that stays after it lands.
+- `spans`: `{ lane, from, to, label? }`, `from < to`, both inside `span`. `skips`: `{ lane, at }`, an ignored event.
+- `timers`: `{ lane, ms, resetBy, label? }`. Each event on lane `resetBy` starts a timer that ends at the next such event or after `ms`. Every event on the timer's own `lane` must fall exactly `ms` after the last `resetBy` event before it.
+- `steps`: `{ caption, until, ms? }`; `until` strictly rising, the last one equal to `span`. The playhead runs to `until`; playback is about 280 ms per 100 ms of diagram, 1200-4000 ms a step. An explicit `ms` must be at least 600.
+  The first step also has a 700 ms drop-in lead that is not part of its `ms`.
+- Translation keys: `title`, `lanes.<id>`, `events.<i>.label`, `spans.<i>.label`, `timers.<i>.label`, `steps.<i>.caption`; unlisted English labels need `keep`.
+
 A course created before this pipeline sets `"existing": true` in `course.json` (only the
 fields in `update` are written) and `"existing": true` on each old lesson, which the seed
 leaves untouched.
