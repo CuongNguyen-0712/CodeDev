@@ -40,7 +40,7 @@ UPDATE orders SET phone_e164 = '+84' || substr(phone_e164, 2);`, "migrations/004
         ]),
 
         flow("expand", {
-            alt: "Code cũ dùng customer_phone. Release 1 thêm phone_e164 và một trigger, backfill điền nó, release 2 ghi cả hai cột khi các pod cũ vẫn chạy, release 3 chỉ dùng phone_e164, và một contract sau đó bỏ customer_phone.",
+            alt: "Code cũ dùng customer_phone. Release 1 thêm phone_e164 và một trigger, backfill điền nó, release 2 ghi cả hai cột khi các pod cũ vẫn chạy, release 3 chỉ dùng phone_e164, và một contract sau đó xóa customer_phone.",
             caption: "Mỗi bước để lại một schema mà cả hai phiên bản code liền kề đều chấp nhận.",
             text: {
                 "title": "Expand và contract",
@@ -54,7 +54,7 @@ UPDATE orders SET phone_e164 = '+84' || substr(phone_e164, 2);`, "migrations/004
                 "steps.3.caption": "Release 2 triển khai khi các pod cũ vẫn đang chạy: hai phiên bản cùng lúc. Code mới ghi cả hai cột và đọc phone_e164.",
                 "steps.3.effect": "ghi cả hai cột",
                 "steps.4.caption": "Release 3 phát hành code chỉ dùng phone_e164. Khi rollout xong, không còn pod nào chạy code cần customer_phone.",
-                "steps.5.caption": "Contract, ở một release sau: bỏ trigger và customer_phone. Mỗi bước có thể rollback riêng.",
+                "steps.5.caption": "Contract, ở một release sau: xóa trigger và customer_phone. Mỗi bước có thể rollback riêng.",
             },
         }),
 
