@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-js-6-3",
     title: "Capstone: a resilient offline-first sync client",
     slug: { _type: "slug", current: "capstone-resilient-offline-first-sync-client" },
@@ -83,9 +83,10 @@ export async function saveJob(job, patch) {
 
         h2("3. Ordering per record, concurrency across records"),
         p("Two edits of the same job must reach the server in order, one at a time - otherwise \"on-site\" can overtake \"done\". Edits of different jobs are independent, so they can be sent in parallel. That gives the sync client its shape: **one lane per record**, and a shared limit on how many lanes run at once (the same idea as the worker pool from lesson 2.3)."),
-        image("sync-client-architecture", {
-            alt: "Edits from the job form are written to an IndexedDB outbox, where unsent edits of the same job are merged. The sync client reads the outbox in order and runs one lane per job: job-17 and job-18 are in flight, job-21 waits for a free slot because maxInFlight is 2, and job-30 is held after a 503. Calls go to the jobs API, which deduplicates by mutation id. Successful mutations are removed, transient failures stay for the next flush, permanent failures are parked under Needs attention. Triggers - online, tab visible, backoff timer, Sync now - start a flush, and the client reports its status back to the UI.",
-            caption: "One lane per record keeps edits of a job in order; maxInFlight bounds the lanes; each outcome has exactly one place to go.",
+        flow("sync", {
+            alt: "Edits from the job form are written to an IndexedDB outbox in order. The sync client sends job-17 and job-18 first, because maxInFlight is 2, and job-21 when a slot frees. The jobs API deduplicates by mutation id and successful mutations leave the outbox. job-30 gets a 503, so it stays in the outbox for the next flush.",
+            caption: "One lane per record keeps edits of a job in order and maxInFlight bounds the lanes; successes leave the outbox, transient failures stay.",
+            poster: "sync-client-architecture",
         }),
         p("Two details make or break this:"),
         bullets([

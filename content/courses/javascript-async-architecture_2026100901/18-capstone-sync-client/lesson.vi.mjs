@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Dự án cuối khóa: sync client offline-first chịu lỗi",
     description:
         "Kỹ thuật viên sửa phiếu công việc dưới tầng hầm và trong đường hầm; ứng dụng phải giữ mọi chỉnh sửa và gửi nó đúng một lần, đúng thứ tự. Thiết kế một outbox lưu bền các mutation, gộp các chỉnh sửa, đồng bộ nhiều bản ghi đồng thời nhưng mỗi bản ghi theo đúng thứ tự, tách lỗi tạm thời khỏi lỗi vĩnh viễn, dựa vào mutation id idempotent - và xây phần lõi của nó.",
@@ -80,9 +80,27 @@ export async function saveJob(job, patch) {
 
         h2("3. Thứ tự theo bản ghi, concurrency giữa các bản ghi"),
         p("Hai chỉnh sửa của cùng một công việc phải đến server theo đúng thứ tự, từng cái một - nếu không \"on-site\" có thể vượt lên trước \"done\". Chỉnh sửa của các công việc khác nhau thì độc lập, nên có thể gửi song song. Điều đó cho sync client hình dạng của nó: **một lane cho mỗi bản ghi**, và một giới hạn chung về số lane chạy cùng lúc (cùng ý tưởng với worker pool ở bài 2.3)."),
-        image("sync-client-architecture", {
-            alt: "Các chỉnh sửa từ form công việc được ghi vào một outbox IndexedDB, nơi các chỉnh sửa chưa gửi của cùng một công việc được gộp lại. Sync client đọc outbox theo thứ tự và chạy một lane cho mỗi công việc: job-17 và job-18 đang bay (in flight), job-21 chờ một slot trống vì maxInFlight là 2, và job-30 bị giữ lại sau một lỗi 503. Các lời gọi đi đến API jobs, nơi khử trùng lặp theo mutation id. Mutation thành công bị xóa, lỗi tạm thời ở lại cho lần flush sau, lỗi vĩnh viễn bị gác lại trong mục Needs attention. Các trigger - online, tab hiển thị, timer backoff, Sync now - khởi động một lần flush, và client báo trạng thái của nó ngược lại cho UI.",
-            caption: "Một lane cho mỗi bản ghi giữ các chỉnh sửa của một công việc theo đúng thứ tự; maxInFlight giới hạn số lane; mỗi kết quả có đúng một nơi để đi.",
+        flow("sync", {
+            alt: "Các chỉnh sửa từ form công việc được ghi vào một outbox IndexedDB theo thứ tự. Sync client gửi job-17 và job-18 trước vì maxInFlight là 2, rồi job-21 khi có slot trống. API jobs khử trùng lặp theo mutation id và các mutation thành công rời outbox. job-30 nhận lỗi 503 nên ở lại outbox cho lần flush sau.",
+            caption: "Một lane cho mỗi bản ghi giữ các chỉnh sửa của một công việc theo đúng thứ tự và maxInFlight giới hạn số lane; thành công rời outbox, lỗi tạm thời ở lại.",
+            poster: "sync-client-architecture",
+            text: {
+                title: "Một lane cho mỗi công việc qua outbox",
+                "nodes.form": "Form công việc",
+                "links.form-outbox": "ghi",
+                "links.outbox-client": "đọc",
+                "steps.0.caption": "Các chỉnh sửa được commit cục bộ và ghi vào outbox IndexedDB, theo đúng thứ tự kỹ thuật viên đã làm.",
+                "steps.1.caption": "Sync client chạy một lane cho mỗi công việc, tối đa maxInFlight = 2 cùng lúc: job-17 và job-18 được gửi đi, job-21 chờ một slot trống.",
+                "steps.1.beats.0.mark": "đang bay",
+                "steps.1.beats.1.mark": "đang bay",
+                "steps.2.caption": "API khử trùng lặp theo mutation id. Các mutation thành công bị xóa khỏi outbox, và job-21 nhận một slot trống.",
+                "steps.2.beats.0.effect": "khử trùng lặp theo id",
+                "steps.2.beats.3.mark": "đang bay",
+                "steps.3.caption": "job-21 thành công và rời outbox. job-30 nhận lỗi 503, một lỗi tạm thời: nó ở lại outbox cho lần flush sau.",
+                "steps.3.beats.2.mark": "đang bay",
+                "steps.3.beats.3.effect": "503, lane bị giữ",
+                "steps.3.beats.3.mark": "giữ cho lần flush sau",
+            },
         }),
         p("Hai chi tiết quyết định thành bại:"),
         bullets([
