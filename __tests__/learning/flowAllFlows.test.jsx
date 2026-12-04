@@ -32,7 +32,7 @@ describe.each(files)("%s", (file) => {
         flow.steps.forEach((_, i) => {
             const { container, unmount } = render(<svg><LaneScene flow={flow} scene={lanesAt(tl, lanesRestTime(tl, i))} /></svg>);
             const drawn = [...container.querySelectorAll("path.flow_strip, g.flow_stag")]
-                .concat([...container.querySelectorAll("text.flow_floor")].filter((t) => / ms$/.test(t.textContent)).map((t) => t.parentNode));
+                .concat([...container.querySelectorAll("line.flow_tick")].map((l) => l.parentNode)); // a tick's group: its line and its label
             expect(drawn.length).toBe(flow.lanes.length * 2 + flow.span / flow.tick + 1);
             for (const el of drawn) expect(+el.getAttribute("opacity"), `step ${i + 1}`).toBeGreaterThanOrEqual(0.99);
             unmount();
