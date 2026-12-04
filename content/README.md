@@ -18,13 +18,14 @@ courses/<course>/
   course.json                    course, modules and lessons (lesson.sanityId = Sanity _id)
   cover.svg                      course cover, 1600x900 (16:9); upload-media.mjs writes its URL to course.json "image" (course.local.json locally)
   <NN-lesson>/
-    lesson.source.mjs            narrative (helpers: h2, p, code, callout, image, challenge ...)
+    lesson.source.mjs            narrative (helpers: h2, p, code, callout, image, flow, challenge ...)
     lesson.<locale>.mjs          optional translated narrative (see "Bản dịch"), e.g. lesson.vi.mjs
     challenges.json              challenges, quiz questions, coding config and tests
     challenges/<id>/             solution.<ext> (with @piece blocks), starter.<ext> + pieces.json (written by build-pieces.mjs,
                                  commit them), distractors/*.<ext> (wrong pieces), variants/*.<ext> (known-wrong answers),
                                  harness.js (javascript and config files)
     diagrams/*.svg               lesson diagrams
+    flows/<name>.mjs             animated flow diagram, used by flow("<name>", { alt, caption, poster, text }) in the lesson files
     starter-template/            optional local lab (zipped and uploaded)
     videos/*.mp4|webm            optional lesson videos (Git LFS, max 200 MB)
     assets.json                  written by upload-media.mjs in production (commit it)
@@ -36,6 +37,11 @@ courses/<course>/
   course.<locale>.json           optional translation (see "Bản dịch"), e.g. course.vi.json
   course.local.json              written by upload-media.mjs <course folder> outside production (git-ignored)
 ```
+
+In `lesson.<locale>.mjs`, `flow(name, { ..., text })` translates a flow: `text` maps a key (`title`, `nodes.<id>`,
+`resources.<nodeId>`, `links.<from>-<to>`, `steps.<i>.caption`, `steps.<i>.effect`, `steps.<i>.resource.<nodeId>`) to the translated string.
+A string may stay in English only if its English value is listed in the flow's `keep`; otherwise the build stops with `no translation for "<key>"`.
+The build validates the flow in English and again after translation (label length, free spot for every tag, arrow length).
 
 A course created before this pipeline sets `"existing": true` in `course.json` (only the
 fields in `update` are written) and `"existing": true` on each old lesson, which the seed

@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-nodejs-hp-2-3",
     title: "Transactional outbox & idempotent consumers",
     slug: { _type: "slug", current: "transactional-outbox-idempotent-consumers" },
@@ -77,9 +77,10 @@ async function confirmTopup(pool, topup) {
         client.release();
     }
 }`, "src/topups/confirm.js"),
-        image("outbox-relay-consumer", {
+        flow("outbox", {
             alt: "The top-up API writes the top-up and an outbox row in one PostgreSQL transaction. A relay polls the outbox and publishes to Kafka keyed by walletId. The wallet consumer inserts into processed_messages and updates the wallet in one transaction.",
             caption: "Two transactions, one on each side of the broker. The relay in between may publish an event more than once.",
+            poster: "outbox-relay-consumer",
         }),
 
         h2("4. The relay: at-least-once, in order"),

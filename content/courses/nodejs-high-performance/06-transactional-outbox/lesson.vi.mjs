@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Transactional outbox & consumer idempotent",
     description:
         "Một lần deploy khởi động lại service nạp tiền giữa COMMIT và publish, và 312 lần nạp tiền đã thanh toán không bao giờ tới được ví. Bạn sẽ sửa dual write bằng một transactional outbox và một relay, rồi làm cho consumer idempotent để cơ chế phân phối at-least-once không bao giờ cộng tiền vào một ví hai lần.",
@@ -74,9 +74,29 @@ async function confirmTopup(pool, topup) {
         client.release();
     }
 }`, "src/topups/confirm.js"),
-        image("outbox-relay-consumer", {
+        flow("outbox", {
             alt: "API nạp tiền ghi lần nạp tiền và một hàng outbox trong một transaction PostgreSQL. Một relay poll outbox và publish lên Kafka với key là walletId. Wallet consumer insert vào processed_messages và cập nhật ví trong một transaction.",
             caption: "Hai transaction, mỗi bên broker một cái. Relay ở giữa có thể publish một event nhiều hơn một lần.",
+            poster: "outbox-relay-consumer",
+            text: {
+                title: "Từ dual write tới outbox",
+                "nodes.client": "Khách hàng",
+                "steps.0.caption": "Thiết kế ban đầu: API ghi vào PostgreSQL, rồi tự publish event sang Kafka.",
+                "steps.1.caption": "Một khách hàng nạp 200.000đ.", "steps.1.effect": "nhận request",
+                "steps.2.caption": "API kiểm tra lần nạp tiền.", "steps.2.effect": "đang xử lý",
+                "steps.3.caption": "API insert lần nạp tiền và commit.",
+                "steps.4.caption": "Một lần deploy khởi động lại service giữa COMMIT và publish. Event bị mất: khách đã trả tiền mà ví không bao giờ được cộng.", "steps.4.effect": "service bị restart",
+                "steps.5.caption": "Cách sửa: API không còn ghi vào Kafka.",
+                "steps.6.caption": "Thêm bảng outbox trong cùng database, và một relay đọc bảng đó.",
+                "steps.7.caption": "Khách hàng nạp tiền lần nữa.", "steps.7.effect": "nhận request",
+                "steps.8.caption": "Một transaction: INSERT vào topups và INSERT vào outbox. Cả hai hàng cùng commit hoặc cùng không.", "steps.8.effect": "commit cả hai hàng",
+                "steps.9.caption": "API trả lời khách hàng. Kafka chưa tham gia.",
+                "steps.10.caption": "Relay chạy theo timer và hỏi database các hàng chưa publish.", "steps.10.effect": "đang poll outbox",
+                "steps.11.caption": "Relay nhận hàng outbox.", "steps.11.effect": "1 hàng outbox",
+                "steps.12.caption": "Relay publish WalletCredited, key là walletId.", "steps.12.effect": "đã vào hàng đợi",
+                "steps.13.caption": "Wallet consumer nhận event.", "steps.13.effect": "đang xử lý",
+                "steps.14.caption": "Consumer cộng tiền vào ví. Service chết lúc nào thì event vẫn còn trong outbox.", "steps.14.effect": "ví +200.000",
+            },
         }),
 
         h2("4. Relay: at-least-once, theo thứ tự"),
