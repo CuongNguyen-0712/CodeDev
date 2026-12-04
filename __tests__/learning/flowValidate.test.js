@@ -165,3 +165,13 @@ describe("validateFlow err tone (spec: a mark or move may tint an item red)", ()
     it("still rejects err as a row tone", () => expect(badCells((f) => { f.rows[0].tone = "err"; })).toThrow('unknown tone "err"'));
 });
 
+describe("validateFlow cell placement", () => {
+    const dlq = (f) => f.rows.push({ id: "dlq", label: "dlq", tone: "muted", at: [3.5, 1], dir: "-x", size: 2 });
+    it("rejects a move onto an occupied slot", () => expect(badCells((f) => { dlq(f); f.steps = [setup, { caption: "1", push: { row: "jobs", item: "m1" } }, { caption: "2", put: { row: "dlq", slot: 0, item: "m2" } }, { caption: "3", move: { item: "m1", row: "dlq", slot: 0 } }]; })).toThrow("step 3: move: slot is taken"));
+    it("rejects a push or put of an item already on stage", () => {
+        expect(badCells((f) => { f.steps = [setup, { caption: "1", push: { row: "jobs", item: "m1" } }, { caption: "2", push: { row: "jobs", item: "m1" } }]; })).toThrow('step 2: push: item "m1" is already on stage');
+        expect(badCells((f) => { f.steps = [setup, { caption: "1", push: { row: "jobs", item: "m1" } }, { caption: "2", put: { row: "jobs", slot: 2, item: "m1" } }]; })).toThrow('step 2: put: item "m1" is already on stage');
+    });
+    it("lets an item that left the stage come back", () => expect(badCells((f) => { f.steps = [setup, { caption: "1", push: { row: "jobs", item: "m1" } }, { caption: "2", pop: { row: "jobs" } }, { caption: "3", push: { row: "jobs", item: "m1" } }]; })).not.toThrow());
+    it("walks the cells of a flow with items but no rows", () => expect(badCells((f) => { f.rows = []; f.links = []; f.steps = [{ caption: "start", add: ["a", "w"] }, { caption: "1", mark: { item: "m1", state: "ok" } }]; })).toThrow('step 1: item "m1" is not on stage'));
+});
