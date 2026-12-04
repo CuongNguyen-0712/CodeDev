@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     _id: "lesson-dce-3-3",
     title: "Eventual consistency users can live with",
     slug: { _type: "slug", current: "eventual-consistency-users-can-live-with" },
@@ -28,6 +28,10 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
 14:02:31.420  certificates CRT-2026-08812 issued for e_9001`, "trace 7b1e..., learner u_17"),
         p("The system did exactly what it was designed to do: the certificate exists 24 seconds after the completion. The bug is in what the page **said** at 14:02:08. \"You have no certificates yet\" was false - the learner had earned one - and it pushed people to retry, to write to support, and support to act on it."),
 
+        flow("lag", {
+            "alt": "A timeline in seconds with four lanes. The progress service commits the completion and the outbox publishes the event. At 1.3 s the web page shows no certificates. The certificates consumer, 23 s behind, receives the event at 24 s and issues the certificate 24 seconds after the completion.",
+            "caption": "Nothing failed, but the page said \"none\" while the certificate was still on its way."
+        }),
         h2("2. What eventual consistency means to a user"),
         p("A system is eventually consistent when, if no new writes arrive, every copy and every read model converges to the same state. Two things are missing from that definition, and users notice both:"),
         bullets([

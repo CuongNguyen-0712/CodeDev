@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     title: "Nhất quán cuối cùng mà người dùng chấp nhận được",
     description:
         "Người học hoàn thành một khóa học, mở trang chứng chỉ và đọc thấy \"Bạn chưa có chứng chỉ nào\" - chứng chỉ tới 20 giây sau, khi bộ phận hỗ trợ đã cấp bản trùng bằng tay. Bạn sẽ học nhất quán cuối cùng có nghĩa là gì với người dùng, cách cho người vừa thực hiện thay đổi đọc được chính dữ liệu mình vừa ghi (read-your-writes), cách hiển thị trạng thái đang chờ thay vì một trạng thái sai, cách giới hạn và đo độ cũ của dữ liệu từ đầu tới cuối, và dữ liệu nào không bao giờ được nhất quán cuối cùng: thanh toán, số dư và tính duy nhất của lượt đăng ký học.",
@@ -25,6 +25,22 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => (
 14:02:31.420  certificates CRT-2026-08812 issued for e_9001`, "trace 7b1e..., learner u_17"),
         p("Hệ thống đã làm đúng những gì nó được thiết kế để làm: chứng chỉ tồn tại 24 giây sau lúc hoàn thành. Lỗi nằm ở điều trang web **nói** lúc 14:02:08. \"Bạn chưa có chứng chỉ nào\" là sai - người học đã đạt được một chứng chỉ - và nó đẩy người dùng bấm lại, viết cho bộ phận hỗ trợ, rồi bộ phận hỗ trợ hành động theo đó."),
 
+        flow("lag", {
+            "alt": "Một dòng thời gian tính bằng giây với bốn làn. Service progress commit việc hoàn thành và outbox publish event. Ở giây 1,3 trang web hiển thị chưa có chứng chỉ. Consumer certificates, chậm 23 s, nhận event ở giây 24 và cấp chứng chỉ 24 giây sau khi hoàn thành.",
+            "caption": "Không có gì thất bại, nhưng trang đã báo \"chưa có\" trong khi chứng chỉ vẫn đang trên đường tới.",
+            "text": {
+                "title": "Một trang đọc quá sớm",
+                "events.0.label": "đã hoàn thành",
+                "events.1.label": "đã publish",
+                "events.2.label": "chưa có chứng chỉ",
+                "events.3.label": "đã nhận",
+                "events.4.label": "đã cấp",
+                "spans.0.label": "độ trễ",
+                "steps.0.caption": "Số giây sau 14:02:07. Service progress commit việc hoàn thành và outbox publish enrollment.completed.",
+                "steps.1.caption": "Người học mở trang ở giây 1,3: \"You have no certificates yet\". Điều đó sai, nhưng chưa có gì thất bại.",
+                "steps.2.caption": "Consumer certificates chậm 23 s. Nó nhận event ở giây 24 và cấp chứng chỉ 24 giây sau khi hoàn thành."
+            }
+        }),
         h2("2. Nhất quán cuối cùng có nghĩa là gì với người dùng"),
         p("Một hệ thống nhất quán cuối cùng khi, nếu không có lần ghi mới nào tới, mọi bản sao và mọi read model đều hội tụ về cùng một trạng thái. Định nghĩa đó thiếu hai điều, và người dùng nhận ra cả hai:"),
         bullets([
