@@ -47,11 +47,11 @@ export class PointsAwardedConsumer {
 10:00:07.010  wallet-1  SIGTERM, left the group without committing
 10:00:09.480  wallet-2  assigned points-3, starting at offset 4813
 10:00:09.512  wallet-2  processed 4813, 4814, 4815`, "consumer group logs"),
-        p("wallet-1 had already run the UPDATEs for 4813 to 4815 in PostgreSQL. It never told the broker. wallet-2 started where the broker's record ended and ran them again. The database shows the result. The points service keeps its own table of awarded points, so the expected balance can be recomputed:"),
         flow("redelivery", {
             "alt": "A timeline with two lanes. wallet-1 adds points for events 4813 to 4815, then gets SIGTERM before committing the offsets. wallet-2 starts at offset 4813 and adds the same points again.",
             "caption": "Offsets were not committed when the pod stopped, so wallet-2 handled the same events again and the points were added twice."
         }),
+        p("wallet-1 had already run the UPDATEs for 4813 to 4815 in PostgreSQL. It never told the broker. wallet-2 started where the broker's record ended and ran them again. The database shows the result. The points service keeps its own table of awarded points, so the expected balance can be recomputed:"),
         code("sql", `
 SELECT w.user_id, w.balance, a.awarded, w.balance - a.awarded AS extra
 FROM wallets w

@@ -44,7 +44,6 @@ export class PointsAwardedConsumer {
 10:00:07.010  wallet-1  SIGTERM, left the group without committing
 10:00:09.480  wallet-2  assigned points-3, starting at offset 4813
 10:00:09.512  wallet-2  processed 4813, 4814, 4815`, "consumer group logs"),
-        p("wallet-1 đã chạy các lệnh UPDATE cho 4813 tới 4815 trong PostgreSQL. Nó chưa bao giờ báo cho broker. wallet-2 bắt đầu ở nơi ghi nhận của broker kết thúc và chạy chúng lần nữa. Database cho thấy kết quả. Service điểm giữ bảng riêng về các lần cộng điểm, nên có thể tính lại số dư mong đợi:"),
         flow("redelivery", {
             "alt": "Một dòng thời gian với hai làn. wallet-1 cộng điểm cho các event 4813 đến 4815, rồi nhận SIGTERM trước khi commit offset. wallet-2 bắt đầu từ offset 4813 và cộng cùng số điểm đó lần nữa.",
             "caption": "Offset chưa được commit khi pod dừng, nên wallet-2 xử lý lại cùng các event và điểm bị cộng hai lần.",
@@ -57,6 +56,7 @@ export class PointsAwardedConsumer {
                 "steps.2.caption": "wallet-2 bắt đầu từ offset 4813 và cộng cùng số điểm đó lần thứ hai."
             }
         }),
+        p("wallet-1 đã chạy các lệnh UPDATE cho 4813 tới 4815 trong PostgreSQL. Nó chưa bao giờ báo cho broker. wallet-2 bắt đầu ở nơi ghi nhận của broker kết thúc và chạy chúng lần nữa. Database cho thấy kết quả. Service điểm giữ bảng riêng về các lần cộng điểm, nên có thể tính lại số dư mong đợi:"),
         code("sql", `
 SELECT w.user_id, w.balance, a.awarded, w.balance - a.awarded AS extra
 FROM wallets w
