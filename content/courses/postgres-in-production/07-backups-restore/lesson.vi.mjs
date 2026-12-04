@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Backup và một lần khôi phục bạn đã thử",
     description:
         "Một migration có WHERE sai đã xóa 9.000 đơn hàng đã giao lúc 14:05, và backup duy nhất team biết cách khôi phục là bản pg_dump đêm qua: 12 giờ đơn hàng sẽ mất theo nó. Bạn sẽ học backup logic và backup vật lý, WAL archiving và point-in-time recovery, RPO và RTO, rồi viết công cụ lập kế hoạch khôi phục mà kỹ sư trực chạy sau một lần ghi sai.",
@@ -40,6 +40,20 @@ $ ls -lh /backup
             "**RPO và RTO.** Recovery point objective là bạn được phép mất bao nhiêu dữ liệu (khoảng cách giữa điểm đích và sự cố); recovery time objective là lần khôi phục được phép kéo dài bao lâu (sao chép base backup cộng với phát lại nhiều giờ WAL). Một WAL archive có lỗ hổng sẽ dừng việc phát lại tại lỗ hổng đó; một base backup nằm ngoài thời hạn lưu giữ thì đã mất.",
             "**Một backup là một lần khôi phục bạn đã bấm giờ.** Cho tới khi một buổi diễn tập khôi phục đã chạy từ đầu đến cuối và được đo, RTO là một phỏng đoán và RPO là một hy vọng.",
         ]),
+
+        flow("pitr", {
+            alt: "Dòng thời gian từ 0 đến 15 giờ. Lúc 02:00 có một pg_dump và một base backup, và WAL được archive từ đó trở đi. DELETE lỗi xóa 9.000 đơn xảy ra lúc 14:05:12, và một lần restore replay base backup cộng WAL tới 14:05:11.",
+            caption: "Một base backup cộng WAL kể từ khi nó bắt đầu có thể replay tới bất kỳ thời điểm nào, ở đây là một giây trước DELETE.",
+            text: {
+                "title": "Base backup cộng replay WAL",
+                "lanes.restore": "khôi phục",
+                "events.0.label": "dump 40 GB",
+                "spans.0.label": "archive liên tục",
+                "steps.0.caption": "Lúc 02:00, pg_dump hằng đêm chạy, và database được quản lý chụp base backup hằng ngày.",
+                "steps.1.caption": "Từ đó mọi WAL segment hoàn tất đều được archive. Một base backup cộng WAL kể từ khi nó bắt đầu có thể replay tới thời điểm tùy chọn: một giây trước commit lỗi, 14:05:11.",
+                "steps.2.caption": "Lúc 14:05:12, lệnh DELETE xóa 9.000 đơn. Chỉ restore bản dump thì mất mọi đơn từ 02:00; replay tới 14:05:11 không mất đơn nào trước DELETE.",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         p("Database được quản lý vốn đã archive WAL liên tục và lấy một base backup mỗi ngày. Rice Rocket khôi phục sang một instance mới tại một giây trước lệnh DELETE, tạm dừng ở đó, và sao chép các hàng trở lại:"),

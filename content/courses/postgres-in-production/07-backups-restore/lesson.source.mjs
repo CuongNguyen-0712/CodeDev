@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-pgp-4-1",
     title: "Backups and a restore you have tested",
     slug: { _type: "slug", current: "postgres-backups-point-in-time-restore" },
@@ -44,6 +44,11 @@ $ ls -lh /backup
             "**RPO and RTO.** The recovery point objective is how much data you may lose (the gap between the target and the incident); the recovery time objective is how long the restore may take (copying the base backup plus replaying hours of WAL). A WAL archive with a hole stops the replay at the hole; a base backup outside its retention window is gone.",
             "**A backup is a restore you have timed.** Until a restore drill has run end to end and been measured, the RTO is a guess and the RPO is a hope.",
         ]),
+
+        flow("pitr", {
+            alt: "A timeline from 0 to 15 hours. At 02:00 a pg_dump and a base backup are taken, and WAL is archived from then on. The bad DELETE of 9,000 orders lands at 14:05:12, and a restore replays the base backup plus WAL up to 14:05:11.",
+            caption: "A base backup plus the WAL since it started can be replayed to any moment, here one second before the DELETE.",
+        }),
 
         h2("Apply it in the project"),
         p("The managed database already archives WAL continuously and takes a daily base backup. Rice Rocket restores to a new instance one second before the DELETE, pauses there, and copies the rows back:"),
