@@ -46,7 +46,7 @@ function triage(pod, events, logs) {
         ]),
 
         flow("crashloop", {
-            alt: "The kubelet runs the api container. The container is OOM-killed with exit code 137, the kubelet saves it as lastState, waits with a growing back-off, restarts the container, and the pod status shows CrashLoopBackOff. Events record Killing and BackOff.",
+            alt: "The kubelet runs the api container. The container is OOM-killed with exit code 137, the kubelet saves it as lastState, waits with a growing back-off, restarts the container, and the pod status shows CrashLoopBackOff. Events record BackOff.",
             caption: "state is now, lastState is the run that died, and events say what the kubelet did.",
         }),
 

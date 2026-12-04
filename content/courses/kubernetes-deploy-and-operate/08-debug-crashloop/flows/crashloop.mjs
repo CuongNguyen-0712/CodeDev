@@ -1,6 +1,6 @@
 export default {
     title: "A container that keeps crashing",
-    keep: ["kubelet", "Events", "OOMKilled, exit 137", "CrashLoopBackOff", "lastState", "Killing, BackOff"],
+    keep: ["kubelet", "Events", "OOMKilled, exit 137", "CrashLoopBackOff", "lastState", "BackOff"],
     nodes: [
         { id: "api", kind: "service", label: "api container", icon: "server", at: [0, 2] },
         { id: "kubelet", kind: "service", label: "kubelet", icon: "repeat", at: [3, 2] },
@@ -27,7 +27,7 @@ export default {
           send: { from: "kubelet", to: "api", kind: "req" }, effect: { node: "api", state: "err", label: "OOMKilled, exit 137" } },
         { caption: "Now state says waiting, reason CrashLoopBackOff. That is a back-off, not a cause: the cause is in lastState.",
           send: { from: "kubelet", to: "status", kind: "evt" }, effect: { node: "status", state: "err", label: "CrashLoopBackOff" } },
-        { caption: "Events say what the kubelet did, such as Killing and BackOff. They expire after about an hour.",
-          send: { from: "kubelet", to: "events", kind: "evt" }, effect: { node: "events", state: "ok", label: "Killing, BackOff" } },
+        { caption: "Events record the back-off as a BackOff event. They expire after about an hour.",
+          send: { from: "kubelet", to: "events", kind: "evt" }, effect: { node: "events", state: "ok", label: "BackOff" } },
     ],
 };

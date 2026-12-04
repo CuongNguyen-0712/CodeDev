@@ -42,7 +42,7 @@ function triage(pod, events, logs) {
         ]),
 
         flow("crashloop", {
-            alt: "Kubelet chạy container api. Container bị OOM-killed với exit code 137, kubelet lưu nó vào lastState, chờ với back-off tăng dần, khởi động lại container, và status của pod hiện CrashLoopBackOff. Events ghi Killing và BackOff.",
+            alt: "Kubelet chạy container api. Container bị OOM-killed với exit code 137, kubelet lưu nó vào lastState, chờ với back-off tăng dần, khởi động lại container, và status của pod hiện CrashLoopBackOff. Events ghi BackOff.",
             caption: "state là bây giờ, lastState là lần chạy đã chết, và events cho biết kubelet đã làm gì.",
             text: {
                 title: "Một container cứ crash liên tục",
@@ -55,7 +55,7 @@ function triage(pod, events, logs) {
                 "steps.4.caption": "Một container cứ thoát liên tục không được khởi động lại ngay: kubelet chờ 10s, 20s, 40s và cứ thế, tối đa 5 phút.", "steps.4.effect": "back-off 10s",
                 "steps.5.caption": "Rồi nó khởi động lại container, và lần chạy mới thất bại y như vậy.",
                 "steps.6.caption": "Giờ state ghi waiting, reason CrashLoopBackOff. Đó là một back-off, không phải nguyên nhân: nguyên nhân nằm trong lastState.",
-                "steps.7.caption": "Events cho biết kubelet đã làm gì, như Killing và BackOff. Chúng hết hạn sau khoảng một giờ.",
+                "steps.7.caption": "Events ghi lại back-off dưới dạng event BackOff. Chúng hết hạn sau khoảng một giờ.",
             },
         }),
 
