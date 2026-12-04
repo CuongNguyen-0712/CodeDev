@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-jrm-2-1",
     title: "Idempotency keys for payment callbacks",
     slug: { _type: "slug", current: "java-idempotency-keys-payments" },
@@ -38,6 +38,11 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
             "**Keep only final answers.** A 201 or a 402 (card declined) will be the same on retry, so keep it. A 5xx means the work did not happen (or must be retried): drop the key so the retry runs again.",
             "**Expire keys.** Keep them as long as a client may still retry (24 hours is common), then delete them; a retention job keeps the table small.",
         ]),
+
+        flow("claim", {
+            alt: "A customer app sends POST /payments with an Idempotency-Key. payment-service claims the key in PostgreSQL, charges the card and stores the 201. The answer is lost, the app retries with the same key, and payment-service returns the stored answer without a second charge.",
+            caption: "A repeated key gets the stored answer instead of a second charge.",
+        }),
 
         h2("Apply it in the project"),
         code("sql", `

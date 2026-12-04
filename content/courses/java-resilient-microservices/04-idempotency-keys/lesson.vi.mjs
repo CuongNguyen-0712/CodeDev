@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Idempotency key cho callback thanh toán",
     description:
         "Rice Rocket trừ tiền khách hai lần khi app thử lại một lần thanh toán trên mạng chập chờn, và xử lý một callback hoàn tiền hai lần vì nhà cung cấp gửi nó hai lần cùng lúc. Bạn sẽ học cách một idempotency key biến các lần thử lại và các lần phân phối trùng lặp thành một tác động duy nhất: chiếm key trước, so sánh request, trả lời bản trùng lặp, chỉ giữ các câu trả lời cuối cùng, và cho key hết hạn.",
@@ -34,6 +34,30 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
             "**Chỉ giữ các câu trả lời cuối cùng.** Một 201 hay một 402 (thẻ bị từ chối) sẽ giống hệt khi thử lại, nên hãy giữ nó. Một 5xx nghĩa là việc chưa xảy ra (hoặc phải được thử lại): xóa key để lần thử lại chạy lại.",
             "**Cho key hết hạn.** Giữ chúng chừng nào client còn có thể thử lại (24 giờ là phổ biến), rồi xóa; một job dọn dẹp giữ cho bảng nhỏ gọn.",
         ]),
+
+        flow("claim", {
+            alt: "Một ứng dụng khách gửi POST /payments với Idempotency-Key. payment-service claim key trong PostgreSQL, trừ tiền thẻ và lưu 201. Câu trả lời bị mất, ứng dụng thử lại với cùng key, và payment-service trả về câu trả lời đã lưu mà không trừ tiền lần thứ hai.",
+            caption: "Một key lặp lại nhận câu trả lời đã lưu thay vì bị trừ tiền lần thứ hai.",
+            text: {
+                "title": "Request thứ hai cùng một key",
+                "nodes.app": "Ứng dụng khách",
+                "steps.0.caption": "Ứng dụng tạo một UUID khi người dùng bấm Thanh toán và gửi nó làm Idempotency-Key của POST /payments.",
+                "steps.1.caption": "Request tới payment-service.",
+                "steps.1.effect": "request đầu tiên",
+                "steps.2.caption": "Nó claim key trước: INSERT (key, request hash) với unique constraint trên key.",
+                "steps.2.effect": "đã claim key",
+                "steps.3.caption": "Sau đó nó trừ tiền thẻ và lưu status 201 cùng response body vào hàng của key.",
+                "steps.3.effect": "đã lưu 201",
+                "steps.4.caption": "Câu trả lời bị mất trên đường về: ứng dụng không bao giờ nhận được nó.",
+                "steps.4.effect": "không có phản hồi",
+                "steps.5.caption": "Ứng dụng thử lại với cùng key.",
+                "steps.5.effect": "lại cùng key",
+                "steps.6.caption": "Lệnh claim thấy key đã có sẵn, và hàng đó chứa một câu trả lời đã hoàn tất.",
+                "steps.6.effect": "key đã tồn tại",
+                "steps.7.caption": "payment-service trả về câu trả lời đã lưu mà không trừ tiền lần nữa.",
+                "steps.7.effect": "201, trừ một lần",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         code("sql", `
