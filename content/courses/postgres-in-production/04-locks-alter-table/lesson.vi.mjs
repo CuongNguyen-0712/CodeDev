@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Lock chặn thao tác ghi: ALTER TABLE trong production",
     description:
         "Một migration chỉ cần 3 mili giây làm việc đã chặn mọi truy vấn trên bảng orders của Rice Rocket suốt hai phút, vì nó chờ lock của mình phía sau một báo cáo. Bạn sẽ học các mức lock mà DDL lấy, cách hàng đợi lock biến một statement đang chờ thành một sự cố ngừng dịch vụ, và dạng an toàn của các thay đổi phổ biến: lock_timeout, NOT VALID rồi VALIDATE, CREATE INDEX CONCURRENTLY và SET NOT NULL thông qua một ràng buộc CHECK.",
@@ -38,6 +38,24 @@ ALTER TABLE orders ADD COLUMN tip_vnd integer DEFAULT 0;`, "migrations/0051_orde
             "**Index.** `CREATE INDEX` giữ một lock SHARE (thao tác ghi bị chặn) trong suốt quá trình dựng; `CREATE INDEX CONCURRENTLY` cho phép ghi tiếp tục, mất nhiều thời gian hơn, và không thể chạy bên trong một transaction block. Nếu thất bại, nó để lại một index INVALID cần drop rồi thử lại.",
             "**Ghi lại bảng và đổi tên.** Phần lớn các thay đổi `ALTER COLUMN ... TYPE` ghi lại toàn bộ bảng; một lệnh đổi tên làm hỏng code vẫn đang chạy. Cả hai đều đi qua expand và contract (bài 3).",
         ]),
+
+        flow("queue", {
+            alt: "Dòng thời gian tính bằng giây với ba làn. Báo cáo hằng tuần đọc orders từ giây 0 đến giây 125. ALTER TABLE xin lock lúc giây 6 và phải chờ, và 214 truy vấn xếp hàng phía sau cho tới khi báo cáo xong và mọi thứ chạy.",
+            caption: "Một ALTER TABLE đang chờ đã chặn mọi truy vấn trên orders trong khoảng hai phút.",
+            text: {
+                "title": "ALTER TABLE chờ sau một báo cáo",
+                "lanes.report": "báo cáo",
+                "lanes.queries": "truy vấn",
+                "events.3.label": "214 đi qua",
+                "spans.0.label": "đang đọc orders",
+                "spans.1.label": "chờ lock",
+                "spans.2.label": "214 đang chờ",
+                "steps.0.caption": "Báo cáo doanh thu hằng tuần đang đọc orders, nên nó giữ một ACCESS SHARE lock.",
+                "steps.1.caption": "ALTER TABLE xin ACCESS EXCLUSIVE, xung đột với lệnh đọc của báo cáo. Nó phải chờ lock.",
+                "steps.2.caption": "Mọi truy vấn đến sau trên orders đều chờ phía sau ALTER, kể cả SELECT thường. Connection pool của api đầy các truy vấn đang chờ và health check bị timeout.",
+                "steps.3.caption": "Khi báo cáo chạy xong, ALTER chạy trong 3 ms và 214 truy vấn đang chờ đi qua cùng lúc. Khoảng hai phút gián đoạn cho 3 ms công việc.",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         p("Runner migration đặt một lock timeout cho mọi migration và thử lại statement nào bị timeout; công việc chậm được đưa ra khỏi lock gây chặn:"),

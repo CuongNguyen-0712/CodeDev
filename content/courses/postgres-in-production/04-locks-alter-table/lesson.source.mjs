@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-pgp-2-2",
     title: "Locks that block writes: ALTER TABLE in production",
     slug: { _type: "slug", current: "postgres-locks-alter-table" },
@@ -42,6 +42,11 @@ ALTER TABLE orders ADD COLUMN tip_vnd integer DEFAULT 0;`, "migrations/0051_orde
             "**Indexes.** `CREATE INDEX` holds a SHARE lock (writes blocked) for the whole build; `CREATE INDEX CONCURRENTLY` lets writes continue, takes longer, and cannot run inside a transaction block. If it fails it leaves an INVALID index to drop and retry.",
             "**Rewrites and renames.** Most `ALTER COLUMN ... TYPE` changes rewrite the table; a rename breaks the code that still runs. Both go through expand and contract (lesson 3).",
         ]),
+
+        flow("queue", {
+            alt: "A timeline in seconds with three lanes. The weekly report reads orders from 0 to 125 s. An ALTER TABLE asks for its lock at 6 s and waits, and 214 queries queue behind it until the report finishes and everything runs.",
+            caption: "One waiting ALTER TABLE blocked every query on orders for about two minutes.",
+        }),
 
         h2("Apply it in the project"),
         p("The migration runner sets a lock timeout for every migration and retries a statement that timed out; slow work moves out of the blocking lock:"),
