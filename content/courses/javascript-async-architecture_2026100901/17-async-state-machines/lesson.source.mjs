@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-js-6-2",
     title: "Modeling async flows as state machines",
     slug: { _type: "slug", current: "modeling-async-flows-as-state-machines" },
@@ -82,6 +82,10 @@ function render(state: SearchState) {
         image("request-state-machine", {
             alt: "State diagram with idle, loading, success, error and cancelled. FETCH goes from idle, success and cancelled to loading and from loading back to loading with a new request id. RESOLVE and REJECT with the current request id go to success and error. CANCEL goes from loading to cancelled. RETRY goes from error back to loading while attempts remain. A note says stale events return the same state object.",
             caption: "Arrows are the only legal moves. Anything else - including a response for an older request - leaves the state untouched.",
+        }),
+        flow("stale", {
+            alt: "A timeline with an events lane and a state lane. FETCH with request id 1 and then FETCH with id 2 move the state to loading twice. RESOLVE with id 2 moves it to success. RESOLVE with id 1 arrives later, is stale, and the state does not change.",
+            caption: "A response for an older request leaves the state untouched.",
         }),
         p("Written as a reducer, it is a `switch` on the event with a guard per case:"),
         code("javascript", `

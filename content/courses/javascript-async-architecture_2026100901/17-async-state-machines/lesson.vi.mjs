@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Mô hình hóa luồng bất đồng bộ thành máy trạng thái",
     description:
         "isLoading, isError, data và vài cờ nữa có thể tạo ra hàng chục tổ hợp - phần lớn là không thể xảy ra. Thay mớ boolean hỗn độn bằng các state, event tường minh và một hàm chuyển trạng thái thuần: bỏ qua response cũ, coi thử lại và hủy là các lần chuyển trạng thái, và kiểm thử được mà không cần mạng.",
@@ -79,6 +79,18 @@ function render(state: SearchState) {
         image("request-state-machine", {
             alt: "Sơ đồ trạng thái với idle, loading, success, error và cancelled. FETCH đi từ idle, success và cancelled đến loading, và từ loading quay lại loading với một request id mới. RESOLVE và REJECT mang request id hiện tại đi đến success và error. CANCEL đi từ loading đến cancelled. RETRY đi từ error quay lại loading khi vẫn còn lượt thử. Một ghi chú cho biết event cũ trả về chính object state đó.",
             caption: "Các mũi tên là những bước đi hợp lệ duy nhất. Mọi thứ khác - kể cả một response cho request cũ hơn - giữ nguyên state.",
+        }),
+        flow("stale", {
+            alt: "Một dòng thời gian với làn sự kiện và làn trạng thái. FETCH với request id 1 rồi FETCH với id 2 đưa trạng thái vào loading hai lần. RESOLVE với id 2 đưa nó sang success. RESOLVE với id 1 đến muộn, đã cũ, và trạng thái không thay đổi.",
+            caption: "Phản hồi của request cũ để nguyên trạng thái.",
+            text: {
+                "title": "Phản hồi cũ bị bỏ qua",
+                "lanes.events": "sự kiện",
+                "lanes.state": "trạng thái",
+                "steps.0.caption": "Một FETCH đưa máy vào loading với requestId 1. Trước khi phản hồi đến, người dùng hỏi lại: FETCH thứ hai thay thế nó với requestId 2.",
+                "steps.1.caption": "RESOLVE mang requestId 2, id của request hiện tại, nên loading chuyển thành success.",
+                "steps.2.caption": "Phản hồi chậm của request 1 đến với RESOLVE id 1. Id đó đã cũ, nên máy trả về chính đối tượng state cũ và màn hình giữ kết quả của request 2.",
+            },
         }),
         p("Viết dưới dạng reducer, nó là một `switch` trên event với một điều kiện chặn cho mỗi case:"),
         code("javascript", `
