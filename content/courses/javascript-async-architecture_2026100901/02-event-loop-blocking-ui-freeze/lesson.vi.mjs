@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Event loop bị chặn: tìm và chia nhỏ long task",
     description:
         "Một lần audit 500.000 dòng log ngay trong trình duyệt làm treo tab 7 giây: không thanh tiến trình, không nút Cancel, chỉ có hộp thoại \"Page Unresponsive\". Bạn sẽ học một long task chặn những gì, cách tìm ra nó, cách chia nó thành các phần nhỏ thật sự nhường lượt cho trình duyệt, và khi nào nên chuyển việc sang một Web Worker.",
@@ -87,6 +87,24 @@ async function runAudit(lines, chunkSize = 1000) {
         image("long-task-three-ways", {
             alt: "Ba dòng thời gian trong 8 giây. Một vòng lặp: một long task duy nhất dài 7 giây, một cú click Cancel phải chờ 6 giây. Chia phần và nhường lượt: hai mươi task ngắn với các lần paint xen giữa, cú click được xử lý trong vòng một phần. Web Worker: main thread vẫn rảnh với các lần paint đều đặn trong khi một worker thread làm 7 giây công việc.",
             caption: "Chia phần không làm audit nhanh hơn - nó tốn thêm vài phần trăm - nhưng nó tạo ra khoảng trống cho input và frame. Một worker đưa hẳn công việc ra khỏi main thread.",
+        }),
+        flow("click-wait", {
+            alt: "Một dòng thời gian 8 giây với ba làn. Một cú click Cancel đến ở giây thứ 1. Ở làn một vòng lặp, long task 7 giây khiến cú click chỉ chạy ở giây thứ 7. Ở làn chunks, cú click chạy trong một khoảng trống ở giây thứ 1 và audit kết thúc muộn hơn một chút.",
+            caption: "Cùng một cú click ở giây thứ 1: với một vòng lặp nó chờ 6 giây, với chunks nó chạy ngay.",
+            text: {
+                "title": "Một cú click trong lúc audit 7 giây",
+                "lanes.click": "click",
+                "lanes.loop": "một vòng lặp",
+                "lanes.chunks": "chunks",
+                "events.0.label": "Cancel",
+                "events.1.label": "click chạy",
+                "events.2.label": "click chạy",
+                "spans.0.label": "long task",
+                "spans.1.label": "chunks",
+                "steps.0.caption": "Ở giây thứ 1, người dùng bấm Cancel. Audit chia phần nhường lượt giữa các chunk 14-40 ms, nên cú click chạy ngay.",
+                "steps.1.caption": "Vòng lặp đơn là một task dài 7 giây: cú click phải chờ trong hàng đợi đến khi task kết thúc ở giây thứ 7.",
+                "steps.2.caption": "Audit chia chunk kết thúc muộn hơn một chút, vì mỗi lần nhường lượt tốn thêm vài phần trăm. Chia chunk không làm audit nhanh hơn, nó tạo chỗ cho cú click.",
+            },
         }),
         p("Lần thử chia phần đầu tiên của team được đưa lên kèm hai bug mà team tuân thủ phát hiện chỉ trong một ngày. Chúng là bài tập của bạn: harness đóng vai trình duyệt, gõ vào trang trong khi audit đang chạy, và kiểm tra rằng mọi lần gõ phím đều được xử lý giữa các phần."),
         challenge("chal_fix_102", "Một microtask không phải ranh giới task: hãy dùng yieldToMain được inject vào. Sau đó kiểm tra điều gì xảy ra với tiến độ khi số mục không phải bội số của chunkSize, và hàm có chờ thêm một lần sau phần cuối cùng hay không."),

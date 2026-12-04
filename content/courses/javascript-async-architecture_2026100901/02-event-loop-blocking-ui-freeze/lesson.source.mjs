@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-js-1-2",
     title: "Event loop blocking: finding and breaking up long tasks",
     slug: { _type: "slug", current: "event-loop-blocking-long-tasks" },
@@ -90,6 +90,10 @@ async function runAudit(lines, chunkSize = 1000) {
         image("long-task-three-ways", {
             alt: "Three timelines over 8 seconds. One loop: a single 7-second long task, a Cancel click waits 6 seconds. Chunks and yield: twenty short tasks with paints between them, the click is handled within one chunk. Web Worker: the main thread stays free with regular paints while a worker thread does 7 seconds of work.",
             caption: "Chunking does not make the audit faster - it costs a few percent - but it creates gaps for input and frames. A worker removes the work from the main thread altogether.",
+        }),
+        flow("click-wait", {
+            alt: "A timeline over 8 seconds with three lanes. A Cancel click arrives at second 1. In the one-loop lane the 7-second long task makes the click run only at second 7. In the chunks lane the click runs in a gap at second 1 and the audit ends a little later.",
+            caption: "The same click at second 1: with one loop it waits 6 seconds, with chunks it runs at once.",
         }),
         p("The team's first attempt at chunking shipped with two bugs that the compliance team found within a day. They are your exercise: the harness plays the browser, types into the page while the audit runs, and checks that every keystroke is handled between chunks."),
         challenge("chal_fix_102", "A microtask is not a task boundary: use the injected yieldToMain. Then check what happens to progress when the number of entries is not a multiple of chunkSize, and whether the function waits once more after the last chunk."),
