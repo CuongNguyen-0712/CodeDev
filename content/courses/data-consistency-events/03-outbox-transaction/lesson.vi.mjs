@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     title: "Transactional outbox: event nằm trong cùng commit",
     description:
         "Team ví áp dụng outbox và bảng xếp hạng bắt đầu hiện những số điểm mà không ví nào có: hàng outbox được lưu qua một repository gắn với một connection khác, nên nó tự commit riêng trong khi transaction của ví bị rollback. Bạn sẽ học \"cùng transaction\" nghĩa là gì trong code (một connection, một transaction handle), thiết kế bảng outbox (event id, aggregate, type, payload, thứ tự ghi, trạng thái), validate trước khi ghi, phát ra nhiều event từ một lệnh theo một thứ tự đáng tin cậy, và kiểm thử rằng một lệnh hoặc được commit đầy đủ cùng các event của nó hoặc không được commit gì cả.",
@@ -65,6 +65,23 @@ WHERE  o.event_type = 'points.awarded'
 
         h2("3. Ý tưởng cốt lõi: một transaction, một handle"),
         p("Transactional outbox thay \"ghi database, rồi nói chuyện với broker\" bằng \"ghi database hai lần, trong một commit\": các hàng nghiệp vụ và một hàng outbox cho mỗi event. Một relay (bài 2.1) publish outbox về sau. Mọi thứ làm nó đúng đều diễn ra bên trong lệnh:"),
+        flow("atomic", {
+            "alt": "Service điểm ghi hàng ví và một hàng outbox vào PostgreSQL trong một transaction. Một lần kiểm tra thất bại rollback cả hai; kiểm tra đạt thì commit cả hai. Chỉ khi đó relay mới thấy hàng outbox đang chờ.",
+            "caption": "Thay đổi ví và event của nó dùng chung một transaction: cả hai cùng có hoặc cả hai cùng không.",
+            "text": {
+                "title": "Một transaction, hai hàng",
+                "links.svc-db": "một transaction",
+                "links.db-relay": "hàng đang chờ",
+                "steps.0.caption": "Lệnh cộng điểm mở một transaction và ghi mọi hàng qua cùng một handle.",
+                "steps.1.caption": "Nó cập nhật ví và insert hàng outbox points.awarded trong transaction đó.",
+                "steps.1.effect": "ví + hàng outbox",
+                "steps.2.caption": "Nếu bước kiểm tra giới hạn số dư ném lỗi, cả hai hàng rollback cùng nhau. Không có event nào tồn tại.",
+                "steps.3.caption": "Khi các bước kiểm tra đạt, cả hai hàng commit bằng một COMMIT.",
+                "steps.3.effect": "cả hai hàng đã commit",
+                "steps.4.caption": "Chỉ đến lúc này relay mới tìm thấy hàng outbox đang chờ và publish nó.",
+                "steps.4.effect": "1 hàng outbox"
+            }
+        }),
         numbered([
             "**Mọi lần ghi đều đi qua transaction handle.** Với node-postgres đó là `PoolClient` đã chạy `BEGIN`; với TypeORM là `manager` được truyền vào callback (`manager.save`, `manager.getRepository(OutboxEvent)`); với Prisma là `tx` của `$transaction`; với Kysely là `trx`. Một repository được inject, một `pool.query` thứ hai hay một helper tự mở connection riêng đều là một transaction riêng, bất kể thụt lề nói gì.",
             "**Validate trước khi ghi, và từ chối bằng cách throw.** Một phép kiểm tra thất bại phải rollback mọi thứ lệnh đã làm. Return sớm khỏi callback sau một lần ghi dở dang sẽ commit lần ghi dở dang đó. Id được lấy sau khi validate; như mọi sequence của PostgreSQL, một id bị lấy bởi một transaction bị rollback sẽ mất luôn, nên id có thể có khoảng trống và không ai nên dựa vào việc chúng liên tiếp.",

@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     _id: "lesson-dce-1-3",
     title: "A transactional outbox: the event in the same commit",
     slug: { _type: "slug", current: "transactional-outbox-event-in-same-commit" },
@@ -68,6 +68,10 @@ WHERE  o.event_type = 'points.awarded'
 
         h2("3. Core idea: one transaction, one handle"),
         p("The transactional outbox replaces \"write the database, then talk to the broker\" with \"write the database twice, in one commit\": the business rows and one outbox row per event. A relay (lesson 2.1) publishes the outbox later. Everything that makes it correct happens inside the command:"),
+        flow("atomic", {
+            "alt": "The points service writes the wallet row and an outbox row to PostgreSQL in one transaction. A failed check rolls both back; a passing check commits both. Only then can the relay see the pending outbox row.",
+            "caption": "The wallet change and its event share one transaction: both exist or neither does."
+        }),
         numbered([
             "**Every write goes through the transaction handle.** With node-postgres that is the `PoolClient` that ran `BEGIN`; with TypeORM the `manager` passed to the callback (`manager.save`, `manager.getRepository(OutboxEvent)`); with Prisma the `tx` of `$transaction`; with Kysely the `trx`. An injected repository, a second `pool.query` or a helper that opens its own connection is a separate transaction, whatever the indentation says.",
             "**Validate before you write, and reject by throwing.** A failed check must roll back everything the command did. Returning early from the callback after a partial write commits the partial write. Ids are taken after validation; like any PostgreSQL sequence, an id taken by a transaction that rolls back is gone, so ids can have gaps and nobody should rely on them being contiguous.",
