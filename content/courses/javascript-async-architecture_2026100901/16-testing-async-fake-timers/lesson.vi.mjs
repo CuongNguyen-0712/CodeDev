@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Kiểm thử code bất đồng bộ một cách tất định",
     description:
         "Bài kiểm thử async kiểu ngủ rồi cầu may vừa chậm vừa flaky. Bạn sẽ học cách điều khiển thời gian bằng fake timer, hiểu vì sao đẩy đồng hồ tới không giống với xả hết promise, điều khiển thứ tự bằng deferred promise, kiểm thử việc hủy và rejection - và xây chiếc đồng hồ giả làm cho tất cả những điều đó hoạt động.",
@@ -103,6 +103,19 @@ test("retries once after 1 s", async () => {
         image("fake-timers-sync-vs-async", {
             alt: "Hai làn. Ở làn đồng bộ, đồng hồ nhảy từ 0 đến 3000 ms trong khi phần tiếp theo của promise lẽ ra lập lịch lần poll kế tiếp phải chờ đến sau lần đẩy đồng hồ. Ở làn async, lần đẩy đồng hồ tạm dừng sau mỗi timer, microtask chạy và lập lịch timer kế tiếp, và bốn lần poll xảy ra.",
             caption: "advanceTimersByTime bắn timer nhưng không bao giờ nhường lượt; advanceTimersByTimeAsync để các callback của promise chạy giữa các timer.",
+        }),
+        flow("advance", {
+            alt: "Một dòng thời gian 3000 ms với hai làn. Ở làn sync, đồng hồ nhảy đến 3000 ms mà không nhường lượt, nên phần tiếp theo của promise chỉ chạy sau khi advance kết thúc. Ở làn async, advance dừng lại sau mỗi timer, microtask lên lịch timer kế tiếp, và có bốn lần poll.",
+            caption: "Advance đồng bộ không bao giờ nhường lượt; bản async để callback của promise chạy giữa các timer.",
+            text: {
+                "title": "Tiến đồng hồ giả 3000 ms",
+                "lanes.sync": "advance đồng bộ",
+                "lanes.async": "advance bất đồng bộ",
+                "events.1.label": "microtask chạy",
+                "steps.0.caption": "Cả hai test đều tiến đồng hồ giả 3000 ms. Advance đồng bộ không bao giờ nhường lượt; bản async dừng sau mỗi timer để callback của promise chạy.",
+                "steps.1.caption": "Ở làn async, phần tiếp theo sau mỗi lần poll chạy và lên lịch timer kế tiếp, nên các lần poll đến ở 1000 và 2000 ms. Làn sync không có timer mới.",
+                "steps.2.caption": "Advance async kết thúc với bốn lần poll. Ở làn sync, phần tiếp theo chỉ chạy sau khi advance kết thúc, quá muộn cho mọi timer trong khoảng đó.",
+            },
         }),
         callout("tip", "Mặc định dùng các biến thể async",
             "Ưu tiên advanceTimersByTimeAsync, runAllTimersAsync và runOnlyPendingTimersAsync trong code dùng promise. Các biến thể đồng bộ chỉ an toàn khi mọi callback của timer hoàn toàn đồng bộ - và điều đó không còn đúng vào ngày ai đó thêm một await."),

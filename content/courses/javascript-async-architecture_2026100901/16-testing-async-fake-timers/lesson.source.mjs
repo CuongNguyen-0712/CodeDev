@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-js-6-1",
     title: "Testing async code deterministically",
     slug: { _type: "slug", current: "testing-async-code-deterministically" },
@@ -106,6 +106,10 @@ test("retries once after 1 s", async () => {
         image("fake-timers-sync-vs-async", {
             alt: "Two lanes. In the synchronous lane the clock jumps from 0 to 3000 ms while the promise continuation that would schedule the next poll waits until after the advance. In the async lane the advance pauses after each timer, the microtask runs and schedules the next timer, and four polls happen.",
             caption: "advanceTimersByTime fires timers but never yields; advanceTimersByTimeAsync lets promise callbacks run between timers.",
+        }),
+        flow("advance", {
+            alt: "A timeline over 3000 ms with two lanes. In the sync lane the clock jumps to 3000 ms without yielding, so the promise continuation runs only after the advance. In the async lane the advance pauses after each timer, the microtask schedules the next one, and four polls happen.",
+            caption: "The sync advance never yields; the async one lets promise callbacks run between timers.",
         }),
         callout("tip", "Default to the async variants",
             "Prefer advanceTimersByTimeAsync, runAllTimersAsync and runOnlyPendingTimersAsync in code that uses promises. The synchronous variants are only safe when every timer callback is fully synchronous - and that stops being true the day someone adds an await."),
