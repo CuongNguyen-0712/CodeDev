@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     title: "Tìm lỗi của AI: consumer cộng điểm hai lần",
     description:
         "Một trợ lý AI viết consumer của ví chỉ trong một prompt: validate event, cộng điểm trong một transaction, kiểm thử xanh. Sau một lần rebalance, điểm của người học bị nhân đôi. Bạn sẽ học cách đọc một consumer theo cách broker sẽ chạy nó, vì sao balance = balance + amount là lỗi còn transaction không phải bản sửa, những bản sửa tiếp theo mà trợ lý hay đưa ra và vì sao chúng thất bại (một Set trong bộ nhớ, Redis, offset, khử trùng lặp theo user và amount), hai thiết kế hiệu quả (một inbox hoặc một sổ cái có key là event id), cách sửa lại số dư, và lần sau nên yêu cầu gì trong prompt.",
@@ -45,6 +45,18 @@ export class PointsAwardedConsumer {
 10:00:09.480  wallet-2  assigned points-3, starting at offset 4813
 10:00:09.512  wallet-2  processed 4813, 4814, 4815`, "consumer group logs"),
         p("wallet-1 đã chạy các lệnh UPDATE cho 4813 tới 4815 trong PostgreSQL. Nó chưa bao giờ báo cho broker. wallet-2 bắt đầu ở nơi ghi nhận của broker kết thúc và chạy chúng lần nữa. Database cho thấy kết quả. Service điểm giữ bảng riêng về các lần cộng điểm, nên có thể tính lại số dư mong đợi:"),
+        flow("redelivery", {
+            "alt": "Một dòng thời gian với hai làn. wallet-1 cộng điểm cho các event 4813 đến 4815, rồi nhận SIGTERM trước khi commit offset. wallet-2 bắt đầu từ offset 4813 và cộng cùng số điểm đó lần nữa.",
+            "caption": "Offset chưa được commit khi pod dừng, nên wallet-2 xử lý lại cùng các event và điểm bị cộng hai lần.",
+            "text": {
+                "title": "Giao lại sau một lần deploy",
+                "events.0.label": "+điểm",
+                "events.2.label": "+điểm lần nữa",
+                "steps.0.caption": "Số giây sau 10:00:05. wallet-1 cộng điểm của các event 4813 đến 4815 vào ví; offset đã commit vẫn là 4813.",
+                "steps.1.caption": "wallet-1 nhận SIGTERM và rời group mà không commit các offset đó.",
+                "steps.2.caption": "wallet-2 bắt đầu từ offset 4813 và cộng cùng số điểm đó lần thứ hai."
+            }
+        }),
         code("sql", `
 SELECT w.user_id, w.balance, a.awarded, w.balance - a.awarded AS extra
 FROM wallets w
