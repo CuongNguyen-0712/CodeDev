@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { translateFlow, validateFlow } from "@/lib/flow/validate.mjs";
+
+const base = () => ({
+    title: "T", keep: ["SQL"],
+    nodes: [{ id: "a", kind: "service", label: "API", icon: "globe", at: [0, 2] }, { id: "b", kind: "store", label: "DB", at: [2, 2], resource: { kind: "table", label: "rows" } }, { id: "c", kind: "queue", label: "Q", at: [4, 2] }],
+    links: [{ from: "a", to: "b", kind: "sql", label: "SQL", both: true }, { from: "b", to: "c", kind: "event", label: "publish" }],
+    steps: [
+        { caption: "start", add: ["a", "b", "c"], connect: ["a-b", "b-c"] },
+        { caption: "write", send: { from: "a", to: "b", kind: "req" }, effect: { node: "b", state: "ok", label: "saved" } },
+    ],
+});
+const bad = (edit) => { const f = base(); edit(f); return () => validateFlow(f, "x"); };
+
+describe("validateFlow", () => {
+    it("accepts a valid flow", () => expect(validateFlow(base(), "x").nodes).toHaveLength(3));
+    it("rejects an unknown kind", () => expect(bad((f) => { f.nodes[0].kind = "blob"; })).toThrow('flow "x": unknown node kind "blob"'));
+    it("rejects an unknown icon", () => expect(bad((f) => { f.nodes[0].icon = "nope"; })).toThrow('unknown icon "nope"'));
+    it("rejects two nodes on one cell", () => expect(bad((f) => { f.nodes[1].at = [0, 2]; })).toThrow('nodes "a" and "b" share cell 0,2'));
+    it("rejects a label that will not fit the block", () => expect(bad((f) => { f.nodes[0].label = "x".repeat(19); })).toThrow("is longer than 18 characters"));
+    it("rejects blocks too close for an arrow", () => expect(bad((f) => { f.nodes[1].at = [1, 2]; })).toThrow('link "a-b" has no room for an arrow'));
+    it("rejects a flow with no steps", () => expect(bad((f) => { f.steps = []; })).toThrow("has no steps"));
+    it("rejects a non-positive step ms", () => expect(bad((f) => { f.steps[0].ms = 0; })).toThrow("step 0: ms must be a positive number"));
+    it("rejects a node with no label", () => expect(bad((f) => { f.nodes[2].label = ""; })).toThrow('node "c" has no label'));
+    it("rejects a step without a caption", () => expect(bad((f) => { f.steps[1].caption = ""; })).toThrow("step 1 has no caption"));
+    it("rejects an unknown link id", () => expect(bad((f) => { f.steps[0].connect = ["a-c"]; })).toThrow('step 0: unknown link "a-c"'));
+    it("rejects a send to a node not on stage", () => expect(bad((f) => { f.steps[0].add = ["a", "c"]; f.steps[0].connect = []; })).toThrow('step 1: node "b" is not on stage'));
+    it("rejects a send with no connected link", () => expect(bad((f) => { f.steps[0].connect = ["b-c"]; })).toThrow('step 1: no connected link between "a" and "b"'));
+    it("rejects a send against a one-way link", () => expect(bad((f) => { f.steps[1].send = { from: "c", to: "b", kind: "res" }; })).toThrow('step 1: link "b-c" is one-way'));
+    it("allows a reverse send over a two-way link", () => expect(bad((f) => { f.steps[1].send = { from: "b", to: "a", kind: "res" }; f.steps[1].effect = undefined; })).not.toThrow());
+});
+
+describe("translateFlow", () => {
+    const text = { title: "Tiêu đề", "nodes.a": "API", "nodes.b": "CSDL", "nodes.c": "Hàng đợi", "resources.b": "dòng", "links.b-c": "phát", "steps.0.caption": "bắt đầu", "steps.1.caption": "ghi", "steps.1.effect": "đã lưu" };
+    it("replaces every learner-visible string and leaves structure alone", () => {
+        const vi = translateFlow(base(), text, "vi", "x");
+        expect(vi.nodes[1]).toMatchObject({ id: "b", label: "CSDL", at: [2, 2], resource: { kind: "table", label: "dòng" } });
+        expect(vi.links[0].label).toBe("SQL"); // kept
+        expect(vi.steps[1]).toMatchObject({ caption: "ghi", effect: { node: "b", state: "ok", label: "đã lưu" } });
+    });
+    it("does not mutate the source flow", () => { const f = base(); translateFlow(f, text, "vi", "x"); expect(f.nodes[1].label).toBe("DB"); });
+    it("throws on a missing translation", () => { const { "steps.1.effect": _, ...rest } = text; expect(() => translateFlow(base(), rest, "vi", "x")).toThrow('no translation for "steps.1.effect"'); });
+    it("throws on a key that matches nothing", () => expect(() => translateFlow(base(), { ...text, "nodes.zz": "?" }, "vi", "x")).toThrow('unknown key "nodes.zz"'));
+});
