@@ -27,7 +27,7 @@ export default {
           ] },
         { caption: "m2 is a poison message: the worker fails on it, and m2 stays at the head of the queue.",
           send: { from: "jobs", to: "worker", kind: "req" }, effect: { node: "worker", state: "err", label: "failed" },
-          mark: { item: "m2", state: "err" } },
+          mark: { item: "m2", state: "err", tone: "err" } },
         { caption: "Retry 3 times. m3 and m4 behind it have to wait although nothing is wrong with them.",
           hold: { row: "jobs", label: "waiting" },
           beats: [1, 2, 3].map((n) => ({ send: { from: "jobs", to: "worker", kind: "req" }, effect: { node: "worker", state: "err", label: `retry ${n}/3` }, mark: { item: "m2", state: "err" } })) },

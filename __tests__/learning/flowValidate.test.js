@@ -156,3 +156,12 @@ describe("translateFlow cells", () => {
         expect(() => translateFlow(f, rest, "vi", "x")).toThrow('no translation for "steps.2.beats.0.mark"');
     });
 });
+
+describe("validateFlow err tone (spec: a mark or move may tint an item red)", () => {
+    it("accepts err as a mark tone and a move tone", () => {
+        expect(badCells((f) => { f.steps = [setup, { caption: "1", push: { row: "jobs", item: "m1" }, mark: { item: "m1", state: "err", tone: "err" } }]; })).not.toThrow();
+        expect(badCells((f) => { f.rows.push({ id: "dlq", label: "dlq", tone: "muted", at: [3.5, 1], dir: "-x", size: 2 }); f.steps = [setup, { caption: "1", push: { row: "jobs", item: "m1" } }, { caption: "2", move: { item: "m1", row: "dlq", tone: "err" } }]; })).not.toThrow();
+    });
+    it("still rejects err as a row tone", () => expect(badCells((f) => { f.rows[0].tone = "err"; })).toThrow('unknown tone "err"'));
+});
+

@@ -143,3 +143,17 @@ it("a labelled event keeps its label at a step's rest time, once its ring is ove
     const { container } = render(<svg><LaneScene flow={flow} scene={lanesAt(tl, lanesRestTime(tl, 1))} /></svg>);
     expect(container.textContent).toContain("API call");
 });
+
+it("a labelled event's ring badge does not fade out before the persistent badge takes over", async () => {
+    const { default: LaneScene } = await import("@/components/learning/flow/flowLanes");
+    const { buildLanes, lanesAt } = await import("@/lib/flow/lanes.mjs");
+    const flow = { type: "timeline", title: "t", span: 2000, tick: 500, lanes: [{ id: "k", label: "k", tone: "http" }],
+        events: [{ lane: "k", at: 400, state: "ok", label: "API call" }], steps: [{ caption: "a", until: 2000 }] };
+    const tl = buildLanes(flow);
+    let scene = null;
+    for (let t = 0; t < tl.total && !scene; t += 5) { const s = lanesAt(tl, t); if (s.events[0]?.state && s.events[0].stateT > 0.9) scene = s; }
+    expect(scene).not.toBeNull();
+    const { container } = render(<svg><LaneScene flow={flow} scene={scene} /></svg>);
+    const badge = [...container.querySelectorAll("text.flow_badge_text")].find((x) => x.textContent.includes("API call"));
+    expect(+badge.parentNode.getAttribute("opacity")).toBeGreaterThanOrEqual(0.99);
+});

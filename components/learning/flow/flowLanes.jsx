@@ -50,7 +50,7 @@ export default function LaneScene({ flow, scene: live, lift = 0, fade = null, re
     const ticks = Array.from({ length: Math.floor(flow.span / flow.tick) + 1 }, (_, j) => j * flow.tick);
     // A window's label lies flat on its strip, once the strip is long enough to hold it.
     const flat = (label, from, to, lane) => label && (to - from) * (len / flow.span) * U * 1.118 > tagWidth(label) - 32 && (
-        <text className="flow_floor" transform={FLAT(at(from, lane, -0.1).x, at(from, lane, -0.1).y)} dx={6} dy={4}>{label}</text>
+        <text className="flow_floor flow_strip_label" transform={FLAT(at(from, lane, -0.1).x, at(from, lane, -0.1).y)} dx={6} dy={4}>{label}</text>
     );
     const bars = (list, cls) => list.map(({ it, v, o }) => v > it.from && (
         <g key={`${it.lane}#${it.timer ?? ""}@${it.from}`} className={`flow_tone_${tone[it.lane].tone}`} opacity={f(o * out * (1 - (it.fade ?? 0)))}>
@@ -119,9 +119,9 @@ export default function LaneScene({ flow, scene: live, lift = 0, fade = null, re
 
             {/* badges: an event's label while its ring runs, and the playhead's time */}
             <g>
-                {/* a labelled event keeps its label once landed (no ring, so reduced motion keeps it too); while its ring runs the ring's badge says it */}
+                {/* a labelled event keeps its label once landed (no ring, so reduced motion keeps it too); while its ring runs the ring's badge says it, held at full so it does not blink out before the persistent one */}
                 {events.map(({ it, x, y, en, o, m, own }) => (m?.state
-                    ? <Block3d key={key(it)} parts="badge" x={x} y={y} {...cube} k={k} state={m.state} e={m.stateT} badge={m.stateLabel ?? false} />
+                    ? <Block3d key={key(it)} parts="badge" x={x} y={y} {...cube} k={k} state={m.state} e={it.label ? Math.min(m.stateT, 0.5) : m.stateT} badge={m.stateLabel ?? false} />
                     : it.label && en >= 1 && <Block3d key={key(it)} parts="badge" x={x} y={y} {...cube} k={o * out} state={own ?? "recv"} e={0.5} badge={it.label} rise={ease(lift) * EVENT_DROP} />))}
                 {e0 >= 1 && (() => {
                     const label = `${Math.round(ms)} ms`, bw = badgeWidth(label);

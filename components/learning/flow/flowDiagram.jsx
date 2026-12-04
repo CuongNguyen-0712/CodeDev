@@ -173,7 +173,7 @@ export default function FlowDiagram({ value }) {
     const resourceWords = { table: t("flowLegendTable"), topic: t("flowLegendTopic") };
     // Tones a cells flow uses: its rows, and any a move or mark recolours an item with.
     const toneWords = { ...linkWords, muted: t("flowLegendMuted") };
-    const tones = [...new Set([...(value.rows ?? []).map((r) => r.tone), ...value.steps.flatMap((s) => beatsOf(s).flatMap((b) => [b.move?.tone, b.mark?.tone]))].filter(Boolean))];
+    const tones = [...new Set([...(value.rows ?? []).map((r) => r.tone), ...value.steps.flatMap((s) => beatsOf(s).flatMap((b) => [b.move?.tone, b.mark?.tone]))].filter((x) => x && x !== "err"))];
     const chip = (tone, label) => [`${tone}:${label}`, `flow_tag flow_tag_sq flow_tag_${tone}`, label];
     const legend = timeline ? [
         [t("flowLegendLanes"), value.lanes.map((l) => chip(l.tone, l.label))],

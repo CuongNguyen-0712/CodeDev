@@ -148,6 +148,7 @@
     .flow_tone_event { --flow-c: var(--warning); }
     .flow_tone_job { --flow-c: var(--info); }
     .flow_tone_muted { --flow-c: var(--muted-foreground); }
+    .flow_tone_err { --flow-c: var(--destructive); }
 
     .flow_face_top {
         fill: color-mix(in srgb, var(--flow-c) var(--flow-face-top), var(--card));
@@ -232,6 +233,7 @@
     .flow_outline_small { stroke-width: 1.6; }
     .flow_item_label { fill: var(--foreground); font: 700 13px var(--font-code); }
     .flow_floor { fill: var(--muted-foreground); font: 600 13px var(--font-code); }
+    .flow_strip_label { fill: var(--foreground); }
 
     /* Timelines (flowLanes.jsx): a lane strip is the tone at 7%, a span 18%, a timer 22%, both dashed; an event with a state of its own wears that colour. */
     .flow_strip { fill: color-mix(in srgb, var(--flow-c) 7%, var(--card)); stroke: color-mix(in srgb, var(--flow-c) 55%, var(--card)); stroke-width: 1.3; }

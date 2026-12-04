@@ -55,7 +55,7 @@ characters, an effect label at most 24; the picture is at most 870 units wide (k
   `at` in half grid units (`3.5` is fine); `dir` is `+x`, `-x`, `+y` or `-y`; `size` is `n` or `[cols, rows]`, at most 8 slots along a row and 4 rows.
   A tray must not overlap a node or another tray. A row is always on stage; a link may start or end at a row id.
 - `items`: `{ id, label }`, id like a node id, label required and at most 6 characters.
-- Cell actions, one of each per beat, each an object: `push { row, item, from? }` (item takes the first free slot; `from` is a node and adds the dot);
+- Cell actions, one of each per beat, each an object: `push { row, item, from? }` (item takes the slot after the last item, the tail; `from` is a node and adds the dot);
   `pop { row, to? }` (head leaves, the rest move up; `to` adds the dot); `put { row, slot, item }` and `clear { row, slot }` (a slot is an index or `[col, row]`);
   `move { item, row, slot?, tone? }` (arc to a free slot, or `slot`); `mark { item, state, label?, tone? }` (`state` is `recv`, `work`, `ok` or `err`; `state: "err"` tints the item; mark has no `tone: "err"`; label at most 24 characters).
   A beat may also hold round 1's `send` and `effect`, but only one send in all (`push.from` and `pop.to` count as one).

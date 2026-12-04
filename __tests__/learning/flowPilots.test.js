@@ -78,3 +78,11 @@ describe("debounce and throttle pilot timeline", () => {
         expect(n(at(3), "keys")).toBe(8);
     });
 });
+
+describe("poison pilot err tone", () => {
+    it("m2 stays red from the failure until it moves to the DLQ", () => {
+        const tl = buildTimeline(poison), tone = (i) => sceneAt(tl, restTime(tl, i)).items.m2.tone;
+        expect([tone(1), tone(2), tone(3), tone(4)]).toEqual(["event", "err", "err", "muted"]);
+    });
+});
+

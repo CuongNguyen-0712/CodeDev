@@ -56,3 +56,27 @@ describe.each(Object.entries(themes))("flow cell contrast, %s", (_, t) => {
         for (const [tone, v] of Object.entries(TONE)) expect(flow).toMatch(new RegExp(String.raw`\.flow_tone_${tone}\s*\{\s*--flow-c:\s*var\(${v}\)`));
     });
 });
+
+// An item tinted red by a mark (tone "err"): the label on its faces and under the strongest state tint.
+describe.each(Object.entries(themes))("flow err item contrast, %s", (_, t) => {
+    const c = (name) => rgb(resolve(t, t[name])), pct = (name) => parseFloat(t[name]) / 100;
+    const card = c("--card"), fg = c("--foreground");
+    it("item label on an err item's faces is at least 4.5", () => {
+        for (const face of ["--flow-face-top", "--flow-face-left", "--flow-face-right"]) expect(ratio(fg, mix(c("--destructive"), pct(face), card))).toBeGreaterThanOrEqual(4.5);
+    });
+    it.each(["--destructive", "--success", "--flow-accent"])("item label on an err item top under the strongest %s tint is at least 4.5", (state) => {
+        const top = mix(c("--destructive"), pct("--flow-face-top"), card);
+        expect(ratio(fg, mix(c(state), TINT_MAX, top))).toBeGreaterThanOrEqual(4.5);
+    });
+    it("flow.css maps the err tone to --destructive", () => expect(flow).toMatch(/\.flow_tone_err\s*\{\s*--flow-c:\s*var\(--destructive\)/));
+    // M6: a label lying on a span (18%) or timer (22%) strip uses --foreground: --muted-foreground fell to 4.3 on the timer fill of an event lane
+    const FILL = { span: 0.18, timer: 0.22 };
+    const lanes = { http: "--flow-accent", sql: "--success", event: "--warning", job: "--info", muted: "--muted-foreground" };
+    const cases = Object.entries(FILL).flatMap(([k, p]) => Object.entries(lanes).map(([tone, v]) => [k, tone, v, p]));
+    it.each(cases)("strip label on a %s fill of a %s lane is at least 4.5", (_k, _tone, v, p) => expect(ratio(fg, mix(c(v), p, card))).toBeGreaterThanOrEqual(4.5));
+    it("flow.css gives strip labels --foreground, and the lane scene uses that class", () => {
+        expect(flow).toMatch(/\.flow_strip_label\s*\{\s*fill:\s*var\(--foreground\)/);
+        expect(fs.readFileSync("components/learning/flow/flowLanes.jsx", "utf8")).toContain("flow_floor flow_strip_label");
+    });
+});
+
