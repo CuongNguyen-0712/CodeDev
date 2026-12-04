@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-pgp-2-1",
     title: "Expand and contract migrations without downtime",
     slug: { _type: "slug", current: "postgres-expand-contract-migrations" },
@@ -42,6 +42,11 @@ UPDATE orders SET phone_e164 = '+84' || substr(phone_e164, 2);`, "migrations/004
             "**Switch, then contract later.** Reads move to the new column in a release of their own. Dropping the old column, the trigger or the fallback is a later release, after no pod runs code that uses them.",
             "Each step can be rolled back on its own, because each one leaves a schema that both neighboring code versions accept.",
         ]),
+
+        flow("expand", {
+            alt: "Old code uses customer_phone. Release 1 adds phone_e164 and a trigger, a backfill fills it, release 2 writes both columns while old pods still run, release 3 uses only phone_e164, and a later contract drops customer_phone.",
+            caption: "Each step leaves a schema that both neighboring code versions accept.",
+        }),
 
         h2("Apply it in the project"),
         p("Release 1 adds the column and the trigger that fills it for rows inserted by the old code:"),

@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Migration expand và contract không có downtime",
     description:
         "Một lệnh đổi tên cột chỉ một dòng đã làm hỏng các pod cũ của Rice Rocket suốt bốn phút của một lần rolling update. Bạn sẽ học vì sao mọi migration phải hoạt động với hai phiên bản code cùng lúc, và đưa chính thay đổi đó lên production theo kiểu expand và contract: thêm, dual write, backfill theo lô, chuyển, và chỉ xóa khi code cũ đã biến mất.",
@@ -38,6 +38,25 @@ UPDATE orders SET phone_e164 = '+84' || substr(phone_e164, 2);`, "migrations/004
             "**Chuyển, rồi contract sau.** Thao tác đọc chuyển sang cột mới trong một release riêng. Xóa cột cũ, trigger hoặc fallback là một release sau đó, khi không còn pod nào chạy code dùng chúng.",
             "Mỗi bước có thể được rollback riêng, vì mỗi bước để lại một schema mà cả hai phiên bản code liền kề đều chấp nhận.",
         ]),
+
+        flow("expand", {
+            alt: "Code cũ dùng customer_phone. Release 1 thêm phone_e164 và một trigger, backfill điền nó, release 2 ghi cả hai cột khi các pod cũ vẫn chạy, release 3 chỉ dùng phone_e164, và một contract sau đó bỏ customer_phone.",
+            caption: "Mỗi bước để lại một schema mà cả hai phiên bản code liền kề đều chấp nhận.",
+            text: {
+                "title": "Expand và contract",
+                "nodes.old": "code cũ",
+                "nodes.new": "code mới",
+                "steps.0.caption": "Các pod api chạy code cũ, dùng cột customer_phone.",
+                "steps.1.caption": "Release 1, expand: thêm cột phone_e164 cho phép NULL và một trigger điền cột đó cho các hàng mà code cũ insert. Code cũ không nhận ra gì.",
+                "steps.1.effect": "trigger điền cột mới",
+                "steps.2.caption": "Backfill: chuyển đổi các hàng hiện có vài nghìn hàng một lần, mỗi batch là một transaction ngắn riêng.",
+                "steps.2.effect": "5000 hàng mỗi batch",
+                "steps.3.caption": "Release 2 triển khai khi các pod cũ vẫn đang chạy: hai phiên bản cùng lúc. Code mới ghi cả hai cột và đọc phone_e164.",
+                "steps.3.effect": "ghi cả hai cột",
+                "steps.4.caption": "Release 3 phát hành code chỉ dùng phone_e164. Khi rollout xong, không còn pod nào chạy code cần customer_phone.",
+                "steps.5.caption": "Contract, ở một release sau: bỏ trigger và customer_phone. Mỗi bước có thể rollback riêng.",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         p("Release 1 thêm cột và trigger điền giá trị cho các hàng do code cũ insert:"),
