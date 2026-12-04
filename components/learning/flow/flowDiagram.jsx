@@ -23,7 +23,7 @@ export default function FlowDiagram({ value }) {
     // Computed during render so a malformed block throws into FlowBlock's error boundary.
     const tl = useMemo(() => buildTimeline(value), [value]);
     const tags = useMemo(() => placeTags(value), [value]);
-    const vb = useMemo(() => viewBox(value.nodes), [value]);
+    const vb = useMemo(() => viewBox(value.nodes, value.rows), [value]);
 
     const clock = useMotionValue(reduced ? restTime(tl, 0) : 0);
     const liftValue = useMotionValue(0);

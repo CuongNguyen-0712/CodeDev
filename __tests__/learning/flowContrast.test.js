@@ -36,3 +36,23 @@ describe.each(Object.entries(themes))("flow contrast, %s", (_, t) => {
     it("lines and outlines are at least 3 on the card", () => expect(ratio(c("--flow-ink"), card)).toBeGreaterThanOrEqual(3));
     it.each(["--flow-accent", "--success", "--warning", "--destructive"])("%s dot is at least 3 on the card", (dot) => expect(ratio(c(dot), card)).toBeGreaterThanOrEqual(3));
 });
+
+// Cells: item labels sit on an item top, tinted by a state at most TINT_MAX over the face mix of the item's tone.
+describe.each(Object.entries(themes))("flow cell contrast, %s", (_, t) => {
+    const c = (name) => rgb(resolve(t, t[name])), pct = (name) => parseFloat(t[name]) / 100;
+    const card = c("--card"), fg = c("--foreground");
+    // flow_tone_<tone> in flow.css: the colour each tone gives --flow-c
+    const TONE = { http: "--flow-accent", sql: "--success", event: "--warning", job: "--info", muted: "--muted-foreground" };
+    const cases = Object.entries(TONE).flatMap(([tone, v]) => ["--destructive", "--success", "--flow-accent"].map((state) => [tone, v, state]));
+    it.each(cases)("item label on a %s item top (%s) under the strongest %s tint is at least 4.5", (_tone, v, state) => {
+        const top = mix(c(v), pct("--flow-face-top"), card);
+        expect(ratio(fg, mix(c(state), TINT_MAX, top))).toBeGreaterThanOrEqual(4.5);
+    });
+    it.each(Object.entries(TONE))("item label on a %s item's faces is at least 4.5", (_tone, v) => {
+        for (const face of ["--flow-face-top", "--flow-face-left", "--flow-face-right"]) expect(ratio(fg, mix(c(v), pct(face), card))).toBeGreaterThanOrEqual(4.5);
+    });
+    it("floor tick labels (muted foreground) on the card are at least 4.5", () => expect(ratio(c("--muted-foreground"), card)).toBeGreaterThanOrEqual(4.5));
+    it("the tone classes in flow.css map every tone to the colour this test assumes", () => {
+        for (const [tone, v] of Object.entries(TONE)) expect(flow).toMatch(new RegExp(String.raw`\.flow_tone_${tone}\s*\{\s*--flow-c:\s*var\(${v}\)`));
+    });
+});
