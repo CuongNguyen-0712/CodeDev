@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-pgp-1-1",
     title: "Connection pools and PgBouncer modes",
     slug: { _type: "slug", current: "postgres-connection-pools-pgbouncer" },
@@ -36,6 +36,11 @@ api    Deployment/api   91%/70%   3         12        12`, "terminal"),
             "**`pool_mode` decides how long a client keeps a server connection.** `session`: for the whole client connection (no saving with long-lived app pools). `transaction`: for one transaction, the usual choice. `statement`: for one statement, so multi-statement transactions are refused.",
             "**Transaction mode breaks session state.** A plain `SET`, `LISTEN`/`NOTIFY`, session advisory locks (`pg_advisory_lock`), temporary tables used across transactions and `WITH HOLD` cursors live in a server session that the next transaction may not get. `SET LOCAL` and `pg_advisory_xact_lock` live inside the transaction and work. Recent PgBouncer versions (1.21 and later) can also track protocol-level prepared statements when `max_prepared_statements` is above 0.",
         ]),
+
+        flow("pool", {
+            alt: "Twelve api pods with pools of 20 connections go straight to PostgreSQL, which allows only 90, and it answers too many clients. With PgBouncer in between, 240 client connections share 40 server connections and the rest queue.",
+            caption: "PgBouncer turns 240 client connections into 40 server connections; the rest wait in a queue.",
+        }),
 
         h2("Apply it in the project"),
         p("Budget first: 100 - 3 reserved - 7 other clients = 90 server connections. With PgBouncer in transaction mode, the server only sees the transactions running at peak (about 6 per pod, 72 at 12 pods), capped at 40:"),

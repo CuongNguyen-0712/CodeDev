@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Connection pool và các chế độ của PgBouncer",
     description:
         "Vào giờ cao điểm buổi trưa, autoscaler cấp cho Rice Rocket 12 pod api với 20 kết nối mỗi pod, và PostgreSQL trả lời `too many clients`. Bạn sẽ học một kết nối tốn gì của server, cách lập ngân sách kết nối theo mức tối đa của autoscaler, và các chế độ session, transaction và statement của PgBouncer giữ lại gì và làm hỏng gì, rồi viết công cụ lập kế hoạch mà team chạy trước khi scale.",
@@ -32,6 +32,24 @@ api    Deployment/api   91%/70%   3         12        12`, "terminal"),
             "**`pool_mode` quyết định một client giữ một kết nối server bao lâu.** `session`: suốt cả kết nối của client (không tiết kiệm được gì với các pool sống lâu của ứng dụng). `transaction`: trong một transaction, lựa chọn thông thường. `statement`: trong một statement, nên các transaction nhiều statement bị từ chối.",
             "**Chế độ transaction làm hỏng trạng thái session.** Một lệnh `SET` thường, `LISTEN`/`NOTIFY`, advisory lock theo session (`pg_advisory_lock`), bảng tạm dùng qua nhiều transaction và cursor `WITH HOLD` sống trong một session của server mà transaction tiếp theo có thể không nhận được. `SET LOCAL` và `pg_advisory_xact_lock` sống bên trong transaction và vẫn hoạt động. Các phiên bản PgBouncer gần đây (1.21 trở lên) còn có thể theo dõi prepared statement ở mức giao thức khi `max_prepared_statements` lớn hơn 0.",
         ]),
+
+        flow("pool", {
+            alt: "Mười hai pod api với pool 20 kết nối đi thẳng tới PostgreSQL, vốn chỉ cho phép 90, và nó trả lời too many clients. Khi có PgBouncer ở giữa, 240 kết nối client dùng chung 40 kết nối server và phần còn lại xếp hàng.",
+            caption: "PgBouncer biến 240 kết nối client thành 40 kết nối server; phần còn lại chờ trong hàng đợi.",
+            text: {
+                "title": "Pod, pool và PgBouncer",
+                "nodes.pods": "pod api",
+                "steps.0.caption": "HPA mở rộng api lên 12 pod, và mỗi pod mở một pool tối đa 20 kết nối: 12 x 20 = 240 trong trường hợp xấu nhất.",
+                "steps.1.caption": "PostgreSQL có max_connections 100: sau 3 kết nối dành riêng và 7 client khác, còn 90 cho api.",
+                "steps.1.effect": "90 khả dụng",
+                "steps.2.caption": "Lúc cao điểm bữa trưa, các pod xin nhiều hơn 90 và PostgreSQL trả lời too many clients already.",
+                "steps.3.caption": "Bản sửa nhanh: PgBouncer ở chế độ transaction. Các pod kết nối tới nó thay vì tới database.",
+                "steps.4.caption": "PgBouncer nhận mọi kết nối của client, tối đa max_client_conn 400.",
+                "steps.4.effect": "240 client",
+                "steps.5.caption": "Nó chỉ giữ default_pool_size 40 kết nối server và cho một client mượn một kết nối trong một transaction. Phần còn lại xếp hàng: chậm hơn, không hỏng.",
+                "steps.5.effect": "40 kết nối server",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         p("Lập ngân sách trước: 100 - 3 dành riêng - 7 client khác = 90 kết nối server. Với PgBouncer ở chế độ transaction, server chỉ thấy các transaction đang chạy lúc cao điểm (khoảng 6 mỗi pod, 72 ở 12 pod), đặt trần ở 40:"),
