@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-nodejs-hp-2-1",
     title: "Idempotent payment APIs with Idempotency-Key",
     slug: { _type: "slug", current: "idempotent-payment-apis-idempotency-key" },
@@ -59,9 +59,10 @@ CREATE TABLE idempotency_keys (
     PRIMARY KEY (merchant_id, key)
 );`),
         p("The request flow has four outcomes, decided before any money moves:"),
-        image("idempotency-key-flow", {
-            alt: "A client request with an Idempotency-Key is looked up first. Not found: reserve and charge. In flight: 409. Completed with the same hash: replay the stored response. Different hash: 422.",
-            caption: "Only the 'key not found' branch ever reaches the payment provider.",
+        flow("replay", {
+            alt: "A client sends POST /payments with an Idempotency-Key. The API reserves the key in PostgreSQL and charges the provider once. The reply is lost, the client retries with the same key, and the API replays the stored response without calling the provider again.",
+            caption: "Only the first request reaches the payment provider; the retry gets the stored response.",
+            poster: "idempotency-key-flow",
         }),
         p("Reserving the key is an `INSERT ... ON CONFLICT DO NOTHING`. The primary key guarantees that only one request, on any instance, gets a row back:"),
         code("javascript", `

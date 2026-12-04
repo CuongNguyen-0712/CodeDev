@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "API thanh toán idempotent với Idempotency-Key",
     description:
         "Một lần checkout bị timeout được thử lại và khách hàng bị trừ tiền hai lần. Bạn sẽ học vì sao các lần thử lại là không thể tránh, rồi làm cho POST /payments an toàn khi lặp lại bằng một Idempotency-Key: lưu response đầu tiên, phát lại nó, từ chối các key bị dùng lại và xử lý những bản trùng lặp tới trong lúc request đầu tiên vẫn đang chạy.",
@@ -56,9 +56,28 @@ CREATE TABLE idempotency_keys (
     PRIMARY KEY (merchant_id, key)
 );`),
         p("Luồng request có bốn kết cục, được quyết định trước khi bất kỳ đồng tiền nào di chuyển:"),
-        image("idempotency-key-flow", {
-            alt: "Một request của client kèm Idempotency-Key được tra cứu trước. Không tìm thấy: giữ chỗ và trừ tiền. Đang bay (in flight): 409. Đã hoàn tất với cùng hash: phát lại response đã lưu. Hash khác: 422.",
-            caption: "Chỉ nhánh 'không tìm thấy key' mới chạm tới nhà cung cấp thanh toán.",
+        flow("replay", {
+            alt: "Một client gửi POST /payments kèm Idempotency-Key. API giữ chỗ key trong PostgreSQL và trừ tiền nhà cung cấp một lần. Response bị mất, client retry với cùng key, và API phát lại response đã lưu mà không gọi nhà cung cấp lần nữa.",
+            caption: "Chỉ request đầu tiên chạm tới nhà cung cấp thanh toán; lần retry nhận response đã lưu.",
+            poster: "idempotency-key-flow",
+            text: {
+                "title": "Trừ tiền một lần, phát lại câu trả lời",
+                "nodes.provider": "Nhà cung cấp",
+                "steps.0.caption": "Server giữ một hàng cho mỗi Idempotency-Key trong PostgreSQL, nên mọi instance API đều thấy cùng các key.",
+                "steps.1.caption": "POST /payments đến kèm một Idempotency-Key.",
+                "steps.1.effect": "nhận request",
+                "steps.2.caption": "API giữ chỗ key bằng INSERT ... ON CONFLICT DO NOTHING. Một hàng đã được chèn, nên request này sở hữu key.",
+                "steps.3.caption": "Chỉ bây giờ API mới gọi nhà cung cấp thanh toán.",
+                "steps.3.effect": "trừ một lần",
+                "steps.4.caption": "API lưu response và đánh dấu key đã hoàn tất, nhưng phản hồi bị mất và client thấy timeout.",
+                "steps.4.effect": "timeout",
+                "steps.5.caption": "Client retry với cùng key.",
+                "steps.5.effect": "retry, cùng key",
+                "steps.6.caption": "Key được tìm thấy, đã hoàn tất, với cùng request hash.",
+                "steps.6.effect": "hoàn tất, cùng hash",
+                "steps.7.caption": "API phát lại response đã lưu. Nhà cung cấp không bị gọi lần thứ hai.",
+                "steps.7.effect": "201 phát lại",
+            },
         }),
         p("Giữ chỗ key là một lệnh `INSERT ... ON CONFLICT DO NOTHING`. Primary key bảo đảm rằng chỉ một request, trên bất kỳ instance nào, nhận lại được một hàng:"),
         code("javascript", `
