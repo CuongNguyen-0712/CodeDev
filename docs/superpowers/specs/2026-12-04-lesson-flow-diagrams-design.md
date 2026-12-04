@@ -158,6 +158,12 @@ State is never shown by colour alone: the badge always carries a mark and words.
 A tag has a tinted fill, a border and a marker in its colour, and text in `--foreground`.
 Tables share the colour of `sql` links, topics the colour of `event` links.
 
+**Legend.** The figure has a translated legend (`shell.portableText` keys `flowLegendDots`,
+`flowLegendReq`, `flowLegendRes`, `flowLegendEvt`, `flowLegendLost`, `flowLegendLinks`,
+`flowLegendHttp`, `flowLegendSql`, `flowLegendEvent`, `flowLegendJob`,
+`flowLegendResources`, `flowLegendTable`, `flowLegendTopic`). It lists only the kinds the
+flow uses (`lost` only if a step is lost).
+
 **Placement.** Resource tags are placed first, under their block; then link tags. Each tag
 tries a list of candidate spots in order and takes the first whose box clears every arrow
 by 8 px and overlaps no block and no earlier tag. Link candidates: above then below the
@@ -191,8 +197,11 @@ Measured WCAG ratios with those values (script: relative luminance, sRGB mix):
 
 The mockup's dark right face was 58% and failed (3.40 on queue). 44% is the fix above.
 
+The state tint over a block's top face is capped at `TINT_MAX = 0.35` (`lib/flow/tags.mjs`),
+so a store label under the strongest tint keeps 4.5:1.
+
 A unit test recomputes these ratios from the same colour values the component uses and
-fails below the minimum. It covers light and dark.
+fails below the minimum. It covers light and dark, and a store label under the tint.
 
 ### Playback
 
@@ -218,9 +227,15 @@ fails below the minimum. It covers light and dark.
 
 ### Small screens
 
-The picture has a minimum width of 640 px inside a horizontally scrollable wrapper, so
-text never shrinks below a readable size. Controls and captions sit outside the scroller
-at full width.
+The SVG has an inline `min-width` of 0.8 x its viewBox width, inside a horizontally
+scrollable wrapper, so text never shrinks below 0.8 scale. A flow is at most 870 units
+wide (build check), so a 702 px lesson column (702 / 870 = 0.81) never scrolls; phones
+scroll sideways at scale 0.8. Controls and captions sit outside the scroller at full width.
+
+**Measured text sizes.** At the 702 px column the outbox flow renders block labels at
+about 11.4 px, tag text at about 10.6 px and badges at about 10.6 px (font sizes 14 / 13 /
+13 units). Tag width is `tagWidth = 7.8 x chars + 32` with `TAG_H = 24`; badge height is
+`BADGE_H = 26`.
 
 ### Authoring
 
@@ -268,11 +283,27 @@ export default {
   `steps.<n>.resource`. Protocol words an engineer reads in English (`HTTPS`, `SQL`,
   `publish`) may be left out of `text` only if listed in the flow file as `keep: [...]`.
 
-**Build checks** (`build-lesson.mjs` throws, as it does today for a missing image):
-unknown node or link id; two nodes on one cell; a `send` over a link that is not connected
-at that step; a `send` or `effect` on a node not yet added; a step with no caption; in a
-translation, a string with no entry in `text` and not in `keep`; an unknown kind, state or
-icon; a tag with no free spot.
+**Build checks** (`build-lesson.mjs` throws, as it does today for a missing image).
+`validateFlow` (`lib/flow/validate.mjs`) enforces, in this order:
+
+- Shape: flow, nodes, links and steps are the right types; node `at` is two integers.
+- Node id matches `^[A-Za-z]\w*$` (ids build link ids and `url(#...)` references).
+- `kind` is required on every node, link and send; unknown node, link, send or resource
+  kind, state or icon is refused; an actor has no resource.
+- Duplicate node id; two nodes on one cell; no steps; a step `ms` that is not a positive number.
+- Every node has a label; the flow is at most 870 units wide.
+- Node label at most 15 characters; effect label at most 24; every link, resource and
+  effect has a label.
+- Link ends exist, link id is unique, and the link has room for an arrow (at least 40 units).
+- Every step has a caption; every id a step names exists.
+- Step walk, per step in this order: `add`; `connect` (both ends on stage); `send`
+  (both nodes on stage, a connected link either way, a one-way link not sent backwards);
+  `effect` (node on stage); then `disconnect`; then `remove` (refused while a link of the
+  node is still connected).
+- Every tag has a free spot.
+
+In a translation (`translateFlow`): a string with no entry in `text` and not in `keep`,
+and a `text` key that matches nothing, both throw. The flow is validated again after translation.
 
 The block stored in the lesson document is `{ _type: "flowDiagram", _key, name, alt,
 caption, title, nodes, links, steps }` with the translated strings already merged in.
@@ -281,7 +312,10 @@ caption, title, nodes, links, steps }` with the translated strings already merge
 
 - `portableTextRenderer.jsx` gets a `flowDiagram` type. The component is loaded with
   `next/dynamic` so `motion` and the engine are downloaded only by lessons that contain a
-  flow. While it loads, a box of the final aspect ratio holds the space (no layout shift).
+  flow. `flowBlock.jsx` imports no engine code (no `motion`, no `lib/flow`, no `flow.css`);
+  those load with `flowDiagram.jsx`. While the chunk loads, the poster holds the space; a
+  flow with no poster shows a plain box 20rem high (`minHeight`), not the final height, so
+  the page shifts when the chunk lands (see "Later").
 - `motion` supplies the clock (one animated value with pause, play and seek), in-view
   detection and the reduced-motion flag. Geometry, tag placement and the scene-at-time
   function are plain modules with no React, so they are unit-tested directly and the
@@ -293,7 +327,7 @@ caption, title, nodes, links, steps }` with the translated strings already merge
   via `flow("outbox", { alt, caption, poster: "outbox-relay-consumer" })`). The poster is
   what the learner sees while the chunk loads, if it fails to load, and inside the
   renderer's error boundary if the flow data cannot be drawn. A flow with no poster shows
-  an empty box of the right size in those cases.
+  the 20rem empty box in those cases.
 - **Deploy order.** The app release that knows `flowDiagram` ships before any lesson
   content that uses it is pushed. An older app skips the unknown block and shows no
   diagram, as it does for any unknown block today.
@@ -302,6 +336,7 @@ caption, title, nodes, links, steps }` with the translated strings already merge
 
 1. Engine, block type, build checks, tests, and one lesson:
    `nodejs-high-performance/06-transactional-outbox` (`outbox-relay-consumer`), English and Vietnamese.
+   To fit the 870-unit width budget its layout moved `db2` to `[6, 5]`.
 2. The other 13 flows, each replacing its `image(...)`:
 
 | Course | Lesson | Image replaced |
@@ -343,7 +378,7 @@ The PNGs stay in `assets.json`; nothing is deleted from Cloudinary.
   just show the correct path.
 - Flow definition in a separate `flows/<name>.mjs` file with a `text` map for translation.
 - A tag that cannot be placed fails the build.
-- 640 px minimum width with horizontal scroll on phones.
+- SVG minimum width 0.8 x viewBox width with horizontal scroll on phones; flows at most 870 units wide.
 - Dark accent uses `--ring`; dark face mixes are 28 / 36 / 44%.
 - `job` links use `--info` (blue), not the cyan of the mockup, to stay inside the theme.
 - `.superpowers/` is added to `.gitignore`.
@@ -373,3 +408,13 @@ The PNGs stay in `assets.json`; nothing is deleted from Cloudinary.
 - **State machines** (2 lessons: circuit breaker, async state machine): a `state` node kind
   and curved self-links on this engine. Small follow-up.
 - **Timelines** (about 16 lessons): separate design and mockup round.
+
+Open items from round 1:
+
+- The loading box (20rem) is not the final height: the page shifts when the chunk lands.
+- State badges can briefly cover link tags: check each new flow by eye with reduced motion.
+- The browser does not re-validate a CMS block: a hand-edited block with a bad `kind` draws wrongly instead of falling back to the poster.
+- The `payload-sync.mjs` staleness rule (rebuild when `flows/*.mjs` changes) has no test.
+- The replay-race test waits 800 ms of real time.
+- The poster PNG of the outbox lesson still shows the old layout.
+- Tests are missing for autoplay, clock advance and pausing.

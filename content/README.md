@@ -43,6 +43,12 @@ In `lesson.<locale>.mjs`, `flow(name, { ..., text })` translates a flow: `text` 
 A string may stay in English only if its English value is listed in the flow's `keep`; otherwise the build stops with `no translation for "<key>"`.
 The build validates the flow in English and again after translation (label length, free spot for every tag, arrow length).
 
+Limits an author hits in `flows/<name>.mjs`: node ids match `^[A-Za-z]\w*$` (no `-`, no spaces; a link id is `<from>-<to>`);
+`kind` is required on every node, link and send; every link, resource and effect needs a `label`; a node label is at most 15
+characters, an effect label at most 24; the picture is at most 870 units wide (keep the `gx - gy` span at most 6); an actor has no
+`resource`; a `connect` needs both nodes already added, and a node can only be `remove`d after its links are `disconnect`ed.
+`keep` and `text` are described above. `payload-sync.mjs` rebuilds a lesson when any `flows/*.mjs` file changes.
+
 A course created before this pipeline sets `"existing": true` in `course.json` (only the
 fields in `update` are written) and `"existing": true` on each old lesson, which the seed
 leaves untouched.
