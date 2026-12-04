@@ -39,6 +39,16 @@ it("Previous is disabled on the first step and Next on the last", async () => {
     fireEvent.click(screen.getByRole("button", { name: "Next step" }));
     expect(screen.getByRole("button", { name: "Next step" }).disabled).toBe(true);
 });
+it("labels the legend in words, never with raw kind ids", () => {
+    const flow = { ...value, links: [{ ...value.links[0], kind: "http", label: "HTTPS" }] };
+    const { container } = renderFlow(flow);
+    const legend = container.querySelector(".flow_legend").textContent;
+    expect(legend).toContain("HTTP");
+    expect(legend).toContain("table");
+    expect(legend).toContain("request");
+    for (const id of ["req", "res", "evt", "sql", "event", "job", "topic"]) expect(legend).not.toMatch(new RegExp(`\\b${id}\\b`));
+    expect(legend).not.toContain("lost");
+});
 it("draws a single node with no links", () => {
     renderFlow({ ...value, nodes: [value.nodes[0]], links: [], steps: [{ caption: "Only", add: ["a"] }] });
     expect(screen.getByRole("img").getAttribute("viewBox")).not.toMatch(/NaN|Infinity/);

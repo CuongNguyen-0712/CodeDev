@@ -81,7 +81,20 @@ export default function FlowDiagram({ value }) {
     };
     const togglePlay = () => (wantPlay ? setWantPlay(false) : time >= tl.total ? seek(0, true) : setWantPlay(true));
 
+    // Legend: only the kinds this flow uses, one group per kind of mark, a group only when it has items.
     const sends = new Set(value.steps.map((s) => s.send?.kind).filter(Boolean));
+    const dotWords = { req: t("flowLegendReq"), res: t("flowLegendRes"), evt: t("flowLegendEvt") };
+    const linkWords = { http: t("flowLegendHttp"), sql: t("flowLegendSql"), event: t("flowLegendEvent"), job: t("flowLegendJob") };
+    const resourceWords = { table: t("flowLegendTable"), topic: t("flowLegendTopic") };
+    const legend = [
+        [t("flowLegendDots"), [
+            ...DOT_KINDS.filter((k) => sends.has(k)).map((k) => [k, `flow_legend_item flow_dot_${k}`, dotWords[k]]),
+            ...(value.steps.some((s) => s.send?.lost) ? [["lost", "flow_legend_item flow_dot_lost", t("flowLegendLost")]] : []),
+        ]],
+        [t("flowLegendLinks"), LINK_KINDS.filter((k) => value.links.some((l) => l.kind === k)).map((k) => [k, `flow_tag flow_tag_${k}`, linkWords[k]])],
+        [t("flowLegendResources"), Object.entries(RESOURCE_TAG).filter(([k]) => value.nodes.some((n) => n.resource?.kind === k))
+            .map(([k, tag]) => [k, `flow_tag flow_tag_sq flow_tag_${tag}`, resourceWords[k]])],
+    ].filter(([, items]) => items.length > 0);
     const button = (label, onClick, Icon, disabled = false) => (
         <button type="button" className="flow_button" aria-label={label} title={label} onClick={onClick} disabled={disabled}>
             <Icon fontSize={14} aria-hidden="true" />
@@ -119,14 +132,16 @@ export default function FlowDiagram({ value }) {
                 <div className="flow_steps" aria-hidden="true">
                     {tl.steps.map((_, i) => <span key={i} className={i <= step ? "flow_step_on" : undefined} />)}
                 </div>
-                {/* Kind identifiers, not words: the same in every language (no legend copy in shell.portableText). */}
-                <div className="flow_legend" aria-hidden="true">
-                    {DOT_KINDS.filter((k) => sends.has(k)).map((k) => <span key={k} className={`flow_legend_item flow_dot_${k}`}>{k}</span>)}
-                    {LINK_KINDS.filter((k) => value.links.some((l) => l.kind === k)).map((k) => <span key={k} className={`flow_tag flow_tag_${k}`}>{k}</span>)}
-                    {Object.entries(RESOURCE_TAG).filter(([k]) => value.nodes.some((n) => n.resource?.kind === k)).map(([k, tag]) => (
-                        <span key={k} className={`flow_tag flow_tag_sq flow_tag_${tag}`}>{k}</span>
-                    ))}
-                </div>
+                {legend.length > 0 && (
+                    <div className="flow_legend" aria-hidden="true">
+                        {legend.map(([head, items]) => (
+                            <span key={head} className="flow_legend_group">
+                                <b className="flow_legend_head">{head}</b>
+                                {items.map(([key, className, label]) => <span key={key} className={className}>{label}</span>)}
+                            </span>
+                        ))}
+                    </div>
+                )}
             </div>
             {value.caption && <figcaption className="lesson_image_caption">{value.caption}</figcaption>}
         </figure>

@@ -156,7 +156,20 @@
     "flowPrev": "Bước trước",
     "flowNext": "Bước sau",
     "flowStep": "Bước {n} / {total}",
-    "flowSteps": "Các bước"
+    "flowSteps": "Các bước",
+    "flowLegendDots": "Đang đi",
+    "flowLegendReq": "request",
+    "flowLegendRes": "response",
+    "flowLegendEvt": "event",
+    "flowLegendLost": "bị mất",
+    "flowLegendLinks": "Nhãn đường nối",
+    "flowLegendHttp": "HTTP",
+    "flowLegendSql": "SQL",
+    "flowLegendEvent": "message",
+    "flowLegendJob": "job định kỳ",
+    "flowLegendResources": "Nhãn tài nguyên",
+    "flowLegendTable": "bảng",
+    "flowLegendTopic": "topic"
   },
   "codeBlock": {
     "copy": "Sao chép code",

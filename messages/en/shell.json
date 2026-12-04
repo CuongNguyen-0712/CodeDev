@@ -156,7 +156,20 @@
     "flowPrev": "Previous step",
     "flowNext": "Next step",
     "flowStep": "Step {n} of {total}",
-    "flowSteps": "Steps"
+    "flowSteps": "Steps",
+    "flowLegendDots": "Moving",
+    "flowLegendReq": "request",
+    "flowLegendRes": "response",
+    "flowLegendEvt": "event",
+    "flowLegendLost": "lost",
+    "flowLegendLinks": "Line labels",
+    "flowLegendHttp": "HTTP",
+    "flowLegendSql": "SQL",
+    "flowLegendEvent": "message",
+    "flowLegendJob": "scheduled job",
+    "flowLegendResources": "Resource labels",
+    "flowLegendTable": "table",
+    "flowLegendTopic": "topic"
   },
   "codeBlock": {
     "copy": "Copy code",

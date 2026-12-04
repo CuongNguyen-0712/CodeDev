@@ -109,12 +109,15 @@
         font-size: 0.75rem;
     }
 
-    /* Legend: one dot colour per send kind the flow uses. */
+    /* Legend: the dot colours and tag kinds the flow uses, in groups. */
     .flow_legend_item { display: inline-flex; align-items: center; gap: 0.375rem; font-family: var(--font-code); }
     .flow_legend_item::before { content: ""; width: 0.5625rem; height: 0.5625rem; border-radius: 50%; background: var(--flow-c); }
     .flow_dot_req { --flow-c: var(--flow-accent); }
     .flow_dot_res { --flow-c: var(--success); }
     .flow_dot_evt { --flow-c: var(--warning); }
+    .flow_dot_lost { --flow-c: var(--destructive); }
+    .flow_legend_group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    .flow_legend_head { color: var(--foreground); font-weight: 600; }
 
     /* Block faces: each kind sets --flow-c, faces mix it into the card colour. */
     .flow_kind_service { --flow-c: var(--flow-accent); }

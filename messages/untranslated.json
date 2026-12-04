@@ -29,5 +29,12 @@
   "chat.preview.code",
   "chat.bubble.reactionCount",
   "commerce.checkout.cardHint",
-  "commerce.checkout.cardCvc"
+  "commerce.checkout.cardCvc",
+  "shell.portableText.flowLegendReq",
+  "shell.portableText.flowLegendRes",
+  "shell.portableText.flowLegendEvt",
+  "shell.portableText.flowLegendHttp",
+  "shell.portableText.flowLegendSql",
+  "shell.portableText.flowLegendEvent",
+  "shell.portableText.flowLegendTopic"
 ]
