@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     title: "Đối soát: tìm và sửa sai lệch",
     description:
         "Một người học đã hoàn thành mọi bài học mà không nhận được chứng chỉ; một người khác đã được hoàn tiền mà vẫn giữ cả chứng chỉ lẫn XP trên bảng xếp hạng. Outbox và inbox vẫn hoạt động - sai lệch đến từ một dead-letter queue bị purge và một lỗi của projector. Bạn sẽ học vì sao mọi read model hướng sự kiện rồi cũng sẽ sai lệch, cách một job đối soát so sánh nó với nguồn dữ liệu gốc, vì sao nó phải bỏ qua các thay đổi vẫn đang trên đường đi, vì sao nó tạo ra command thay vì ghi trực tiếp, và cách một mức trần, một thứ tự ưu tiên và một lần dry run giữ cho bộ sửa lỗi không trở thành sự cố tiếp theo.",
@@ -78,6 +78,23 @@ LIMIT 5;
             "**Thừa**: read model có một hàng mà nguồn không biện minh được (một chứng chỉ cho một lượt đăng ký học đã bị hủy).",
             "**Giá trị sai**: cả hai đều có hàng, nhưng giá trị khác nhau (XP vẫn tính một khóa học đã được hoàn tiền).",
         ]),
+        flow("compare", {
+            "alt": "Hai hàng ô: các hàng nguồn từ enrollments và read model leaderboard. Phép so sánh tìm thấy một giá trị sai (u_2207), một hàng thiếu (u_5150) và một hàng thừa (u_0419), và bỏ qua u_3311 vì event của nó vẫn đang bay. Các bản sửa đặt u_2207 về 140, thêm u_5150 và xóa u_0419.",
+            "caption": "Reconciliation so sánh read model với nguồn, bỏ qua những gì đang bay và sửa phần còn lại bằng các lệnh tuyệt đối.",
+            "text": {
+                "title": "Reconcile bảng xếp hạng",
+                "steps.0.caption": "Nguồn sự thật là PostgreSQL. Read model leaderboard phải có một hàng cho mỗi người học, ở cùng vị trí.",
+                "steps.1.caption": "Giá trị sai: u_2207 đã được hoàn tiền hôm thứ Ba, nhưng bảng xếp hạng vẫn hiện 300 XP thay vì 140.",
+                "steps.1.mark": "XP 300, đúng là 140",
+                "steps.2.caption": "u_3311 vừa hoàn thành một bài học 20 giây trước. Event vẫn đang bay, nên grace period bỏ qua nó.",
+                "steps.2.mark": "đang bay: bỏ qua",
+                "steps.3.caption": "Thiếu: u_5150 có trong nguồn mà không có trong bảng xếp hạng. Thừa: u_0419 không còn đăng ký đang hoạt động nào.",
+                "steps.3.beats.0.mark": "thiếu",
+                "steps.3.beats.1.mark": "thừa",
+                "steps.4.caption": "Kế hoạch áp dụng các bản sửa tuyệt đối: thêm u_5150, xóa u_0419, đặt u_2207 về 140. Chạy hai lần cho cùng kết quả.",
+                "steps.4.beats.2.mark": "đặt về 140"
+            }
+        }),
         h3("Bỏ qua những gì vẫn đang trên đường đi"),
         p("Một chênh lệch trên một key có nguồn vừa thay đổi vài giây trước nhiều khả năng là một event chưa được áp dụng. Sửa nó ngay bây giờ là một cuộc đua: nếu projector áp dụng các phần tăng (`xp = xp + 40`) và bộ đối soát ghi giá trị tuyệt đối mà nó đã tính, người học có thể bị tính phần chênh lệch hai lần. Quy tắc thông dụng là một **khoảng ân hạn**: bỏ qua mọi key có nguồn thay đổi chưa tới N giây trước, báo cáo nó là đã hoãn, và xem lại ở lần chạy tiếp theo. N phải dài hơn độ trễ end-to-end bình thường của pipeline (bài 5.2 chỉ cách đo nó) - và dài hơn độ trễ replica nếu bộ đối soát đọc từ một replica, vì một replica cũ trông giống hệt sai lệch."),
         callout("tip", "Một cách thay thế chính xác hơn",

@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     _id: "lesson-dce-4-2",
     title: "Reconciliation: find and fix drift",
     slug: { _type: "slug", current: "reconciliation-find-and-fix-drift" },
@@ -81,6 +81,10 @@ LIMIT 5;
             "**Extra**: the read model has a row the source does not justify (a certificate for a cancelled enrollment).",
             "**Wrong value**: both have the row, the values differ (XP still counting a refunded course).",
         ]),
+        flow("compare", {
+            "alt": "Two rows of slots: the source rows from enrollments and the leaderboard read model. The comparison finds a wrong value (u_2207), a missing row (u_5150) and an extra row (u_0419), and skips u_3311 because its event is still in flight. The fixes set u_2207 to 140, add u_5150 and remove u_0419.",
+            "caption": "Reconciliation compares the read model with the source, skips what is in flight and fixes the rest with absolute commands."
+        }),
         h3("Skip what is still in flight"),
         p("A difference on a key whose source changed a few seconds ago is most likely an event that has not been applied yet. Fixing it now is a race: if the projector applies increments (`xp = xp + 40`) and the reconciler writes the absolute value it computed, the learner can end up with the delta counted twice. The usual rule is a **grace period**: skip every key whose source changed less than N seconds ago, report it as deferred, and look again on the next run. N must be longer than the normal end-to-end lag of the pipeline (lesson 5.2 shows how to measure it) - and longer than the replica lag if the reconciler reads from a replica, because a stale replica looks exactly like drift."),
         callout("tip", "A more exact alternative",
