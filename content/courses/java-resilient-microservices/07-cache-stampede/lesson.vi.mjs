@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Cache-aside và chống stampede",
     description:
         "Lúc 11:30, menu đã cache của nhà hàng đông khách nhất Rice Rocket hết hạn và 800 request dồn vào PostgreSQL cùng lúc. Bạn sẽ học điều gì khiến một cache cache-aside bị stampede - một key hết hạn khi đang chịu tải, nhiều key cùng hết hạn, invalidate chạy đua với commit - và các cách sửa trong Spring Boot với Caffeine: mỗi key một lần tải, refresh trước khi hết hạn, TTL có jitter và evict sau commit. Rồi viết các callback của cache.",
@@ -40,6 +40,28 @@ public Menu menu(long restaurantId) {
             "**Jitter.** Thêm một độ lệch ngẫu nhiên hoặc theo từng key vào TTL (chẳng hạn 0 đến 10 %) để các key được tải cùng nhau không hết hạn cùng nhau.",
             "**Evict sau commit.** Xóa mục đã cache sau khi transaction commit; evict trước sẽ để một request tải lại hàng cũ trước khi hàng mới nhìn thấy được và cache nó lần nữa. `TransactionAwareCacheManagerProxy` của Spring hoãn việc evict tới lúc commit, hoặc bạn evict trong một `@TransactionalEventListener(phase = AFTER_COMMIT)`.",
         ]),
+
+        flow("stampede", {
+            alt: "Menu 41 hết hạn, 812 request đều miss và mỗi request query PostgreSQL. Với một lần load cho mỗi key trong AsyncLoadingCache của Caffeine, 500 request đồng thời cho một menu nguội chỉ gây ra một query và cache được nạp một lần.",
+            caption: "Các lần miss đồng thời cho một key dùng chung một lần load thay vì chạy 812 query.",
+            text: {
+                "title": "Một key nóng hết hạn",
+                "nodes.client": "Khách hàng",
+                "steps.0.caption": "Cache-aside: MenuService đọc cache và khi miss thì load menu từ PostgreSQL trong khoảng 200 ms.",
+                "steps.1.caption": "Menu 41 hết hạn, 60 s sau khi được ghi.",
+                "steps.1.effect": "menu 41 hết hạn",
+                "steps.2.caption": "Trong 200 ms kế tiếp, 812 request cho menu 41 đều miss.",
+                "steps.2.effect": "812 request",
+                "steps.3.caption": "Mỗi request chạy cùng một câu query: 812 bản cùng lúc, và p99 của checkout từ 180 ms lên 3.140 ms.",
+                "steps.3.effect": "812 query giống nhau",
+                "steps.4.caption": "Cách sửa: một lần load cho mỗi key. Với AsyncLoadingCache của Caffeine, các lần miss đồng thời cho một key dùng chung một lần load.",
+                "steps.4.effect": "miss dùng chung 1 load",
+                "steps.5.caption": "Trong bài test của bài học, 500 request đồng thời cho một menu nguội chỉ gây ra một query duy nhất.",
+                "steps.5.effect": "1 query",
+                "steps.6.caption": "Kết quả được cache, và mọi bên gọi đang chờ nhận cùng một câu trả lời.",
+                "steps.6.effect": "menu 41 đã vào cache",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         code("java", `

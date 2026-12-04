@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-jrm-3-1",
     title: "Cache-aside and stampede protection",
     slug: { _type: "slug", current: "java-cache-aside-stampede-protection" },
@@ -44,6 +44,11 @@ public Menu menu(long restaurantId) {
             "**Jitter.** Add a random or per-key spread to the TTL (say 0 to 10 %) so keys loaded together do not expire together.",
             "**Evict after commit.** Drop the cached entry after the transaction commits; evicting first lets a request reload the old row before the new one is visible and cache it again. Spring's `TransactionAwareCacheManagerProxy` defers evictions until commit, or evict in an `@TransactionalEventListener(phase = AFTER_COMMIT)`.",
         ]),
+
+        flow("stampede", {
+            alt: "Menu 41 expires and 812 requests miss and each query PostgreSQL. With one load per key in Caffeine's AsyncLoadingCache, 500 concurrent requests for a cold menu cause a single query and the cache is filled once.",
+            caption: "Concurrent misses for one key share a single load instead of running 812 queries.",
+        }),
 
         h2("Apply it in the project"),
         code("java", `
