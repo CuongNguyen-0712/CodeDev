@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Circuit breaker mở vì đúng lý do",
     description:
         "Khi courier-matching xuống cấp, mọi đơn hàng chờ nó 3 s; cái breaker viết tay ra đời sau đó lại mở chỉ vì một lỗi và vì lỗi gõ nhầm của khách. Bạn sẽ học cách circuit breaker của Resilience4j ra quyết định: một window gồm các lời gọi gần đây, số lời gọi tối thiểu, tỷ lệ lỗi và tỷ lệ lời gọi chậm, thời gian chờ khi mở và lượt thử ở trạng thái half-open, cùng những lỗi nó phải bỏ qua.",
@@ -38,6 +38,21 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
             "**Mở, rồi thăm dò.** Sau `waitDurationInOpenState`, lời gọi kế tiếp chuyển breaker sang HALF_OPEN; sau `permittedNumberOfCallsInHalfOpenState` lời gọi thử, nó đóng lại, hoặc mở lần nữa nếu các tỷ lệ vẫn xấu. Mỗi lần đổi trạng thái bắt đầu một window mới, trống.",
             "**Fallback là một phần của thiết kế.** Trong lúc breaker mở, order-service đưa đơn hàng vào hàng đợi để ghép tài xế sau thay vì cho nó thất bại.",
         ]),
+
+        flow("breaker", {
+            alt: "Một circuit breaker ghi nhận các lời gọi tới courier-matching trong window gồm 10 lời gọi. Ba lỗi trên năm lời gọi làm nó mở, đơn hàng kế tiếp thất bại ngay, và sau 5 s ba lời gọi thử thành công đóng nó lại.",
+            caption: "Breaker quyết định dựa trên window các lời gọi gần đây, không dựa vào một lỗi đơn lẻ.",
+            text: {
+                "title": "Breaker đóng, mở và thăm dò",
+                "nodes.matching": "Ghép tài xế",
+                "steps.0.caption": "CLOSED: các lời gọi tới courier-matching đi qua breaker, và breaker ghi nhận kết quả của từng lời gọi trong một window gồm 10 lời gọi gần nhất.",
+                "steps.1.caption": "Một lời gọi thành công và một lời gọi thất bại. Với minimum-number-of-calls bằng 5, chưa có quyết định nào: một lỗi là 1 lời gọi, không phải tỷ lệ lỗi 100%.",
+                "steps.2.caption": "Thêm ba lời gọi nữa: lời gọi được ghi nhận thứ năm làm thành 3 lỗi trên 5, tỷ lệ lỗi 60% so với ngưỡng 50%. Breaker mở.",
+                "steps.3.caption": "OPEN: đơn hàng kế tiếp thất bại ngay với CallNotPermittedException, không chạm tới courier-matching. Fallback đưa đơn hàng vào hàng đợi.",
+                "steps.4.caption": "Sau 5 s chờ ở trạng thái open, lời gọi kế tiếp chuyển breaker sang HALF_OPEN, và mỗi lần đổi trạng thái bắt đầu một window mới, trống.",
+                "steps.5.caption": "3 lời gọi thử được phép đều thành công, nên breaker đóng lại.",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         code("yaml", `

@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-jrm-1-2",
     title: "A circuit breaker that opens for the right reasons",
     slug: { _type: "slug", current: "java-circuit-breaker-resilience4j" },
@@ -42,6 +42,11 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
             "**Open, then probe.** After `waitDurationInOpenState` the next call moves the breaker to HALF_OPEN; after `permittedNumberOfCallsInHalfOpenState` trial calls it closes, or opens again if the rates are still bad. Each change of state starts a new, empty window.",
             "**A fallback is part of the design.** While open, order-service queues the order for matching later instead of failing it.",
         ]),
+
+        flow("breaker", {
+            alt: "A circuit breaker records calls to courier-matching in a window of 10. Three failures out of five open it, the next order fails at once, and after 5 s three successful trial calls close it again.",
+            caption: "The breaker decides from a window of recent calls, not from a single error.",
+        }),
 
         h2("Apply it in the project"),
         code("yaml", `
