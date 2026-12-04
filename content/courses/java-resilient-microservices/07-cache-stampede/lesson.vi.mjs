@@ -56,7 +56,7 @@ public Menu menu(long restaurantId) {
                 "steps.3.effect": "812 query giống nhau",
                 "steps.4.caption": "Cách sửa: một lần load cho mỗi key. Với AsyncLoadingCache của Caffeine, các lần miss đồng thời cho một key dùng chung một lần load.",
                 "steps.4.effect": "miss dùng chung 1 load",
-                "steps.5.caption": "Trong bài test của bài học, 500 request đồng thời cho một menu nguội chỉ gây ra một query duy nhất.",
+                "steps.5.caption": "Trong một bài test, 500 request đồng thời cho một menu nguội chỉ gây ra một query duy nhất.",
                 "steps.5.effect": "1 query",
                 "steps.6.caption": "Kết quả được cache, và mọi bên gọi đang chờ nhận cùng một câu trả lời.",
                 "steps.6.effect": "menu 41 đã vào cache",

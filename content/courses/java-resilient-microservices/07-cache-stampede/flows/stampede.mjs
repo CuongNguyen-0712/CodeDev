@@ -21,7 +21,7 @@ export default {
           send: { from: "svc", to: "db", kind: "req" }, effect: { node: "db", state: "err", label: "812 identical queries" } },
         { caption: "The fix: one load per key. With Caffeine's AsyncLoadingCache, concurrent misses for a key share one load.",
           send: { from: "client", to: "svc", kind: "req" }, effect: { node: "svc", state: "work", label: "misses share 1 load" } },
-        { caption: "In the lesson's test, 500 concurrent requests for a cold menu cause a single query.",
+        { caption: "In a test, 500 concurrent requests for a cold menu cause a single query.",
           send: { from: "svc", to: "db", kind: "req" }, effect: { node: "db", state: "ok", label: "1 query" } },
         { caption: "The result is cached, and every waiting caller gets the same answer.",
           send: { from: "svc", to: "cache", kind: "req" }, effect: { node: "cache", state: "ok", label: "menu 41 cached" } },
