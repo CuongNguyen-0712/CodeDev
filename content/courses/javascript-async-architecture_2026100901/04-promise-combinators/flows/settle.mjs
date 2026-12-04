@@ -1,0 +1,30 @@
+export default {
+    type: "timeline",
+    title: "Four calls, four policies",
+    span: 9000,
+    tick: 1000,
+    keep: ["all", "allSettled", "race", "any", "offers 500", "profile", "loyalty", "activity"],
+    lanes: [
+        { id: "calls", label: "calls", tone: "http" },
+        { id: "all", label: "all", tone: "sql" },
+        { id: "allSettled", label: "allSettled", tone: "event" },
+        { id: "race", label: "race", tone: "job" },
+        { id: "any", label: "any", tone: "muted" },
+    ],
+    events: [
+        { lane: "calls", at: 80, state: "err", label: "offers 500" },
+        { lane: "calls", at: 120, state: "ok", label: "profile" },
+        { lane: "calls", at: 300, state: "ok", label: "loyalty" },
+        { lane: "calls", at: 9000, state: "ok", label: "activity" },
+        { lane: "all", at: 80, state: "err", label: "rejects" },
+        { lane: "allSettled", at: 9000, state: "ok", label: "all four" },
+        { lane: "race", at: 80, state: "err", label: "rejects" },
+        { lane: "any", at: 120, state: "ok", label: "profile" },
+    ],
+    spans: [{ lane: "calls", from: 0, to: 9000, label: "activity in flight" }],
+    steps: [
+        { caption: "The offers service answers HTTP 500 at 80 ms. Promise.all rejects at once, and so does Promise.race: the first input to settle was a failure.", until: 120 },
+        { caption: "Profile resolves at 120 ms and loyalty at 300 ms. Promise.any fulfils with profile, the first fulfilled value; allSettled keeps waiting.", until: 300 },
+        { caption: "Promise.allSettled settles only when the 9-second activity call does, then reports all four outcomes. Three healthy answers sat unused for nine seconds.", until: 9000, ms: 4000 },
+    ],
+};

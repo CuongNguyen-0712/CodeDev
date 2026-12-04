@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Promise combinator trong thực tế",
     description:
         "Một lỗi HTTP 500 từ widget ưu đãi vốn không bắt buộc đã đánh sập toàn bộ dashboard tài khoản, vì bốn request được gộp bằng Promise.all. Bạn sẽ học chính xác khi nào all, allSettled, any và race settle, tách dữ liệu thành bắt buộc và không bắt buộc, cho mỗi lời gọi một timeout riêng, và render những gì bạn đang có thay vì một trang lỗi.",
@@ -46,6 +46,21 @@ loadAccountPage(id).then(renderPage, renderErrorPage);`, "accountPage.js"),
         image("combinators-dashboard-timeline", {
             alt: "Bốn lời gọi service trên một dòng thời gian: offers reject với HTTP 500 ở 80 ms, profile resolve ở 120 ms, loyalty ở 300 ms và activity mất 9 giây. Promise.all reject ở 80 ms. Promise.allSettled chỉ resolve ở 9 giây. Promise.race reject ở 80 ms với lỗi của offers. Chính sách bắt buộc/không bắt buộc với timeout cho từng lời gọi render ở 1,5 giây với giá trị dự phòng cho offers và activity.",
             caption: "Cùng bốn lời gọi, bốn thời điểm phán quyết khác nhau. Chỉ một chính sách bắt buộc/không bắt buộc rõ ràng với timeout cho từng lời gọi mới render sớm và sống sót qua sự cố của offers.",
+        }),
+        flow("settle", {
+            alt: "Một dòng thời gian 9 giây với một làn cho bốn lời gọi và mỗi combinator một làn. Offers lỗi HTTP 500 ở 80 ms, profile xong ở 120 ms, loyalty ở 300 ms và activity ở 9 giây. all và race reject ở 80 ms, any fulfil với profile ở 120 ms, còn allSettled chỉ settle ở 9 giây.",
+            caption: "Cùng bốn lời gọi, mỗi combinator settle ở một thời điểm khác nhau.",
+            text: {
+                "title": "Bốn lời gọi, bốn chính sách",
+                "lanes.calls": "lời gọi",
+                "events.4.label": "reject",
+                "events.5.label": "cả bốn",
+                "events.6.label": "reject",
+                "spans.0.label": "activity đang chạy",
+                "steps.0.caption": "Dịch vụ offers trả HTTP 500 ở 80 ms. Promise.all reject ngay, Promise.race cũng vậy: input đầu tiên settle là một lỗi.",
+                "steps.1.caption": "Profile xong ở 120 ms và loyalty ở 300 ms. Promise.any fulfil với profile, giá trị fulfilled đầu tiên; allSettled vẫn chờ.",
+                "steps.2.caption": "Promise.allSettled chỉ settle khi lời gọi activity 9 giây xong, rồi báo cả bốn kết quả. Ba phản hồi tốt nằm không dùng suốt chín giây.",
+            },
         }),
         h3("Điều mà không combinator nào làm"),
         p("Không combinator nào hủy bất cứ thứ gì. Khi `Promise.all` reject, các request khác vẫn tiếp tục chạy - trình duyệt vẫn tải response về, server vẫn làm việc, và kết quả của chúng bị lặng lẽ bỏ qua. Việc hủy là một cơ chế riêng (`AbortController`), và mục 4 sẽ nối nó vào."),

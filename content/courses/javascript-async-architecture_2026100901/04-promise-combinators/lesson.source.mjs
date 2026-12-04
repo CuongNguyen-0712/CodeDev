@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-js-2-1",
     title: "Promise combinators in practice",
     slug: { _type: "slug", current: "promise-combinators-in-practice" },
@@ -49,6 +49,10 @@ loadAccountPage(id).then(renderPage, renderErrorPage);`, "accountPage.js"),
         image("combinators-dashboard-timeline", {
             alt: "Four service calls on a timeline: offers rejects with HTTP 500 at 80 ms, profile resolves at 120 ms, loyalty at 300 ms and activity takes 9 seconds. Promise.all rejects at 80 ms. Promise.allSettled resolves only at 9 seconds. Promise.race rejects at 80 ms with the offers error. The required/optional policy with per-call timeouts renders at 1.5 seconds with fallbacks for offers and activity.",
             caption: "Same four calls, four different moments of truth. Only an explicit required/optional policy with per-call timeouts renders early and survives the offers outage.",
+        }),
+        flow("settle", {
+            alt: "A timeline over 9 seconds with a lane for the four calls and one lane per combinator. Offers fails with HTTP 500 at 80 ms, profile resolves at 120 ms, loyalty at 300 ms and activity at 9 seconds. all and race reject at 80 ms, any fulfils with profile at 120 ms, and allSettled settles only at 9 seconds.",
+            caption: "The same four calls settle at four different moments depending on the combinator.",
         }),
         h3("What none of them do"),
         p("No combinator cancels anything. When `Promise.all` rejects, the other requests keep running - the browser still downloads the responses, the server still does the work, and their outcomes are silently ignored. Cancellation is a separate mechanism (`AbortController`), and section 4 wires it in."),
