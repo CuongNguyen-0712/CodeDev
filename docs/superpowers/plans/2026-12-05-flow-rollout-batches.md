@@ -17,7 +17,10 @@ batch, so a course is pushed and checked once. Batches hold at most 15 lessons.
    text, no flow" is a valid result for a lesson.
 3. English and Vietnamese, pushed to local Payload only, never Sanity.
 4. The flow-wide checks pass (Batch 0 adds them), then a browser check of every lesson in light
-   and dark, at the 702 px column and at 375 px.
+   and dark, at the 702 px column and at 375 px. Access for the check: the user allowed local
+   grants (2026-12-05). `node scripts/flow-review-access.mjs <user public_id> <course>...` gives
+   the reviewing account an admin_grant, enrols it and opens every lesson. It refuses any
+   database that is not local.
 5. A commit per lesson. The batch branch is merged or opened as a PR when the user says so.
    Content ships after the app release that carries the engine.
 
