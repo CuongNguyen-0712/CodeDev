@@ -27,7 +27,7 @@ describe("validateFlow", () => {
     it("rejects a send to a node not on stage", () => expect(bad((f) => { f.steps[0].add = ["a", "c"]; f.steps[0].connect = []; })).toThrow('step 1: node "b" is not on stage'));
     it("rejects a send with no connected link", () => expect(bad((f) => { f.steps[0].connect = ["b-c"]; })).toThrow('step 1: no connected link between "a" and "b"'));
     it("rejects a send against a one-way link", () => expect(bad((f) => { f.steps[1].send = { from: "c", to: "b", kind: "res" }; })).toThrow('step 1: link "b-c" is one-way'));
-    it("rejects a send to a node after it was removed", () => expect(bad((f) => { f.steps[1].remove = ["b"]; f.steps.push({ caption: "again", send: { from: "a", to: "b", kind: "req" } }); })).toThrow('step 2: node "b" is not on stage'));
+    it("rejects a send to a node after it was removed", () => expect(bad((f) => { f.steps[1].disconnect = ["a-b", "b-c"]; f.steps[1].remove = ["b"]; f.steps.push({ caption: "again", send: { from: "a", to: "b", kind: "req" } }); })).toThrow('step 2: node "b" is not on stage'));
     it("rejects an unknown id in remove", () => expect(bad((f) => { f.steps[1].remove = ["zz"]; })).toThrow('step 1: unknown node "zz"'));
     it("allows a send in the same step as the disconnect of its link", () => expect(bad((f) => { f.steps[1].disconnect = ["a-b"]; })).not.toThrow());
     it("rejects a send over a link in the step after its disconnect", () => expect(bad((f) => { f.steps[1].disconnect = ["a-b"]; f.steps.push({ caption: "again", send: { from: "a", to: "b", kind: "req" } }); })).toThrow('step 2: no connected link between "a" and "b"'));
@@ -36,7 +36,17 @@ describe("validateFlow", () => {
     it("rejects a node without at", () => expect(bad((f) => { delete f.nodes[1].at; })).toThrow('node "b": at must be [gx, gy]'));
     it("rejects a null step", () => expect(bad((f) => { f.steps[1] = null; })).toThrow("step 1 is not an object"));
     it("allows a reverse send over a two-way link", () => expect(bad((f) => { f.steps[1].send = { from: "b", to: "a", kind: "res" }; f.steps[1].effect = undefined; })).not.toThrow());
-});
+    it("rejects a node with no kind", () => expect(bad((f) => { delete f.nodes[0].kind; })).toThrow('node "a" has no kind'));
+    it("rejects a link with no kind", () => expect(bad((f) => { delete f.links[0].kind; })).toThrow('link "a-b" has no kind'));
+    it("rejects a send with no kind", () => expect(bad((f) => { delete f.steps[1].send.kind; })).toThrow("step 1: send has no kind"));
+    it("rejects a link with no label", () => expect(bad((f) => { delete f.links[1].label; })).toThrow('link "b-c" has no label'));
+    it("rejects a resource with no label", () => expect(bad((f) => { delete f.nodes[1].resource.label; })).toThrow('node "b": resource has no label'));
+    it("rejects an effect with no label", () => expect(bad((f) => { delete f.steps[1].effect.label; })).toThrow("step 1: effect has no label"));
+    it("rejects an effect label longer than 24 characters", () => expect(bad((f) => { f.steps[1].effect.label = "x".repeat(25); })).toThrow("is longer than 24 characters"));
+    it("rejects a connect before both ends are on stage", () => expect(bad((f) => { f.steps[0].add = ["a", "b"]; f.steps[0].connect = ["a-b", "b-c"]; })).toThrow('step 0: link "b-c" connects a node not on stage'));
+    it("rejects removing a node that still has a connected link", () => expect(bad((f) => { f.steps[1].disconnect = ["a-b"]; f.steps[1].remove = ["b"]; })).toThrow('step 1: node "b" still has connected link "b-c"'));
+    it("rejects a node id that is not a word", () => expect(bad((f) => { f.nodes[2].id = "q-1"; f.links[1].to = "q-1"; f.steps[0].add[2] = "q-1"; f.steps[0].connect[1] = "b-q-1"; })).toThrow('node id "q-1" must start with a letter'));
+    it("rejects an actor with a resource", () => expect(bad((f) => { f.nodes[0].kind = "actor"; f.nodes[0].resource = { kind: "table", label: "t" }; })).toThrow('node "a": an actor has no resource'));});
 
 describe("translateFlow", () => {
     const text = { title: "Tiêu đề", "nodes.a": "API", "nodes.b": "CSDL", "nodes.c": "Hàng đợi", "resources.b": "dòng", "links.b-c": "phát", "steps.0.caption": "bắt đầu", "steps.1.caption": "ghi", "steps.1.effect": "đã lưu" };
