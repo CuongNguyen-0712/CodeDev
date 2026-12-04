@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Điều phối saga và bù trừ",
     description:
         "Luồng checkout của Rice Rocket trải qua các service thanh toán, tài xế, nhà hàng và thông báo, và không transaction database nào bao trùm chúng. Bạn sẽ học cách một saga có điều phối giữ chúng nhất quán: các bước có bù trừ, hoàn tác bước mới nhất trước, coi timeout là có-thể-đã-xong, thử lại các lần hoàn tác, và điểm pivot mà sau đó saga chỉ tiến về phía trước. Rồi viết orchestrator.",
@@ -35,6 +35,25 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
             "**Pivot.** Có bước trên thực tế không thể hoàn tác (bếp đã bắt đầu nấu). Các bước tới pivot là bù trừ được; các bước sau đó được thử lại tiến về phía trước cho tới khi thành công, không bao giờ bị bù trừ.",
             "**Lưu trạng thái saga.** Orchestrator lưu trạng thái của từng bước (trong bảng riêng của nó, hoặc trong một workflow engine như Temporal hay Camunda) để một pod khởi động lại tiếp tục thay vì bắt đầu lại từ đầu. Orchestration (một bộ điều phối) dễ suy luận hơn choreography (các service phản ứng với event của nhau) khi một luồng có nhiều hơn vài bước.",
         ]),
+
+        flow("saga", {
+            alt: "Orchestrator trong order-service authorize thanh toán và giữ một tài xế, rồi nhà hàng từ chối ở bước pivot. Nó nhả tài xế trước và void bản authorize thanh toán sau.",
+            caption: "Sau một lỗi trước pivot, các bước bù trừ chạy theo thứ tự mới nhất trước.",
+            text: {
+                "title": "Saga đi tiến, rồi hoàn tác",
+                "steps.0.caption": "Saga checkout: orchestrator trong order-service lần lượt gọi payments, couriers và restaurant. Không transaction nào bao trùm chúng.",
+                "steps.1.caption": "authorize-payment thành công.",
+                "steps.1.effect": "đã authorize",
+                "steps.2.caption": "reserve-courier thành công.",
+                "steps.2.effect": "đã giữ tài xế",
+                "steps.3.caption": "confirm-restaurant là pivot, và nhà hàng từ chối. Các bước trước nó bù trừ được, nên orchestrator bắt đầu hoàn tác chúng.",
+                "steps.3.effect": "bị từ chối",
+                "steps.4.caption": "Mới nhất trước: nó nhả tài xế.",
+                "steps.4.effect": "đã nhả tài xế",
+                "steps.5.caption": "Rồi nó void bản authorize thanh toán. Log cho thấy tài xế được nhả trước, thanh toán được void sau.",
+                "steps.5.effect": "đã void authorize",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         p("Định nghĩa checkout trong order-service, có đánh dấu pivot:"),

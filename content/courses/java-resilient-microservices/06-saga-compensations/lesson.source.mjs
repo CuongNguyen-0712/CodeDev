@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-jrm-2-3",
     title: "Saga orchestration and compensations",
     slug: { _type: "slug", current: "java-saga-orchestration-compensations" },
@@ -39,6 +39,11 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
             "**The pivot.** Some step cannot be undone in practice (the kitchen started cooking). Steps up to the pivot are compensable; steps after it are retried forward until they succeed, never compensated.",
             "**Persist the saga.** The orchestrator stores each step's state (in its own table, or in a workflow engine such as Temporal or Camunda) so a restarted pod resumes instead of starting over. Orchestration (one coordinator) is easier to reason about than choreography (services reacting to each other's events) once a flow has more than a few steps.",
         ]),
+
+        flow("saga", {
+            alt: "The orchestrator in order-service authorizes the payment and reserves a courier, then the restaurant rejects at the pivot step. It releases the courier first and voids the payment authorization second.",
+            caption: "After a failure before the pivot, compensations run newest first.",
+        }),
 
         h2("Apply it in the project"),
         p("The checkout definition in the order-service, with the pivot marked:"),
