@@ -12,7 +12,7 @@ export default {
         { from: "buffer", to: "client", kind: "event", label: "flush" },
     ],
     steps: [
-        { caption: "A fast cursor writes chunks into the response buffer, while a slow client reads them out. The buffer is drawn with 4 slots.",
+        { caption: "A fast cursor writes chunks into the response buffer, while a slow client reads them out. The buffer is drawn with 4 slots to keep it readable; the real default is 16 KB (16 objects in object mode).",
           add: ["producer", "client"], connect: ["producer-buffer", "buffer-client"],
           beats: ["c1", "c2", "c3"].map((item) => ({ push: { row: "buffer", item, from: "producer" } })) },
         { caption: "The next chunk fills the buffer up to highWaterMark: write() returns false.",
