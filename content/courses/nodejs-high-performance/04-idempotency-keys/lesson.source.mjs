@@ -58,7 +58,7 @@ CREATE TABLE idempotency_keys (
     created_at      timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (merchant_id, key)
 );`),
-        p("The request flow has four outcomes, decided before any money moves:"),
+        p("Follow one payment, and then its retry, through the flow. Only a request with a new key reaches the provider:"),
         flow("replay", {
             alt: "A client sends POST /payments with an Idempotency-Key. The API reserves the key in PostgreSQL and charges the provider once. The reply is lost, the client retries with the same key, and the API replays the stored response without calling the provider again.",
             caption: "Only the first request reaches the payment provider; the retry gets the stored response.",
