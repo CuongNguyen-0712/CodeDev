@@ -27,6 +27,6 @@ export default {
         { caption: "On another call both are armed again, and this time the signal aborts first.",
           connect: ["signal-listener"], send: { from: "signal", to: "listener", kind: "evt" }, effect: { node: "listener", state: "err", label: "abort fired" } },
         { caption: "sleep clears the timer and rejects with signal.reason, so the caller can tell a cancel from a timeout.",
-          disconnect: ["sleep-timer"], send: { from: "sleep", to: "caller", kind: "res" }, effect: { node: "caller", state: "err", label: "rejected" } },
+          disconnect: ["sleep-timer", "timer-sleep"], send: { from: "sleep", to: "caller", kind: "res" }, effect: { node: "caller", state: "err", label: "rejected" } },
     ],
 };
