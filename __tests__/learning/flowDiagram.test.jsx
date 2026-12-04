@@ -97,32 +97,24 @@ it("arrow keys, Home and End on the progress move the step, and focus follows", 
     expect(document.activeElement).toBe(seg[0]);
 });
 
-const setFullscreen = (enabled, element = null) => {
-    Object.defineProperty(document, "fullscreenEnabled", { value: enabled, configurable: true });
-    Object.defineProperty(document, "fullscreenElement", { value: element, configurable: true });
-};
-it("Full screen asks for full screen on the figure and follows fullscreenchange", () => {
-    setFullscreen(true);
+it("Full screen covers the page, not the device, and Esc or the button leaves it", () => {
     const request = vi.fn(() => Promise.resolve());
     HTMLElement.prototype.requestFullscreen = request;
     try {
         const { container } = renderFlow(value);
+        const figure = container.querySelector("figure");
         fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
-        expect(request).toHaveBeenCalledTimes(1);
-        expect(request.mock.contexts[0]).toBe(container.querySelector("figure"));
-        setFullscreen(true, container.querySelector("figure"));
-        fireEvent(document, new Event("fullscreenchange"));
-        expect(screen.getByRole("button", { name: "Exit full screen" })).toBeTruthy();
-        setFullscreen(true);
-        fireEvent(document, new Event("fullscreenchange"));
+        expect(request).not.toHaveBeenCalled();
+        expect(figure.classList.contains("flow_full")).toBe(true);
+        expect(document.body.style.overflow).toBe("hidden");
+        fireEvent.keyDown(document, { key: "Escape" });
+        expect(figure.classList.contains("flow_full")).toBe(false);
+        expect(document.body.style.overflow).toBe("");
+        fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+        fireEvent.click(screen.getByRole("button", { name: "Exit full screen" }));
+        expect(figure.classList.contains("flow_full")).toBe(false);
         expect(screen.getByRole("button", { name: "Full screen" })).toBeTruthy();
     } finally {
         delete HTMLElement.prototype.requestFullscreen;
-        setFullscreen(undefined);
     }
-});
-it("shows no Full screen button where full screen is not allowed", () => {
-    setFullscreen(false);
-    renderFlow(value);
-    expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
 });

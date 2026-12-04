@@ -59,14 +59,20 @@ export default function FlowDiagram({ value }) {
     };
     useEffect(() => () => { replayId.current++; liftAnim.current?.stop(); jumpAnim.current?.stop(); }, []);
 
-    const canFull = !!document.fullscreenEnabled;
+    // Full screen inside the page (a fixed layer over the viewport), not the device's Fullscreen API.
     const [full, setFull] = useState(false);
     useEffect(() => {
-        const sync = () => setFull(!!ref.current && document.fullscreenElement === ref.current);
-        document.addEventListener("fullscreenchange", sync);
-        return () => document.removeEventListener("fullscreenchange", sync);
-    }, []);
-    const toggleFull = () => (full ? document.exitFullscreen() : ref.current.requestFullscreen())?.catch?.(() => {});
+        if (!full) return;
+        const close = (e) => e.key === "Escape" && setFull(false);
+        const overflow = document.body.style.overflow;
+        document.addEventListener("keydown", close);
+        document.body.style.overflow = "hidden";
+        return () => {
+            document.removeEventListener("keydown", close);
+            document.body.style.overflow = overflow;
+        };
+    }, [full]);
+    const toggleFull = () => setFull((f) => !f);
 
     useEffect(() => {
         const sync = () => setHidden(document.hidden);
@@ -177,7 +183,7 @@ export default function FlowDiagram({ value }) {
     );
 
     return (
-        <figure className="flow_figure" ref={ref}>
+        <figure className={full ? "flow_figure flow_full" : "flow_figure"} ref={ref}>
             <div className="flow_frame">
                 <div className="flow_bar">
                     <span className="flow_title">{value.title}</span>
@@ -186,7 +192,7 @@ export default function FlowDiagram({ value }) {
                         {!reduced && button(t("flowReplay"), replay, LuRotateCcw)}
                         {button(t("flowPrev"), () => go(current() - 1), LuChevronLeft, step === 0)}
                         {button(t("flowNext"), () => go(current() + 1), LuChevronRight, step === last)}
-                        {canFull && (full ? button(t("flowExitFullscreen"), toggleFull, LuMinimize) : button(t("flowFullscreen"), toggleFull, LuMaximize))}
+                        {full ? button(t("flowExitFullscreen"), toggleFull, LuMinimize) : button(t("flowFullscreen"), toggleFull, LuMaximize)}
                     </div>
                 </div>
                 <div className="flow_scroller" tabIndex={0} role="group" aria-label={value.title}>

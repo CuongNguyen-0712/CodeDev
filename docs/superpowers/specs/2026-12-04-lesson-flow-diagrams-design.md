@@ -219,9 +219,10 @@ fails below the minimum. It covers light and dark, and a store label under the t
   steps. Only the latest jump's fade and hold run. A press for the step already being jumped to
   does nothing. Play and Replay cancel a running jump. Pause lets it finish and keeps the clock
   stopped at the target step; Play resumes from there.
-- Full screen (Fullscreen API) puts the whole figure on the card surface. The picture grows to
-  the height left by the header, caption, progress and legend rows, and its text grows with it.
-  Esc leaves full screen. The button is absent where full screen is not allowed.
+- Full screen covers the browser page, not the device screen (no Fullscreen API): the figure
+  becomes a fixed layer over the viewport on the card surface and the page stops scrolling. The
+  picture grows to the height left by the header, caption, progress and legend rows, and its
+  text grows with it. Esc or the button leaves it.
 - Starts playing once when at least half of it scrolls into view. Ends on the last step and
   stays there. It does not loop.
 - Replay: every block lifts away, the clock returns to 0, the first step drops them in again.
