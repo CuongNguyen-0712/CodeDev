@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     title: "Outbox publisher sống sót qua crash",
     description:
         "Outbox đã lấp được dual write, nhưng relay sao chép nó sang broker lại gửi mọi event hai lần sau một lần scale-out, quay vòng liên tục khi broker gặp sự cố ngừng dịch vụ và để một event tiến độ vượt lên trước lượt đăng ký học của nó. Bạn sẽ học một relay có thể và không thể hứa hẹn điều gì (at-least-once, thứ tự theo aggregate, không bao giờ exactly-once), cách claim các hàng bằng một lease thay vì một transaction dài, vì sao đánh dấu sau khi publish là thứ tự an toàn duy nhất, cách backoff và gác lại một poison event mà không làm đình trệ mọi aggregate khác, và cách chứng minh bằng một đồng hồ giả.",
@@ -86,6 +86,17 @@ HAVING count(*) > 1;`, "outbox health queries"),
             "**Hết hạn:** nếu relay chết, không ai giải phóng lease của nó. Sau 30 s lease hết hạn và một relay khác claim các hàng rồi publish lại chúng. Đó là bản trùng bạn đã chấp nhận ở trên.",
             "**Mất lease:** trước khi publish, một relay chỉ đọc những hàng mà nó vẫn giữ lease tại thời điểm đó. Một relay bị tạm dừng lâu hơn lease của nó (một lần GC pause dài, một container bị đóng băng) sẽ thấy các hàng giờ thuộc về relay khác và không publish gì.",
         ]),
+        flow("lease", {
+            "alt": "Một dòng thời gian với relay-a, relay-b và broker. relay-a claim một hàng với lease 30 s, publish nó rồi crash trước khi đánh dấu đã gửi. Sau khi lease hết hạn, relay-b claim hàng đó, publish lại lần nữa và đánh dấu đã gửi.",
+            "caption": "Một lần crash giữa publish và mark để hàng chưa được gửi, nên nó bị publish lại: at least once. Các mốc thời gian chỉ là ví dụ.",
+            "text": {
+                "title": "Relay bị crash và lease",
+                "steps.0.caption": "relay-a claim một hàng với lease 30 s và publish nó. Các mốc thời gian ở đây chỉ là ví dụ.",
+                "steps.1.caption": "relay-a crash trước khi đánh dấu hàng đã gửi. Không ai giải phóng lease.",
+                "steps.2.caption": "Sau 30 s lease hết hạn: relay-b claim cùng hàng đó và publish lại.",
+                "steps.3.caption": "relay-b đánh dấu hàng đã gửi. Broker đã thấy event hai lần, nên consumer phải loại trùng."
+            }
+        }),
         p("Chọn lease lớn hơn hẳn thời gian publish một lô, đo đạc chứ không đoán: quá ngắn thì một relay chậm nhưng khỏe sẽ mất các hàng của nó vào tay một relay khác, và relay đó publish chúng lần thứ hai; quá dài thì một relay bị crash sẽ làm chậm các event của nó đúng bằng chừng đó thời gian."),
 
         h3("Giữ thứ tự: chặn cả aggregate, không chỉ hàng"),

@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     _id: "lesson-dce-2-1",
     title: "An outbox publisher that survives a crash",
     slug: { _type: "slug", current: "outbox-publisher-survives-crash" },
@@ -89,6 +89,10 @@ HAVING count(*) > 1;`, "outbox health queries"),
             "**Expiry:** if the relay dies, nobody releases its lease. After 30 s the lease is expired and another relay claims the rows and publishes them again. That is the duplicate you accepted above.",
             "**Lost lease:** before publishing, a relay reads only rows whose lease it still holds at that moment. A relay that paused longer than its lease (a long GC pause, a frozen container) finds that the rows now belong to someone else and publishes nothing.",
         ]),
+        flow("lease", {
+            "alt": "A timeline with relay-a, relay-b and the broker. relay-a claims a row with a 30 s lease, publishes it and crashes before marking it sent. After the lease expires, relay-b claims the row, publishes it again and marks it sent.",
+            "caption": "A crash between publish and mark leaves the row unsent, so it is published again: at least once. The times are an example."
+        }),
         p("Choose the lease well above the time one batch takes to publish, measured, not guessed: too short and a slow but healthy relay loses its rows to another relay, which publishes them a second time; too long and a crashed relay delays its events for that long."),
 
         h3("Keeping order: block the aggregate, not just the row"),
