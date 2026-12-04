@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-jrm-1-3",
     title: "Bulkheads and virtual threads",
     slug: { _type: "slug", current: "java-bulkheads-virtual-threads" },
@@ -37,6 +37,11 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
             "**Semaphore vs thread pool.** A semaphore bulkhead (the default) runs the call on the caller's thread and only counts. A thread-pool bulkhead runs it on its own bounded pool and returns a `CompletionStage`. With virtual threads, blocking the caller is cheap, so the semaphore type is usually the right one.",
             "**Virtual threads move the limit.** They remove the platform-thread ceiling; the database pool, a partner's rate limit or memory become the limit instead, and that is what the bulkhead must protect.",
         ]),
+
+        flow("permits", {
+            alt: "order-service with a reports bulkhead of 2 permits: two exports take the permits and two of 10 database connections, a third export is rejected with BulkheadFullException, and a checkout is still served.",
+            caption: "Each dependency gets its own limit, so one slow feature cannot use every connection.",
+        }),
 
         h2("Apply it in the project"),
         code("yaml", `

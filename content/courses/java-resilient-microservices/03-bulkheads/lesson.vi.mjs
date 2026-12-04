@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Bulkhead và virtual thread",
     description:
         "Vào tối cuối tháng, các lượt xuất báo cáo của bộ phận tài chính giữ hết mọi kết nối database và checkout thất bại, trên một service vốn đã chạy bằng virtual thread. Bạn sẽ học bulkhead cô lập cái gì, bulkhead semaphore và bulkhead thread pool trong Resilience4j, một lời gọi nên chờ permit bao lâu, và vì sao virtual thread dời giới hạn đi chỗ khác chứ không xóa bỏ nó.",
@@ -33,6 +33,22 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
             "**Semaphore và thread pool.** Bulkhead semaphore (mặc định) chạy lời gọi trên thread của bên gọi và chỉ đếm. Bulkhead thread pool chạy nó trên pool riêng có giới hạn và trả về một `CompletionStage`. Với virtual thread, chặn bên gọi là rẻ, nên loại semaphore thường là lựa chọn đúng.",
             "**Virtual thread dời giới hạn đi chỗ khác.** Chúng gỡ bỏ trần số platform thread; pool database, rate limit của đối tác hoặc bộ nhớ trở thành giới hạn mới, và đó là thứ bulkhead phải bảo vệ.",
         ]),
+
+        flow("permits", {
+            alt: "order-service với bulkhead reports có 2 permit: hai lượt xuất lấy hết permit và 2 trong 10 kết nối database, lượt xuất thứ ba bị từ chối với BulkheadFullException, và một lượt checkout vẫn được phục vụ.",
+            caption: "Mỗi dependency có giới hạn riêng, nên một tính năng chậm không thể dùng hết mọi kết nối.",
+            text: {
+                "title": "Báo cáo không thể chiếm hết kết nối",
+                "steps.0.caption": "Bulkhead reports cho phép 2 lượt xuất đồng thời (max-concurrent-calls 2). Pool kết nối có 10 kết nối.",
+                "steps.1.caption": "Finance bắt đầu hai lượt xuất. Mỗi lượt lấy một permit của bulkhead reports.",
+                "steps.1.effect": "đã dùng 2/2 permit",
+                "steps.2.caption": "Mỗi lượt xuất giữ một kết nối database trong khoảng 4 phút. Còn lại 8 kết nối cho mọi thứ khác.",
+                "steps.2.effect": "đang dùng 2/10",
+                "steps.3.caption": "Lượt xuất thứ ba không tìm được permit trống. Với max-wait-duration 0, nó bị từ chối ngay, và controller trả về 503 kèm Retry-After 120.",
+                "steps.4.caption": "Checkout không dùng chung các permit đó, nên vẫn có kết nối và được phục vụ.",
+                "steps.4.effect": "checkout được phục vụ",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         code("yaml", `
