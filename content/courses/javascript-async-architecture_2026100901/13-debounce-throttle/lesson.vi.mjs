@@ -38,13 +38,10 @@ window.addEventListener("scroll", () => {
 
         h2("2. Debounce và throttle trên cùng một dòng thời gian"),
         p("Một **debounce** gom các lời gọi thành từng đợt. Một đợt bắt đầu với lời gọi đầu tiên và kết thúc khi `wait` mili giây trôi qua mà không có lời gọi nào khác. Một **throttle** đảm bảo handler chạy nhiều nhất một lần mỗi khoảng, bất kể dòng sự kiện kéo dài bao lâu."),
-        image("debounce-throttle-timeline", {
-            alt: "Dòng thời gian với một đợt sự kiện input ngắn và một đợt dài, cùng các lần gọi được tạo ra bởi trailing debounce, leading debounce, debounce có maxWait, và throttle.",
-            caption: "Trailing debounce im lặng suốt cả đợt dài. maxWait giới hạn khoảng im lặng đó; throttle chạy theo một nhịp cố định.",
-        }),
         flow("edges", {
-            alt: "Một dòng thời gian 11 giây với cùng một chuỗi input và ba debounce có wait 1000 ms: trailing, leading, và một cái có maxWait 5 giây. Ở loạt ngắn, trailing và maxWait lưu một lần sau loạt còn leading lưu ở phím đầu tiên. Ở loạt dài, trailing im lặng, leading lưu một lần ở đầu loạt, và maxWait ép lưu ở 9000 ms.",
-            caption: "Leading lưu ở đầu loạt; maxWait ép lưu giữa một loạt không bao giờ ngừng.",
+            alt: "Trong ví dụ này, một dòng thời gian 11 giây với cùng một chuỗi input và ba debounce có wait 1000 ms: trailing, leading, và một cái có maxWait 5 giây. Ở đợt ngắn, trailing và maxWait lưu một lần sau loạt còn leading lưu ở phím đầu tiên. Ở đợt dài, trailing im lặng, leading lưu một lần ở đầu đợt, và maxWait ép lưu ở 9000 ms.",
+            caption: "Leading lưu ở đầu đợt; maxWait ép lưu giữa một đợt không bao giờ ngừng.",
+            poster: "debounce-throttle-timeline",
             text: {
                 "title": "Leading edge và maxWait",
                 "events.12.label": "lưu",
@@ -56,9 +53,9 @@ window.addEventListener("scroll", () => {
                 "events.18.label": "lưu",
                 "spans.0.label": "bị bỏ qua",
                 "spans.1.label": "bị bỏ qua",
-                "steps.0.caption": "Một loạt ngắn ba phím, wait 1000 ms. Trailing lưu một lần, 1000 ms sau phím cuối. Leading lưu ở phím đầu tiên và bỏ qua phần còn lại của loạt.",
-                "steps.1.caption": "Một loạt dài: cứ 700 ms một phím, không bao giờ có quãng nghỉ 1000 ms. Trailing im lặng. Leading đã lưu một lần ở 4000 ms. maxWait ép lưu với văn bản mới nhất ở 9000 ms, 5 giây sau khi loạt bắt đầu.",
-                "steps.2.caption": "Loạt kết thúc ở 9600 ms. Trailing và maxWait đều lưu văn bản cuối cùng 1000 ms sau, ở 10600 ms; leading im lặng đến lúc đó.",
+                "steps.0.caption": "Một đợt ngắn ba phím, wait 1000 ms. Trailing lưu một lần, 1000 ms sau phím cuối. Leading lưu ở phím đầu tiên và bỏ qua phần còn lại của đợt.",
+                "steps.1.caption": "Trong ví dụ này, một đợt dài: cứ 700 ms một phím, không bao giờ có quãng nghỉ 1000 ms. Trailing im lặng. Leading đã lưu một lần ở 4000 ms. maxWait ép lưu với văn bản mới nhất ở 9000 ms, 5 giây sau khi đợt bắt đầu.",
+                "steps.2.caption": "Đợt kết thúc ở 9600 ms. Trailing và maxWait đều lưu văn bản cuối cùng 1000 ms sau, ở 10600 ms; leading im lặng đến lúc đó.",
             },
         }),
         h3("Leading edge và trailing edge"),

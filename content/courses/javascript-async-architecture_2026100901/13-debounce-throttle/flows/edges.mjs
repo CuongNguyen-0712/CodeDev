@@ -26,7 +26,7 @@ export default {
     ],
     steps: [
         { caption: "A short burst of three keys, wait 1000 ms. Trailing saves once, 1000 ms after the last key. Leading saves at the first key and ignores the rest of the burst.", until: 2300 },
-        { caption: "A long burst: a key every 700 ms, never a pause of 1000 ms. Trailing stays silent. Leading saved once at 4000 ms. maxWait forces a save with the latest text at 9000 ms, 5 s after the burst started.", until: 9000, ms: 4000 },
+        { caption: "In this example, a long burst: a key every 700 ms, never a pause of 1000 ms. Trailing stays silent. Leading saved once at 4000 ms. maxWait forces a save with the latest text at 9000 ms, 5 s after the burst started.", until: 9000, ms: 4000 },
         { caption: "The burst ends at 9600 ms. Trailing and maxWait both save the final text 1000 ms later, at 10600 ms; leading stays quiet until then.", until: 11000 },
     ],
 };
