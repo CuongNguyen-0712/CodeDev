@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     _id: "lesson-dce-2-2",
     title: "Inbox: deduplicate on the consumer side",
     slug: { _type: "slug", current: "inbox-deduplicate-consumer-side" },
@@ -63,6 +63,10 @@ ORDER BY drift DESC;
         ]),
         h3("Answer 2: an inbox recorded with the effect"),
         p("When the effect is an increment, an append, or anything else that changes again on every run, record that you handled the message, and do it **in the same database transaction as the effect**. That is the inbox: a table of processed message ids with a unique key. Either the effect and the inbox row both commit, and every later copy of the message finds the row and changes nothing, or neither commits and the next copy is handled as the first one."),
+        flow("inbox", {
+            "alt": "A consumer handles each certificate.issued message in one PostgreSQL transaction with an inbox row. The first copy inserts the inbox row and updates the counter. A redelivered copy finds the id in the inbox, returns 0 rows and changes nothing.",
+            "caption": "The inbox row and the counter commit together, so a redelivered copy changes nothing."
+        }),
         h3("Answer 3: the effect is outside your database"),
         p("An inbox cannot be atomic with a call to an email provider or a payment API. There, use the other system's own idempotency (an idempotency key derived from the message id, if the API supports one), or record the call before and after and accept and monitor a rare duplicate. Do not pretend an inbox in PostgreSQL makes an HTTP call happen once."),
         callout("info", "Which id to deduplicate on",

@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     title: "Inbox: khử trùng lặp phía consumer",
     description:
         "Dashboard của khóa học SQL for Analysts báo đã cấp 1.312 chứng chỉ; bảng certificates có 1.207. Mỗi lần rolling deploy consumer bộ đếm đều kill nó giữa lần commit database và lần ack, và broker phân phối lại những message đó. Bạn sẽ học vì sao phân phối at-least-once biến bản trùng thành một input bình thường, khi nào một tác động vốn đã idempotent và không cần gì thêm, cách một bảng inbox được ghi trong cùng transaction với tác động biến các lần phân phối lại thành no-op kể cả khi hai consumer chạy đua, nên khử trùng lặp theo id nào, và inbox phải ghi nhớ bao lâu.",
@@ -60,6 +60,22 @@ ORDER BY drift DESC;
         ]),
         h3("Câu trả lời 2: một inbox được ghi cùng với tác động"),
         p("Khi tác động là một phép cộng, một lần nối thêm, hay bất cứ thứ gì thay đổi thêm sau mỗi lần chạy, hãy ghi lại rằng bạn đã xử lý message, và làm điều đó **trong cùng transaction database với tác động**. Đó là inbox: một bảng các message id đã xử lý với một unique key. Hoặc tác động và hàng inbox cùng commit, và mọi bản sao sau đó của message tìm thấy hàng và không thay đổi gì, hoặc không cái nào commit và bản sao tiếp theo được xử lý như bản đầu tiên."),
+        flow("inbox", {
+            "alt": "Một consumer xử lý mỗi message certificate.issued trong một transaction PostgreSQL cùng với một hàng inbox. Bản sao đầu tiên insert hàng inbox và cập nhật bộ đếm. Bản sao được giao lại thấy id trong inbox, trả về 0 hàng và không thay đổi gì.",
+            "caption": "Hàng inbox và bộ đếm commit cùng nhau, nên một bản sao được giao lại không thay đổi gì.",
+            "text": {
+                "title": "Một bản trùng gặp inbox",
+                "links.consumer-db": "một transaction",
+                "steps.0.caption": "Một message certificate.issued nằm trên topic. Consumer xử lý mỗi bản sao trong một transaction.",
+                "steps.1.caption": "Bản sao đầu tiên đến nơi.",
+                "steps.1.effect": "bản sao đầu tiên",
+                "steps.2.caption": "INSERT vào inbox trả về 1 hàng, nên bộ đếm được cập nhật trong cùng transaction. Cả hai commit cùng nhau.",
+                "steps.2.effect": "hàng inbox + bộ đếm",
+                "steps.3.caption": "Tiến trình chết trước khi ack, nên broker giao lại cùng message đó.",
+                "steps.4.caption": "INSERT thấy id đã có trong inbox và trả về 0 hàng. Consumer không thay đổi gì và ack.",
+                "steps.4.effect": "id đã có: bỏ qua"
+            }
+        }),
         h3("Câu trả lời 3: tác động nằm ngoài database của bạn"),
         p("Một inbox không thể nguyên tử cùng một lời gọi tới nhà cung cấp email hay một API thanh toán. Ở đó, hãy dùng cơ chế idempotency riêng của hệ thống kia (một idempotency key suy ra từ message id, nếu API hỗ trợ), hoặc ghi lại lời gọi trước và sau, rồi chấp nhận và giám sát một bản trùng hiếm hoi. Đừng giả vờ rằng một inbox trong PostgreSQL làm cho một lời gọi HTTP chỉ xảy ra một lần."),
         callout("info", "Khử trùng lặp theo id nào",
