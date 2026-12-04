@@ -34,13 +34,10 @@ input.addEventListener("input", async () => {
 
         h2("2. Why responses arrive out of order"),
         p("Request latency is not a property of the request order. Shorter queries match more packages, so \"reac\" is a bigger, slower query than \"react\"; one request can hit a cold cache node, wait for a slot in the browser's connection pool, or suffer a lost packet on a mobile link. On office Wi-Fi every request takes 40 ms and the race is invisible. On 4G with 300-1500 ms latencies it happens several times a day per user."),
-        image("search-race-timeline", {
-            alt: "Timeline of two requests. reac starts at 0 ms and takes 900 ms; react starts at 150 ms and takes 200 ms. Without cancellation, the screen shows react results at 350 ms and is overwritten by stale reac results at 900 ms. With latest-request-wins, the reac request is aborted at 150 ms when react starts, and the react results stay on screen.",
-            caption: "Without cancellation the last response wins. With latest-request-wins, the last request wins.",
-        }),
         flow("stale", {
             alt: "A timeline over 900 ms. The reac request starts at 0 ms and takes 900 ms; the react request starts at 150 ms and takes 200 ms. Without abort, react results show at 350 ms and stale reac results overwrite them at 900 ms. With abort, reac is cancelled at 150 ms and the react results stay.",
             caption: "Without cancellation the last response wins. With latest-request-wins, the last request wins.",
+            poster: "search-race-timeline",
         }),
         p("There is a second, quieter cost: the request for \"reac\" keeps downloading its 80 KB after the user has moved on. On a slow connection the stale requests compete for bandwidth with the one that matters, which makes the current request slower and the race more likely."),
         callout("info", "This is not a JavaScript quirk",

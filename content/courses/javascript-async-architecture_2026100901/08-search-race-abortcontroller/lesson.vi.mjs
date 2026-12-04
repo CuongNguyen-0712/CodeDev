@@ -31,13 +31,10 @@ input.addEventListener("input", async () => {
 
         h2("2. Vì sao response về không theo thứ tự"),
         p("Độ trễ của request không phải là thuộc tính của thứ tự request. Từ khóa ngắn hơn khớp nhiều package hơn, nên \"reac\" là một truy vấn lớn hơn, chậm hơn \"react\"; một request có thể rơi vào một node cache nguội, chờ một slot trong pool kết nối của trình duyệt, hay bị mất gói tin trên đường truyền di động. Trên Wi-Fi văn phòng, mọi request mất 40 ms và cuộc đua là vô hình. Trên 4G với độ trễ 300-1500 ms, nó xảy ra vài lần mỗi ngày với mỗi người dùng."),
-        image("search-race-timeline", {
-            alt: "Dòng thời gian của hai request. reac bắt đầu ở 0 ms và mất 900 ms; react bắt đầu ở 150 ms và mất 200 ms. Không có hủy, màn hình hiện kết quả react ở 350 ms và bị kết quả reac cũ ghi đè ở 900 ms. Với latest-request-wins, request reac bị abort ở 150 ms khi react bắt đầu, và kết quả react ở lại trên màn hình.",
-            caption: "Không có hủy, response cuối cùng thắng. Với latest-request-wins, request cuối cùng thắng.",
-        }),
         flow("stale", {
             alt: "Một dòng thời gian 900 ms. Request reac bắt đầu ở 0 ms và mất 900 ms; request react bắt đầu ở 150 ms và mất 200 ms. Không có abort, kết quả react hiện ở 350 ms và kết quả reac cũ ghi đè lên chúng ở 900 ms. Có abort, reac bị hủy ở 150 ms và kết quả react được giữ lại.",
             caption: "Không hủy request thì phản hồi cuối cùng thắng. Với latest-request-wins, request cuối cùng thắng.",
+            poster: "search-race-timeline",
             text: {
                 "title": "Phản hồi chậm thắng",
                 "lanes.screen": "không abort",
