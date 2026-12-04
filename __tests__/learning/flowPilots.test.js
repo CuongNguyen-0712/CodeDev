@@ -1,8 +1,11 @@
 import poison from "@/content/courses/background-jobs-messaging/07-poison-message/flows/poison.mjs";
 import viLesson from "@/content/courses/background-jobs-messaging/07-poison-message/lesson.vi.mjs";
+import debounce from "@/content/courses/frontend-web-performance/03-debounce-throttle/flows/debounce.mjs";
+import debounceVi from "@/content/courses/frontend-web-performance/03-debounce-throttle/lesson.vi.mjs";
 import { describe, expect, it } from "vitest";
 import { viewBox } from "@/lib/flow/geometry.mjs";
 import { buildTimeline, restTime, sceneAt } from "@/lib/flow/timeline.mjs";
+import { buildLanes, laneLayout, lanesAt, lanesRestTime, translateTimeline, validateTimeline } from "@/lib/flow/lanes.mjs";
 import { translateFlow, validateFlow } from "@/lib/flow/validate.mjs";
 
 // The vi text map lives in the lesson; capture it by running the lesson with a recording flow helper.
@@ -45,5 +48,33 @@ describe("poison message pilot flow", () => {
 
     it("has the five steps of the mockup", () => {
         expect(poison.steps).toHaveLength(5);
+    });
+});
+
+describe("debounce and throttle pilot timeline", () => {
+    it("validates in English and, translated, in Vietnamese", () => {
+        validateTimeline(debounce, "debounce");
+        const { text } = flowCall(debounceVi, "debounce");
+        validateTimeline(translateTimeline(debounce, text, "vi", "debounce"), "debounce");
+    });
+
+    it("fits the width budget", () => {
+        expect(laneLayout(debounce).viewBox.width).toBeLessThanOrEqual(870);
+    });
+
+    it("shows 3 debounce calls and 3 throttle calls at the end", () => {
+        const tl = buildLanes(debounce), s = lanesAt(tl, lanesRestTime(tl, 3));
+        expect(s.events.filter((e) => e.lane === "debounce")).toHaveLength(3);
+        expect(s.events.filter((e) => e.lane === "throttle")).toHaveLength(3);
+    });
+
+    it("counts events at each step the way the captions say", () => {
+        const tl = buildLanes(debounce), at = (i) => lanesAt(tl, lanesRestTime(tl, i));
+        const n = (s, lane) => s.events.filter((e) => e.lane === lane).length;
+        expect(n(at(0), "keys")).toBe(4);
+        expect(n(at(1), "debounce")).toBe(1);
+        expect(n(at(2), "debounce")).toBe(1);
+        expect(n(at(2), "throttle")).toBe(2);
+        expect(n(at(3), "keys")).toBe(8);
     });
 });

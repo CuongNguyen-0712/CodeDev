@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, challenge, flow }) => ({
     title: "Debounce, throttle và độ phản hồi khi nhập liệu",
     description:
         "Ô tìm món của Rice Rocket gửi một request cho mỗi lần gõ phím và đôi khi hiện kết quả của một truy vấn cũ hơn, còn thanh giỏ hàng cố định thì ép layout ở mọi sự kiện scroll. Bạn sẽ học khi nào nên debounce, khi nào nên throttle hoặc dùng requestAnimationFrame, và cách hủy và bỏ qua các request đã cũ, rồi sửa ô tìm kiếm.",
@@ -33,6 +33,21 @@ searchInput.addEventListener("input", async (e) => {
             "**Request không được trả lời theo thứ tự.** Hủy request bạn không còn cần bằng `AbortController` (fetch reject với một `AbortError`), và vẫn bỏ qua mọi câu trả lời không thuộc truy vấn mới nhất: một số client không hủy được, và một câu trả lời có thể đang trên đường tới.",
             "**Đừng ép layout trong handler.** Đọc một giá trị layout (`getBoundingClientRect`, `offsetTop`) ngay sau khi ghi một style sẽ bắt trình duyệt layout đồng bộ. Đọc trước, ghi sau, mỗi frame một lần; đánh dấu listener scroll và touch là `{ passive: true }`.",
         ]),
+        flow("debounce", {
+            alt: "Một dòng thời gian với ba làn: keys, debounce và throttle. Tám phím được gõ trong ba loạt. Debounce gọi API một lần sau 300 ms kể từ phím cuối của mỗi loạt, tổng cộng 3 lần. Throttle gọi ở phím đầu tiên của mỗi loạt và bỏ qua các phím khác trong lúc bị khóa, cũng 3 lần.",
+            caption: "Cùng 8 phím đó: debounce gọi sau mỗi loạt, throttle gọi ngay đầu loạt.",
+            text: {
+                title: "Debounce và throttle",
+                "lanes.keys": "phím",
+                "events.8.label": "gọi API", "events.9.label": "gọi API", "events.10.label": "gọi API",
+                "timers.0.label": "chờ",
+                "spans.0.label": "khóa", "spans.1.label": "khóa", "spans.2.label": "khóa",
+                "steps.0.caption": "Người dùng gõ liên tiếp bốn phím.",
+                "steps.1.caption": "Debounce khởi động lại timer ở mỗi phím; yên lặng 300 ms thì mới gọi một lần.",
+                "steps.2.caption": "Loạt thứ hai, từ 900 ms. Debounce vẫn đang chờ, vì phím ở 1100 ms đã khởi động lại timer. Throttle gọi ở phím đầu tiên và bỏ qua hai phím sau.",
+                "steps.3.caption": "Debounce trả lời mỗi loạt bằng một lần gọi, 300 ms sau phím cuối. Throttle cũng gọi 3 lần, nhưng ở phím đầu tiên của mỗi loạt. 8 phím, mỗi bên 3 lần gọi.",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         code("ts", `

@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, challenge, flow }) => ({
     _id: "lesson-fwp-2-1",
     title: "Debounce, throttle and input responsiveness",
     slug: { _type: "slug", current: "debounce-throttle-input-responsiveness" },
@@ -37,6 +37,10 @@ searchInput.addEventListener("input", async (e) => {
             "**Requests are not answered in order.** Cancel the one you no longer need with `AbortController` (fetch rejects with an `AbortError`), and still ignore any answer that is not for the newest query: some clients cannot cancel, and an answer can already be on its way.",
             "**Do not force layout in a handler.** Reading a layout value (`getBoundingClientRect`, `offsetTop`) right after writing a style makes the browser lay out synchronously. Read first, write after, once per frame; mark scroll and touch listeners `{ passive: true }`.",
         ]),
+        flow("debounce", {
+            alt: "A timeline with three lanes: keys, debounce and throttle. Eight keys are typed in three bursts. Debounce makes one API call 300 ms after the last key of each burst, 3 calls in all. Throttle makes a call at the first key of each burst and ignores the other keys while it is locked, also 3 calls.",
+            caption: "The same 8 keys: debounce calls after each burst, throttle calls at its start.",
+        }),
 
         h2("Apply it in the project"),
         code("ts", `
