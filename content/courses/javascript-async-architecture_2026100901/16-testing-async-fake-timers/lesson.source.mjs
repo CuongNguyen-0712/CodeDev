@@ -103,13 +103,10 @@ test("retries once after 1 s", async () => {
         p("Most real code does not schedule all its timers up front. It awaits something - a request, a status check - and only then schedules the next timer. Predict what a fake clock does with that kind of code."),
         challenge("chal_quiz_js_613"),
         p("The synchronous `advanceTimersByTime` runs from start to finish without yielding, so promise continuations cannot run in the middle of it - and the timers they would create do not exist yet. The async variant pauses after each timer and lets the microtask queue drain before it looks for the next one."),
-        image("fake-timers-sync-vs-async", {
-            alt: "Two lanes. In the synchronous lane the clock jumps from 0 to 3000 ms while the promise continuation that would schedule the next poll waits until after the advance. In the async lane the advance pauses after each timer, the microtask runs and schedules the next timer, and four polls happen.",
-            caption: "advanceTimersByTime fires timers but never yields; advanceTimersByTimeAsync lets promise callbacks run between timers.",
-        }),
         flow("advance", {
             alt: "A timeline over 3000 ms with two lanes. In the sync lane the clock jumps to 3000 ms without yielding, so the promise continuation runs only after the advance. In the async lane the advance pauses after each timer, the microtask schedules the next one, and four polls happen.",
             caption: "The sync advance never yields; the async one lets promise callbacks run between timers.",
+            poster: "fake-timers-sync-vs-async",
         }),
         callout("tip", "Default to the async variants",
             "Prefer advanceTimersByTimeAsync, runAllTimersAsync and runOnlyPendingTimersAsync in code that uses promises. The synchronous variants are only safe when every timer callback is fully synchronous - and that stops being true the day someone adds an await."),

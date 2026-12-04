@@ -100,13 +100,10 @@ test("retries once after 1 s", async () => {
         p("Phần lớn code thực tế không lập lịch mọi timer ngay từ đầu. Nó await một thứ gì đó - một request, một lần kiểm tra trạng thái - và chỉ sau đó mới lập lịch timer kế tiếp. Hãy dự đoán một đồng hồ giả làm gì với loại code đó."),
         challenge("chal_quiz_js_613"),
         p("`advanceTimersByTime` đồng bộ chạy từ đầu đến cuối mà không nhường lượt, nên các phần tiếp theo (continuation) của promise không thể chạy giữa chừng - và các timer mà chúng sẽ tạo ra chưa tồn tại. Biến thể async tạm dừng sau mỗi timer và để microtask queue xả hết trước khi tìm timer kế tiếp."),
-        image("fake-timers-sync-vs-async", {
-            alt: "Hai làn. Ở làn đồng bộ, đồng hồ nhảy từ 0 đến 3000 ms trong khi phần tiếp theo của promise lẽ ra lập lịch lần poll kế tiếp phải chờ đến sau lần đẩy đồng hồ. Ở làn async, lần đẩy đồng hồ tạm dừng sau mỗi timer, microtask chạy và lập lịch timer kế tiếp, và bốn lần poll xảy ra.",
-            caption: "advanceTimersByTime bắn timer nhưng không bao giờ nhường lượt; advanceTimersByTimeAsync để các callback của promise chạy giữa các timer.",
-        }),
         flow("advance", {
             alt: "Một dòng thời gian 3000 ms với hai làn. Ở làn sync, đồng hồ nhảy đến 3000 ms mà không nhường lượt, nên phần tiếp theo của promise chỉ chạy sau khi advance kết thúc. Ở làn async, advance dừng lại sau mỗi timer, microtask lên lịch timer kế tiếp, và có bốn lần poll.",
             caption: "Advance đồng bộ không bao giờ nhường lượt; bản async để callback của promise chạy giữa các timer.",
+            poster: "fake-timers-sync-vs-async",
             text: {
                 "title": "Tiến đồng hồ giả 3000 ms",
                 "lanes.sync": "advance đồng bộ",
