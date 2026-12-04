@@ -78,13 +78,10 @@ function createLimiter(maxInFlight) {
 const limit = createLimiter(4);
 const urls = await Promise.all(files.map((file) => limit(() => uploadPhoto(file))));`, "createLimiter.js"),
         p("Note the arrow function: `limit(() => uploadPhoto(file))` hands over a task, while `limit(uploadPhoto(file))` would start the upload immediately and defeat the limiter. And because a slot is refilled the moment it frees up, one slow photo never holds back the others - unlike splitting the files into batches and awaiting each batch:"),
-        image("worker-pool-slots", {
-            alt: "Eight tasks T0 to T7 with durations between 1 and 4 seconds run three ways. Promise.all starts all eight at second 0 and finishes at 4. Batches of three wait for the slowest task of each batch and finish at 9. A pool with limit 3 refills each slot as soon as it frees up, never has more than three tasks in flight and finishes at 6.",
-            caption: "Batches leave slots idle while they wait for their slowest task. A pool keeps every slot busy and still never exceeds the limit.",
-        }),
         flow("slots", {
             alt: "Eight tasks T0 to T7 run in a pool of three slots over 6 seconds. T0, T1 and T2 start at second 0, and each slot takes the next waiting task the moment it frees up. The slow T4 ends at second 6 and no more than three tasks are ever in flight.",
-            caption: "A pool refills each slot as soon as it frees up, so it never exceeds three tasks and ends at second 6.",
+            caption: "A pool refills each slot as soon as it frees up, so it never exceeds three tasks and ends at second 6. The code above uses a limit of 4; the picture uses 3 to stay small.",
+            poster: "worker-pool-slots",
         }),
 
         h2("4. Results in order, and an error policy you choose"),

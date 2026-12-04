@@ -75,13 +75,10 @@ function createLimiter(maxInFlight) {
 const limit = createLimiter(4);
 const urls = await Promise.all(files.map((file) => limit(() => uploadPhoto(file))));`, "createLimiter.js"),
         p("Để ý arrow function: `limit(() => uploadPhoto(file))` trao đi một task, còn `limit(uploadPhoto(file))` sẽ khởi động upload ngay lập tức và vô hiệu hóa bộ giới hạn. Và vì một slot được lấp lại ngay khi nó trống, một ảnh chậm không bao giờ giữ chân các ảnh khác - khác với việc chia file thành các batch rồi await từng batch:"),
-        image("worker-pool-slots", {
-            alt: "Tám task T0 đến T7 với thời lượng từ 1 đến 4 giây chạy theo ba cách. Promise.all khởi động cả tám ở giây 0 và xong ở giây 4. Các batch ba task chờ task chậm nhất của mỗi batch và xong ở giây 9. Một pool với giới hạn 3 lấp lại mỗi slot ngay khi nó trống, không bao giờ có quá ba task đang chạy và xong ở giây 6.",
-            caption: "Batch để slot ngồi không trong khi chờ task chậm nhất của nó. Pool giữ mọi slot luôn bận mà vẫn không bao giờ vượt giới hạn.",
-        }),
         flow("slots", {
             alt: "Tám task T0 đến T7 chạy trong một pool ba slot suốt 6 giây. T0, T1 và T2 bắt đầu ở giây 0, và mỗi slot nhận task chờ tiếp theo ngay khi nó rảnh. T4 chậm kết thúc ở giây thứ 6 và không bao giờ có quá ba task đang chạy.",
-            caption: "Pool lấp lại mỗi slot ngay khi nó rảnh, nên không bao giờ vượt ba task và kết thúc ở giây thứ 6.",
+            caption: "Pool lấp lại mỗi slot ngay khi nó rảnh, nên không bao giờ vượt ba task và kết thúc ở giây thứ 6. Code ở trên dùng giới hạn 4; hình dùng 3 cho gọn.",
+            poster: "worker-pool-slots",
             text: {
                 "title": "Một pool ba slot",
                 "events.0.label": "xong",
