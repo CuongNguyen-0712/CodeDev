@@ -57,7 +57,7 @@ characters, an effect label at most 24; the picture is at most 870 units wide (k
 - `items`: `{ id, label }`, id like a node id, label required and at most 6 characters.
 - Cell actions, one of each per beat, each an object: `push { row, item, from? }` (item takes the slot after the last item, the tail; `from` is a node and adds the dot);
   `pop { row, to? }` (head leaves, the rest move up; `to` adds the dot); `put { row, slot, item }` and `clear { row, slot }` (a slot is an index or `[col, row]`);
-  `move { item, row, slot?, tone? }` (arc to a free slot, or `slot`); `mark { item, state, label?, tone? }` (`state` is `recv`, `work`, `ok` or `err`; `state: "err"` tints the item; mark has no `tone: "err"`; label at most 24 characters).
+  `move { item, row, slot?, tone? }` (arc to a free slot, or `slot`); `mark { item, state, label?, tone? }` (`state` is `recv`, `work`, `ok` or `err`; `state: "err"` tints the item; `tone` on a mark or move may also be `err`, which keeps the red after the state ends; label at most 24 characters).
   A beat may also hold round 1's `send` and `effect`, but only one send in all (`push.from` and `pop.to` count as one).
   `hold { row, label }` is step-level, not in a beat: the row's items after the head show `work` with the label for the whole step.
 - Beats: a step with `beats: [...]` holds `send`, `effect` and the cell actions inside the beats, never on the step itself. A beat's `ms` is optional;

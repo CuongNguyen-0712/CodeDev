@@ -302,7 +302,7 @@ Further lessons from the survey come in later batches, each reviewed on its own.
 
 ## Changes made during the build
 
-- `mark` has no `tone: "err"`; `state: "err"` tints the item.
+- `mark` and `move` accept `tone: "err"` (ruling R8b, restored after the final review); `state: "err"` tints the item.
 - Labelled timeline events keep a persistent badge once landed, in both motion modes.
 - The step-0 drop-in lead (700 ms) sits outside the step's `ms`.
 - An explicit timeline step `ms` must be at least 600.
