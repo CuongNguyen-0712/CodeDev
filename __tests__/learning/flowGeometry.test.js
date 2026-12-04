@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { GAP, H, linkSegment, outline, project, viewBox } from "@/lib/flow/geometry.mjs";
+import { CELL, GAP, H, linkSegment, outline, project, rowSlot, shapeOutline, trayOutline, viewBox } from "@/lib/flow/geometry.mjs";
+import outbox from "@/content/courses/nodejs-high-performance/06-transactional-outbox/flows/outbox.mjs";
 import { RESOURCE_SPOTS, TAG_H } from "@/lib/flow/tags.mjs";
 
 const node = (id, kind, at) => ({ id, kind, at });
@@ -49,5 +50,62 @@ describe("flow geometry", () => {
     it("view box leaves room below a block for a resource tag at its lowest spot", () => {
         const n = node("a", "store", [1, 1]), vb = viewBox([n]);
         expect(vb.y + vb.height).toBeGreaterThanOrEqual(project(n.at).y + H + Math.max(...RESOURCE_SPOTS) + TAG_H / 2);
+    });
+
+    describe("cell rows", () => {
+        const inside = (poly, { x, y }) => {
+            let c = false;
+            for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+                const [xi, yi] = poly[i], [xj, yj] = poly[j];
+                if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+            }
+            return c;
+        };
+        const row = { id: "q", at: [3.5, 1], dir: "-x", size: 5 };
+
+        it("places slots one pitch apart along dir", () => {
+            expect(CELL.pitch).toBe(0.62);
+            expect(rowSlot(row, 2)).toEqual([3.5 - 2 * 0.62, 1]);
+            expect(rowSlot({ ...row, dir: "+y" }, 2)).toEqual([3.5, 1 + 2 * 0.62]);
+            expect(rowSlot({ ...row, dir: "-y" }, 1.5)[1]).toBeCloseTo(1 - 1.5 * 0.62);
+        });
+
+        it("runs grid rows along the + direction of the other axis", () => {
+            const g = { id: "g", at: [1, 3], dir: "+x", size: [4, 3] };
+            expect(rowSlot(g, [1, 2])).toEqual([1 + 0.62, 3 + 2 * 0.62]);
+            const h = { ...g, dir: "-y" };
+            expect(rowSlot(h, [1, 2])).toEqual([1 + 2 * 0.62, 3 - 0.62]);
+        });
+
+        it("tray outline covers the first and last slot", () => {
+            const poly = trayOutline(row);
+            expect(inside(poly, project(rowSlot(row, 0)))).toBe(true);
+            expect(inside(poly, project(rowSlot(row, 4)))).toBe(true);
+            expect(inside(poly, project(rowSlot(row, 5.2)))).toBe(false);
+        });
+
+        it("shapeOutline picks the node or the tray", () => {
+            expect(shapeOutline(row)).toEqual(trayOutline(row));
+            const n = node("a", "service", [0, 0]);
+            expect(shapeOutline(n)).toEqual(outline(n));
+        });
+
+        it("a link to a tray ends GAP outside it along the line", () => {
+            const A = node("a", "service", [1, 3]), c = rowSlot(row, 2), pc = project(c), pa = project(A.at);
+            const s = linkSegment(A, row), len = dist(pa.x, pa.y, pc.x, pc.y), ux = (pc.x - pa.x) / len, uy = (pc.y - pa.y) / len;
+            expect(toOutline(trayOutline(row), s.x2 + ux * GAP, s.y2 + uy * GAP)).toBeLessThan(0.01);
+            expect(inside(trayOutline(row), { x: s.x2, y: s.y2 })).toBe(false);
+            const back = linkSegment(row, A);
+            expect(toOutline(trayOutline(row), back.x1 + ux * GAP, back.y1 + uy * GAP)).toBeLessThan(0.01);
+        });
+
+        it("view box holds a tray, and leaves outbox nodes unchanged", () => {
+            const poly = trayOutline(row), xs = poly.map((p) => p[0]), vb = viewBox([], [row]);
+            expect(vb.width).toBeGreaterThan(Math.max(...xs) - Math.min(...xs));
+            expect(Object.values(vb).every(Number.isFinite)).toBe(true);
+            const ob = viewBox(outbox.nodes);
+            expect([ob.x, ob.width, Math.round(ob.height * 10)]).toEqual([-432, 864, 6666]);
+            expect(viewBox(outbox.nodes, [])).toEqual(ob);
+        });
     });
 });
