@@ -2,7 +2,7 @@
 /**
  * Builds a lesson's Sanity document from <lesson>/lesson.source.mjs:
  *
- *   export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }, { images }) => ({
+ *   export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }, { images }) => ({
  *       _id, title, slug, description, estimatedTime, scenario, environmentSetup,
  *       content: [h2("..."), p("Text with `inline code` and **bold**."), image("race-timeline", { alt }), challenge("chal_x")],
  *   })
@@ -10,6 +10,8 @@
  * `images` / `videos` come from the media manifest (content/tools/upload-media.mjs): assets.json for
  * the sanity target (Cloudinary, production), assets.local.json for the payload target (local Payload CMS). Keys are
  * derived from block positions, so rebuilding an unchanged source gives the same JSON.
+ * flow("name", { alt, caption?, poster?, text? }) renders <lesson>/flows/<name>.mjs as a flowDiagram block (poster is an
+ * image name; text is the translated-strings map, required in lesson.<locale>.mjs and only allowed there).
  * Answers and test cases never go here: they live in challenges.json -> Postgres.
  *
  * Usage: node content/tools/build-lesson.mjs <lesson folder> [--target sanity|payload] [--locale vi]
@@ -24,6 +26,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { localizedLessonId } from "../../lib/localization/lessonId.js";
+import { validateFlow, translateFlow } from "../../lib/flow/validate.mjs";
 
 const argv = process.argv.slice(2);
 const lessonDir = path.resolve(argv[0]);
@@ -59,6 +62,35 @@ function spans(text) {
 const block = (style, text, extra = {}) => ({ _type: "block", _key: key(text), style, markDefs: [], children: spans(text), ...extra });
 const list = (listItem) => (items) => items.map((text) => block("normal", text, { listItem, level: 1 }));
 
+// flows/*.mjs are imported up front so the (synchronous) helpers can look them up.
+const flowsDir = path.join(lessonDir, "flows");
+const flows = new Map();
+if (fs.existsSync(flowsDir)) {
+    for (const f of fs.readdirSync(flowsDir).filter((n) => n.endsWith(".mjs"))) {
+        flows.set(path.basename(f, ".mjs"), (await import(pathToFileURL(path.join(flowsDir, f)).href)).default);
+    }
+}
+
+const flowHelper = (renderLocale) => (name, { alt, caption, poster, text } = {}) => {
+    const source = flows.get(name);
+    if (!source) throw new Error(`flow "${name}": flows/${name}.mjs not found in ${lessonDir}`);
+    if (!alt) throw new Error(`flow "${name}": alt is required`);
+    let def = validateFlow(source, name);
+    if (renderLocale) {
+        if (!text) throw new Error(`flow "${name}" (${renderLocale}): text is required`);
+        // translated labels can be longer, so the translated flow is validated again
+        def = validateFlow(translateFlow(def, text, renderLocale, name), name);
+    } else if (text) throw new Error(`flow "${name}": text is only valid with --locale`);
+    const { keep, ...data } = def;
+    let posterImage;
+    if (poster) {
+        const img = images[poster];
+        if (!img) throw new Error(`image "${poster}" is not in ${manifestName} - ${uploadHint}`);
+        posterImage = { url: img.url, width: img.width, height: img.height };
+    }
+    return { _type: "flowDiagram", _key: key(name), name, alt, ...(caption && { caption }), ...(posterImage && { poster: posterImage }), ...data };
+};
+
 const helpers = {
     h2: (text) => block("h2", text),
     h3: (text) => block("h3", text),
@@ -84,9 +116,9 @@ const helpers = {
     },
 };
 
-async function render(file) {
+async function render(file, renderLocale) {
     const { default: source } = await import(pathToFileURL(path.join(lessonDir, file)).href);
-    const doc = source(helpers, { images });
+    const doc = source({ ...helpers, flow: flowHelper(renderLocale) }, { images });
     // Flatten list helpers (they return arrays) and number setup steps.
     doc.content = doc.content.flat();
     if (doc.environmentSetup?.setupSteps) {
@@ -95,7 +127,7 @@ async function render(file) {
     return doc;
 }
 
-let doc = await render(locale ? `lesson.${locale}.mjs` : "lesson.source.mjs");
+let doc = await render(locale ? `lesson.${locale}.mjs` : "lesson.source.mjs", locale);
 if (locale) {
     const en = await render("lesson.source.mjs");
     if (!en._id) throw new Error("lesson.source.mjs declares no _id");
