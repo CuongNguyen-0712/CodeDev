@@ -21,7 +21,7 @@ export default {
     spans: [{ lane: "cert", from: 0.95, to: 24, label: "lag" }],
     steps: [
         { caption: "Seconds after 14:02:07. The progress service commits the completion and the outbox publishes enrollment.completed.", until: 1 },
-        { caption: "The learner opens the page at 1.3 s: \"You have no certificates yet\". It is false, but nothing has failed yet.", until: 2 },
+        { caption: "The learner opens the page at 1.3 s: \"You have no certificates yet\". It is false, but nothing has failed.", until: 2 },
         { caption: "The certificates consumer is 23 s behind. It receives the event at 24 s and issues the certificate 24 seconds after the completion.", until: 30 },
     ],
 };

@@ -37,7 +37,7 @@ export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }
                 "events.4.label": "đã cấp",
                 "spans.0.label": "độ trễ",
                 "steps.0.caption": "Số giây sau 14:02:07. Service progress commit việc hoàn thành và outbox publish enrollment.completed.",
-                "steps.1.caption": "Người học mở trang ở giây 1,3: \"You have no certificates yet\". Điều đó sai, nhưng chưa có gì thất bại.",
+                "steps.1.caption": "Người học mở trang ở giây 1,3: \"Bạn chưa có chứng chỉ nào\". Điều đó sai, nhưng không có gì thất bại.",
                 "steps.2.caption": "Consumer certificates chậm 23 s. Nó nhận event ở giây 24 và cấp chứng chỉ 24 giây sau khi hoàn thành."
             }
         }),
