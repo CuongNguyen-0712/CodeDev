@@ -54,6 +54,18 @@ describe("flow timeline", () => {
         expect(s.dot.lost).toBe(true); expect(s.dot.at).toBeLessThanOrEqual(0.55);
     });
 
+    it("a lost dot halts mid-arrow, fades, then goes", () => {
+        const at = (f) => sceneAt(tl, start(3) + 2300 * f).dot;
+        expect(at(0.39).at).toBeGreaterThan(0.5); expect(at(0.39).at).toBeLessThanOrEqual(0.55); expect(at(0.39).fade).toBe(0);
+        expect(at(0.55).at).toBe(0.55); expect(at(0.55).fade).toBeCloseTo(0.5, 1);
+        expect(at(0.75)).toBe(null);
+        expect(sceneAt(tl, start(1) + 100).dot.fade).toBe(0);
+    });
+
+    it("restTime stays inside its own step", () => {
+        tl.steps.forEach((_, i) => expect(sceneAt(tl, restTime(tl, i)).step).toBe(i));
+    });
+
     it("disconnect, resource change and remove", () => {
         expect(sceneAt(tl, start(4) + 100).links["a-b"]).toMatchObject({ removing: true });
         expect(sceneAt(tl, start(4) + 100).resources.b).toBe("t1");
