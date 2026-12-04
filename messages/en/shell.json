@@ -173,7 +173,11 @@
     "flowLegendJob": "scheduled job",
     "flowLegendResources": "Resource labels",
     "flowLegendTable": "table",
-    "flowLegendTopic": "topic"
+    "flowLegendTopic": "topic",
+    "flowLegendCells": "Cells",
+    "flowLegendLanes": "Lanes",
+    "flowLegendSpans": "Windows",
+    "flowLegendMuted": "parked"
   },
   "codeBlock": {
     "copy": "Copy code",

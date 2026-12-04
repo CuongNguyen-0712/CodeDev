@@ -5,9 +5,11 @@ import { useTranslations } from "next-intl";
 import { animate, useInView, useMotionValue, useMotionValueEvent, useReducedMotion } from "motion/react";
 import { LuChevronLeft, LuChevronRight, LuMaximize, LuMinimize, LuPause, LuPlay, LuRotateCcw } from "react-icons/lu";
 import { viewBox } from "@/lib/flow/geometry.mjs";
+import { engineFor } from "@/lib/flow/engine.mjs";
+import { laneLayout } from "@/lib/flow/lanes.mjs";
 import { placeTags } from "@/lib/flow/tags.mjs";
-import { buildTimeline, restTime, sceneAt, stepAt } from "@/lib/flow/timeline.mjs";
 import { LINK_KINDS } from "@/lib/flow/validate.mjs";
+import LaneScene from "./flowLanes";
 import FlowScene, { RESOURCE_TAG } from "./flowScene";
 import "@/styles/learning/flow.css";
 
@@ -21,9 +23,10 @@ export default function FlowDiagram({ value }) {
     const t = useTranslations("shell.portableText");
     const reduced = !!useReducedMotion();
     // Computed during render so a malformed block throws into FlowBlock's error boundary.
-    const tl = useMemo(() => buildTimeline(value), [value]);
-    const tags = useMemo(() => placeTags(value), [value]);
-    const vb = useMemo(() => viewBox(value.nodes, value.rows), [value]);
+    const timeline = value.type === "timeline", engine = engineFor(value), { stepAt, restTime, sceneAt } = engine; // module constants, so `engine` is stable
+    const tl = useMemo(() => engine.build(value), [engine, value]);
+    const tags = useMemo(() => (timeline ? null : placeTags(value)), [value, timeline]);
+    const vb = useMemo(() => (timeline ? laneLayout(value).viewBox : viewBox(value.nodes, value.rows)), [value, timeline]);
 
     const clock = useMotionValue(reduced ? restTime(tl, 0) : 0);
     const liftValue = useMotionValue(0);
@@ -166,7 +169,17 @@ export default function FlowDiagram({ value }) {
     const dotWords = { req: t("flowLegendReq"), res: t("flowLegendRes"), evt: t("flowLegendEvt") };
     const linkWords = { http: t("flowLegendHttp"), sql: t("flowLegendSql"), event: t("flowLegendEvent"), job: t("flowLegendJob") };
     const resourceWords = { table: t("flowLegendTable"), topic: t("flowLegendTopic") };
-    const legend = [
+    // Tones a cells flow uses: its rows, and any a move or mark recolours an item with.
+    const toneWords = { ...linkWords, muted: t("flowLegendMuted") };
+    const tones = [...new Set([...(value.rows ?? []).map((r) => r.tone), ...value.steps.flatMap((s) => (s.beats ?? [s]).flatMap((b) => [b.move?.tone, b.mark?.tone]))].filter(Boolean))];
+    const chip = (tone, label) => [`${tone}:${label}`, `flow_tag flow_tag_sq flow_tag_${tone}`, label];
+    const legend = timeline ? [
+        [t("flowLegendLanes"), value.lanes.map((l) => chip(l.tone, l.label))],
+        [t("flowLegendSpans"), [...(value.spans ?? []).map((x) => [x.lane, x.label]), ...(value.timers ?? []).map((x) => [x.lane, x.label])]
+            .filter(([, label]) => label).map(([lane, label]) => chip(value.lanes.find((l) => l.id === lane).tone, label))
+            .filter(([key], i, all) => all.findIndex(([k]) => k === key) === i)],
+    ].filter(([, items]) => items.length > 0) : [
+        [t("flowLegendCells"), tones.map((tone) => chip(tone, toneWords[tone]))],
         [t("flowLegendDots"), [
             ...DOT_KINDS.filter((k) => sends.has(k)).map((k) => [k, `flow_legend_item flow_dot_${k}`, dotWords[k]]),
             ...(value.steps.some((s) => s.send?.lost) ? [["lost", "flow_legend_item flow_dot_lost", t("flowLegendLost")]] : []),
@@ -198,7 +211,7 @@ export default function FlowDiagram({ value }) {
                 <div className="flow_scroller" tabIndex={0} role="group" aria-label={value.title}>
                     {/* Never narrower than 0.8 scale: a phone scrolls instead of shrinking the text. */}
                     <svg className="flow_svg" role="img" aria-label={value.alt} viewBox={`${vb.x} ${vb.y} ${vb.width} ${vb.height}`} style={{ "--flow-min-width": `${Math.round(vb.width * 0.8)}px` }}>
-                        <FlowScene flow={value} scene={scene} tags={tags} lift={lift} fade={fade} />
+                        {timeline ? <LaneScene flow={value} scene={scene} lift={lift} fade={fade} reduced={reduced} /> : <FlowScene flow={value} scene={scene} tags={tags} lift={lift} fade={fade} />}
                     </svg>
                 </div>
                 <div className="flow_caption">

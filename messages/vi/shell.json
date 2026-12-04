@@ -173,7 +173,11 @@
     "flowLegendJob": "job định kỳ",
     "flowLegendResources": "Nhãn tài nguyên",
     "flowLegendTable": "bảng",
-    "flowLegendTopic": "topic"
+    "flowLegendTopic": "topic",
+    "flowLegendCells": "Ô",
+    "flowLegendLanes": "Làn",
+    "flowLegendSpans": "Khoảng",
+    "flowLegendMuted": "tạm gác"
   },
   "codeBlock": {
     "copy": "Sao chép code",

@@ -123,3 +123,13 @@ it("in view, Previous after Next has started playing goes back a step", async ()
     await wait(900);
     expect(screen.getByText("Step 1 of 5")).toBeTruthy();
 });
+
+it("Next pressed three times in one tick moves three steps on a timeline too", () => {
+    const tl = { _type: "flowDiagram", name: "tl", alt: "Lanes", title: "TL", type: "timeline", span: 2000, tick: 500,
+        lanes: [{ id: "keys", label: "keys", tone: "http" }], events: [{ lane: "keys", at: 100 }, { lane: "keys", at: 900 }],
+        steps: [{ caption: "a", until: 450 }, { caption: "b", until: 900 }, { caption: "c", until: 1550 }, { caption: "d", until: 2000 }] };
+    render(<FlowDiagram value={tl} />);
+    const next = screen.getByRole("button", { name: "Next step" });
+    act(() => { next.click(); next.click(); next.click(); });
+    expect(screen.getByText("Step 4 of 4")).toBeTruthy();
+});

@@ -93,6 +93,7 @@ describe("validateFlow cells and beats", () => {
     it("rejects a grid of more than 4 rows", () => expect(badCells((f) => { f.rows[0].size = [3, 5]; })).toThrow("at most 4 rows"));
     it("rejects a size that is not n or [cols, rows]", () => expect(badCells((f) => { f.rows[0].size = 0; })).toThrow("size must be"));
     it("rejects an at off the half grid", () => expect(badCells((f) => { f.rows[0].at = [1.25, 1]; })).toThrow("half grid units"));
+    it("rejects an item id that is not a plain identifier (it goes into a clip id)", () => expect(badCells((f) => { f.items[0].id = "m 1"; })).toThrow('item id "m 1" must start with a letter'));
     it("rejects an item label longer than 6", () => expect(badCells((f) => { f.items[0].label = "message"; })).toThrow("longer than 6"));
     it("rejects a push into a full row", () => expect(badCells((f) => { f.rows[0].size = 2; f.steps = [setup, { caption: "1", push: { row: "jobs", item: "m1" } }, { caption: "2", push: { row: "jobs", item: "m2" } }, { caption: "3", push: { row: "jobs", item: "m3" } }]; })).toThrow('step 3: row "jobs" is full'));
     it("judges a full row beat by beat", () => expect(badCells((f) => { f.rows[0].size = 2; f.steps = [setup, { caption: "1", beats: [1, 2, 3].map((n) => ({ push: { row: "jobs", item: `m${n}` } })) }]; })).toThrow('step 1: row "jobs" is full'));

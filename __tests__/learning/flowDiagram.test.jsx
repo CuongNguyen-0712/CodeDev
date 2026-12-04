@@ -118,3 +118,44 @@ it("Full screen covers the page, not the device, and Esc or the button leaves it
         delete HTMLElement.prototype.requestFullscreen;
     }
 });
+
+const timeline = { _type: "flowDiagram", name: "tl", alt: "Lanes", title: "TL", type: "timeline", span: 2000, tick: 500,
+    lanes: [{ id: "keys", label: "keys", tone: "http" }, { id: "debounce", label: "debounce", tone: "sql" }, { id: "throttle", label: "throttle", tone: "event" }],
+    events: [...[100, 220, 330, 450, 900, 1000, 1100, 1550].map((at) => ({ lane: "keys", at })),
+        { lane: "debounce", at: 750, state: "ok", label: "API call" }, { lane: "debounce", at: 1400, state: "ok", label: "API call" }, { lane: "debounce", at: 1850, state: "ok", label: "API call" }],
+    timers: [{ lane: "debounce", ms: 300, resetBy: "keys", label: "wait" }],
+    spans: [{ lane: "throttle", from: 100, to: 500, label: "locked" }, { lane: "throttle", from: 900, to: 1300, label: "locked" }, { lane: "throttle", from: 1550, to: 1950, label: "locked" }],
+    skips: [{ lane: "throttle", at: 220 }, { lane: "throttle", at: 330 }],
+    steps: [{ caption: "keys", until: 450 }, { caption: "debounce", until: 900 }, { caption: "again", until: 1550 }, { caption: "end", until: 2000 }] };
+
+it("a timeline flow with reduced motion: Next shows step 2, the playhead at its until, every event up to it, no rings", () => {
+    const { container } = renderFlow(timeline);
+    expect(screen.getByText("Step 1 of 4")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next step" }));
+    expect(screen.getByText("Step 2 of 4")).toBeTruthy();
+    expect(container.querySelector(".flow_playhead_badge").textContent).toBe("900 ms");
+    const drawn = [...container.querySelectorAll(".flow_event")].map((g) => +g.getAttribute("data-at")).sort((a, b) => a - b);
+    expect(drawn).toEqual(timeline.events.map((e) => e.at).filter((at) => at <= 900).sort((a, b) => a - b));
+    expect(container.querySelectorAll(".flow_badge_text").length).toBe(0);   // no state badge, so no ring either
+    expect(container.querySelector(".flow_event .flow_state_ok")).not.toBeNull();   // the API call stands in its final state colour
+});
+it("draws two skips, spans and a timer chip in the legend of a timeline, and Lanes with each label", () => {
+    const { container } = renderFlow(timeline);
+    const legend = container.querySelector(".flow_legend").textContent;
+    expect(legend).toContain("Lanes");
+    for (const l of ["keys", "debounce", "throttle"]) expect(legend).toContain(l);
+    expect(legend).toContain("Windows");
+    expect(legend).toContain("locked");
+    expect(legend).toContain("wait");
+    expect(legend).not.toContain("Cells");
+});
+it("a cells flow lists its tones under Cells", () => {
+    const cells = { ...value, rows: [{ id: "jobs", label: "jobs", tone: "event", at: [1, 4], dir: "-x", size: 3 }], items: [{ id: "m1", label: "m1" }],
+        links: [{ from: "a", to: "jobs", kind: "event", label: "enqueue" }],
+        steps: [{ caption: "First", add: ["a", "b"], connect: ["a-jobs"] }, { caption: "Second", push: { row: "jobs", item: "m1", from: "a" } }] };
+    const { container } = renderFlow(cells);
+    const legend = container.querySelector(".flow_legend").textContent;
+    expect(legend).toContain("Cells");
+    expect(legend).toContain("message");
+    expect(legend).not.toContain("Lanes");
+});

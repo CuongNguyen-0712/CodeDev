@@ -233,6 +233,20 @@
     .flow_item_label { fill: var(--foreground); font: 700 13px var(--font-code); }
     .flow_floor { fill: var(--muted-foreground); font: 600 13px var(--font-code); }
 
+    /* Timelines (flowLanes.jsx): a lane strip is the tone at 7%, a span 18%, a timer 22%, both dashed; an event with a state of its own wears that colour. */
+    .flow_strip { fill: color-mix(in srgb, var(--flow-c) 7%, var(--card)); stroke: color-mix(in srgb, var(--flow-c) 55%, var(--card)); stroke-width: 1.3; }
+    .flow_span { fill: color-mix(in srgb, var(--flow-c) 18%, var(--card)); stroke: color-mix(in srgb, var(--flow-c) 55%, var(--card)); stroke-width: 1.3; stroke-dasharray: 5 4; }
+    .flow_timer { fill: color-mix(in srgb, var(--flow-c) 22%, var(--card)); stroke: color-mix(in srgb, var(--flow-c) 55%, var(--card)); stroke-width: 1.3; stroke-dasharray: 5 4; }
+    .flow_tick { stroke: var(--border); stroke-width: 1.4; stroke-dasharray: 2 5; }
+    .flow_state_recv { --flow-c: var(--flow-accent); }
+    .flow_state_work { --flow-c: var(--flow-accent); }
+    .flow_state_ok { --flow-c: var(--success); }
+    .flow_state_err { --flow-c: var(--destructive); }
+    .flow_playhead { fill: var(--flow-accent); fill-opacity: 0.12; }
+    .flow_playhead_edge { stroke: var(--flow-accent); stroke-width: 2; stroke-linecap: round; }
+    .flow_playhead_badge { fill: var(--flow-on-state); font-size: 13px; font-weight: 600; }
+    .flow_playhead_pill { fill: var(--flow-accent); stroke: var(--flow-ink); stroke-width: 1.6; }
+
     /* Tags drawn in SVG: same colours as the .flow_tag chips, --flow-c set by .flow_tag_<kind>. */
     .flow_stag_box {
         fill: color-mix(in srgb, var(--flow-c) var(--flow-tag-mix), var(--card));
