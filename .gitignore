@@ -82,3 +82,6 @@ future-plan.txt
 /content/courses/*/course.local.json
 /content/courses/*/*/lesson.payload.json
 /content/courses/*/*/lesson.payload.*.json
+
+# Brainstorm mockups (superpowers visual companion)
+.superpowers/
