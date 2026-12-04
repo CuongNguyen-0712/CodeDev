@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Readiness, liveness và startup probe báo đúng trạng thái",
     description:
         "Một liveness probe trỏ vào phép kiểm tra database đã khởi động lại mọi pod api của Rice Rocket trong một lần failover Postgres 40 giây, thiếu readiness khiến traffic đổ vào các pod còn đang khởi động, và một initial delay quá ngắn giết các lần khởi động chậm cho tới CrashLoopBackOff. Bạn sẽ học mỗi loại probe làm gì khi thất bại, thời gian của nó cộng dồn ra sao, rồi sửa các probe của api.",
@@ -35,6 +35,23 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
             "**Readiness chặn traffic theo cả hai chiều.** Một pod mới không nhận request nào cho tới khi readiness thành công, nên rollout thôi gửi traffic tới các pod đang khởi động. Một pod mất kết nối Postgres rời khỏi Service sau `failureThreshold x periodSeconds` và quay lại ở lần thành công đầu tiên.",
             "**Các loại probe.** `httpGet` đạt khi status từ 200 tới 399; `tcpSocket` đạt ngay khi port nhận kết nối, kể cả khi app phía sau bị treo; `exec` chạy một lệnh trong container. `port` có thể là tên của container port (`http`).",
         ]),
+
+        flow("probes", {
+            alt: "Kubelet probe một pod api. Startup thất bại trong lúc cache được nạp, rồi readiness nối pod vào Service. Khi Postgres lỗi, readiness đưa pod ra khỏi Service mà không restart. Khi process bị treo, liveness khởi động lại container.",
+            caption: "Readiness đưa pod vào và ra khỏi Service; chỉ liveness mới khởi động lại container.",
+            text: {
+                title: "Mỗi loại probe làm gì với một pod",
+                "links.svc-api": "traffic", "links.kubelet-api": "probe",
+                "steps.0.caption": "Một pod api mới khởi động. Kubelet chạy các probe của nó; Service chưa gửi gì tới pod.",
+                "steps.1.caption": "Startup probe gọi /health mỗi 2 giây và thất bại trong lúc cache được nạp (khoảng 20 giây, tới 50). Readiness và liveness phải chờ.", "steps.1.effect": "đang boot, startup lỗi",
+                "steps.2.caption": "Startup đạt trong ngân sách 30 x 2 giây = 60 giây. Giờ readiness và liveness bắt đầu chạy.", "steps.2.effect": "startup đã đạt",
+                "steps.3.caption": "Readiness trên /ready đạt: pod gia nhập endpoint của Service và bắt đầu nhận traffic.",
+                "steps.4.caption": "Postgres failover trong 40 giây. /ready, chạy SELECT 1, bắt đầu thất bại.", "steps.4.effect": "failover 40 giây",
+                "steps.5.caption": "Readiness thất bại 2 lần, cách nhau 5 giây. Pod rời Service sau khoảng 10 giây, và không có gì bị restart.", "steps.5.effect": "chưa ready, RESTARTS 0",
+                "steps.6.caption": "Postgres đã trở lại. Lần /ready đạt đầu tiên đưa pod về lại Service, không phải boot lại 20 giây.", "steps.6.effect": "ready trở lại",
+                "steps.7.caption": "Process bị treo thì khác: /health thất bại 3 lần, cách nhau 10 giây. Sau khoảng 30 giây liveness khởi động lại container.", "steps.7.effect": "liveness thất bại",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         p("Cho api cả ba probe: startup cho việc nạp cache chậm, readiness cho phép kiểm tra dependency, liveness chỉ cho riêng process:"),

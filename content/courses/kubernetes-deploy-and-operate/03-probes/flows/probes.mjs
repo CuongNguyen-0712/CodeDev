@@ -1,0 +1,33 @@
+export default {
+    title: "What each probe does to a pod",
+    keep: ["Service", "api pod", "kubelet", "Postgres", "SQL", "/health", "/ready"],
+    nodes: [
+        { id: "svc", kind: "service", label: "Service", icon: "globe", at: [0, 1] },
+        { id: "api", kind: "service", label: "api pod", icon: "server", at: [3, 1] },
+        { id: "kubelet", kind: "service", label: "kubelet", icon: "repeat", at: [3, 3] },
+        { id: "pg", kind: "store", label: "Postgres", at: [6, 1] },
+    ],
+    links: [
+        { from: "svc", to: "api", kind: "http", label: "traffic" },
+        { from: "kubelet", to: "api", kind: "job", label: "probes" },
+        { from: "api", to: "pg", kind: "sql", label: "SQL", both: true },
+    ],
+    steps: [
+        { caption: "A new api pod starts. The kubelet runs its probes; the Service sends it nothing yet.",
+          add: ["svc", "api", "kubelet", "pg"], connect: ["kubelet-api", "api-pg"] },
+        { caption: "The startup probe calls /health every 2 s and fails while the cache loads (about 20 s, up to 50). Readiness and liveness wait.",
+          send: { from: "kubelet", to: "api", kind: "req" }, effect: { node: "api", state: "work", label: "booting, startup fails" } },
+        { caption: "Startup passes within its budget of 30 x 2 s = 60 s. Now readiness and liveness start.",
+          send: { from: "kubelet", to: "api", kind: "req" }, effect: { node: "api", state: "ok", label: "startup passed" } },
+        { caption: "Readiness on /ready passes: the pod joins the Service endpoints and starts getting traffic.",
+          connect: ["svc-api"] },
+        { caption: "Postgres fails over for 40 s. /ready, which runs SELECT 1, starts failing.",
+          effect: { node: "pg", state: "err", label: "failover 40 s" } },
+        { caption: "Readiness fails 2 times, 5 s apart. The pod leaves the Service after about 10 s, and nothing is restarted.",
+          send: { from: "kubelet", to: "api", kind: "req" }, effect: { node: "api", state: "err", label: "not ready, RESTARTS 0" }, disconnect: ["svc-api"] },
+        { caption: "Postgres is back. The first /ready success puts the pod back in the Service, with no 20 s reboot.",
+          send: { from: "kubelet", to: "api", kind: "req" }, effect: { node: "api", state: "ok", label: "ready again" }, connect: ["svc-api"] },
+        { caption: "A hung process is different: /health fails 3 times, 10 s apart. After about 30 s liveness restarts the container.",
+          send: { from: "kubelet", to: "api", kind: "req" }, effect: { node: "api", state: "err", label: "liveness failed" } },
+    ],
+};

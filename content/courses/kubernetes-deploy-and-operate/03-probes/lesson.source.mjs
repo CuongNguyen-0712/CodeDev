@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-k8s-1-3",
     title: "Readiness, liveness and startup probes that tell the truth",
     slug: { _type: "slug", current: "kubernetes-readiness-liveness-startup-probes" },
@@ -39,6 +39,11 @@ export default ({ h2, p, bullets, code, callout, challenge }) => ({
             "**Readiness gates traffic in both directions.** A new pod gets no requests until readiness succeeds, so rollouts stop sending traffic to booting pods. A pod that loses Postgres leaves the Service after `failureThreshold x periodSeconds` and comes back on the first success.",
             "**Probe types.** `httpGet` passes on a status from 200 to 399; `tcpSocket` passes as soon as the port accepts connections, even when the app behind it hangs; `exec` runs a command in the container. `port` can be the container port's name (`http`).",
         ]),
+
+        flow("probes", {
+            alt: "A kubelet probes an api pod. Startup fails while the cache loads, then readiness connects the pod to the Service. When Postgres fails, readiness removes it from the Service without a restart. When the process hangs, liveness restarts the container.",
+            caption: "Readiness takes a pod in and out of the Service; only liveness restarts the container.",
+        }),
 
         h2("Apply it in the project"),
         p("Give the api all three probes: startup for the slow cache load, readiness on the dependency check, liveness on the process alone:"),
