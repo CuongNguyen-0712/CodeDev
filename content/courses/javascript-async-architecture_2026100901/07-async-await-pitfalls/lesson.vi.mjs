@@ -46,13 +46,10 @@ async function loadDashboard(widgets) {
 
         h2("2. return và return await"),
         p("Một hàm `async` luôn trả về một promise. Khi bạn `return somePromise` từ nó, promise bên ngoài đó chỉ đơn giản **nhận theo** (adopt) promise bên trong: nó settle theo cách promise bên trong settle, về sau, khi thân hàm đã chạy xong từ lâu. Khi bạn `return await somePromise`, thân hàm tạm dừng tại `await`, và nếu promise reject, lần reject được throw **tại đúng dòng đó** - bên trong `try`."),
-        image("return-vs-return-await", {
-            alt: "Hai dòng thời gian cho loadProfile khi fetchProfile reject sau 300 ms. Với return fetchProfile(), khối try và finally xong ở 0 ms, spinner ẩn ngay lập tức và lần reject tới bên gọi ở 300 ms mà không đi qua catch. Với return await fetchProfile(), hàm tạm dừng bên trong try, lần reject được bắt ở 300 ms, profile trong cache được trả về và finally chạy sau cùng.",
-            caption: "try/catch/finally chỉ bao phủ khoảng thời gian hàm của bạn ở bên trong chúng. Không có await, khoảng thời gian đó bằng không.",
-        }),
         flow("return-await", {
             alt: "Một dòng thời gian 450 ms. fetchProfile bị reject ở 300 ms. Với return, finally chạy ở 0 ms và lỗi reject bỏ qua catch. Với return await, hàm vẫn tạm dừng trong try đến 300 ms, sau đó catch chạy và finally chạy cuối cùng.",
             caption: "return await giữ hàm ở trong try cho đến khi request settle; return rời khỏi try ngay ở 0 ms.",
+            poster: "return-vs-return-await",
             text: {
                 "title": "return và return await",
                 "events.1.label": "bị reject",
