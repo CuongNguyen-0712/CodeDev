@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import outbox from "@/content/courses/nodejs-high-performance/06-transactional-outbox/flows/outbox.mjs";
 import { engineFor } from "@/lib/flow/engine.mjs";
-import { project } from "@/lib/flow/geometry.mjs";
+import { U, project } from "@/lib/flow/geometry.mjs";
 import { badgeWidth } from "@/lib/flow/tags.mjs";
 import { LANE_W, buildLanes, laneLayout, lanesAt, lanesRestTime, stepAt as laneStepAt } from "@/lib/flow/lanes.mjs";
 import { buildTimeline, restTime, sceneAt, stepAt } from "@/lib/flow/timeline.mjs";
@@ -145,5 +145,25 @@ describe("engineFor", () => {
         expect(e.build).toBe(buildTimeline); expect(e.stepAt).toBe(stepAt); expect(e.restTime).toBe(restTime); expect(e.sceneAt).toBe(sceneAt);
         const l = engineFor(pilot());
         expect(l.build).toBe(buildLanes); expect(l.stepAt).toBe(laneStepAt); expect(l.restTime).toBe(lanesRestTime); expect(l.sceneAt).toBe(lanesAt);
+    });
+});
+
+describe("timeline unit", () => {
+    const withUnit = (over) => ({ ...pilot(), ...over });
+    it("the viewBox clears the playhead badge for unit min and a long span", () => {
+        const flow = withUnit({ unit: "min", span: 1000000, tick: 500000, events: [], timers: [], spans: [], skips: [], steps: [{ caption: "a", until: 1000000 }] });
+        const { len, viewBox } = laneLayout(flow);
+        // 24 = the layout's right margin: the badge for "min" is wider than for "ms", so the edge must move out
+        const right = (len + LANE_W / 2 + 0.1) * U + badgeWidth("1000000 min") / 2 + 24;
+        expect(viewBox.x + viewBox.width).toBeGreaterThanOrEqual(right - 1e-9);
+    });
+    it("accepts ms, s, min, h and no unit; rejects anything else", () => {
+        for (const unit of [undefined, "ms", "s", "min", "h"]) expect(() => validateFlow(withUnit({ unit }), "t")).not.toThrow();
+        expect(() => validateFlow(withUnit({ unit: "days" }), "t")).toThrow(/unit.*"days".*ms, s, min, h/);
+    });
+    it("unit is not a translation key", () => {
+        const en = withUnit({ unit: "min" });
+        const text = { title: "T", "lanes.keys": "k", "lanes.debounce": "d", "lanes.throttle": "t", "events.8.label": "x", "events.9.label": "x", "events.10.label": "x", "timers.0.label": "w", "spans.0.label": "l", "spans.1.label": "l", "spans.2.label": "l", "steps.0.caption": "a", "steps.1.caption": "b", "steps.2.caption": "c", "steps.3.caption": "d" };
+        expect(translateFlow(en, text, "vi", "t").unit).toBe("min");
     });
 });

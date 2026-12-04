@@ -23,8 +23,8 @@ const EmptyBox = () => <div className="w-full" style={{ minHeight: "20rem" }} />
 
 export default function FlowBlock({ value, fallback }) {
     const ok = (list) => Array.isArray(list) && list.length > 0;
-    // A timeline flow has lanes where a node flow has nodes.
-    if (!ok(value?.type === "timeline" ? value.lanes : value?.nodes) || !ok(value?.steps)) return fallback;
+    // A timeline flow has lanes where a node flow has nodes or, for cells only, rows.
+    if (!(value?.type === "timeline" ? ok(value.lanes) : ok(value?.nodes) || ok(value?.rows)) || !ok(value?.steps)) return fallback;
 
     return (
         <Boundary fallback={fallback}>

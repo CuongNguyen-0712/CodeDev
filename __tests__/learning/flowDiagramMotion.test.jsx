@@ -174,3 +174,14 @@ it("once the intro is over, every tick label and lane tag is fully drawn", async
     for (const g of tags) expect(+g.getAttribute("opacity")).toBeGreaterThanOrEqual(0.99);
     for (const p of container.querySelectorAll("path.flow_strip")) expect(+p.getAttribute("opacity")).toBeGreaterThanOrEqual(0.99);
 });
+
+it("a timeline with unit min labels ticks and the playhead badge in min", async () => {
+    const { default: LaneScene } = await import("@/components/learning/flow/flowLanes");
+    const { buildLanes, lanesAt, lanesRestTime } = await import("@/lib/flow/lanes.mjs");
+    const flow = { type: "timeline", unit: "min", title: "t", span: 10, tick: 5, lanes: [{ id: "k", label: "k", tone: "http" }],
+        events: [{ lane: "k", at: 1 }], steps: [{ caption: "a", until: 10 }] };
+    const tl = buildLanes(flow);
+    const { container } = render(<svg><LaneScene flow={flow} scene={lanesAt(tl, lanesRestTime(tl, 0))} /></svg>);
+    expect([...container.querySelectorAll("text.flow_floor")].map((t) => t.textContent)).toContain("5 min");
+    expect(container.querySelector("text.flow_playhead_badge").textContent).toBe("10 min");
+});

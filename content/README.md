@@ -68,7 +68,7 @@ characters, an effect label at most 24; the picture is at most 870 units wide (k
 
 **Timelines (time on one axis).** A flow with `type: "timeline"` replaces nodes, links and rows; validated by `lib/flow/lanes.mjs`; example:
 `frontend-web-performance/03-debounce-throttle/flows/debounce.mjs`.
-- `span` (ms, positive) and `tick` (must divide `span`) set the floor axis; `title` and `keep` as above.
+- `span` (positive) and `tick` (must divide `span`) set the floor axis, in `unit` (optional: `ms` default, `s`, `min` or `h`; not translated); `at`, `until` and timer `ms` use the same unit; `title` and `keep` as above.
 - `lanes`: 1 to 5 of `{ id, label, tone }`, unique ids like node ids. Long labels shrink the timeline; the picture must stay within 870 units.
 - `events`: `{ lane, at, state?, label? }`, `at` from 0 to `span`; `state` (`recv`, `work`, `ok`, `err`) rings the event once landed; a `label` becomes a badge that stays after it lands.
 - `spans`: `{ lane, from, to, label? }`, `from < to`, both inside `span`. `skips`: `{ lane, at }`, an ignored event.

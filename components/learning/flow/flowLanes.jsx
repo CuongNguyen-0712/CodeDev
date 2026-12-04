@@ -18,7 +18,7 @@ export default function LaneScene({ flow, scene: live, lift = 0, fade = null, re
     const scene = reduced ? { ...live, timers: stayedTimers(flow, live.ms) } : live;
     const uid = useId().replace(/[^\w-]/g, "");
     const { len, gx, laneY, viewBox: vb } = laneLayout(flow);
-    const n = flow.lanes.length, tone = Object.fromEntries(flow.lanes.map((l, i) => [l.id, { tone: l.tone, i }]));
+    const unit = flow.unit ?? "ms", n = flow.lanes.length, tone = Object.fromEntries(flow.lanes.map((l, i) => [l.id, { tone: l.tone, i }]));
     const at = (ms, lane, dgy = 0) => project([gx(ms), laneY(tone[lane].i) + dgy]);
     const strip = (a, b, lane, r = 8) => {
         const y = laneY(tone[lane].i);
@@ -79,7 +79,7 @@ export default function LaneScene({ flow, scene: live, lift = 0, fade = null, re
                     return (
                         <g key={m} opacity={f(o)}>
                             <line className="flow_tick" x1={f(a.x)} y1={f(a.y)} x2={f(b.x)} y2={f(b.y)} />
-                            <text className="flow_floor" transform={FLAT(l.x, l.y)}>{`${m} ms`}</text>
+                            <text className="flow_floor" transform={FLAT(l.x, l.y)}>{`${m} ${unit}`}</text>
                         </g>
                     );
                 })}
@@ -125,7 +125,7 @@ export default function LaneScene({ flow, scene: live, lift = 0, fade = null, re
                     ? <Block3d key={key(it)} parts="badge" x={x} y={y} {...cube} k={k} state={m.state} e={it.label ? Math.min(m.stateT, 0.5) : m.stateT} badge={m.stateLabel ?? false} />
                     : it.label && en >= 1 && <Block3d key={key(it)} parts="badge" x={x} y={y} {...cube} k={o * out} state={own ?? "recv"} e={0.5} badge={it.label} rise={ease(lift) * EVENT_DROP} />))}
                 {e0 >= 1 && (() => {
-                    const label = `${Math.round(ms)} ms`, bw = badgeWidth(label);
+                    const label = `${Math.round(ms)} ${unit}`, bw = badgeWidth(label);
                     return (
                         <g transform={`translate(${f(g0.x)},${f(g0.y - HEAD - 18)})`} opacity={f(out)}>
                             <rect className="flow_playhead_pill" x={-bw / 2} y={-13} width={bw} height={26} rx={13} />

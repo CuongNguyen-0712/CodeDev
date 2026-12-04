@@ -173,7 +173,7 @@ A flow file with `type: "timeline"`:
 export default {
   type: "timeline",
   title: "Debounce and throttle",
-  span: 2000, tick: 500,                     // ms on the axis, a mark every tick
+  span: 2000, tick: 500,                     // on the axis, a mark every tick; optional unit: "ms" (default) | "s" | "min" | "h"
   lanes: [
     { id: "keys", label: "keys", tone: "http" },
     { id: "debounce", label: "debounce", tone: "sql" },
