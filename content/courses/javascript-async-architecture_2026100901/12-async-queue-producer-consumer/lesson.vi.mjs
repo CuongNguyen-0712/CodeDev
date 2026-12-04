@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Producer/consumer với hàng đợi bất đồng bộ có giới hạn",
     description:
         "Thả 800 tấm ảnh vào một cuộc chat khiến bộ tạo thumbnail chạy nhanh hơn bộ upload cho đến khi tab bị kill. Hãy tách producer và consumer bằng một hàng đợi bất đồng bộ có giới hạn: push chờ khi hàng đợi đầy, pull chờ khi hàng đợi rỗng, close xả hết một cách gọn gàng, và consumer đọc nó bằng for await.",
@@ -84,9 +84,22 @@ function createMailbox(socket) {
             "**Producer đang chờ** chỉ tồn tại khi buffer đầy. Khi một `pull()` lấy một phần tử và giải phóng một slot, phần tử của producer chờ lâu nhất được chuyển vào buffer và `push()` của nó resolve.",
             "Cả hai danh sách đều FIFO, nên phần tử rời đi theo thứ tự `push()` được gọi và không ai bị bỏ đói.",
         ]),
-        image("bounded-queue-states", {
-            alt: "Hai producer push vào một buffer sức chứa 3 đang giữ img 7, img 8 và img 9; một lần push img 10 đang chờ nằm bên dưới. Hai uploader pull từ bên phải. Ba thẻ mô tả các trạng thái: còn chỗ, đầy, và rỗng hoặc đã đóng.",
+        flow("queue", {
+            alt: "Một producer push img 7, img 8 và img 9 vào một buffer sức chứa 3. Lần push img 10 phải chờ vì buffer đầy. Khi uploader pull img 7, lần push đang chờ chuyển vào buffer và resolve; sau đó uploader làm cạn buffer và lần pull kế tiếp của nó phải chờ.",
             caption: "Mọi lần push và pull phải xử lý ba trạng thái. Producer đang chờ chỉ tồn tại khi buffer đầy, consumer đang chờ chỉ tồn tại khi nó rỗng.",
+            poster: "bounded-queue-states",
+            text: {
+                title: "Một hàng đợi có giới hạn: đầy, chờ, rồi cạn",
+                "rows.waiting": "đang chờ",
+                "steps.0.caption": "Một producer push img 7, img 8 và img 9 vào một buffer sức chứa 3. Mỗi lần push resolve ngay.",
+                "steps.1.caption": "Buffer đầy, nên push(img 10) vẫn ở trạng thái pending. Producer chờ thay vì chất đống việc, và không có gì bị bỏ.",
+                "steps.1.effect": "push đang chờ",
+                "steps.2.caption": "Uploader pull img 7 và giải phóng một slot. Lần push đang chờ chuyển vào buffer và promise của nó resolve.",
+                "steps.2.beats.0.effect": "đang upload img 7",
+                "steps.2.beats.1.effect": "push đã resolve",
+                "steps.3.caption": "Uploader tiếp tục pull cho đến khi buffer rỗng. Khi đó lần pull kế tiếp chờ lần push kế tiếp.",
+                "steps.3.beats.2.effect": "pull chờ, buffer rỗng",
+            },
         }),
 
         h2("4. Ngữ nghĩa của close"),

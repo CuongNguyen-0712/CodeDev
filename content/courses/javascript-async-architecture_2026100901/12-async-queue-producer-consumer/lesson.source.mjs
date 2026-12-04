@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-js-4-3",
     title: "Producer/consumer with a bounded async queue",
     slug: { _type: "slug", current: "producer-consumer-bounded-async-queue" },
@@ -87,9 +87,10 @@ function createMailbox(socket) {
             "**Waiting producers** exist only while the buffer is full. When a `pull()` takes an item and frees a slot, the oldest waiting producer's item moves into the buffer and its `push()` resolves.",
             "Both lists are FIFO, so items leave in the order their `push()` was called and nobody starves.",
         ]),
-        image("bounded-queue-states", {
-            alt: "Two producers push into a buffer of capacity 3 holding img 7, img 8 and img 9; a waiting push of img 10 sits below it. Two uploaders pull from the right. Three cards describe the states: has room, full, and empty or closed.",
+        flow("queue", {
+            alt: "A producer pushes img 7, img 8 and img 9 into a buffer of capacity 3. The push of img 10 waits because the buffer is full. When the uploader pulls img 7, the waiting push moves into the buffer and resolves; the uploader then drains the buffer and its next pull waits.",
             caption: "Every push and pull has to handle three states. Waiting producers only exist while the buffer is full, waiting consumers only while it is empty.",
+            poster: "bounded-queue-states",
         }),
 
         h2("4. Close semantics"),
