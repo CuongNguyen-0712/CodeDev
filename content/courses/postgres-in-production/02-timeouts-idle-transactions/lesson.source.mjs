@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-pgp-1-2",
     title: "Statement timeouts and idle transactions",
     slug: { _type: "slug", current: "postgres-statement-timeouts-idle-transactions" },
@@ -44,6 +44,11 @@ rocket=# SELECT pid, usename, state, wait_event_type, now() - state_change AS in
             "**Cancel or terminate.** `pg_cancel_backend(pid)` stops the running query and keeps the session; `pg_terminate_backend(pid)` ends the session and rolls back its transaction. A session idle in a transaction runs no query, so only terminating it frees its locks.",
             "**Never wait on the network inside a transaction.** Call the payment provider first (with an idempotency key), then open a short transaction to record the result.",
         ]),
+
+        flow("idle", {
+            alt: "A timeline in seconds with three lanes. Session 31337 locks an order row and then sits idle in a transaction. Two other checkouts queue behind its lock, at 8 s and 17 s. At 30 s the idle-in-transaction timeout terminates the session and both go on.",
+            caption: "An idle session still holds its locks: only the timeout, by terminating it, lets the others through.",
+        }),
 
         h2("Apply it in the project"),
         p("The checkout no longer holds a lock while it talks to the provider, and gives up quickly on a busy row:"),

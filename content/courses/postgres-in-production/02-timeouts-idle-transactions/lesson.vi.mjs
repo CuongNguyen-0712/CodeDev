@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Statement timeout và idle transaction",
     description:
         "Một lần thanh toán lock một hàng đơn hàng, rồi chờ nhà cung cấp thanh toán ba phút trong khi mọi lần thanh toán khác cho đơn hàng đó xếp hàng phía sau; cùng ngày, một truy vấn analytics dài 40 phút chạy trên primary. Bạn sẽ học các timeout của PostgreSQL, cách đọc pg_stat_activity, và khác biệt giữa hủy một truy vấn và chấm dứt một session, rồi sửa watchdog cưỡng chế chúng.",
@@ -40,6 +40,23 @@ rocket=# SELECT pid, usename, state, wait_event_type, now() - state_change AS in
             "**Hủy hay chấm dứt.** `pg_cancel_backend(pid)` dừng truy vấn đang chạy và giữ session; `pg_terminate_backend(pid)` kết thúc session và rollback transaction của nó. Một session idle trong transaction không chạy truy vấn nào, nên chỉ có chấm dứt nó mới nhả các lock của nó.",
             "**Không bao giờ chờ mạng bên trong transaction.** Gọi nhà cung cấp thanh toán trước (với một idempotency key), rồi mở một transaction ngắn để ghi lại kết quả.",
         ]),
+
+        flow("idle", {
+            alt: "Dòng thời gian tính bằng giây với ba làn. Session 31337 khóa một hàng order rồi nằm idle trong một transaction. Hai checkout khác xếp hàng phía sau lock của nó, ở giây 8 và giây 17. Ở giây 30, timeout idle-in-transaction terminate session và cả hai chạy tiếp.",
+            caption: "Một session idle vẫn giữ lock của nó: chỉ timeout, bằng cách terminate nó, mới cho các session khác đi qua.",
+            text: {
+                "title": "Một transaction idle giữ lock",
+                "events.3.label": "bị terminate",
+                "events.4.label": "chạy tiếp",
+                "events.5.label": "chạy tiếp",
+                "spans.1.label": "chờ lock",
+                "spans.2.label": "chờ lock",
+                "steps.0.caption": "Một checkout khóa hàng order bằng SELECT ... FOR UPDATE, rồi chờ nhà cung cấp thanh toán. Session của nó ở trạng thái idle in transaction và vẫn giữ lock.",
+                "steps.1.caption": "Các checkout khác của cùng đơn hàng xếp hàng phía sau: pid 31401 ở giây 8, pid 31402 ở giây 17. wait_event_type của chúng là Lock.",
+                "steps.2.caption": "Với idle_in_transaction_session_timeout = '30s', database terminate session idle ở giây 30, rollback transaction của nó và giải phóng lock.",
+                "steps.3.caption": "Các checkout đang chờ chạy tiếp. pg_cancel_backend sẽ không đổi được gì: session không chạy truy vấn nào, nên chỉ terminate mới giải phóng lock của nó.",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         p("Luồng thanh toán không còn giữ lock trong lúc nói chuyện với nhà cung cấp, và bỏ cuộc nhanh trên một hàng đang bận:"),
