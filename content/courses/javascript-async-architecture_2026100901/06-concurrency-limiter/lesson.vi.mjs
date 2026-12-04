@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Xây bộ giới hạn concurrency (worker pool)",
     description:
         "Promise.all(files.map(upload)) khởi động 2.000 lượt upload cùng lúc: request timeout ngay trong hàng đợi của chính trình duyệt, API trả về 429 và tab hết bộ nhớ. Bạn sẽ học vì sao một bộ giới hạn phải lên lịch task chứ không phải promise, xây một worker pool giữ N task đang chạy, trả kết quả theo thứ tự input, thất bại nhanh hoặc thu thập mọi kết quả, và hỗ trợ hủy.",
@@ -78,6 +78,17 @@ const urls = await Promise.all(files.map((file) => limit(() => uploadPhoto(file)
         image("worker-pool-slots", {
             alt: "Tám task T0 đến T7 với thời lượng từ 1 đến 4 giây chạy theo ba cách. Promise.all khởi động cả tám ở giây 0 và xong ở giây 4. Các batch ba task chờ task chậm nhất của mỗi batch và xong ở giây 9. Một pool với giới hạn 3 lấp lại mỗi slot ngay khi nó trống, không bao giờ có quá ba task đang chạy và xong ở giây 6.",
             caption: "Batch để slot ngồi không trong khi chờ task chậm nhất của nó. Pool giữ mọi slot luôn bận mà vẫn không bao giờ vượt giới hạn.",
+        }),
+        flow("slots", {
+            alt: "Tám task T0 đến T7 chạy trong một pool ba slot suốt 6 giây. T0, T1 và T2 bắt đầu ở giây 0, và mỗi slot nhận task chờ tiếp theo ngay khi nó rảnh. T4 chậm kết thúc ở giây thứ 6 và không bao giờ có quá ba task đang chạy.",
+            caption: "Pool lấp lại mỗi slot ngay khi nó rảnh, nên không bao giờ vượt ba task và kết thúc ở giây thứ 6.",
+            text: {
+                "title": "Một pool ba slot",
+                "events.0.label": "xong",
+                "steps.0.caption": "Tám task, một pool ba slot. T0, T1 và T2 bắt đầu ở giây 0; T1 kết thúc ở giây thứ 1 và slot của nó nhận T3 ngay.",
+                "steps.1.caption": "Mỗi slot được lấp lại ngay khi rảnh: T3 và T5 nối tiếp trên slot 2, T4 bắt đầu trên slot 3 ở giây thứ 2, T6 bắt đầu trên slot 1 ở giây thứ 3.",
+                "steps.2.caption": "Không bao giờ quá ba task đang chạy. T4 chậm kết thúc ở giây thứ 6 và mọi thứ xong, trong khi các batch ba task sẽ xong ở giây thứ 9.",
+            },
         }),
 
         h2("4. Kết quả theo thứ tự, và một chính sách lỗi do bạn chọn"),

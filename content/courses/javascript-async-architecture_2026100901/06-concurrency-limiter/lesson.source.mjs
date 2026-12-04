@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-js-2-3",
     title: "Building a concurrency limiter (worker pool)",
     slug: { _type: "slug", current: "building-a-concurrency-limiter-worker-pool" },
@@ -81,6 +81,10 @@ const urls = await Promise.all(files.map((file) => limit(() => uploadPhoto(file)
         image("worker-pool-slots", {
             alt: "Eight tasks T0 to T7 with durations between 1 and 4 seconds run three ways. Promise.all starts all eight at second 0 and finishes at 4. Batches of three wait for the slowest task of each batch and finish at 9. A pool with limit 3 refills each slot as soon as it frees up, never has more than three tasks in flight and finishes at 6.",
             caption: "Batches leave slots idle while they wait for their slowest task. A pool keeps every slot busy and still never exceeds the limit.",
+        }),
+        flow("slots", {
+            alt: "Eight tasks T0 to T7 run in a pool of three slots over 6 seconds. T0, T1 and T2 start at second 0, and each slot takes the next waiting task the moment it frees up. The slow T4 ends at second 6 and no more than three tasks are ever in flight.",
+            caption: "A pool refills each slot as soon as it frees up, so it never exceeds three tasks and ends at second 6.",
         }),
 
         h2("4. Results in order, and an error policy you choose"),
