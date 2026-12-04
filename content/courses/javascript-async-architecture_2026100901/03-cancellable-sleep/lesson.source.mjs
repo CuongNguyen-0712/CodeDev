@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-js-1-3",
     title: "Cancellable sleep: timers that stop with AbortSignal",
     slug: { _type: "slug", current: "cancellable-sleep-abortsignal" },
@@ -68,9 +68,10 @@ console.log(controller.signal.reason.name);        // "AbortError"`, "abort-basi
             "**Aborted while sleeping.** Clear the timer and reject with `signal.reason` - the exact value, so callers can tell a user cancel from a timeout or a custom reason.",
             "**Timer fires.** Remove the abort listener, then resolve. A long-lived signal - one per page, shared by a loop that sleeps hundreds of times - must not collect one listener per iteration.",
         ]),
-        image("cancellable-sleep-paths", {
-            alt: "Flow of sleep(ms, { signal }): if the signal is already aborted, reject immediately; otherwise arm a timer and an abort listener. If the timer fires first, remove the listener and resolve; if the signal aborts first, clear the timer and reject with signal.reason.",
+        flow("sleep", {
+            alt: "A caller awaits sleep(ms, { signal }), which arms a timer and an abort listener. When the timer fires first, the listener is removed and sleep resolves. When the signal aborts first, the timer is cleared and sleep rejects with signal.reason.",
             caption: "The timer and the abort listener are armed together, and whichever fires first disarms the other.",
+            poster: "cancellable-sleep-paths",
         }),
         p("Without a signal, it should behave like the one-liner it replaces. In the exercise the timers are injected so the tests can run a whole polling session on a fake clock and count the timers and listeners that are left at the end:"),
         code("javascript", `

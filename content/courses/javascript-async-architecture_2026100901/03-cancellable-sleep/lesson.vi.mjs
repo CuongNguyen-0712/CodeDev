@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Sleep hủy được: timer dừng bằng AbortSignal",
     description:
         "Các trang đơn hàng vẫn tiếp tục polling rất lâu sau khi người dùng đã rời đi, và toast \"Delivered\" bật lên trên nhầm đơn hàng. Bạn sẽ học cách AbortController và AbortSignal mô hình hóa việc hủy, xây một hàm sleep(ms, { signal }) biết xóa timer và không bao giờ rò rỉ listener, rồi kết hợp nó với fetch, AbortSignal.timeout và AbortSignal.any.",
@@ -65,9 +65,29 @@ console.log(controller.signal.reason.name);        // "AbortError"`, "abort-basi
             "**Bị abort khi đang ngủ.** Xóa timer và reject với `signal.reason` - đúng giá trị đó, để bên gọi phân biệt được người dùng hủy với timeout hay một reason tùy chỉnh.",
             "**Timer kích hoạt.** Gỡ abort listener, rồi resolve. Một signal sống lâu - mỗi trang một cái, dùng chung cho một vòng lặp ngủ hàng trăm lần - không được tích lũy một listener cho mỗi vòng lặp.",
         ]),
-        image("cancellable-sleep-paths", {
-            alt: "Luồng của sleep(ms, { signal }): nếu signal đã bị abort sẵn, reject ngay; nếu không, bật một timer và một abort listener. Nếu timer kích hoạt trước, gỡ listener và resolve; nếu signal bị abort trước, xóa timer và reject với signal.reason.",
+        flow("sleep", {
+            alt: "Một bên gọi await sleep(ms, { signal }), hàm này bật một timer và một abort listener. Khi timer kích hoạt trước, listener bị gỡ và sleep resolve. Khi signal bị abort trước, timer bị xóa và sleep reject với signal.reason.",
             caption: "Timer và abort listener được bật cùng lúc, và cái nào kích hoạt trước sẽ tắt cái còn lại.",
+            poster: "cancellable-sleep-paths",
+            text: {
+                title: "sleep(ms, { signal }): cái nào kích hoạt trước sẽ tắt cái còn lại",
+                "nodes.caller": "Bên gọi",
+                "links.sleep-timer": "bật",
+                "links.sleep-listener": "bật",
+                "links.timer-sleep": "kích hoạt",
+                "steps.0.caption": "Một bên gọi await sleep(ms, { signal }) với một signal chưa bị abort.",
+                "steps.0.effect": "signal chưa abort",
+                "steps.1.caption": "sleep bật một timer và một abort listener cùng lúc.",
+                "steps.1.effect": "đã bật timer + listener",
+                "steps.2.caption": "Timer kích hoạt trước: sleep gỡ abort listener, rồi resolve.",
+                "steps.2.effect": "đã gỡ listener",
+                "steps.3.caption": "Bên gọi nhận promise đã resolve. Không còn gì sót lại trên một signal sống lâu.",
+                "steps.3.effect": "đã resolve",
+                "steps.4.caption": "Ở một lần gọi khác, cả hai lại được bật, và lần này signal bị abort trước.",
+                "steps.4.effect": "abort đã kích hoạt",
+                "steps.5.caption": "sleep xóa timer và reject với signal.reason, để bên gọi phân biệt được hủy với timeout.",
+                "steps.5.effect": "bị reject",
+            },
         }),
         p("Không có signal, nó phải hành xử giống hệt hàm một dòng mà nó thay thế. Trong bài tập, timer được inject vào để các bài kiểm thử có thể chạy cả một phiên polling trên một đồng hồ giả và đếm số timer và listener còn sót lại ở cuối:"),
         code("javascript", `

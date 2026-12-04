@@ -1,0 +1,32 @@
+export default {
+    title: "sleep(ms, { signal }): whoever fires first disarms the other",
+    keep: ["sleep()", "Timer", "Abort listener", "AbortSignal", "await", "abort"],
+    nodes: [
+        { id: "caller", kind: "actor", label: "Caller", at: [0, 3] },
+        { id: "sleep", kind: "service", label: "sleep()", icon: "clock", at: [2, 3] },
+        { id: "timer", kind: "service", label: "Timer", icon: "repeat", at: [4, 1] },
+        { id: "listener", kind: "service", label: "Abort listener", icon: "lock", at: [4, 5] },
+        { id: "signal", kind: "service", label: "AbortSignal", icon: "globe", at: [6, 5] },
+    ],
+    links: [
+        { from: "caller", to: "sleep", kind: "http", label: "await", both: true },
+        { from: "sleep", to: "timer", kind: "job", label: "arm" },
+        { from: "sleep", to: "listener", kind: "event", label: "arm" },
+        { from: "signal", to: "listener", kind: "event", label: "abort" },
+        { from: "timer", to: "sleep", kind: "job", label: "fires" },
+    ],
+    steps: [
+        { caption: "A caller awaits sleep(ms, { signal }) with a signal that has not been aborted.",
+          add: ["caller", "sleep", "signal"], connect: ["caller-sleep"], send: { from: "caller", to: "sleep", kind: "req" }, effect: { node: "sleep", state: "recv", label: "signal not aborted" } },
+        { caption: "sleep arms a timer and an abort listener together.",
+          add: ["timer", "listener"], connect: ["sleep-timer", "sleep-listener", "signal-listener", "timer-sleep"], effect: { node: "sleep", state: "work", label: "timer + listener armed" } },
+        { caption: "The timer fires first: sleep removes the abort listener, then resolves.",
+          send: { from: "timer", to: "sleep", kind: "evt" }, disconnect: ["signal-listener"], effect: { node: "sleep", state: "work", label: "listener removed" } },
+        { caption: "The caller gets the resolved promise. Nothing is left behind on a long-lived signal.",
+          send: { from: "sleep", to: "caller", kind: "res" }, effect: { node: "caller", state: "ok", label: "resolved" } },
+        { caption: "On another call both are armed again, and this time the signal aborts first.",
+          connect: ["signal-listener"], send: { from: "signal", to: "listener", kind: "evt" }, effect: { node: "listener", state: "err", label: "abort fired" } },
+        { caption: "sleep clears the timer and rejects with signal.reason, so the caller can tell a cancel from a timeout.",
+          disconnect: ["sleep-timer"], send: { from: "sleep", to: "caller", kind: "res" }, effect: { node: "caller", state: "err", label: "rejected" } },
+    ],
+};
