@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Transactional outbox và phân phối at-least-once",
     description:
         "order-service của Rice Rocket gửi OrderPlaced từ bên trong transaction database: tài xế nhận được lời mời giao những đơn hàng đã bị rollback, và checkout ngừng mỗi khi Kafka ngừng. Bạn sẽ học pattern outbox trong Spring Boot - hàng event được ghi trong transaction của đơn hàng, một relay chiếm các hàng bằng FOR UPDATE SKIP LOCKED, publish, chờ ack rồi mới đánh dấu hàng đã gửi - và sửa relay đó.",
@@ -41,6 +41,27 @@ public Order place(PlaceOrder cmd) {
             "**Nhiều pod relay.** `SELECT ... FOR UPDATE SKIP LOCKED` cho mỗi pod lock lô riêng của mình và bỏ qua các hàng pod khác đang giữ, không phải chờ. Không có mệnh đề lock, cả hai pod đọc cùng các hàng; chỉ với `FOR UPDATE`, pod thứ hai bị chặn cho tới khi pod đầu commit.",
             "**Thứ tự giữa các pod không tự nhiên mà có.** Mỗi lô theo thứ tự id, nhưng hai pod có thể publish hai event của cùng một đơn hàng từ hai lô khác nhau theo sai thứ tự. Hãy chạy một relay active duy nhất, chia việc chiếm hàng theo hash của `aggregate_id`, hoặc để consumer kiểm tra version theo từng đơn hàng.",
         ]),
+
+        flow("outbox", {
+            alt: "order-service ghi đơn hàng và một hàng OrderPlaced vào outbox trong một transaction PostgreSQL rồi trả 201. OutboxRelay claim hàng đó, publish lên topic Kafka orders.v1, chờ xác nhận và chỉ sau đó mới đánh dấu hàng là đã gửi.",
+            caption: "Đơn hàng và event của nó commit cùng nhau; relay chỉ đánh dấu hàng đã gửi sau khi Kafka xác nhận.",
+            text: {
+                "title": "Đơn hàng và event của nó commit cùng nhau",
+                "nodes.client": "Khách hàng",
+                "steps.0.caption": "order-service không bao giờ nói chuyện với Kafka. Một bảng outbox nằm trong cùng database PostgreSQL với các đơn hàng, và một relay đọc nó.",
+                "steps.1.caption": "Một khách hàng đặt đơn.",
+                "steps.1.effect": "nhận request",
+                "steps.2.caption": "Một transaction insert đơn hàng và một hàng OrderPlaced vào outbox. Cả hai cùng commit hoặc cùng không.",
+                "steps.2.effect": "commit cả hai hàng",
+                "steps.3.caption": "Checkout trả 201 mà không chờ Kafka.",
+                "steps.4.caption": "Relay claim các hàng chưa gửi bằng FOR UPDATE SKIP LOCKED, theo thứ tự id.",
+                "steps.4.effect": "claim 1 hàng",
+                "steps.5.caption": "Nó publish hàng đó với order id làm key, và chờ Kafka xác nhận.",
+                "steps.5.effect": "đã xác nhận",
+                "steps.6.caption": "Chỉ sau đó nó mới đặt sent_at cho hàng. Nếu crash trước đó, hàng bị gửi lại, nên delivery là at-least-once.",
+                "steps.6.effect": "đã đặt sent_at",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         p("Checkout ghi đơn hàng và event của nó; không gì nói chuyện với Kafka:"),

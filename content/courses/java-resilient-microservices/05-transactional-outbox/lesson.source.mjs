@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-jrm-2-2",
     title: "The transactional outbox and at-least-once delivery",
     slug: { _type: "slug", current: "java-transactional-outbox" },
@@ -45,6 +45,11 @@ public Order place(PlaceOrder cmd) {
             "**Several relay pods.** `SELECT ... FOR UPDATE SKIP LOCKED` lets each pod lock its own batch and skip rows another pod holds, without waiting. Without a lock clause both pods read the same rows; with `FOR UPDATE` alone the second pod blocks until the first commits.",
             "**Order across pods is not free.** Each batch is in id order, but two pods can publish two events of one order from different batches in the wrong order. Run one active relay, partition the claim by a hash of `aggregate_id`, or let consumers check a per-order version.",
         ]),
+
+        flow("outbox", {
+            alt: "order-service writes the order and an OrderPlaced row to outbox in one PostgreSQL transaction and answers 201. OutboxRelay claims the row, publishes it to the Kafka topic orders.v1, waits for the acknowledgement and only then marks the row sent.",
+            caption: "The order and its event commit together; the relay marks the row sent only after Kafka acknowledges it.",
+        }),
 
         h2("Apply it in the project"),
         p("Checkout writes the order and its event; nothing talks to Kafka:"),

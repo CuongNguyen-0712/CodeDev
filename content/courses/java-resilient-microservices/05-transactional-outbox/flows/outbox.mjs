@@ -1,0 +1,31 @@
+export default {
+    title: "The order and its event commit together",
+    keep: ["Customer", "order-service", "PostgreSQL", "OutboxRelay", "Kafka", "orders", "orders.v1", "orders + outbox", "HTTPS", "SQL", "claim", "publish", "201"],
+    nodes: [
+        { id: "client", kind: "actor", label: "Customer", at: [0, 3] },
+        { id: "api", kind: "service", label: "order-service", icon: "globe", at: [2, 3] },
+        { id: "db", kind: "store", label: "PostgreSQL", at: [2, 1], resource: { kind: "table", label: "orders" } },
+        { id: "relay", kind: "service", label: "OutboxRelay", icon: "repeat", at: [4, 1] },
+        { id: "kafka", kind: "queue", label: "Kafka", at: [4, 3], resource: { kind: "topic", label: "orders.v1" } },
+    ],
+    links: [
+        { from: "client", to: "api", kind: "http", label: "HTTPS", both: true },
+        { from: "api", to: "db", kind: "sql", label: "SQL", both: true },
+        { from: "db", to: "relay", kind: "job", label: "claim", both: true },
+        { from: "relay", to: "kafka", kind: "event", label: "publish" },
+    ],
+    steps: [
+        { caption: "order-service never talks to Kafka. An outbox table lives in the same PostgreSQL database as the orders, and a relay reads it.",
+          add: ["client", "api", "db", "relay", "kafka"], connect: ["client-api", "api-db", "db-relay", "relay-kafka"], resource: { db: "orders + outbox" } },
+        { caption: "A customer places an order.", send: { from: "client", to: "api", kind: "req" }, effect: { node: "api", state: "recv", label: "request in" } },
+        { caption: "One transaction inserts the order and an OrderPlaced row into outbox. Both commit or neither does.",
+          send: { from: "api", to: "db", kind: "req" }, effect: { node: "db", state: "ok", label: "both rows committed" } },
+        { caption: "Checkout answers 201 without waiting for Kafka.", send: { from: "api", to: "client", kind: "res" }, effect: { node: "client", state: "ok", label: "201" } },
+        { caption: "The relay claims unsent rows with FOR UPDATE SKIP LOCKED, in id order.",
+          send: { from: "db", to: "relay", kind: "evt" }, effect: { node: "relay", state: "recv", label: "claimed 1 row" } },
+        { caption: "It publishes the row with the order id as the key, and waits for Kafka's acknowledgement.",
+          send: { from: "relay", to: "kafka", kind: "evt" }, effect: { node: "kafka", state: "ok", label: "acknowledged" } },
+        { caption: "Only then does it set sent_at on the row. A crash before this re-sends the row, so delivery is at least once.",
+          send: { from: "relay", to: "db", kind: "req" }, effect: { node: "db", state: "ok", label: "sent_at set" } },
+    ],
+};
