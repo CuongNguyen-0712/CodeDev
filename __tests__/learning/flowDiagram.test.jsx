@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
 // Reduced motion on, and no IntersectionObserver in jsdom. Set before motion is imported.
@@ -61,4 +61,64 @@ it("labels the legend in words, never with raw kind ids", () => {
 it("draws a single node with no links", () => {
     renderFlow({ ...value, nodes: [value.nodes[0]], links: [], steps: [{ caption: "Only", add: ["a"] }] });
     expect(screen.getByRole("img").getAttribute("viewBox")).not.toMatch(/NaN|Infinity/);
+});
+
+const three = { ...value, steps: [...value.steps, { caption: "Third", send: { from: "b", to: "a", kind: "res" } }] };
+const segments = () => within(screen.getByRole("group", { name: "Steps" })).getAllByRole("button");
+
+it("the progress segments are buttons that jump, with one tab stop on the current step", () => {
+    renderFlow(value);
+    const seg = segments();
+    expect(seg.map((b) => b.getAttribute("aria-label"))).toEqual(["Go to step 1", "Go to step 2"]);
+    expect(seg[0].getAttribute("aria-current")).toBe("step");
+    expect([seg[0].tabIndex, seg[1].tabIndex]).toEqual([0, -1]);
+    fireEvent.click(seg[1]);
+    expect(screen.getByText("Step 2 of 2")).toBeTruthy();
+    expect(seg[1].getAttribute("aria-current")).toBe("step");
+    expect(seg[0].getAttribute("aria-current")).toBeNull();
+    expect([seg[0].tabIndex, seg[1].tabIndex]).toEqual([-1, 0]);
+});
+it("arrow keys, Home and End on the progress move the step, and focus follows", () => {
+    renderFlow(three);
+    const seg = segments();
+    seg[0].focus();
+    fireEvent.keyDown(seg[0], { key: "ArrowRight" });
+    expect(screen.getByText("Step 2 of 3")).toBeTruthy();
+    expect(document.activeElement).toBe(seg[1]);
+    fireEvent.keyDown(seg[1], { key: "End" });
+    expect(screen.getByText("Step 3 of 3")).toBeTruthy();
+    expect(document.activeElement).toBe(seg[2]);
+    fireEvent.keyDown(seg[2], { key: "ArrowRight" });             // already last: stays
+    expect(screen.getByText("Step 3 of 3")).toBeTruthy();
+    fireEvent.keyDown(seg[2], { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(seg[1]);
+    fireEvent.keyDown(seg[1], { key: "Home" });
+    expect(screen.getByText("Step 1 of 3")).toBeTruthy();
+    expect(document.activeElement).toBe(seg[0]);
+});
+
+const setFullscreen = (enabled, element = null) => {
+    Object.defineProperty(document, "fullscreenEnabled", { value: enabled, configurable: true });
+    Object.defineProperty(document, "fullscreenElement", { value: element, configurable: true });
+};
+it("Full screen asks for full screen on the figure and follows fullscreenchange", () => {
+    setFullscreen(true);
+    const request = vi.fn(() => Promise.resolve());
+    HTMLElement.prototype.requestFullscreen = request;
+    const { container } = renderFlow(value);
+    fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request.mock.contexts[0]).toBe(container.querySelector("figure"));
+    setFullscreen(true, container.querySelector("figure"));
+    fireEvent(document, new Event("fullscreenchange"));
+    expect(screen.getByRole("button", { name: "Exit full screen" })).toBeTruthy();
+    setFullscreen(true);
+    fireEvent(document, new Event("fullscreenchange"));
+    expect(screen.getByRole("button", { name: "Full screen" })).toBeTruthy();
+    delete HTMLElement.prototype.requestFullscreen;
+});
+it("shows no Full screen button where full screen is not allowed", () => {
+    setFullscreen(false);
+    renderFlow(value);
+    expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
 });

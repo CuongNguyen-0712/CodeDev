@@ -3,16 +3,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { animate, useInView, useMotionValue, useMotionValueEvent, useReducedMotion } from "motion/react";
-import { LuChevronLeft, LuChevronRight, LuPause, LuPlay, LuRotateCcw } from "react-icons/lu";
+import { LuChevronLeft, LuChevronRight, LuMaximize, LuMinimize, LuPause, LuPlay, LuRotateCcw } from "react-icons/lu";
 import { viewBox } from "@/lib/flow/geometry.mjs";
 import { placeTags } from "@/lib/flow/tags.mjs";
-import { buildTimeline, restTime, sceneAt } from "@/lib/flow/timeline.mjs";
+import { buildTimeline, restTime, sceneAt, stepAt } from "@/lib/flow/timeline.mjs";
 import { LINK_KINDS } from "@/lib/flow/validate.mjs";
 import FlowScene, { RESOURCE_TAG } from "./flowScene";
 import "@/styles/learning/flow.css";
 
 // Animated isometric flow in a lesson. One motion value (ms) is the clock; the picture is sceneAt(timeline, clock).
 const LIFT_S = 0.45;
+// A jump (Previous, Next, a progress segment) fades for FADE ms (transient marks gone in OUT ms), holds still, then plays.
+const OUT = 180, FADE = 250, HOLD = 250, JUMP = FADE + HOLD;
 const DOT_KINDS = ["req", "res", "evt"];
 
 export default function FlowDiagram({ value }) {
@@ -29,6 +31,17 @@ export default function FlowDiagram({ value }) {
     const [lift, setLift] = useState(0);
     useMotionValueEvent(clock, "change", setTime);
     useMotionValueEvent(liftValue, "change", setLift);
+    // ms into the running jump; JUMP when none runs. `from` is the picture the jump fades away from.
+    const jumpValue = useMotionValue(JUMP);
+    const [jumpMs, setJumpMs] = useState(JUMP);
+    const [from, setFrom] = useState(null);
+    useMotionValueEvent(jumpValue, "change", setJumpMs);
+    const jumpAnim = useRef(null);
+    const cancelJump = () => {
+        jumpAnim.current?.stop();
+        jumpValue.set(JUMP);
+        setFrom(null);
+    };
 
     const ref = useRef(null);
     const started = useInView(ref, { amount: 0.5, once: true });
@@ -44,7 +57,16 @@ export default function FlowDiagram({ value }) {
         liftAnim.current?.stop();
         liftValue.set(0);
     };
-    useEffect(() => () => { replayId.current++; liftAnim.current?.stop(); }, []);
+    useEffect(() => () => { replayId.current++; liftAnim.current?.stop(); jumpAnim.current?.stop(); }, []);
+
+    const canFull = !!document.fullscreenEnabled;
+    const [full, setFull] = useState(false);
+    useEffect(() => {
+        const sync = () => setFull(!!ref.current && document.fullscreenElement === ref.current);
+        document.addEventListener("fullscreenchange", sync);
+        return () => document.removeEventListener("fullscreenchange", sync);
+    }, []);
+    const toggleFull = () => (full ? document.exitFullscreen() : ref.current.requestFullscreen())?.catch?.(() => {});
 
     useEffect(() => {
         const sync = () => setHidden(document.hidden);
@@ -57,7 +79,8 @@ export default function FlowDiagram({ value }) {
         if (started && !reduced) setWantPlay(true);
     }, [started, reduced]);
 
-    const playing = wantPlay && inView && !hidden;
+    const jumping = jumpMs < JUMP;
+    const playing = wantPlay && inView && !hidden && !jumping;
     useEffect(() => {
         if (!playing) return;
         const left = tl.total - clock.get();
@@ -77,13 +100,29 @@ export default function FlowDiagram({ value }) {
         setWantPlay(play);
         setRun((n) => n + 1);
     };
+    // The clock already holds the last requested step, so presses faster than renders still add up.
+    const current = () => stepAt(tl, clock.get());
     const go = (i) => {
+        i = Math.max(0, Math.min(last, i));
+        const lifted = liftValue.get() !== 0; // marks are hidden while Replay lifts the scene
         cancelLift();
-        seek(reduced ? restTime(tl, i) : tl.steps[i].start, !reduced);
+        if (reduced) {
+            seek(restTime(tl, i), false);
+        } else {
+            // A press during the fade keeps fading from the first picture; during the hold, from the shown target, whose marks are already gone.
+            const fading = jumpValue.get() < FADE;
+            if (!fading) setFrom({ scene: sceneAt(tl, clock.get()), marks: jumpValue.get() >= JUMP && !lifted });
+            jumpAnim.current?.stop();
+            const at = fading ? jumpValue.get() : 0;
+            jumpValue.set(at);
+            jumpAnim.current = animate(jumpValue, JUMP, { duration: (JUMP - at) / 1000, ease: "linear", onComplete: () => setFrom(null) });
+            seek(tl.steps[i].start, true);
+        }
         setAnnounce(`${t("flowStep", { n: i + 1, total: tl.steps.length })}. ${value.steps[i].caption}`);
     };
     const replay = async () => {
         cancelLift();
+        cancelJump();
         const id = replayId.current;
         setWantPlay(false);
         liftAnim.current = animate(liftValue, 1, { duration: LIFT_S, ease: "easeIn" });
@@ -94,10 +133,23 @@ export default function FlowDiagram({ value }) {
     };
     const togglePlay = () => {
         cancelLift();
+        cancelJump();
         if (wantPlay) setWantPlay(false);
         else if (time >= tl.total) seek(0, true);
         else setWantPlay(true);
     };
+
+    // Progress: one tab stop on the current segment; arrows, Home and End jump and take the focus along.
+    const KEYS = { ArrowLeft: -1, ArrowRight: 1 };
+    const onStepKey = (e) => {
+        const cur = current(), i = e.key === "Home" ? 0 : e.key === "End" ? last : e.key in KEYS ? cur + KEYS[e.key] : null;
+        if (i == null) return;
+        e.preventDefault();
+        const to = Math.max(0, Math.min(last, i));
+        if (to !== cur) go(to);
+        e.currentTarget.parentElement.children[to].focus();
+    };
+    const fade = jumping && from ? { from: from.scene, p: Math.min(1, jumpMs / FADE), k: from.marks ? Math.max(0, 1 - jumpMs / OUT) : 0 } : null;
 
     // Legend: only the kinds this flow uses, one group per kind of mark, a group only when it has items.
     const sends = new Set(value.steps.map((s) => s.send?.kind).filter(Boolean));
@@ -128,14 +180,15 @@ export default function FlowDiagram({ value }) {
                     <div className="flow_controls">
                         {!reduced && (wantPlay ? button(t("flowPause"), togglePlay, LuPause) : button(t("flowPlay"), togglePlay, LuPlay))}
                         {!reduced && button(t("flowReplay"), replay, LuRotateCcw)}
-                        {button(t("flowPrev"), () => go(step - 1), LuChevronLeft, step === 0)}
-                        {button(t("flowNext"), () => go(step + 1), LuChevronRight, step === last)}
+                        {button(t("flowPrev"), () => go(current() - 1), LuChevronLeft, step === 0)}
+                        {button(t("flowNext"), () => go(current() + 1), LuChevronRight, step === last)}
+                        {canFull && (full ? button(t("flowExitFullscreen"), toggleFull, LuMinimize) : button(t("flowFullscreen"), toggleFull, LuMaximize))}
                     </div>
                 </div>
                 <div className="flow_scroller" tabIndex={0} role="group" aria-label={value.title}>
                     {/* Never narrower than 0.8 scale: a phone scrolls instead of shrinking the text. */}
-                    <svg className="flow_svg" role="img" aria-label={value.alt} viewBox={`${vb.x} ${vb.y} ${vb.width} ${vb.height}`} style={{ minWidth: Math.round(vb.width * 0.8) }}>
-                        <FlowScene flow={value} scene={scene} tags={tags} lift={lift} />
+                    <svg className="flow_svg" role="img" aria-label={value.alt} viewBox={`${vb.x} ${vb.y} ${vb.width} ${vb.height}`} style={{ "--flow-min-width": `${Math.round(vb.width * 0.8)}px` }}>
+                        <FlowScene flow={value} scene={scene} tags={tags} lift={lift} fade={fade} />
                     </svg>
                 </div>
                 <div className="flow_caption">
@@ -149,8 +202,11 @@ export default function FlowDiagram({ value }) {
                     {/* Announced only when the learner changes step by hand, never during autoplay. */}
                     <span className="sr-only" aria-live="polite">{announce}</span>
                 </div>
-                <div className="flow_steps" aria-hidden="true">
-                    {tl.steps.map((_, i) => <span key={i} className={i <= step ? "flow_step_on" : undefined} />)}
+                <div className="flow_steps" role="group" aria-label={t("flowSteps")}>
+                    {tl.steps.map((_, i) => (
+                        <button key={i} type="button" className={i <= step ? "flow_step_on" : undefined} aria-label={t("flowGoTo", { n: i + 1 })}
+                            aria-current={i === step ? "step" : undefined} tabIndex={i === step ? 0 : -1} onClick={() => go(i)} onKeyDown={onStepKey} />
+                    ))}
                 </div>
                 {legend.length > 0 && (
                     <div className="flow_legend" aria-hidden="true">

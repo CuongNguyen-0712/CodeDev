@@ -5,7 +5,7 @@ import { LuClock, LuCpu, LuGlobe, LuLock, LuMail, LuRepeat, LuSearch, LuServer, 
 import { DEPTH, H, PHONE_H, STORE_R, U, W, linkSegment, outline, project, viewBox } from "@/lib/flow/geometry.mjs";
 import { BADGE_H, TAG_H, TINT_MAX, badgeWidth, tagWidth } from "@/lib/flow/tags.mjs";
 
-// The picture of a flow at one instant. Pure in its props: every moving part comes from `scene` (sceneAt) and `lift`.
+// The picture of a flow at one instant. Pure in its props: every moving part comes from `scene` (sceneAt), `lift` and `fade`.
 const ICON = { globe: LuGlobe, repeat: LuRepeat, wallet: LuWallet, server: LuServer, cpu: LuCpu, mail: LuMail, lock: LuLock, clock: LuClock, search: LuSearch };
 const DOT = { req: "var(--flow-accent)", res: "var(--success)", evt: "var(--warning)" };
 const STATE = { recv: "var(--flow-accent)", work: "var(--flow-accent)", ok: "var(--success)", err: "var(--destructive)" };
@@ -17,6 +17,8 @@ const clamp = (v) => Math.max(0, Math.min(1, v));
 const back = (p) => 1 + 2.70158 * (p - 1) ** 3 + 1.70158 * (p - 1) ** 2;
 const ease = (p) => (p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2);
 const f = (v) => +v.toFixed(1);
+// During a jump: a value on both sides moves from a to b; on one side only it keeps its value and fades. [value, opacity]
+const mixed = (a, b, p) => (a > 0 && b > 0 ? [a + (b - a) * p, 1] : b > 0 ? [b, p] : [a, 1 - p]);
 
 // Polygon with corners rounded by r, as an SVG path.
 function rpoly(pts, r) {
@@ -50,7 +52,8 @@ function edgeAt(E, p) {
     return { ax, ay, bx, by, s, line: { x1: f(ax + (E.both ? E.ux * k : 0)), y1: f(ay + (E.both ? E.uy * k : 0)), x2: f(bx - E.ux * k), y2: f(by - E.uy * k) } };
 }
 
-export default function FlowScene({ flow, scene, tags, lift = 0 }) {
+// fade, while a jump runs: { from: scene before the jump, p: 0..1 cross-fade of what differs, k: 1..0 opacity of from's transient marks }.
+export default function FlowScene({ flow, scene, tags, lift = 0, fade = null }) {
     const uid = useId().replace(/[^\w-]/g, "");
     const { vb, blocks, edges } = useMemo(() => {
         const byId = Object.fromEntries(flow.nodes.map((n) => [n.id, n]));
@@ -65,15 +68,19 @@ export default function FlowScene({ flow, scene, tags, lift = 0 }) {
         return { vb: viewBox(flow.nodes), blocks, edges };
     }, [flow]);
 
-    const out = 1 - lift, still = lift === 0;
+    const out = 1 - lift;
+    // Transient marks (dot, dashes, badges, rings, spinner, tint) come from `marks`, at opacity k.
+    const marks = fade ? fade.from : lift === 0 ? scene : null, k = fade ? fade.k : 1;
+    const enterOf = (id) => (fade ? mixed(fade.from.nodes[id].enter, scene.nodes[id].enter, fade.p) : [scene.nodes[id].enter, 1]);
     const drawnEdges = edges.map((E) => {
-        const ls = scene.links[E.id], p = ease(ls.drawn);
-        return { E, ls, p, ...edgeAt(E, p) };
+        const ls = scene.links[E.id], was = fade?.from.links[E.id];
+        const [d, o] = fade ? mixed(was.drawn, ls.drawn, fade.p) : [ls.drawn, 1], p = ease(d);
+        return { E, removing: (ls.drawn > 0 || !was ? ls : was).removing, flow: marks?.links[E.id].flow, p, o, ...edgeAt(E, p) };
     });
-    const dot = still && scene.dot ? (() => {
-        const E = edges.find((e) => e.id === scene.dot.link), { at, lost, fade, reverse, kind } = scene.dot;
+    const dot = marks?.dot ? (() => {
+        const E = edges.find((e) => e.id === marks.dot.link), { at, lost, fade: gone, reverse, kind } = marks.dot;
         const q = lost ? ease(at / 0.55) * 0.55 : ease(at), [x1, y1, x2, y2] = reverse ? [E.x2, E.y2, E.x1, E.y1] : [E.x1, E.y1, E.x2, E.y2];
-        return { cx: f(x1 + (x2 - x1) * q), cy: f(y1 + (y2 - y1) * q), r: 7 + (lost ? 9 * fade : 0), opacity: 1 - fade, fill: lost && at >= 0.55 ? "var(--destructive)" : DOT[kind] };
+        return { cx: f(x1 + (x2 - x1) * q), cy: f(y1 + (y2 - y1) * q), r: 7 + (lost ? 9 * gone : 0), opacity: (1 - gone) * k, fill: lost && at >= 0.55 ? "var(--destructive)" : DOT[kind] };
     })() : null;
 
     return (
@@ -91,12 +98,12 @@ export default function FlowScene({ flow, scene, tags, lift = 0 }) {
             {/* ground: shadows and state rings */}
             <g>
                 {blocks.map(({ n, x, y }) => {
-                    const ns = scene.nodes[n.id], st = still ? ns.state : null, e = ns.stateT;
+                    const tn = marks?.nodes[n.id], st = tn?.state, e = tn?.stateT, [en, eo] = enterOf(n.id);
                     return (
                         <g key={n.id}>
-                            <ellipse cx={x} cy={y + 8} rx={W * 0.95} ry={H * 0.85} fill="var(--flow-shadow)" opacity={0.15 * clamp(ns.enter * 1.4) * out} />
+                            <ellipse cx={x} cy={y + 8} rx={W * 0.95} ry={H * 0.85} fill="var(--flow-shadow)" opacity={0.15 * clamp(en * 1.4) * out * eo} />
                             {st && st !== "work" && e > 0 && (
-                                <path d={rpoly(rhomb(0, 0), 10)} fill="none" strokeWidth={3} stroke={STATE[st]} opacity={(1 - e) * 0.9} transform={`translate(${x},${y}) scale(${f(1 + 0.75 * e)})`} />
+                                <path d={rpoly(rhomb(0, 0), 10)} fill="none" strokeWidth={3} stroke={STATE[st]} opacity={(1 - e) * 0.9 * k} transform={`translate(${x},${y}) scale(${f(1 + 0.75 * e)})`} />
                             )}
                         </g>
                     );
@@ -105,12 +112,12 @@ export default function FlowScene({ flow, scene, tags, lift = 0 }) {
 
             {/* arrows, with dashes running along the one a dot travels */}
             <g>
-                {drawnEdges.map(({ E, ls, p, ax, ay, bx, by, s, line }) => p > 0 && (
-                    <g key={E.id} opacity={out}>
-                        <line className={ls.removing ? "flow_edge flow_edge_removing" : "flow_edge"} {...line} />
-                        {still && ls.flow && scene.dot && !scene.dot.lost && (
-                            <line className="flow_flowline" {...line} stroke={DOT[ls.flow.kind]} opacity={f(Math.sin(Math.PI * clamp(scene.dot.at)))}
-                                strokeDashoffset={f((ls.flow.reverse ? 1 : -1) * ((scene.dot.at * 140) % 14))} />
+                {drawnEdges.map(({ E, removing, flow: fl, p, o, ax, ay, bx, by, s, line }) => p > 0 && o > 0 && (
+                    <g key={E.id} opacity={out * o}>
+                        <line className={removing ? "flow_edge flow_edge_removing" : "flow_edge"} {...line} />
+                        {fl && marks.dot && !marks.dot.lost && (
+                            <line className="flow_flowline" {...line} stroke={DOT[fl.kind]} opacity={f(Math.sin(Math.PI * clamp(marks.dot.at)) * k)}
+                                strokeDashoffset={f((fl.reverse ? 1 : -1) * ((marks.dot.at * 140) % 14))} />
                         )}
                         <polygon className="flow_head" points={head(bx, by, E.ux, E.uy, s)} />
                         {E.both && <polygon className="flow_head" points={head(ax, ay, -E.ux, -E.uy, s)} />}
@@ -121,16 +128,16 @@ export default function FlowScene({ flow, scene, tags, lift = 0 }) {
             {/* blocks, back to front */}
             <g>
                 {blocks.map(({ n, x, y, d, ty, sil, top }) => {
-                    const ns = scene.nodes[n.id], p = clamp(ns.enter), st = still ? ns.state : null, e = ns.stateT;
-                    const pulse = st ? Math.sin(Math.PI * e) : 0, show = st ? Math.min(1, e * 6, (1 - e) * 6) : 0;
+                    const tn = marks?.nodes[n.id], st = tn?.state, e = tn?.stateT, [en, eo] = enterOf(n.id), p = clamp(en);
+                    const pulse = st ? Math.sin(Math.PI * e) * k : 0, show = st ? Math.min(1, e * 6, (1 - e) * 6) * k : 0;
                     let dy = -(1 - back(p)) * DROP - ease(lift) * DROP, dx = 0;
                     if (st === "recv" || st === "ok") dy += 6 * pulse;
                     if (st === "work") dy -= 3 * pulse;
-                    if (st === "err") dx = 7 * Math.sin(e * Math.PI * 7) * (1 - e);
+                    if (st === "err") dx = 7 * Math.sin(e * Math.PI * 7) * (1 - e) * k;
                     const tint = st ? { fill: STATE[st], opacity: f(st === "work" ? 0.18 * show : TINT_MAX * pulse) } : { fill: "none", opacity: 0 };
                     const Icon = n.icon && ICON[n.icon];
                     const resource = n.resource && tags.resource[n.id];
-                    const opacity = clamp(p * 2.5) * out;
+                    const opacity = clamp(p * 2.5) * out * eo;
                     if (opacity <= 0) return null;
                     return (
                         <g key={n.id} className={`flow_kind_${n.kind}`} transform={`translate(${f(dx)},${f(dy)})`} opacity={f(opacity)}>
@@ -182,19 +189,19 @@ export default function FlowScene({ flow, scene, tags, lift = 0 }) {
 
             {/* link tags drop in once their line is drawn */}
             <g>
-                {drawnEdges.map(({ E, p }) => {
+                {drawnEdges.map(({ E, p, o }) => {
                     const pp = clamp((p - 0.6) / 0.4), at = tags.link[E.id];
-                    return pp > 0 && at && <Tag key={E.id} kind={E.link.kind} text={E.link.label} at={at} dy={-(1 - back(pp)) * 14} opacity={f(pp * out)} />;
+                    return pp > 0 && o > 0 && at && <Tag key={E.id} kind={E.link.kind} text={E.link.label} at={at} dy={-(1 - back(pp)) * 14} opacity={f(pp * out * o)} />;
                 })}
             </g>
 
             {/* travelling dot and state badges on top */}
             <g>
                 {dot && <circle {...dot} stroke="var(--flow-ink)" strokeWidth={1.8} />}
-                {still && blocks.map(({ n, x, ty }) => {
-                    const ns = scene.nodes[n.id], st = ns.state;
+                {marks && k > 0 && blocks.map(({ n, x, ty }) => {
+                    const ns = marks.nodes[n.id], st = ns.state;
                     if (!st) return null;
-                    const e = ns.stateT, show = Math.min(1, e * 6, (1 - e) * 6), text = `${MARK[st]} ${ns.stateLabel ?? st}`, w = badgeWidth(text);
+                    const e = ns.stateT, show = Math.min(1, e * 6, (1 - e) * 6) * k, text = `${MARK[st]} ${ns.stateLabel ?? st}`, w = badgeWidth(text);
                     const by = (n.kind === "actor" ? ty - PHONE_H : ty - H) - 20;
                     return (
                         <g key={n.id} transform={`translate(${x},${f(by - 6 * show)})`} opacity={f(show)}>

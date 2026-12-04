@@ -78,13 +78,14 @@
     .flow_button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 
     .flow_button:focus-visible,
-    .flow_scroller:focus-visible {
+    .flow_scroller:focus-visible,
+    .flow_steps > button:focus-visible {
         outline: 0.125rem solid var(--ring);
         outline-offset: -0.125rem;
     }
 
     .flow_scroller { overflow-x: auto; }
-    .flow_svg { display: block; width: 100%; height: auto; } /* min-width is inline: 0.8 x the view box width */
+    .flow_svg { display: block; width: 100%; height: auto; min-width: var(--flow-min-width); } /* set inline: 0.8 x the view box width */
 
     .flow_caption {
         display: flex;
@@ -96,9 +97,25 @@
     }
     .flow_caption_list { margin: 0.125rem 0 0; padding: 0; list-style: none; }
 
-    .flow_steps { display: flex; gap: 4px; padding: 0 0.75rem 0.75rem; }
-    .flow_steps > span { flex: 1; height: 4px; border-radius: 2px; background: var(--border); }
-    .flow_steps > .flow_step_on { background: var(--flow-accent); }
+    /* Each segment is a 1.5rem tall button around a 4px bar, so it is easy to hit. */
+    .flow_steps { display: flex; gap: 4px; padding: 0 0.75rem 0.25rem; }
+    .flow_steps > button {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        min-height: 1.5rem;
+        border-radius: calc(var(--radius) - 0.125rem);
+        cursor: pointer;
+    }
+    .flow_steps > button::before { content: ""; flex: 1; height: 4px; border-radius: 2px; background: var(--border); }
+    .flow_steps > .flow_step_on::before { background: var(--flow-accent); }
+    .flow_steps > button:not(.flow_step_on):hover::before { background: color-mix(in srgb, var(--flow-accent) 45%, var(--border)); }
+
+    /* Full screen: the frame fills the screen and the picture scales to the height left by the bar, caption, progress and legend. */
+    .flow_figure:fullscreen { margin: 0; padding-bottom: 0.5rem; background: var(--card); }
+    .flow_figure:fullscreen .flow_frame { display: flex; flex: 1; flex-direction: column; min-height: 0; border: 0; border-radius: 0; }
+    .flow_figure:fullscreen .flow_scroller { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+    .flow_figure:fullscreen .flow_svg { position: absolute; inset: 0; height: 100%; min-width: 0; } /* the view box keeps it centred */
 
     .flow_legend {
         display: flex;
