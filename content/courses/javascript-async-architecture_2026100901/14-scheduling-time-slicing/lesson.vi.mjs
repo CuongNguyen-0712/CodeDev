@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Lập lịch công việc: độ ưu tiên & time slicing",
     description:
         "Một cú click bộ lọc chạy liền một mạch 400 ms JavaScript khiến cả trang có cảm giác hỏng. Bạn sẽ học long task làm hại INP thế nào, cách nhường main thread bằng scheduler.yield, setTimeout và MessageChannel, khi nào dùng requestAnimationFrame hay requestIdleCallback, và xây một scheduler theo độ ưu tiên chia công việc thành lát cắt theo hạn chót.",
@@ -57,6 +57,20 @@ export function yieldToMain() {
         image("time-slicing-main-thread", {
             alt: "Hai dòng thời gian của main thread. Trước: một long task 400 ms làm click handler và paint bị trễ khoảng 365 ms. Sau: cùng công việc được chia thành các lát cắt 45 ms cho phép cú click chạy và paint trong khoảng 50 ms.",
             caption: "Chia lát cắt không làm công việc nhanh hơn. Nó tạo chỗ cho input và frame giữa các lát cắt.",
+        }),
+        flow("slices", {
+            alt: "Một dòng thời gian 450 ms. Một cú click đến ở 35 ms. Một task 400 ms duy nhất chỉ chạy cú click ở 400 ms. Cùng công việc đó chia thành các lát 45 ms kết thúc lát đầu ở 45 ms và cú click chạy trong khoảng trống.",
+            caption: "Chia lát không làm công việc nhanh hơn. Nó tạo chỗ cho cú click giữa các lát.",
+            text: {
+                "title": "Một cú click trong lúc task 400 ms",
+                "lanes.task": "một task",
+                "lanes.slices": "lát 45 ms",
+                "events.1.label": "click chạy",
+                "events.2.label": "click chạy",
+                "steps.0.caption": "Ở 35 ms, người dùng bấm Apply filter. Công việc chia lát kết thúc lát 45 ms đầu tiên, và cú click chạy trong khoảng trống.",
+                "steps.1.caption": "Một task 400 ms không thể bị ngắt: cú click chờ đến 400 ms, trễ khoảng 365 ms. Các lát liên tục nhường lượt.",
+                "steps.2.caption": "Cả hai xong gần như cùng lúc. Chia lát không làm công việc nhanh hơn, nó tạo chỗ cho input và frame giữa các lát.",
+            },
         }),
         code("javascript", `
 async function processRows(rows) {

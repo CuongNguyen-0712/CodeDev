@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-js-5-2",
     title: "Scheduling work: priorities & time slicing",
     slug: { _type: "slug", current: "scheduling-work-priorities-time-slicing" },
@@ -60,6 +60,10 @@ export function yieldToMain() {
         image("time-slicing-main-thread", {
             alt: "Two main-thread timelines. Before: one 400 ms long task delays the click handler and paint by about 365 ms. After: the same work split into 45 ms slices lets the click run and paint within about 50 ms.",
             caption: "Slicing does not make the work faster. It makes room for input and frames between slices.",
+        }),
+        flow("slices", {
+            alt: "A timeline over 450 ms. A click arrives at 35 ms. A single 400 ms task runs the click only at 400 ms. The same work in 45 ms slices ends its first slice at 45 ms and the click runs in the gap.",
+            caption: "Slicing does not make the work faster. It makes room for the click between slices.",
         }),
         code("javascript", `
 async function processRows(rows) {
