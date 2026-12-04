@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Exponential backoff, jitter & một retry engine",
     description:
         "Một vòng lặp thử lại với độ trễ cố định biến một sự cố ngừng dịch vụ 40 giây thành 14 phút. Bạn sẽ học vì sao các client lỗi cùng lúc thì cũng thử lại cùng lúc, cách exponential backoff có mức trần cùng full jitter giãn chúng ra, lỗi nào đáng để thử lại, cách tôn trọng Retry-After, và xây một retry engine retry(fn, options) dùng lại được, dừng ngay khi người dùng hủy.",
@@ -32,6 +32,18 @@ async function confirmPayment(orderId) {
         image("retry-thundering-herd", {
             alt: "Ba biểu đồ số request mỗi 100 ms sau một sự cố ở thời điểm 0. Độ trễ cố định 1 s: các đỉnh cao giống hệt nhau mỗi giây. Exponential backoff không jitter: ít đỉnh hơn nhưng cao y như vậy ở giây 1, 3 và 7. Exponential backoff với full jitter: cùng số lần thử lại được trải ra thành một dải thấp, đều.",
             caption: "Backoff giảm tần suất client thử lại. Chỉ jitter mới ngăn chúng thử lại cùng một lúc.",
+        }),
+        flow("herd", {
+            alt: "Một dòng thời gian 5 giây với hai client retry với độ trễ cố định 1 giây và hai client retry với jitter. Các client cố định A và B retry cùng lúc ở 1000, 2000, 3000, 4000 và 5000 ms. Các client có jitter retry ở những thời điểm ngẫu nhiên khác nhau và không bao giờ trùng nhau.",
+            caption: "Backoff làm các client retry thưa hơn. Chỉ jitter mới ngăn chúng retry cùng một lúc.",
+            text: {
+                "title": "Các lần retry sau sự cố",
+                "lanes.fixedA": "A cố định",
+                "lanes.fixedB": "B cố định",
+                "steps.0.caption": "Sau sự cố ở 0 ms, các client có độ trễ cố định 1 giây cùng retry đúng ở 1000 ms. Với jitter, B retry ở 280 ms và A ở 620 ms.",
+                "steps.1.caption": "Độ trễ cố định giữ cả đàn đi cùng đội hình: A và B lại retry cùng nhau ở 2000 và 3000 ms. Các lần retry có jitter vẫn tách nhau.",
+                "steps.2.caption": "Thời gian chờ có jitter tăng dần (đến 2 giây, rồi 4 giây) nhưng vẫn ngẫu nhiên, nên các client không bao giờ xếp hàng. Backoff làm retry thưa hơn; chỉ jitter mới ngăn chúng đến cùng lúc.",
+            },
         }),
         p("**Exponential backoff** nhân đôi thời gian chờ sau mỗi lần lỗi: 1 s, 2 s, 4 s, 8 s. Client lỗi liên tục sẽ lùi lại nhanh, nên một server đang chật vật nhận ít lần thử lại hơn theo thời gian. Nhưng tự nó vẫn giữ cả đàn đi cùng nhau - mọi client vẫn chờ đúng 1 s, rồi đúng 2 s. Các đỉnh trở nên thưa hơn, chứ không nhỏ hơn."),
 

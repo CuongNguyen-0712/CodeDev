@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-js-3-3",
     title: "Exponential backoff, jitter & a retry engine",
     slug: { _type: "slug", current: "exponential-backoff-jitter-retry-engine" },
@@ -34,6 +34,10 @@ async function confirmPayment(orderId) {
         p("Clients that fail at the same moment - because the server they talk to failed at that moment - retry at the same moment if they all wait the same time. A fixed 1-second delay does not spread 120,000 clients out; it keeps them in formation. Each wave hits the gateway while it is warming up its connection pools and caches, and knocks it over again. This is the **thundering herd**."),
         image("retry-thundering-herd", {
             alt: "Three charts of requests per 100 ms after an outage at time zero. Fixed 1 s delay: tall identical spikes every second. Exponential backoff without jitter: fewer but equally tall spikes at 1, 3 and 7 seconds. Exponential backoff with full jitter: the same number of retries spread into a low, even band.",
+            caption: "Backoff reduces how often clients retry. Only jitter stops them from retrying at the same time.",
+        }),
+        flow("herd", {
+            alt: "A timeline over 5 seconds with two clients retrying with a fixed 1 s delay and two clients retrying with jitter. The fixed clients A and B retry together at 1000, 2000, 3000, 4000 and 5000 ms. The jittered clients retry at different, random moments and never line up.",
             caption: "Backoff reduces how often clients retry. Only jitter stops them from retrying at the same time.",
         }),
         p("**Exponential backoff** doubles the wait after every failure: 1 s, 2 s, 4 s, 8 s. Clients that fail repeatedly back off quickly, so a struggling server gets fewer retries over time. But on its own it keeps the herd together - every client still waits exactly 1 s, then exactly 2 s. The spikes become rarer, not smaller."),
