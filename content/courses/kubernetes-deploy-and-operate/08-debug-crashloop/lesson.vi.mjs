@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Debug CrashLoopBackOff từ status, event và log",
     description:
         "Bot trực của Rice Rocket trả lời bốn sự cố bằng lời khuyên sai: một log trống, một lần OOM kill bị gọi là app crash, một image bị thiếu và một key Secret bị thiếu mà nó không hề thấy, và những lần liveness kill mà nó không hề nhận ra. Bạn sẽ học pod ghi lại những gì đã xảy ra ở đâu - trạng thái container, trạng thái lần chạy trước, số lần khởi động lại, event, log của container trước đó - rồi sửa script phân loại sự cố để nó đọc chúng theo đúng thứ tự.",
@@ -40,6 +40,24 @@ function triage(pod, events, logs) {
             "**Event cho biết kubelet đã làm gì.** `kubectl get events --field-selector involvedObject.name=<pod>` cho thấy `Unhealthy` (`Liveness probe failed: ...`), `Killing` (`Container api failed liveness probe, will be restarted`), `Failed` (lỗi pull và lỗi config), `BackOff`. Event hết hạn sau khoảng một giờ.",
             "**Hai log cho mỗi container.** `kubectl logs <pod> -c api` là lần chạy hiện tại; `--previous` là lần chạy đã chết. Một process bị OOM kill thường không ghi gì về chuyện đó.",
         ]),
+
+        flow("crashloop", {
+            alt: "Kubelet chạy container api. Container bị OOM-killed với exit code 137, kubelet lưu nó vào lastState, chờ với back-off tăng dần, khởi động lại container, và status của pod hiện CrashLoopBackOff. Events ghi Killing và BackOff.",
+            caption: "state là bây giờ, lastState là lần chạy đã chết, và events cho biết kubelet đã làm gì.",
+            text: {
+                title: "Một container cứ crash liên tục",
+                "nodes.api": "container api", "nodes.status": "status của pod",
+                "links.kubelet-api": "khởi động", "links.kubelet-status": "ghi", "links.kubelet-events": "phát ra",
+                "steps.0.caption": "Kubelet chạy container api và ghi lại điều xảy ra vào status của pod và vào events.",
+                "steps.1.caption": "Container khởi động: state của nó là running.", "steps.1.effect": "đang chạy",
+                "steps.2.caption": "Nó chết: OOM killer kết thúc nó với exit code 137 và reason OOMKilled.",
+                "steps.3.caption": "Kubelet lưu lại. lastState.terminated giữ exitCode và reason của lần chạy đã chết, và restartCount tăng lên.", "steps.3.effect": "đã lưu lastState",
+                "steps.4.caption": "Một container cứ thoát liên tục không được khởi động lại ngay: kubelet chờ 10s, 20s, 40s và cứ thế, tối đa 5 phút.", "steps.4.effect": "back-off 10s",
+                "steps.5.caption": "Rồi nó khởi động lại container, và lần chạy mới thất bại y như vậy.",
+                "steps.6.caption": "Giờ state ghi waiting, reason CrashLoopBackOff. Đó là một back-off, không phải nguyên nhân: nguyên nhân nằm trong lastState.",
+                "steps.7.caption": "Events cho biết kubelet đã làm gì, như Killing và BackOff. Chúng hết hạn sau khoảng một giờ.",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         p("Thứ tự mà kỹ sư trực làm bằng tay, cũng là thứ tự script nên làm theo:"),

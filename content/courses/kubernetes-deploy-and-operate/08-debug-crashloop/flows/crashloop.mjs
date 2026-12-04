@@ -1,0 +1,33 @@
+export default {
+    title: "A container that keeps crashing",
+    keep: ["kubelet", "Events", "OOMKilled, exit 137", "CrashLoopBackOff", "lastState", "Killing, BackOff"],
+    nodes: [
+        { id: "api", kind: "service", label: "api container", icon: "server", at: [0, 2] },
+        { id: "kubelet", kind: "service", label: "kubelet", icon: "repeat", at: [3, 2] },
+        { id: "status", kind: "store", label: "pod status", at: [6, 2] },
+        { id: "events", kind: "store", label: "Events", at: [3, 4] },
+    ],
+    links: [
+        { from: "kubelet", to: "api", kind: "job", label: "start", both: true },
+        { from: "kubelet", to: "status", kind: "event", label: "writes" },
+        { from: "kubelet", to: "events", kind: "event", label: "emits" },
+    ],
+    steps: [
+        { caption: "The kubelet runs the api container and records what happens in the pod status and in events.",
+          add: ["api", "kubelet", "status", "events"], connect: ["kubelet-api", "kubelet-status", "kubelet-events"] },
+        { caption: "The container starts: its state is running.",
+          send: { from: "kubelet", to: "api", kind: "req" }, effect: { node: "api", state: "work", label: "running" } },
+        { caption: "It dies: the OOM killer ends it with exit code 137 and reason OOMKilled.",
+          send: { from: "api", to: "kubelet", kind: "evt" }, effect: { node: "api", state: "err", label: "OOMKilled, exit 137" } },
+        { caption: "The kubelet saves it. lastState.terminated holds the exitCode and reason of the run that died, and restartCount goes up.",
+          send: { from: "kubelet", to: "status", kind: "evt" }, effect: { node: "status", state: "ok", label: "lastState saved" } },
+        { caption: "A container that keeps exiting is not restarted at once: the kubelet waits 10s, 20s, 40s and so on, up to 5 minutes.",
+          effect: { node: "kubelet", state: "work", label: "back-off 10s" } },
+        { caption: "Then it restarts the container, and the new run fails the same way.",
+          send: { from: "kubelet", to: "api", kind: "req" }, effect: { node: "api", state: "err", label: "OOMKilled, exit 137" } },
+        { caption: "Now state says waiting, reason CrashLoopBackOff. That is a back-off, not a cause: the cause is in lastState.",
+          send: { from: "kubelet", to: "status", kind: "evt" }, effect: { node: "status", state: "err", label: "CrashLoopBackOff" } },
+        { caption: "Events say what the kubelet did, such as Killing and BackOff. They expire after about an hour.",
+          send: { from: "kubelet", to: "events", kind: "evt" }, effect: { node: "events", state: "ok", label: "Killing, BackOff" } },
+    ],
+};

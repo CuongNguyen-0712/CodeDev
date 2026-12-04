@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-k8s-3-2",
     title: "Debugging CrashLoopBackOff from status, events and logs",
     slug: { _type: "slug", current: "kubernetes-debug-crashloopbackoff" },
@@ -44,6 +44,11 @@ function triage(pod, events, logs) {
             "**Events say what the kubelet did.** `kubectl get events --field-selector involvedObject.name=<pod>` shows `Unhealthy` (`Liveness probe failed: ...`), `Killing` (`Container api failed liveness probe, will be restarted`), `Failed` (pull and config errors), `BackOff`. Events expire after about an hour.",
             "**Two logs per container.** `kubectl logs <pod> -c api` is the current run; `--previous` is the run that died. An OOM-killed process usually writes nothing about it.",
         ]),
+
+        flow("crashloop", {
+            alt: "The kubelet runs the api container. The container is OOM-killed with exit code 137, the kubelet saves it as lastState, waits with a growing back-off, restarts the container, and the pod status shows CrashLoopBackOff. Events record Killing and BackOff.",
+            caption: "state is now, lastState is the run that died, and events say what the kubelet did.",
+        }),
 
         h2("Apply it in the project"),
         p("The order the on-call engineer follows by hand, in the order the script should follow too:"),
