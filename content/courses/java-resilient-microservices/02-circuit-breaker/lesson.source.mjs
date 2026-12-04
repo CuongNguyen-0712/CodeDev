@@ -43,11 +43,6 @@ export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
             "**A fallback is part of the design.** While open, order-service queues the order for matching later instead of failing it.",
         ]),
 
-        flow("breaker", {
-            alt: "A circuit breaker records calls to courier-matching in a window of 10. Three failures out of five open it, the next order fails at once, and after 5 s three successful trial calls close it again.",
-            caption: "The breaker decides from a window of recent calls, not from a single error.",
-        }),
-
         h2("Apply it in the project"),
         code("yaml", `
 resilience4j:
@@ -80,6 +75,11 @@ class CourierMatchingClient {
         return MatchResult.pending(order.id());
     }
 }`, "order-service/src/main/java/com/ricerocket/order/matching/CourierMatchingClient.java"),
+        flow("breaker", {
+            alt: "A circuit breaker records calls to courier-matching in a window of 10. Three failures out of five open it, the next order fails at once, and after 5 s three successful trial calls close it again.",
+            caption: "The breaker decides from a window of recent calls, not from a single error.",
+        }),
+
         callout("info", "Retry and breaker together",
             "When both wrap a call, the retry of lesson 1 should sit outside the breaker in the decision chain, so retries stop as soon as the breaker opens (`CallNotPermittedException` is not in `retry-exceptions`). Check the aspect order your Resilience4j version applies by default."),
 

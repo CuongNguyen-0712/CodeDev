@@ -39,21 +39,6 @@ export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
             "**Fallback là một phần của thiết kế.** Trong lúc breaker mở, order-service đưa đơn hàng vào hàng đợi để ghép tài xế sau thay vì cho nó thất bại.",
         ]),
 
-        flow("breaker", {
-            alt: "Một circuit breaker ghi nhận các lời gọi tới courier-matching trong window gồm 10 lời gọi. Ba lỗi trên năm lời gọi làm nó mở, đơn hàng kế tiếp thất bại ngay, và sau 5 s ba lời gọi thử thành công đóng nó lại.",
-            caption: "Breaker quyết định dựa trên window các lời gọi gần đây, không dựa vào một lỗi đơn lẻ.",
-            text: {
-                "title": "Breaker đóng, mở và thăm dò",
-                "nodes.matching": "Ghép tài xế",
-                "steps.0.caption": "CLOSED: các lời gọi tới courier-matching đi qua breaker, và breaker ghi nhận kết quả của từng lời gọi trong một window gồm 10 lời gọi gần nhất.",
-                "steps.1.caption": "Một lời gọi thành công và một lời gọi thất bại. Với minimum-number-of-calls bằng 5, chưa có quyết định nào: một lỗi là 1 lời gọi, không phải tỷ lệ lỗi 100%.",
-                "steps.2.caption": "Thêm ba lời gọi nữa: lời gọi được ghi nhận thứ năm làm thành 3 lỗi trên 5, tỷ lệ lỗi 60% so với ngưỡng 50%. Breaker mở.",
-                "steps.3.caption": "OPEN: đơn hàng kế tiếp thất bại ngay với CallNotPermittedException, không chạm tới courier-matching. Fallback đưa đơn hàng vào hàng đợi.",
-                "steps.4.caption": "Sau 5 s chờ ở trạng thái open, lời gọi kế tiếp chuyển breaker sang HALF_OPEN, và mỗi lần đổi trạng thái bắt đầu một window mới, trống.",
-                "steps.5.caption": "3 lời gọi thử được phép đều thành công, nên breaker đóng lại.",
-            },
-        }),
-
         h2("Áp dụng vào dự án"),
         code("yaml", `
 resilience4j:
@@ -86,6 +71,21 @@ class CourierMatchingClient {
         return MatchResult.pending(order.id());
     }
 }`, "order-service/src/main/java/com/ricerocket/order/matching/CourierMatchingClient.java"),
+        flow("breaker", {
+            alt: "Một circuit breaker ghi nhận các lời gọi tới courier-matching trong window gồm 10 lời gọi. Ba lỗi trên năm lời gọi làm nó mở, đơn hàng kế tiếp thất bại ngay, và sau 5 s ba lời gọi thử thành công đóng nó lại.",
+            caption: "Breaker quyết định dựa trên window các lời gọi gần đây, không dựa vào một lỗi đơn lẻ.",
+            text: {
+                "title": "Breaker đóng, mở và thăm dò",
+                "nodes.matching": "Ghép tài xế",
+                "steps.0.caption": "CLOSED: các lời gọi tới courier-matching đi qua breaker, và breaker ghi nhận kết quả của từng lời gọi trong một window gồm 10 lời gọi gần nhất.",
+                "steps.1.caption": "Một lời gọi thành công và một lời gọi thất bại. Với minimum-number-of-calls bằng 5, chưa có quyết định nào: 1 lỗi trong 2 lời gọi chưa đạt mức tối thiểu.",
+                "steps.2.caption": "Thêm ba lời gọi nữa: lời gọi được ghi nhận thứ năm làm thành 3 lỗi trên 5, tỷ lệ lỗi 60% so với ngưỡng 50%. Breaker mở.",
+                "steps.3.caption": "OPEN: đơn hàng kế tiếp thất bại ngay với CallNotPermittedException, không chạm tới courier-matching. Fallback đưa đơn hàng vào hàng đợi.",
+                "steps.4.caption": "Sau 5 s chờ ở trạng thái open, lời gọi kế tiếp chuyển breaker sang HALF_OPEN và window bắt đầu trống.",
+                "steps.5.caption": "3 lời gọi thử được phép đều thành công, nên breaker đóng lại.",
+            },
+        }),
+
         callout("info", "Thử lại và breaker cùng nhau",
             "Khi cả hai cùng bọc một lời gọi, cơ chế thử lại của bài 1 nên nằm bên ngoài breaker trong chuỗi quyết định, để các lần thử lại dừng ngay khi breaker mở (`CallNotPermittedException` không có trong `retry-exceptions`). Hãy kiểm tra thứ tự aspect mà phiên bản Resilience4j của bạn áp dụng mặc định."),
 
