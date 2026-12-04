@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Debounce, throttle & điều tiết input của người dùng",
     description:
         "Sự kiện input, scroll và resize bắn hàng trăm lần mỗi giây, và các handler chạy ở từng sự kiện một sẽ dội vào API và làm trang khựng lại. Bạn sẽ học khi nào debounce, khi nào throttle, chuyện gì xảy ra với giá trị cuối cùng, và xây một debounce đủ chuẩn production với leading, trailing, maxWait, cancel và flush.",
@@ -41,6 +41,25 @@ window.addEventListener("scroll", () => {
         image("debounce-throttle-timeline", {
             alt: "Dòng thời gian với một đợt sự kiện input ngắn và một đợt dài, cùng các lần gọi được tạo ra bởi trailing debounce, leading debounce, debounce có maxWait, và throttle.",
             caption: "Trailing debounce im lặng suốt cả đợt dài. maxWait giới hạn khoảng im lặng đó; throttle chạy theo một nhịp cố định.",
+        }),
+        flow("edges", {
+            alt: "Một dòng thời gian 11 giây với cùng một chuỗi input và ba debounce có wait 1000 ms: trailing, leading, và một cái có maxWait 5 giây. Ở loạt ngắn, trailing và maxWait lưu một lần sau loạt còn leading lưu ở phím đầu tiên. Ở loạt dài, trailing im lặng, leading lưu một lần ở đầu loạt, và maxWait ép lưu ở 9000 ms.",
+            caption: "Leading lưu ở đầu loạt; maxWait ép lưu giữa một loạt không bao giờ ngừng.",
+            text: {
+                "title": "Leading edge và maxWait",
+                "events.12.label": "lưu",
+                "events.13.label": "lưu",
+                "events.14.label": "lưu",
+                "events.15.label": "lưu",
+                "events.16.label": "lưu",
+                "events.17.label": "lưu",
+                "events.18.label": "lưu",
+                "spans.0.label": "bị bỏ qua",
+                "spans.1.label": "bị bỏ qua",
+                "steps.0.caption": "Một loạt ngắn ba phím, wait 1000 ms. Trailing lưu một lần, 1000 ms sau phím cuối. Leading lưu ở phím đầu tiên và bỏ qua phần còn lại của loạt.",
+                "steps.1.caption": "Một loạt dài: cứ 700 ms một phím, không bao giờ có quãng nghỉ 1000 ms. Trailing im lặng. Leading đã lưu một lần ở 4000 ms. maxWait ép lưu với văn bản mới nhất ở 9000 ms, 5 giây sau khi loạt bắt đầu.",
+                "steps.2.caption": "Loạt kết thúc ở 9600 ms. Trailing và maxWait đều lưu văn bản cuối cùng 1000 ms sau, ở 10600 ms; leading im lặng đến lúc đó.",
+            },
         }),
         h3("Leading edge và trailing edge"),
         bullets([

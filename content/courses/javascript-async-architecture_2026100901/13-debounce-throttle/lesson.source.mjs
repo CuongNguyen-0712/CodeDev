@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-js-5-1",
     title: "Debounce, throttle & rate-shaping user input",
     slug: { _type: "slug", current: "debounce-throttle-rate-shaping-user-input" },
@@ -44,6 +44,10 @@ window.addEventListener("scroll", () => {
         image("debounce-throttle-timeline", {
             alt: "Timeline with a short and a long burst of input events, and the invocations produced by a trailing debounce, a leading debounce, a debounce with maxWait, and a throttle.",
             caption: "The trailing debounce stays silent for the whole long burst. maxWait bounds that silence; a throttle runs on a fixed rhythm.",
+        }),
+        flow("edges", {
+            alt: "A timeline over 11 seconds with the same input stream and three debounces with wait 1000 ms: trailing, leading, and one with maxWait 5 s. In the short burst trailing and maxWait save once after the burst and leading saves at the first key. In the long burst trailing stays silent, leading saves once at the start, and maxWait forces a save at 9000 ms.",
+            caption: "Leading saves at the start of a burst; maxWait forces a save in the middle of a burst that never pauses.",
         }),
         h3("Leading and trailing edges"),
         bullets([
