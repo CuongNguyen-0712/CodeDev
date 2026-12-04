@@ -42,15 +42,15 @@ $ ls -lh /backup
         ]),
 
         flow("pitr", {
-            alt: "Dòng thời gian từ 0 đến 15 giờ. Lúc 02:00 có một pg_dump và một base backup, và WAL được archive từ đó trở đi. DELETE lỗi xóa 9.000 đơn xảy ra lúc 14:05:12, và một lần restore replay base backup cộng WAL tới 14:05:11.",
-            caption: "Một base backup cộng WAL kể từ khi nó bắt đầu có thể replay tới bất kỳ thời điểm nào, ở đây là một giây trước DELETE.",
+            alt: "Dòng thời gian từ 0 đến 15 giờ. Lúc 02:00 có một pg_dump, trong khi WAL được archive liên tục và có một base backup mỗi ngày. DELETE lỗi xóa 9.000 đơn xảy ra lúc 14:05:12, và một lần restore replay base backup cộng WAL tới 14:05:11.",
+            caption: "Một base backup cộng WAL sau nó có thể replay tới bất kỳ thời điểm nào, ở đây là một giây trước DELETE.",
             text: {
-                "title": "Base backup cộng replay WAL",
+                "title": "Dump, WAL và replay tới một thời điểm",
                 "lanes.restore": "khôi phục",
                 "events.0.label": "dump 40 GB",
                 "spans.0.label": "archive liên tục",
-                "steps.0.caption": "Lúc 02:00, pg_dump hằng đêm chạy, và database được quản lý chụp base backup hằng ngày.",
-                "steps.1.caption": "Từ đó mọi WAL segment hoàn tất đều được archive. Một base backup cộng WAL kể từ khi nó bắt đầu có thể replay tới thời điểm tùy chọn: một giây trước commit lỗi, 14:05:11.",
+                "steps.0.caption": "Lúc 02:00, pg_dump hằng đêm chạy. Database được quản lý cũng lấy một base backup mỗi ngày và archive WAL liên tục.",
+                "steps.1.caption": "Một base backup cộng WAL sau nó có thể replay tới thời điểm tùy chọn: một giây trước commit lỗi, 14:05:11. DELETE đến sau đó một giây, nên trên trục này hai dấu gần như chạm nhau.",
                 "steps.2.caption": "Lúc 14:05:12, lệnh DELETE xóa 9.000 đơn. Chỉ restore bản dump thì mất mọi đơn từ 02:00; replay tới 14:05:11 không mất đơn nào trước DELETE.",
             },
         }),

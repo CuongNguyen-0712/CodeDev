@@ -46,8 +46,8 @@ $ ls -lh /backup
         ]),
 
         flow("pitr", {
-            alt: "A timeline from 0 to 15 hours. At 02:00 a pg_dump and a base backup are taken, and WAL is archived from then on. The bad DELETE of 9,000 orders lands at 14:05:12, and a restore replays the base backup plus WAL up to 14:05:11.",
-            caption: "A base backup plus the WAL since it started can be replayed to any moment, here one second before the DELETE.",
+            alt: "A timeline from 0 to 15 hours. At 02:00 a pg_dump is taken, while WAL is archived continuously and a daily base backup exists. The bad DELETE of 9,000 orders lands at 14:05:12, and a restore replays the base backup plus WAL up to 14:05:11.",
+            caption: "A base backup plus the WAL after it can be replayed to any moment, here one second before the DELETE.",
         }),
 
         h2("Apply it in the project"),
