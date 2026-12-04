@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Vacuum, bloat và các metric cần theo dõi",
     description:
         "courier_locations, một bảng nhỏ được cập nhật vài giây một lần cho mỗi tài xế, phình từ 200 MB lên 9 GB trong khi các dashboard chỉ theo dõi CPU. Bạn sẽ học cách MVCC để lại các hàng chết, khi nào autovacuum bắt đầu, thứ gì kìm việc dọn dẹp lại, vì sao VACUUM không làm file nhỏ đi, rồi sửa health check vacuum đã báo \"ok\" suốt một tháng.",
@@ -36,6 +36,25 @@ FROM pg_stat_user_tables WHERE relname = 'courier_locations';
             "**Wraparound.** Transaction id là số 32 bit; vacuum đóng băng (freeze) các hàng cũ để id có thể được dùng lại. Một horizon bị giữ nhiều ngày cũng chặn việc đóng băng; hãy theo dõi `age(datfrozenxid)` theo từng database.",
             "**Cần theo dõi gì.** `n_dead_tup` so với ngưỡng kích hoạt và `last_autovacuum` theo từng bảng, `age(backend_xmin)` của các session, `age(xmin)` của các slot, và kích thước bảng theo thời gian. CPU không nói gì về bất kỳ thứ nào trong số đó.",
         ]),
+
+        flow("vacuum", {
+            alt: "Một file tám slot chứa bốn hàng của tài xế. Bốn lần cập nhật thêm các phiên bản hàng mới và đánh dấu bản cũ là đã chết. Vacuum giải phóng các slot đã chết, hai phiên bản mới dùng lại chúng, và file giữ nguyên kích thước.",
+            caption: "Vacuum làm cho chỗ chết dùng lại được bên trong file; nó không trả chỗ đó lại.",
+            text: {
+                "title": "Hàng đã chết, vacuum và file",
+                "steps.0.caption": "File của bảng giữ một phiên bản hàng cho mỗi tài xế trong 4 tài xế. Tám slot là đủ cho câu chuyện này.",
+                "steps.1.caption": "Mỗi lần cập nhật vị trí ghi một phiên bản hàng mới và đánh dấu bản cũ là đã chết. Reader có snapshot cũ hơn có thể vẫn cần nó, nên nó còn đó.",
+                "steps.1.beats.0.mark": "đã chết",
+                "steps.1.beats.1.mark": "đã chết",
+                "steps.1.beats.2.mark": "đã chết",
+                "steps.1.beats.3.mark": "đã chết",
+                "steps.2.caption": "Vacuum xóa các phiên bản đã chết và đánh dấu slot của chúng là dùng lại được. Nó không xóa được khi một transaction cũ hoặc replication slot đang giữ horizon lại.",
+                "steps.3.caption": "Các phiên bản mới dùng lại các slot đã giải phóng, nên file không cần phình ra.",
+                "steps.3.beats.0.mark": "đã chết",
+                "steps.3.beats.1.mark": "đã chết",
+                "steps.4.caption": "File giữ nguyên kích thước: vacuum giải phóng chỗ bên trong nó. Thu nhỏ một bảng bị bloat cần ghi lại toàn bộ, VACUUM FULL hoặc pg_repack.",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         p("Kết thúc thứ đang giữ horizon, cho bảng nóng một ngưỡng kích hoạt riêng, và để truy vấn giám sát đọc cả ba nguồn:"),

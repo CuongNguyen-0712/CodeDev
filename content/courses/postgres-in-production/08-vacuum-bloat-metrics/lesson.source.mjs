@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-pgp-4-2",
     title: "Vacuum, bloat and the metrics to watch",
     slug: { _type: "slug", current: "postgres-vacuum-bloat-metrics" },
@@ -40,6 +40,11 @@ FROM pg_stat_user_tables WHERE relname = 'courier_locations';
             "**Wraparound.** Transaction ids are 32-bit; vacuum freezes old rows so ids can be reused. A horizon held for days also blocks freezing; watch `age(datfrozenxid)` per database.",
             "**What to watch.** `n_dead_tup` against the trigger and `last_autovacuum` per table, `age(backend_xmin)` of sessions, `age(xmin)` of slots, and table size over time. CPU says nothing about any of them.",
         ]),
+
+        flow("vacuum", {
+            alt: "A file of eight slots holds four courier rows. Four updates add new row versions and mark the old ones dead. Vacuum frees the dead slots, two new versions reuse them, and the file keeps the same size.",
+            caption: "Vacuum makes dead space reusable inside the file; it does not give the space back.",
+        }),
 
         h2("Apply it in the project"),
         p("End what holds the horizon, give the hot table its own trigger, and make the monitoring query read all three sources:"),
