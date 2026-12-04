@@ -1,0 +1,30 @@
+export default {
+    title: "A migration Job that fails",
+    keep: ["Job", "CI deploy", "pods", "try1", "try2", "BackoffLimitExceeded", "Failed"],
+    nodes: [
+        { id: "job", kind: "service", label: "Job", icon: "repeat", at: [-1, 1] },
+        { id: "ci", kind: "service", label: "CI deploy", icon: "server", at: [5, 3] },
+    ],
+    rows: [{ id: "pods", label: "pods", tone: "job", at: [3.5, 1], dir: "-x", size: 3 }],
+    items: ["try1", "try2"].map((id) => ({ id, label: id })),
+    links: [
+        { from: "job", to: "pods", kind: "job", label: "creates" },
+        { from: "job", to: "ci", kind: "event", label: "status" },
+    ],
+    steps: [
+        { caption: "The Job migrate-1-5-0 has backoffLimit 1 and restartPolicy Never. CI waits for it to complete before it touches the Deployment.",
+          add: ["job", "ci"], connect: ["job-pods", "job-ci"] },
+        { caption: "The Job creates a pod that runs the migration.",
+          beats: [{ push: { row: "pods", item: "try1", from: "job" } }, { mark: { item: "try1", state: "work", label: "migrating" } }] },
+        { caption: "The migration fails. With restartPolicy Never the failed pod stays, with its logs.",
+          beats: [{ mark: { item: "try1", state: "err", tone: "err", label: "Error" } }] },
+        { caption: "The Job retries after a back-off of 10 s, with a new pod.",
+          effect: { node: "job", state: "work", label: "back-off 10 s" } },
+        { caption: "The second pod fails too. Now more than backoffLimit attempts have failed.",
+          beats: [{ push: { row: "pods", item: "try2", from: "job" } }, { mark: { item: "try2", state: "err", tone: "err", label: "Error" } }] },
+        { caption: "The Job gets the condition Failed, reason BackoffLimitExceeded.",
+          send: { from: "job", to: "ci", kind: "evt" }, effect: { node: "job", state: "err", label: "BackoffLimitExceeded" } },
+        { caption: "CI prints the Job logs and stops the release: no pod of the new version has started. Both failed pods stay for a day, with their logs.",
+          effect: { node: "ci", state: "err", label: "release stopped" } },
+    ],
+};

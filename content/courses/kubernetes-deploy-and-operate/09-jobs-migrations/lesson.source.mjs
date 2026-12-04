@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-k8s-3-3",
     title: "Jobs, CronJobs and database migrations",
     slug: { _type: "slug", current: "kubernetes-jobs-cronjobs-migrations" },
@@ -54,6 +54,11 @@ spec:
             "**A CronJob creates Jobs on a schedule.** `schedule` is standard cron (minute, hour, day of month, month, day of week). Without `timeZone` it is read in the controller manager's time zone, which is UTC on most managed clusters; `timeZone: Asia/Ho_Chi_Minh` (stable since Kubernetes 1.27) makes `0 3 * * *` mean 03:00 local.",
             "**Overlap and late runs.** `concurrencyPolicy: Forbid` skips a run while the previous one is still active (`Allow`, the default, starts both; `Replace` stops the old one). When the controller missed a run, for example during a cluster upgrade, it starts the run as soon as it is back, unless it is later than `startingDeadlineSeconds`. `activeDeadlineSeconds` in `jobTemplate.spec` stops a single run that hangs.",
         ]),
+
+        flow("retries", {
+            alt: "A migration Job creates a pod that fails and stays, retries once after a back-off with a second pod that fails too, and reaches the condition Failed with reason BackoffLimitExceeded. CI sees the failure and stops the release.",
+            caption: "With backoffLimit 1 and restartPolicy Never a bad migration leaves two failed pods with logs and stops the release.",
+        }),
 
         h2("Apply it in the project"),
         p("Release 1.5.0 ships `k8s/jobs.yaml` with a migration Job for this release and the corrected CronJob:"),

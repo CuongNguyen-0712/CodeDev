@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Job, CronJob và migration database",
     description:
         "Migration của Rice Rocket chạy trong lệnh khởi động của api, nên sáu replica tranh nhau một migration; Job migration đầu tiên sau đó thử lại một migration lỗi gần nửa tiếng, và việc dọn dẹp ban đêm lại chạy vào giờ trưa vì lịch của nó được đọc theo UTC. Bạn sẽ học cách Job thử lại và bỏ cuộc, cách CronJob lên lịch, chồng lấn và chạy bù, rồi viết cả hai cho release 1.5.0.",
@@ -50,6 +50,22 @@ spec:
             "**CronJob tạo Job theo lịch.** `schedule` là cron chuẩn (phút, giờ, ngày trong tháng, tháng, ngày trong tuần). Không có `timeZone`, nó được đọc theo múi giờ của controller manager, vốn là UTC trên hầu hết các cluster được quản lý; `timeZone: Asia/Ho_Chi_Minh` (ổn định từ Kubernetes 1.27) khiến `0 3 * * *` nghĩa là 03:00 giờ địa phương.",
             "**Chồng lấn và chạy trễ.** `concurrencyPolicy: Forbid` bỏ qua một lần chạy khi lần trước vẫn còn đang chạy (`Allow`, mặc định, chạy cả hai; `Replace` dừng lần cũ). Khi controller bỏ lỡ một lần chạy, ví dụ trong lúc nâng cấp cluster, nó khởi động lần chạy đó ngay khi hoạt động trở lại, trừ khi đã trễ hơn `startingDeadlineSeconds`. `activeDeadlineSeconds` trong `jobTemplate.spec` dừng một lần chạy riêng lẻ bị treo.",
         ]),
+
+        flow("retries", {
+            alt: "Một Job migration tạo một pod thất bại và được giữ lại, thử lại một lần sau back-off bằng pod thứ hai cũng thất bại, rồi đạt điều kiện Failed với reason BackoffLimitExceeded. CI thấy lỗi và dừng release.",
+            caption: "Với backoffLimit 1 và restartPolicy Never, một migration lỗi để lại hai pod thất bại cùng log và dừng release.",
+            text: {
+                title: "Một Job migration thất bại",
+                "links.job-pods": "tạo", "links.job-ci": "trạng thái",
+                "steps.0.caption": "Job migrate-1-5-0 có backoffLimit 1 và restartPolicy Never. CI chờ nó hoàn tất rồi mới đụng tới Deployment.",
+                "steps.1.caption": "Job tạo một pod chạy migration.", "steps.1.beats.1.mark": "đang migrate",
+                "steps.2.caption": "Migration thất bại. Với restartPolicy Never, pod lỗi được giữ lại cùng log của nó.", "steps.2.beats.0.mark": "Lỗi",
+                "steps.3.caption": "Job thử lại sau back-off 10 giây, bằng một pod mới.", "steps.3.effect": "back-off 10 giây",
+                "steps.4.caption": "Pod thứ hai cũng thất bại. Giờ số lần thất bại đã nhiều hơn backoffLimit.", "steps.4.beats.1.mark": "Lỗi",
+                "steps.5.caption": "Job nhận điều kiện Failed, reason BackoffLimitExceeded.",
+                "steps.6.caption": "CI in log của Job và dừng release: chưa pod nào của phiên bản mới được khởi động. Cả hai pod lỗi được giữ một ngày cùng log.", "steps.6.effect": "release bị dừng",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         p("Release 1.5.0 đi kèm `k8s/jobs.yaml` với một Job migration cho release này và CronJob đã sửa:"),
