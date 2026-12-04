@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-k8s-2-2",
     title: "Requests, limits and OOMKilled",
     slug: { _type: "slug", current: "kubernetes-requests-limits-oomkilled" },
@@ -49,6 +49,11 @@ pool-a-2   95m          4%     610Mi           18%`, "terminal"),
             "**Eviction under node pressure.** When the node runs low on memory, the kubelet evicts pods whose usage is above their memory request first, then lower priority first, then the largest usage above request. A `BestEffort` pod requests nothing, so any usage is above its request; a `Guaranteed` pod within its limit goes last.",
             "**Units.** CPU: `250m` is a quarter core, `1` is one core. Memory: `Mi`, `Gi` are powers of 1024; `M`, `G` are powers of 1000. `512M` is about 488Mi, a classic surprise when a limit is copied from a dashboard.",
         ]),
+
+        flow("limits", {
+            alt: "A scheduler places api and courier-matcher pods on the node pool-a-1 by their requests, and a pod that no longer fits stays Pending. Then the kernel enforces limits: memory over the limit is OOMKilled with exit code 137, and CPU at the limit is throttled.",
+            caption: "The scheduler counts requests; the kernel enforces limits.",
+        }),
 
         h2("Apply it in the project"),
         p("Measure first: `kubectl top pod --containers` over a normal day and during the export gives the steady usage and the peak. The api uses about 150m CPU and 300Mi on a normal day, and the export peaked at 700Mi:"),

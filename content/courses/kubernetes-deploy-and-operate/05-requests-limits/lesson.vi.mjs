@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Request, limit và OOMKilled",
     description:
         "Các pod api của Rice Rocket dồn hết lên một node, chết với exit code 137 trong lần xuất báo cáo hằng tháng, và chạy chậm lại dưới một CPU limit trong khi node đang rảnh. Bạn sẽ học scheduler cộng những gì, kernel làm gì ở memory limit và ở CPU limit, các QoS class quyết định ai bị evict trước ra sao, rồi lắp một bộ lập kế hoạch dự đoán tất cả những điều đó cho một node.",
@@ -45,6 +45,21 @@ pool-a-2   95m          4%     610Mi           18%`, "terminal"),
             "**Eviction khi node chịu áp lực.** Khi node sắp hết memory, kubelet evict trước các pod có mức sử dụng vượt memory request của chúng, rồi tới pod có priority thấp hơn, rồi tới pod có mức sử dụng vượt request lớn nhất. Một pod `BestEffort` không request gì, nên mọi mức sử dụng đều vượt request của nó; một pod `Guaranteed` còn trong limit sẽ bị evict cuối cùng.",
             "**Đơn vị.** CPU: `250m` là một phần tư core, `1` là một core. Memory: `Mi`, `Gi` là lũy thừa của 1024; `M`, `G` là lũy thừa của 1000. `512M` là khoảng 488Mi, một bất ngờ kinh điển khi limit được chép từ một dashboard.",
         ]),
+
+        flow("limits", {
+            alt: "Scheduler đặt các pod api và courier-matcher lên node pool-a-1 theo request của chúng, và pod nào không còn vừa sẽ ở trạng thái Pending. Sau đó kernel thực thi limit: bộ nhớ vượt limit bị OOMKilled với exit code 137, còn CPU chạm limit bị throttle.",
+            caption: "Scheduler đếm request; kernel thực thi limit.",
+            text: {
+                title: "Request đặt pod, limit giám sát pod",
+                "rows.pending": "Pending",
+                "links.scheduler-pool": "vừa", "links.scheduler-pending": "không vừa", "links.kernel-pool": "limit",
+                "steps.0.caption": "Scheduler chỉ đặt một pod lên node nếu request của các pod đã có ở đó, cộng pod này, vẫn vừa. Nó không bao giờ đọc mức dùng thực tế.",
+                "steps.1.caption": "Mỗi pod giữ chỗ theo request của nó: một pod api 250m CPU và 512Mi, courier-matcher 200m và 256Mi.",
+                "steps.2.caption": "Khi request không còn vừa, pod kế tiếp ở trạng thái Pending, dù kubectl top cho thấy node còn trống một nửa.",
+                "steps.3.caption": "Limit do kernel thực thi. api1 vượt limits.memory: nó bị giết, reason OOMKilled, exit code 137, rồi được khởi động lại.",
+                "steps.4.caption": "Container chạm limits.cpu thì bị throttle: chậm hơn, không bao giờ bị giết.", "steps.4.effect": "CPU bị throttle", "steps.4.mark": "bị throttle",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         p("Đo trước đã: `kubectl top pod --containers` trong một ngày bình thường và trong lúc xuất báo cáo cho bạn mức sử dụng ổn định và mức đỉnh. api dùng khoảng 150m CPU và 300Mi trong một ngày bình thường, và lần xuất báo cáo đạt đỉnh 700Mi:"),
