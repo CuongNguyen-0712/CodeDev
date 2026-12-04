@@ -136,10 +136,12 @@ it("a timeline flow with reduced motion: Next shows step 2, the playhead at its 
     expect(container.querySelector(".flow_playhead_badge").textContent).toBe("900 ms");
     const drawn = [...container.querySelectorAll(".flow_event")].map((g) => +g.getAttribute("data-at")).sort((a, b) => a - b);
     expect(drawn).toEqual(timeline.events.map((e) => e.at).filter((at) => at <= 900).sort((a, b) => a - b));
-    expect(container.querySelectorAll(".flow_badge_text").length).toBe(0);   // no state badge, so no ring either
+    expect(container.querySelectorAll(".flow_event").length).toBe(6);
+    expect(screen.getByText(/API call/)).toBeTruthy();                        // the label stays: reduced motion drops motion, not content
+    expect(container.querySelector('path[stroke-width="2"][fill="none"][transform*="scale"]')).toBeNull();   // no ring on the ground
     expect(container.querySelector(".flow_event .flow_state_ok")).not.toBeNull();   // the API call stands in its final state colour
 });
-it("draws two skips, spans and a timer chip in the legend of a timeline, and Lanes with each label", () => {
+it("the legend of a timeline has Lanes with each label and Windows with the span and timer labels", () => {
     const { container } = renderFlow(timeline);
     const legend = container.querySelector(".flow_legend").textContent;
     expect(legend).toContain("Lanes");

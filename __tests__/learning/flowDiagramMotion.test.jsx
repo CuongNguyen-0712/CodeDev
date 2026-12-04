@@ -133,3 +133,13 @@ it("Next pressed three times in one tick moves three steps on a timeline too", (
     act(() => { next.click(); next.click(); next.click(); });
     expect(screen.getByText("Step 4 of 4")).toBeTruthy();
 });
+
+it("a labelled event keeps its label at a step's rest time, once its ring is over", async () => {
+    const { default: LaneScene } = await import("@/components/learning/flow/flowLanes");
+    const { buildLanes, lanesAt, lanesRestTime } = await import("@/lib/flow/lanes.mjs");
+    const flow = { type: "timeline", title: "t", span: 2000, tick: 500, lanes: [{ id: "k", label: "k", tone: "http" }, { id: "d", label: "d", tone: "sql" }],
+        events: [{ lane: "k", at: 100 }, { lane: "d", at: 400, state: "ok", label: "API call" }], steps: [{ caption: "a", until: 1000 }, { caption: "b", until: 2000 }] };
+    const tl = buildLanes(flow);
+    const { container } = render(<svg><LaneScene flow={flow} scene={lanesAt(tl, lanesRestTime(tl, 1))} /></svg>);
+    expect(container.textContent).toContain("API call");
+});

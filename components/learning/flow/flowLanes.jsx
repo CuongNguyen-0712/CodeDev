@@ -2,12 +2,12 @@
 
 import { useId } from "react";
 import { U, project } from "@/lib/flow/geometry.mjs";
-import { EVENT, LANE_W, laneLayout } from "@/lib/flow/lanes.mjs";
+import { EVENT, INTRO, LANE_W, laneLayout } from "@/lib/flow/lanes.mjs";
 import { badgeWidth, tagWidth } from "@/lib/flow/tags.mjs";
 import Block3d, { Tag, back, clamp, ease, f, mixed, rpoly } from "./flowBlock3d";
 
 // The picture of a timeline flow at one instant: pure in scene (lanesAt), lift, fade and reduced, as FlowScene is.
-const INTRO = 700, LW = LANE_W / 2, TAG_GAP = 10, HEAD = 46, EVENT_DROP = 110;
+const LW = LANE_W / 2, TAG_GAP = 10, HEAD = 46, EVENT_DROP = 110;
 const FLAT = (x, y) => `matrix(0.894,0.447,-0.894,0.447,${f(x)},${f(y)})`; // text lying along the grid x axis
 const key = (e) => `${e.lane}@${e.at}`;
 
@@ -117,7 +117,10 @@ export default function LaneScene({ flow, scene, lift = 0, fade = null, reduced 
 
             {/* badges: an event's label while its ring runs, and the playhead's time */}
             <g>
-                {events.map(({ it, x, y, m }) => m && <Block3d key={key(it)} parts="badge" x={x} y={y} {...cube} k={k} state={m.state} e={m.stateT} badge={m.stateLabel ?? false} />)}
+                {/* a labelled event keeps its label once landed (no ring, so reduced motion keeps it too); while its ring runs the ring's badge says it */}
+                {events.map(({ it, x, y, en, o, m, own }) => (m?.state
+                    ? <Block3d key={key(it)} parts="badge" x={x} y={y} {...cube} k={k} state={m.state} e={m.stateT} badge={m.stateLabel ?? false} />
+                    : it.label && en >= 1 && <Block3d key={key(it)} parts="badge" x={x} y={y} {...cube} k={o * out} state={own ?? "recv"} e={0.5} badge={it.label} rise={ease(lift) * EVENT_DROP} />))}
                 {e0 >= 1 && (() => {
                     const label = `${Math.round(ms)} ms`, bw = badgeWidth(label);
                     return (
