@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-nodejs-hp-1-1",
     title: "Payment race conditions & distributed locks",
     slug: { _type: "slug", current: "payment-race-conditions-distributed-locks" },
@@ -113,9 +113,10 @@ SET lock:wallet:wallet-42 9b2e41... NX PX 5000   # (nil) -> someone else holds i
             "`PX 5000` - the key expires after 5 seconds, so a crashed holder cannot block the wallet forever.",
             "The value is a **random token** unique to this acquisition. You will see why in a moment.",
         ]),
-        image("redis-lock-flow", {
-            alt: "Two API instances race to SET NX PX the same key; one gets OK and runs the debit, the other gets nil and returns 409.",
+        flow("lock", {
+            alt: "Two API instances send SET NX PX for the same wallet key to one Redis. API A gets OK, runs the debit and releases the lock; API B gets nil and answers 409.",
             caption: "One winner per key. The loser fails fast with 409 PAYMENT_IN_PROGRESS instead of waiting.",
+            poster: "redis-lock-flow",
         }),
         p("The TTL is a safety net, and it has a price. Think about what happens when a holder is slower than its TTL."),
         challenge("chal_quiz_nhp_103"),

@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Race condition khi thanh toán & distributed lock",
     description:
         "Hai khoản thanh toán chạm vào cùng một ví điện tử cùng một lúc và cả hai đều được duyệt. Bạn sẽ tái hiện lỗi chi tiêu hai lần, thấy vì sao một tiến trình Node.js single-thread vẫn bị race, rồi sửa nó bằng cập nhật nguyên tử và một Redis lock do chính bạn viết.",
@@ -108,9 +108,21 @@ SET lock:wallet:wallet-42 9b2e41... NX PX 5000   # (nil) -> someone else holds i
             "`PX 5000` - key hết hạn sau 5 giây, nên một bên giữ lock đã crash không thể chặn ví mãi mãi.",
             "Giá trị là một **token ngẫu nhiên** chỉ thuộc về lần lấy lock này. Lát nữa bạn sẽ thấy vì sao.",
         ]),
-        image("redis-lock-flow", {
-            alt: "Hai instance API đua nhau SET NX PX cùng một key; một bên nhận OK và chạy lệnh trừ tiền, bên kia nhận nil và trả về 409.",
+        flow("lock", {
+            alt: "Hai instance API gửi SET NX PX cho cùng một key của ví tới một Redis. API A nhận OK, chạy lệnh trừ tiền rồi nhả lock; API B nhận nil và trả về 409.",
             caption: "Mỗi key một bên thắng. Bên thua thất bại nhanh với 409 PAYMENT_IN_PROGRESS thay vì chờ.",
+            poster: "redis-lock-flow",
+            text: {
+                "title": "Hai request, một Redis lock",
+                "steps.0.caption": "Khách hàng bấm Pay hai lần trên wallet-42. Hai request rơi vào hai instance API khác nhau, và cả hai dùng chung một Redis.",
+                "steps.1.caption": "API A chạy SET lock:wallet:wallet-42 với một token ngẫu nhiên, NX và PX 5000. Redis trả về OK: API A giữ lock.",
+                "steps.1.effect": "OK, đã set key",
+                "steps.2.caption": "API B gửi cùng lệnh SET. Key đã tồn tại, Redis trả về nil, và API B thất bại nhanh với 409 thay vì chờ.",
+                "steps.3.caption": "API A là bên duy nhất trong critical section và chạy lệnh trừ tiền.",
+                "steps.3.effect": "trừ 80.000",
+                "steps.4.caption": "API A nhả lock, kiểm tra token của mình trước. Nếu không nhả, key vẫn hết hạn sau 5 giây.",
+                "steps.4.effect": "đã nhả lock",
+            },
         }),
         p("TTL là một lưới an toàn, và nó có cái giá của nó. Hãy nghĩ xem chuyện gì xảy ra khi một bên giữ lock chạy chậm hơn TTL của nó."),
         challenge("chal_quiz_nhp_103"),
