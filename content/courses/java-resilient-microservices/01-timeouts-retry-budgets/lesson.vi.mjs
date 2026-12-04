@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Timeout và ngân sách retry",
     description:
         "Khi nhà cung cấp thanh toán của Rice Rocket chậm lại, order-service cạn thread và các lần thử lại của nó biến 95 lượt checkout mỗi giây thành 1.400 lời gọi thanh toán. Bạn sẽ học timeout cho từng lần thử nằm trong một deadline, lỗi nào đáng thử lại, exponential backoff và ngân sách retry, và cách chúng ánh xạ sang Spring Boot và Resilience4j.",
@@ -33,6 +33,22 @@ gateway          5xx on GET /menus    0 -> 61%`, "dashboard"),
             "**Các lần thử lại nhân lên qua các tầng.** 4 lời gọi từ gateway x 3 lần thử thanh toán = 12 lời gọi cho một lượt checkout. Chỉ thử lại ở một tầng, tầng gần dependency đang lỗi nhất.",
             "**Ngân sách retry đặt mức trần cho tổng số.** Mỗi request thêm một phần nhỏ của một token (ví dụ 0,1), mỗi lần thử lại tiêu một token trọn vẹn. Lúc bình thường luôn có token; khi có sự cố ngừng dịch vụ, các lần thử lại dừng sau khoảng 10% tải thêm thay vì nhân ba tải. gRPC và Envoy gọi đây là retry throttling; với Resilience4j bạn tự thêm nó.",
         ]),
+
+        flow("deadline", {
+            alt: "Dòng thời gian của một lần thanh toán khi checkout với deadline 2 s: lần thử 1 timeout ở 800 ms, tiếp theo là backoff 100 ms, lần thử 2 timeout ở 1.700 ms, tiếp theo là backoff 200 ms, và lần thử 3 chỉ còn 100 ms cuối trước deadline.",
+            caption: "Mỗi lần thử có timeout riêng, và không lần nào được chạy quá deadline.",
+            text: {
+                "title": "Các lần thử trong deadline 2 s",
+                "lanes.attempt": "lần thử",
+                "spans.0.label": "tổng cộng 2 s",
+                "spans.1.label": "lần thử 1",
+                "spans.3.label": "lần thử 2",
+                "spans.5.label": "còn lại",
+                "steps.0.caption": "Ví dụ với cấu hình của bài: lượt checkout có deadline 2 s cho thanh toán, mỗi lần thử có read timeout 800 ms. Provider chậm khiến lần thử 1 bị timeout ở 800 ms.",
+                "steps.1.caption": "Backoff: chờ 100 ms rồi tới lần thử 2, bị timeout ở 1.700 ms. Thời gian chờ kế tiếp gấp đôi, thành 200 ms.",
+                "steps.2.caption": "Lần thử 3 chỉ có 100 ms còn lại của 2 s, không bao giờ đủ 800 ms. Đến 2 s, deadline kết thúc lượt checkout.",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         p("Các timeout trên HTTP client và chính sách thử lại, trong cấu hình của order-service (tên property như trong các phiên bản Spring Boot và resilience4j-spring-boot3 gần đây; hãy đối chiếu với phiên bản của bạn):"),

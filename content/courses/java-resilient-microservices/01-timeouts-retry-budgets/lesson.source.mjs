@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-jrm-1-1",
     title: "Timeouts and retry budgets",
     slug: { _type: "slug", current: "java-timeouts-retry-budgets" },
@@ -37,6 +37,11 @@ gateway          5xx on GET /menus    0 -> 61%`, "dashboard"),
             "**Retries multiply across layers.** 4 gateway calls x 3 payment attempts = 12 calls for one checkout. Retry in one layer, the one closest to the failing dependency.",
             "**A retry budget caps the total.** Every request adds a fraction of a token (for example 0.1), every retry spends a whole one. In normal times there are always tokens; during an outage retries stop after about 10% extra load instead of tripling it. gRPC and Envoy call this retry throttling; with Resilience4j you add it yourself.",
         ]),
+
+        flow("deadline", {
+            alt: "Timeline of a checkout payment with a 2 s deadline: attempt 1 times out at 800 ms, a 100 ms backoff follows, attempt 2 times out at 1,700 ms, a 200 ms backoff follows, and attempt 3 gets only the last 100 ms before the deadline.",
+            caption: "Each attempt has its own timeout, and none may run past the deadline.",
+        }),
 
         h2("Apply it in the project"),
         p("The timeouts on the HTTP client and the retry policy, in order-service's configuration (property names as in recent Spring Boot and resilience4j-spring-boot3 versions; check them against yours):"),
