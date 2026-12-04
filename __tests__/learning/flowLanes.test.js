@@ -63,6 +63,13 @@ describe("lanesAt", () => {
         expect(at(750, 520)).toMatchObject({ state: "ok", stateLabel: "API call" });
         expect(at(100, 900).state).toBeNull();
     });
+    it("carries labels and the timer definition index for the renderer", () => {
+        const s = lanesAt(tl, lanesRestTime(tl, 1));
+        expect(s.events.find((e) => e.at === 750)).toMatchObject({ label: "API call" });
+        expect(s.events.find((e) => e.at === 100).label).toBeNull();
+        expect(s.spans[0]).toMatchObject({ label: "locked" });
+        expect(lanesAt(tl, tAt(400)).timers[0]).toMatchObject({ timer: 0, label: "wait" });
+    });
     it("stepAt names the step that holds t", () => {
         expect(laneStepAt(tl, 0)).toBe(0); expect(laneStepAt(tl, tl.steps[2].start)).toBe(2); expect(laneStepAt(tl, tl.total)).toBe(3);
     });
@@ -103,6 +110,7 @@ describe("validateTimeline", () => {
         bad((f) => { f.events.find((e) => e.at === 750).at = 760; }, /timer/);
         bad((f) => { f.skips[0].lane = "nope"; }, /unknown lane/);
         bad((f) => { f.skips[0].at = 2100; }, /outside the span/);
+        bad((f) => { f.steps[1].ms = 500; }, /ms must be at least/);
         bad((f) => { f.lanes[0].label = "x".repeat(60); }, /too wide/);
     });
 });
