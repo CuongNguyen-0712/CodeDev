@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-pgp-3-2",
     title: "Keyset pagination for large tables",
     slug: { _type: "slug", current: "postgres-keyset-pagination" },
@@ -42,6 +42,11 @@ LIMIT 50 OFFSET $2;          -- $2 = (page - 1) * 50`, "api: GET /admin/orders?p
             "**An opaque cursor.** Send the browser `next=<base64 of {\"created_at\", \"id\"}>`, not raw column values or a page number. The client cannot build page 2,000 by hand, and the server can change the cursor's contents later. Validate it: a cursor is user input.",
             "**What you give up.** No \"jump to page 2,000\" and no cheap total count. Admin lists need next and previous; for counts, show an estimate or a capped number.",
         ]),
+
+        flow("pages", {
+            alt: "Three rows of orders. The table holds o4 to o1 and page 1 reads o4 and o3. After o5 and o6 arrive, OFFSET 2 skips o6 and o5 and reads o4 and o3 again, while keyset seeks after o3 and reads o2 and o1.",
+            caption: "OFFSET counts rows from the top, so new orders shift its pages; keyset starts after the last row seen.",
+        }),
 
         h2("Apply it in the project"),
         code("sql", `
