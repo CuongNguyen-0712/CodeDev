@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
+import { TINT_MAX } from "@/lib/flow/tags.mjs";
 
 // First `selector { ... }` block's custom properties. Values that are var(--x) are resolved in the same theme.
 function vars(css, selector) {
@@ -28,6 +29,10 @@ describe.each(Object.entries(themes))("flow contrast, %s", (_, t) => {
         expect(ratio(c(tag), card)).toBeGreaterThanOrEqual(3);
     });
     it.each(["--flow-accent", "--success", "--destructive"])("badge text on %s is at least 4.5", (state) => expect(ratio(c("--flow-on-state"), c(state))).toBeGreaterThanOrEqual(4.5));
+    it.each(["--flow-accent", "--success", "--destructive"])("label on a store top face under the strongest %s tint is at least 4.5", (state) => {
+        const top = mix(c("--success"), pct("--flow-face-top"), card);
+        expect(ratio(fg, mix(c(state), TINT_MAX, top))).toBeGreaterThanOrEqual(4.5);
+    });
     it("lines and outlines are at least 3 on the card", () => expect(ratio(c("--flow-ink"), card)).toBeGreaterThanOrEqual(3));
     it.each(["--flow-accent", "--success", "--warning", "--destructive"])("%s dot is at least 3 on the card", (dot) => expect(ratio(c(dot), card)).toBeGreaterThanOrEqual(3));
 });

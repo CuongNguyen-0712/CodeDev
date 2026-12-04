@@ -3,7 +3,7 @@
 import { useId, useMemo } from "react";
 import { LuClock, LuCpu, LuGlobe, LuLock, LuMail, LuRepeat, LuSearch, LuServer, LuWallet } from "react-icons/lu";
 import { DEPTH, H, PHONE_H, STORE_R, U, W, linkSegment, outline, project, viewBox } from "@/lib/flow/geometry.mjs";
-import { BADGE_H, TAG_H, badgeWidth, tagWidth } from "@/lib/flow/tags.mjs";
+import { BADGE_H, TAG_H, TINT_MAX, badgeWidth, tagWidth } from "@/lib/flow/tags.mjs";
 
 // The picture of a flow at one instant. Pure in its props: every moving part comes from `scene` (sceneAt) and `lift`.
 const ICON = { globe: LuGlobe, repeat: LuRepeat, wallet: LuWallet, server: LuServer, cpu: LuCpu, mail: LuMail, lock: LuLock, clock: LuClock, search: LuSearch };
@@ -127,7 +127,7 @@ export default function FlowScene({ flow, scene, tags, lift = 0 }) {
                     if (st === "recv" || st === "ok") dy += 6 * pulse;
                     if (st === "work") dy -= 3 * pulse;
                     if (st === "err") dx = 7 * Math.sin(e * Math.PI * 7) * (1 - e);
-                    const tint = st ? { fill: STATE[st], opacity: f(st === "work" ? 0.18 * show : 0.5 * pulse) } : { fill: "none", opacity: 0 };
+                    const tint = st ? { fill: STATE[st], opacity: f(st === "work" ? 0.18 * show : TINT_MAX * pulse) } : { fill: "none", opacity: 0 };
                     const Icon = n.icon && ICON[n.icon];
                     const resource = n.resource && tags.resource[n.id];
                     const opacity = clamp(p * 2.5) * out;
