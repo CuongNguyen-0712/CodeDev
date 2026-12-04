@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-js-5-3",
     title: "Event listeners, subscriptions & memory leaks",
     slug: { _type: "slug", current: "event-listeners-subscriptions-memory-leaks" },
@@ -43,9 +43,10 @@ function openConversation(id, root) {
 
         h2("2. Why the garbage collector cannot help"),
         p("The garbage collector frees objects that are no longer **reachable** from a root (the global object, the current call stack, active timers and pending callbacks). A DOM subtree removed from the document but still referenced from JavaScript becomes a **detached** tree: invisible, but reachable, so it is kept."),
-        image("listener-leak-retainers", {
-            alt: "Long-lived objects (window, WebSocket, price store, timer list) point to listener closures, which point into an unmounted, detached conversation view. A cleanup band shows abort, unsubscribe and clearInterval cutting those links.",
+        flow("retainers", {
+            alt: "window and the shared WebSocket hold listener closures that reference listEl. After the conversation closes, the view is detached but still retained, and stale handlers keep running. One abort() removes every listener, so nothing long-lived points at the view and it can be freed.",
             caption: "The view is not leaked by itself. It is retained by a chain that starts at something that outlives it.",
+            poster: "listener-leak-retainers",
         }),
         p("A leak is therefore always a **retainer chain**: long-lived object -> listener or callback -> closure -> your view. Cleanup means cutting the first link. Typical long-lived holders in browser apps:"),
         bullets([

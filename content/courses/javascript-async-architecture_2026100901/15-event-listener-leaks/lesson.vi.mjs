@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Event listener, subscription & rò rỉ bộ nhớ",
     description:
         "Trong một single-page app, không gì được dọn dẹp giúp bạn khi route thay đổi. Bạn sẽ học các listener, interval và subscription WebSocket bị bỏ quên giữ cả một view sống như thế nào, cách dọn dẹp bằng removeEventListener, once và AbortSignal, cách viết effect của framework không rò rỉ, và cách chứng minh một chỗ rò rỉ bằng heap snapshot.",
@@ -40,9 +40,20 @@ function openConversation(id, root) {
 
         h2("2. Vì sao garbage collector không giúp được"),
         p("Garbage collector giải phóng các object không còn **reachable** (với tới được) từ một root (global object, call stack hiện tại, các timer đang hoạt động và các callback đang chờ). Một cây con DOM đã bị gỡ khỏi document nhưng vẫn được JavaScript tham chiếu sẽ trở thành một cây **detached**: vô hình, nhưng reachable, nên được giữ lại."),
-        image("listener-leak-retainers", {
-            alt: "Các object sống lâu (window, WebSocket, price store, danh sách timer) trỏ tới các closure listener, và các closure này trỏ vào một view hội thoại đã unmount, đã detached. Một dải dọn dẹp cho thấy abort, unsubscribe và clearInterval cắt đứt các liên kết đó.",
+        flow("retainers", {
+            alt: "window và WebSocket dùng chung giữ các closure listener tham chiếu listEl. Sau khi cuộc hội thoại đóng, view bị detached nhưng vẫn bị giữ, và các handler cũ vẫn tiếp tục chạy. Một lần abort() gỡ mọi listener, nên không còn gì sống lâu trỏ tới view và nó có thể được giải phóng.",
             caption: "Bản thân view không tự rò rỉ. Nó bị giữ lại bởi một chuỗi bắt đầu từ một thứ sống lâu hơn nó.",
+            poster: "listener-leak-retainers",
+            text: {
+                title: "Ai giữ một view đã đóng sống tiếp",
+                "steps.0.caption": "Mở một cuộc hội thoại đăng ký các closure trên window và trên socket dùng chung. Cả hai đều tham chiếu listEl, danh sách tin nhắn.",
+                "steps.1.caption": "Đóng cuộc hội thoại gỡ DOM của nó, nhưng các closure vẫn tham chiếu listEl: nó bị detached chứ chưa được giải phóng.",
+                "steps.1.effect": "detached, vẫn bị giữ",
+                "steps.2.caption": "Mỗi lần resize và mỗi message của socket vẫn chạy các closure cũ, nên công việc tăng lên theo từng view đã đóng.",
+                "steps.2.effect": "handler cũ vẫn chạy",
+                "steps.3.caption": "Với một signal trên mỗi listener, một lần abort() lúc teardown gỡ tất cả. Không còn gì sống lâu trỏ tới view nữa.",
+                "steps.3.effect": "có thể được giải phóng",
+            },
         }),
         p("Vì vậy một chỗ rò rỉ luôn là một **chuỗi retainer**: object sống lâu -> listener hoặc callback -> closure -> view của bạn. Dọn dẹp nghĩa là cắt mắt xích đầu tiên. Những thứ sống lâu thường giữ tham chiếu trong ứng dụng trình duyệt:"),
         bullets([
