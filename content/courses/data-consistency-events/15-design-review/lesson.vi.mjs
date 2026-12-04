@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     title: "Review thiết kế: luồng đăng ký học, thanh toán & chứng chỉ",
     description:
         "Một ticket hỗ trợ chạm tới mọi service: một người học thanh toán trong đợt giảm giá, được đăng ký học 40 phút sau, nhận điểm bảng xếp hạng gấp đôi cho một bài và không bao giờ nhận được chứng chỉ. Hãy review toàn bộ luồng - thanh toán, đăng ký học, tiến độ, bảng xếp hạng, chứng chỉ - từng mũi tên một: cơ chế nào đem lại từng bảo đảm (một transaction cục bộ, outbox, inbox, một saga với bước bù trừ, đối soát), mỗi mũi tên hỏng thế nào, bạn sẽ nhận ra bằng cách nào, và checklist cần chạy trước khi luồng tiếp theo được deploy.",
@@ -70,6 +70,18 @@ Sun 18:20:41  certificate   moved evt ob_93311 ProgressRecorded(percent=100) to 
                                           leaderboard           certificate DB --outbox--> email
   (G) reconciliation jobs compare: provider vs payments, payments vs enrollments,
       progress vs certificates, points ledger vs leaderboard`, "the flow under review"),
+        flow("arrows", {
+            "alt": "Payment provider, payments, broker, enrollments, progress và certificates. Một webhook cập nhật payment và hàng outbox của nó, event đi qua broker tới enrollments với một inbox, và một event progress với hàng outbox đi qua broker tới certificates với một inbox.",
+            "caption": "Mỗi mũi tên có cơ chế riêng: update có điều kiện, outbox, inbox, key và ràng buộc unique.",
+            "text": {
+                "title": "Một đảm bảo trên mỗi mũi tên",
+                "steps.0.caption": "Mũi tên A: webhook của provider cập nhật payment bằng một UPDATE có điều kiện, nên webhook bị gửi lại không thay đổi gì.",
+                "steps.1.caption": "Mũi tên B: hàng outbox PaymentSucceeded commit cùng payment, và publisher gửi nó ít nhất một lần.",
+                "steps.2.caption": "Mũi tên C: service enrollment lấy một hàng inbox theo eventId trong cùng transaction với enrollment.",
+                "steps.3.caption": "Mũi tên D: progress ghi một hàng outbox theo key enrollmentId, nên các event của một người học giữ đúng thứ tự.",
+                "steps.4.caption": "Mũi tên F: service certificate dùng inbox và unique (user_id, course_id), nên một bản trùng không cấp thêm gì."
+            }
+        }),
         h3("(A) Nhà cung cấp thanh toán tới payments: một webhook"),
         bullets([
             "**Cơ chế**: xác minh chữ ký; cập nhật hàng thanh toán bằng một lệnh `UPDATE ... WHERE status = 'pending'` có điều kiện, để một webhook được gửi lại hoặc bị trùng không thay đổi gì; payment id của nhà cung cấp là duy nhất trong `payment`.",

@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     _id: "lesson-dce-5-3",
     title: "Design review: enrollment, payment & certificate flow",
     slug: { _type: "slug", current: "design-review-enrollment-payment-certificate-flow" },
@@ -73,6 +73,10 @@ Sun 18:20:41  certificate   moved evt ob_93311 ProgressRecorded(percent=100) to 
                                           leaderboard           certificate DB --outbox--> email
   (G) reconciliation jobs compare: provider vs payments, payments vs enrollments,
       progress vs certificates, points ledger vs leaderboard`, "the flow under review"),
+        flow("arrows", {
+            "alt": "Payment provider, payments, broker, enrollments, progress and certificates. A webhook updates the payment and its outbox row, the event goes through the broker to enrollments with an inbox, and a progress event with an outbox row goes through the broker to certificates with an inbox.",
+            "caption": "Each arrow has its own mechanism: conditional update, outbox, inbox, key and unique constraint."
+        }),
         h3("(A) Payment provider to payments: a webhook"),
         bullets([
             "**Mechanism**: verify the signature; update the payment row with a conditional `UPDATE ... WHERE status = 'pending'`, so a retried or duplicated webhook changes nothing; the provider's payment id is unique in `payment`.",

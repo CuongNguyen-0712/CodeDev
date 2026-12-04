@@ -1,0 +1,33 @@
+export default {
+    title: "A guarantee on every arrow",
+    keep: ["Provider", "Payments", "Broker", "Enrollments", "Progress", "Certificates", "PaymentSucceeded", "ProgressRecorded", "payment + outbox", "inbox + enrollment", "inbox + certificate", "webhook", "publish", "deliver"],
+    nodes: [
+        { id: "provider", kind: "actor", label: "Provider", at: [0, 2] },
+        { id: "payments", kind: "store", label: "Payments", at: [2, 2] },
+        { id: "broker", kind: "queue", label: "Broker", at: [4, 4] },
+        { id: "enroll", kind: "store", label: "Enrollments", at: [6, 4] },
+        { id: "progress", kind: "store", label: "Progress", at: [2, 6] },
+        { id: "cert", kind: "store", label: "Certificates", at: [6, 6] },
+    ],
+    links: [
+        { from: "provider", to: "payments", kind: "http", label: "webhook" },
+        { from: "payments", to: "broker", kind: "event", label: "publish" },
+        { from: "broker", to: "enroll", kind: "event", label: "deliver" },
+        { from: "progress", to: "broker", kind: "event", label: "publish" },
+        { from: "broker", to: "cert", kind: "event", label: "deliver" },
+    ],
+    steps: [
+        { caption: "Arrow A: the provider's webhook updates the payment with a conditional UPDATE, so a retried webhook changes nothing.",
+          add: ["provider", "payments", "broker", "enroll"], connect: ["provider-payments", "payments-broker", "broker-enroll"],
+          effect: { node: "payments", state: "ok", label: "payment + outbox" } },
+        { caption: "Arrow B: the PaymentSucceeded outbox row commits with the payment, and the publisher sends it at least once.",
+          send: { from: "payments", to: "broker", kind: "evt" }, effect: { node: "broker", state: "ok", label: "PaymentSucceeded" } },
+        { caption: "Arrow C: the enrollment service takes an inbox row keyed by eventId in the same transaction as the enrollment.",
+          send: { from: "broker", to: "enroll", kind: "evt" }, effect: { node: "enroll", state: "ok", label: "inbox + enrollment" } },
+        { caption: "Arrow D: progress writes an outbox row keyed by enrollmentId, so one learner's events stay in order.",
+          add: ["progress", "cert"], connect: ["progress-broker", "broker-cert"],
+          send: { from: "progress", to: "broker", kind: "evt" }, effect: { node: "broker", state: "ok", label: "ProgressRecorded" } },
+        { caption: "Arrow F: the certificate service uses an inbox and a unique (user_id, course_id), so a duplicate issues nothing.",
+          send: { from: "broker", to: "cert", kind: "evt" }, effect: { node: "cert", state: "ok", label: "inbox + certificate" } },
+    ],
+};
