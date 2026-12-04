@@ -120,7 +120,7 @@ SET lock:wallet:wallet-42 9b2e41... NX PX 5000   # (nil) -> someone else holds i
                 "steps.2.caption": "API B gửi cùng lệnh SET. Key đã tồn tại, Redis trả về nil, và API B thất bại nhanh với 409 thay vì chờ.",
                 "steps.3.caption": "API A là bên duy nhất trong critical section và chạy lệnh trừ tiền.",
                 "steps.3.effect": "trừ 80.000",
-                "steps.4.caption": "API A nhả lock, kiểm tra token của mình trước. Nếu không nhả, key vẫn hết hạn sau 5 giây.",
+                "steps.4.caption": "API A nhả lock. Nếu không nhả, key vẫn hết hạn sau 5 giây.",
                 "steps.4.effect": "đã nhả lock",
             },
         }),

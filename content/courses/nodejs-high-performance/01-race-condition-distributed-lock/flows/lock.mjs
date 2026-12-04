@@ -18,7 +18,7 @@ export default {
         { caption: "API B sends the same SET. The key exists, Redis returns nil, and API B fails fast with 409 instead of waiting.",
           send: { from: "apiB", to: "redis", kind: "req" }, effect: { node: "apiB", state: "err", label: "409 PAYMENT_IN_PROGRESS" } },
         { caption: "API A is alone in the critical section and runs the debit.", effect: { node: "apiA", state: "work", label: "debit 80,000" } },
-        { caption: "API A releases the lock, checking its token first. Without a release, the key would still expire after 5 seconds.",
+        { caption: "API A releases the lock. Without a release, the key would still expire after 5 seconds.",
           send: { from: "apiA", to: "redis", kind: "req" }, effect: { node: "redis", state: "ok", label: "lock released" } },
     ],
 };
