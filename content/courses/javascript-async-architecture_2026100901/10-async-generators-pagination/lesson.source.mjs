@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-js-4-1",
     title: "Async generators & lazy pagination",
     slug: { _type: "slug", current: "async-generators-lazy-pagination" },
@@ -147,9 +147,10 @@ async function* filter(source, predicate) {
 // The panel, rebuilt as a pull-based pipeline
 const rows = take(map(filter(paginate(fetchOrdersPage), isFlagged), toRow), 50);
 for await (const row of rows) table.append(row);`, "pipeline.js"),
-        image("lazy-pagination-pull", {
-            alt: "A chain of for await, take(50), filter, map, paginate and the Orders API. next() calls travel toward the API and values travel back one at a time. Only pages 1 to 3 are fetched; page 4 to 1,900 are never requested. When take finishes, return() closes the chain and paginate's finally runs.",
+        flow("pull", {
+            alt: "A chain of for await, take(50), paginate and the Orders API. next() travels toward the API, which is asked for page 1 only on the first pull, then for pages 2 and 3 as the consumer needs more rows. When take has its 50 rows, return() reaches paginate; pages 4 to 1,900 are never requested.",
             caption: "The consumer drives the pipeline. When take() has its 50 rows, the early exit propagates down the chain and no further page is requested.",
+            poster: "lazy-pagination-pull",
         }),
         p("The last stage, `take`, is the one that makes the pipeline finite, and it is surprisingly easy to get subtly wrong:"),
         bullets([

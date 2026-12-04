@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Async generator & phân trang lazy",
     description:
         "Một panel \"hiện 50 đơn hàng bị gắn cờ đầu tiên\" tải về 190.000 đơn hàng trước khi render được một hàng nào. Bạn sẽ học giao thức async iteration, viết async generator chỉ tải trang khi cần, và ghép map/filter/take để một lần thoát sớm cũng dừng luôn các request mạng.",
@@ -144,9 +144,25 @@ async function* filter(source, predicate) {
 // The panel, rebuilt as a pull-based pipeline
 const rows = take(map(filter(paginate(fetchOrdersPage), isFlagged), toRow), 50);
 for await (const row of rows) table.append(row);`, "pipeline.js"),
-        image("lazy-pagination-pull", {
-            alt: "Một chuỗi gồm for await, take(50), filter, map, paginate và Orders API. Các lời gọi next() đi về phía API và các giá trị quay về từng cái một. Chỉ trang 1 đến 3 được tải; trang 4 đến 1.900 không bao giờ được request. Khi take xong, return() đóng cả chuỗi và finally của paginate chạy.",
+        flow("pull", {
+            alt: "Một chuỗi gồm for await, take(50), paginate và Orders API. next() đi về phía API, API chỉ bị hỏi trang 1 ở lần kéo đầu tiên, rồi đến trang 2 và 3 khi bên tiêu thụ cần thêm hàng. Khi take đã có 50 hàng, return() chạm tới paginate; trang 4 đến 1.900 không bao giờ được request.",
             caption: "Bên tiêu thụ điều khiển pipeline. Khi take() đã có 50 hàng, lần thoát sớm lan xuống cả chuỗi và không trang nào được request thêm.",
+            poster: "lazy-pagination-pull",
+            text: {
+                title: "Bên tiêu thụ kéo, các trang theo sau",
+                "links.pages-api": "tải trang",
+                "steps.0.caption": "Pipeline đã được dựng, nhưng việc gọi nó không chạy thân generator nào. Chưa có gì được request.",
+                "steps.1.caption": "next() đầu tiên đi xuống dọc chuỗi. Chỉ đến lúc này paginate mới gửi request đầu tiên, cho trang 1.",
+                "steps.1.beats.2.effect": "trang 1",
+                "steps.2.caption": "Trang trả về và các hàng được yield từng cái một, mỗi cái là câu trả lời cho một next().",
+                "steps.2.beats.0.effect": "1 trang trong bộ nhớ",
+                "steps.2.beats.2.effect": "hàng 1",
+                "steps.3.caption": "Trang 2 và 3 chỉ được tải khi bên tiêu thụ kéo vượt quá cuối trang hiện tại.",
+                "steps.3.beats.0.effect": "trang 2, rồi trang 3",
+                "steps.3.beats.1.effect": "đang kéo hàng",
+                "steps.4.caption": "take đã có đủ 50 hàng nên thoát khỏi vòng lặp: return() chạm tới paginate và finally của nó chạy. Trang 4 đến 1.900 không bao giờ được request.",
+                "steps.4.effect": "50 hàng, return()",
+            },
         }),
         p("Tầng cuối, `take`, là tầng khiến pipeline hữu hạn, và nó dễ sai một cách tinh vi đến bất ngờ:"),
         bullets([
