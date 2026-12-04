@@ -1,8 +1,8 @@
 export default {
     title: "One transaction, two rows",
-    keep: ["COMMIT", "ROLLBACK", "PostgreSQL", "wallets + outbox", "Relay", "Points service"],
+    keep: ["COMMIT", "ROLLBACK", "PostgreSQL", "wallets + outbox", "Relay"],
     nodes: [
-        { id: "svc", kind: "service", label: "Points service", icon: "server", at: [0, 2] },
+        { id: "svc", kind: "service", label: "Wallet service", icon: "server", at: [0, 2] },
         { id: "db", kind: "store", label: "PostgreSQL", at: [3, 2], resource: { kind: "table", label: "wallets + outbox" } },
         { id: "relay", kind: "service", label: "Relay", icon: "repeat", at: [6, 2] },
     ],

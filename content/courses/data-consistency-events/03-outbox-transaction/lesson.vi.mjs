@@ -66,10 +66,11 @@ WHERE  o.event_type = 'points.awarded'
         h2("3. Ý tưởng cốt lõi: một transaction, một handle"),
         p("Transactional outbox thay \"ghi database, rồi nói chuyện với broker\" bằng \"ghi database hai lần, trong một commit\": các hàng nghiệp vụ và một hàng outbox cho mỗi event. Một relay (bài 2.1) publish outbox về sau. Mọi thứ làm nó đúng đều diễn ra bên trong lệnh:"),
         flow("atomic", {
-            "alt": "Service điểm ghi hàng ví và một hàng outbox vào PostgreSQL trong một transaction. Một lần kiểm tra thất bại rollback cả hai; kiểm tra đạt thì commit cả hai. Chỉ khi đó relay mới thấy hàng outbox đang chờ.",
+            "alt": "Service ví ghi hàng ví và một hàng outbox vào PostgreSQL trong một transaction. Một lần kiểm tra thất bại rollback cả hai; kiểm tra đạt thì commit cả hai. Chỉ khi đó relay mới thấy hàng outbox đang chờ.",
             "caption": "Thay đổi ví và event của nó dùng chung một transaction: cả hai cùng có hoặc cả hai cùng không.",
             "text": {
                 "title": "Một transaction, hai hàng",
+                "nodes.svc": "Service ví",
                 "links.svc-db": "một transaction",
                 "links.db-relay": "hàng đang chờ",
                 "steps.0.caption": "Lệnh cộng điểm mở một transaction và ghi mọi hàng qua cùng một handle.",
