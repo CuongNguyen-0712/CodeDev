@@ -27,6 +27,14 @@ describe("validateFlow", () => {
     it("rejects a send to a node not on stage", () => expect(bad((f) => { f.steps[0].add = ["a", "c"]; f.steps[0].connect = []; })).toThrow('step 1: node "b" is not on stage'));
     it("rejects a send with no connected link", () => expect(bad((f) => { f.steps[0].connect = ["b-c"]; })).toThrow('step 1: no connected link between "a" and "b"'));
     it("rejects a send against a one-way link", () => expect(bad((f) => { f.steps[1].send = { from: "c", to: "b", kind: "res" }; })).toThrow('step 1: link "b-c" is one-way'));
+    it("rejects a send to a node after it was removed", () => expect(bad((f) => { f.steps[1].remove = ["b"]; f.steps.push({ caption: "again", send: { from: "a", to: "b", kind: "req" } }); })).toThrow('step 2: node "b" is not on stage'));
+    it("rejects an unknown id in remove", () => expect(bad((f) => { f.steps[1].remove = ["zz"]; })).toThrow('step 1: unknown node "zz"'));
+    it("allows a send in the same step as the disconnect of its link", () => expect(bad((f) => { f.steps[1].disconnect = ["a-b"]; })).not.toThrow());
+    it("rejects a send over a link in the step after its disconnect", () => expect(bad((f) => { f.steps[1].disconnect = ["a-b"]; f.steps.push({ caption: "again", send: { from: "a", to: "b", kind: "req" } }); })).toThrow('step 2: no connected link between "a" and "b"'));
+    it("allows a send after the link is connected again", () => expect(bad((f) => { f.steps[1].disconnect = ["a-b"]; f.steps.push({ caption: "re", connect: ["a-b"] }, { caption: "again", send: { from: "a", to: "b", kind: "req" } }); })).not.toThrow());
+    it("rejects missing nodes with a clear error", () => expect(bad((f) => { delete f.nodes; })).toThrow('flow "x": nodes must be an array'));
+    it("rejects a node without at", () => expect(bad((f) => { delete f.nodes[1].at; })).toThrow('node "b": at must be [gx, gy]'));
+    it("rejects a null step", () => expect(bad((f) => { f.steps[1] = null; })).toThrow("step 1 is not an object"));
     it("allows a reverse send over a two-way link", () => expect(bad((f) => { f.steps[1].send = { from: "b", to: "a", kind: "res" }; f.steps[1].effect = undefined; })).not.toThrow());
 });
 
@@ -40,5 +48,11 @@ describe("translateFlow", () => {
     });
     it("does not mutate the source flow", () => { const f = base(); translateFlow(f, text, "vi", "x"); expect(f.nodes[1].label).toBe("DB"); });
     it("throws on a missing translation", () => { const { "steps.1.effect": _, ...rest } = text; expect(() => translateFlow(base(), rest, "vi", "x")).toThrow('no translation for "steps.1.effect"'); });
+    it("translates a step resource override", () => {
+        const f = base(); f.steps[1].resource = { b: "rows + more" };
+        expect(translateFlow(f, { ...text, "steps.1.resource.b": "dòng + thêm" }, "vi", "x").steps[1].resource.b).toBe("dòng + thêm");
+        expect(() => translateFlow(f, text, "vi", "x")).toThrow('no translation for "steps.1.resource.b"');
+    });
+    it("throws when text is not an object", () => expect(() => translateFlow(base(), null, "vi", "x")).toThrow('flow "x" (vi): text must be an object'));
     it("throws on a key that matches nothing", () => expect(() => translateFlow(base(), { ...text, "nodes.zz": "?" }, "vi", "x")).toThrow('unknown key "nodes.zz"'));
 });
