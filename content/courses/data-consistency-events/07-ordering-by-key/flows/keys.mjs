@@ -23,9 +23,9 @@ export default {
               { push: { row: "p4", item: "a1", from: "producer" } },
               { push: { row: "p4", item: "a2", from: "producer" } },
           ] },
-        { caption: "Another learner's event lands in another partition. Two partitions have no order between them.",
+        { caption: "Another learner's event (u_23, an example) lands in another partition. Two partitions have no order between them.",
           beats: [{ push: { row: "p3", item: "b1", from: "producer" } }] },
-        { caption: "The consumer reads p4 from the head: 90% first, then 100%. The last write is the newest value.",
+        { caption: "The consumer reads p4 from the head: 90% first, then 100%. A consumer that handles them one at a time writes 100% last.",
           beats: [
               { pop: { row: "p4", to: "consumer" }, effect: { node: "consumer", state: "recv", label: "u_17: 90%" } },
               { pop: { row: "p4", to: "consumer" }, effect: { node: "consumer", state: "ok", label: "u_17: 100%" } },

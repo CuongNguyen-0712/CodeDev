@@ -72,8 +72,8 @@ WHERE p.learner_id = 'u_17' AND p.course_id = 'redis-patterns';
             "text": {
                 "title": "Cùng key, cùng partition",
                 "steps.0.caption": "Key là id người học. Người học u_17 đi từ 90% lên 100%, và cả hai event được hash vào cùng một partition, p4.",
-                "steps.1.caption": "Event của một người học khác rơi vào partition khác. Hai partition không có thứ tự với nhau.",
-                "steps.2.caption": "Consumer đọc p4 từ đầu: 90% trước, rồi 100%. Lần ghi cuối là giá trị mới nhất."
+                "steps.1.caption": "Event của một người học khác (u_23, ví dụ) rơi vào partition khác. Hai partition không có thứ tự với nhau.",
+                "steps.2.caption": "Consumer đọc p4 từ đầu: 90% trước, rồi 100%. Consumer xử lý từng event một sẽ ghi 100% sau cùng."
             }
         }),
         callout("warning", "Thay đổi số partition sẽ di chuyển key",
