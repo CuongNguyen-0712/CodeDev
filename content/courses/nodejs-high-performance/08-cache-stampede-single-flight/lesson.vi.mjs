@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Cache không bị stampede: single-flight & TTL jitter",
     description:
         "Một cache hoạt động hoàn hảo 59 trên 60 giây lại kéo sập database ở giây thứ 60. Bạn sẽ thấy vì sao việc một key nóng hết hạn kích hoạt một thundering herd, gộp các miss bằng single-flight, dàn trải thời điểm hết hạn bằng TTL jitter, phục vụ dữ liệu stale trong lúc revalidate, và thôi vô tình cache lỗi.",
@@ -31,9 +31,24 @@ async function getProduct(id) {
         h2("2. Giải phẫu một stampede"),
         p("Một **cache stampede** (hay thundering herd) cần ba nguyên liệu: một key nóng, một phép tính lại chậm, và một miss mà nhiều request cùng quan sát thấy một lúc. Số lần load trùng lặp xấp xỉ **tần suất request x thời gian load**: 3.000 rps x 0,4 s là khoảng 1.200 truy vấn giống hệt nhau."),
         p("Nó tự nuôi chính nó. Các truy vấn trùng lặp tranh nhau cùng một connection pool và CPU, nên mỗi truy vấn mất lâu hơn, nên khoảng hở mở lâu hơn, nên càng nhiều request miss. Một truy vấn 400 ms có thể thành một truy vấn 9 giây."),
-        image("stampede-vs-single-flight", {
-            alt: "Bên trái: năm request miss ở Redis và mỗi cái gửi truy vấn riêng tới một database màu đỏ, quá tải. Bên phải: cũng những request đó đi qua một hộp single-flight, nơi gửi một truy vấn và chia sẻ kết quả.",
+        flow("stampede", {
+            alt: "Một API đọc key nóng từ Redis và load từ PostgreSQL khi miss. Khi key hết hạn, mỗi miss gửi truy vấn riêng và database quá tải; với single-flight chỉ một truy vấn được gửi, lưu vào Redis và chia sẻ cho mọi bên đang chờ.",
             caption: "Không gộp thì miss bị nhân lên theo tần suất request. Có single-flight thì mỗi tiến trình gửi một truy vấn cho mỗi key.",
+            poster: "stampede-vs-single-flight",
+            text: {
+                "title": "Một stampede, rồi single-flight",
+                "steps.0.caption": "API phục vụ một sản phẩm nóng bằng cache-aside: đọc Redis, và khi miss thì load từ database.",
+                "steps.1.caption": "Key nóng hết hạn. Hàng nghìn request mỗi giây cùng miss một lúc.",
+                "steps.1.effect": "miss",
+                "steps.2.caption": "Không gộp thì mỗi miss chạy truy vấn riêng: 3.000 rps x 0,4 s là khoảng 1.200 truy vấn giống hệt nhau.",
+                "steps.2.effect": "1.200 truy vấn trùng",
+                "steps.3.caption": "Với single-flight, tiến trình giữ một promise cho mỗi key. Miss đầu tiên bắt đầu lần load và mọi miss khác chờ nó.",
+                "steps.3.effect": "1 load, còn lại chờ",
+                "steps.4.caption": "Một truy vấn đi tới database.",
+                "steps.4.effect": "1 truy vấn",
+                "steps.5.caption": "Kết quả được ghi vào Redis cùng TTL của nó và chia sẻ cho mọi bên đang chờ.",
+                "steps.5.effect": "đã cache, EX 60",
+            },
         }),
         callout("info", "Stampede đến từ đâu",
             "Key nóng hết hạn, một lần khởi động lại hay flush cache (mọi key cùng nguội một lúc), một lần deploy đổi định dạng key, và nhiều key được ghi cùng một thời điểm với cùng TTL - ví dụ một job làm nóng cache cả catalog lúc 03:00 với EX 3600."),

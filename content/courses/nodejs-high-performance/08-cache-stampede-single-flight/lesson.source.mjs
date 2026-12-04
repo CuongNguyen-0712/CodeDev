@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-nodejs-hp-3-2",
     title: "Caching without stampedes: single-flight & TTL jitter",
     slug: { _type: "slug", current: "caching-without-stampedes-single-flight-ttl-jitter" },
@@ -34,9 +34,10 @@ async function getProduct(id) {
         h2("2. Anatomy of a stampede"),
         p("A **cache stampede** (or thundering herd) needs three ingredients: a hot key, a slow recomputation, and a miss that many requests observe at the same time. The number of duplicate loads is roughly **request rate x load time**: 3,000 rps x 0.4 s is about 1,200 identical queries."),
         p("It feeds on itself. The duplicate queries compete for the same connection pool and CPU, so each one takes longer, so the window stays open longer, so more requests miss. A 400 ms query can become a 9-second one."),
-        image("stampede-vs-single-flight", {
-            alt: "Left: five requests miss in Redis and each sends its own query to a red, overloaded database. Right: the same requests go through a single-flight box that sends one query and shares the result.",
+        flow("stampede", {
+            alt: "An API reads a hot key from Redis and loads from PostgreSQL on a miss. When the key expires, every miss sends its own query and the database is overloaded; with single-flight one query is sent, cached in Redis and shared with every waiter.",
             caption: "Without coalescing, the miss is multiplied by the request rate. With single-flight, each process sends one query per key.",
+            poster: "stampede-vs-single-flight",
         }),
         callout("info", "Where stampedes come from",
             "Hot keys expiring, a cache restart or flush (every key is cold at once), a deploy that changes the key format, and many keys written at the same moment with the same TTL - for example a warm-up job that caches the whole catalog at 03:00 with EX 3600."),
