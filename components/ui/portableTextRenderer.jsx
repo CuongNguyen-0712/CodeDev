@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { PortableText } from "@portabletext/react";
 import createImageUrlBuilder from "@sanity/image-url";
 import CodeBlock from "@/components/ui/codeBlock";
+import FlowBlock from "@/components/learning/flow/flowBlock";
 import { ImageLightbox } from "@/components/ui/imageLightbox";
 import { ImageWithFallback } from "@/components/ui/imageWithFallback";
 import { imageSource } from "@/lib/media/imageSource";
@@ -212,6 +213,7 @@ export default function PortableTextRenderer({ value, types = null }) {
                     image: ({ value }) => <ImageBlock value={value} />,
                     cloudinaryImage: ({ value }) => <MediaImage value={value} />,
                     video: ({ value }) => <VideoEmbed value={value} />,
+                    flowDiagram: ({ value }) => <FlowBlock value={value} fallback={value?.poster ? <MediaImage value={{ ...value.poster, alt: value.alt, caption: value.caption }} /> : null} />,
                     challengeEmbed: () => null,
                     ...types,
                 },

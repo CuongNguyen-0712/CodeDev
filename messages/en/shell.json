@@ -149,7 +149,14 @@
     "figure": "Lesson illustrative figure",
     "viewLargerAlt": "View larger: {alt}",
     "video": "Lesson Video",
-    "noVideo": "Your browser does not support the video tag."
+    "noVideo": "Your browser does not support the video tag.",
+    "flowPlay": "Play",
+    "flowPause": "Pause",
+    "flowReplay": "Replay",
+    "flowPrev": "Previous step",
+    "flowNext": "Next step",
+    "flowStep": "Step {n} of {total}",
+    "flowSteps": "Steps"
   },
   "codeBlock": {
     "copy": "Copy code",

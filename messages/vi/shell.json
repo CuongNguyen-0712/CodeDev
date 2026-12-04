@@ -149,7 +149,14 @@
     "figure": "Hình minh họa bài học",
     "viewLargerAlt": "Xem lớn hơn: {alt}",
     "video": "Video bài học",
-    "noVideo": "Trình duyệt của bạn không hỗ trợ thẻ video."
+    "noVideo": "Trình duyệt của bạn không hỗ trợ thẻ video.",
+    "flowPlay": "Phát",
+    "flowPause": "Tạm dừng",
+    "flowReplay": "Phát lại",
+    "flowPrev": "Bước trước",
+    "flowNext": "Bước sau",
+    "flowStep": "Bước {n} / {total}",
+    "flowSteps": "Các bước"
   },
   "codeBlock": {
     "copy": "Sao chép code",

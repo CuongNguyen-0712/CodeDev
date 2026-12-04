@@ -16,11 +16,10 @@
         --flow-on-state: #FFFFFF;
         --flow-shadow: #2A2536;
 
-        overflow: hidden;
-        border: 1px solid var(--border);
-        border-radius: 0.5rem;
-        background: var(--card);
-        color: var(--foreground);
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin: 0.5rem 0;
     }
 
     .dark .flow_figure {
@@ -34,13 +33,54 @@
         --flow-shadow: #000000;
     }
 
+    /* The frame sits inside the figure so the figcaption can sit under it, as MediaImage does. */
+    .flow_frame {
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--card);
+        color: var(--foreground);
+    }
+
     .flow_bar {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
-        padding: 0.5rem 0.75rem;
+        justify-content: space-between;
+        gap: 0.75rem;
+        min-height: 2.25rem;
+        padding: 0 0.5rem 0 0.75rem;
         border-bottom: 1px solid var(--border);
         background: var(--muted);
+    }
+
+    .flow_title {
+        overflow: hidden;
+        color: var(--foreground);
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .flow_controls { display: flex; flex: none; gap: 0.125rem; }
+
+    .flow_button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: calc(var(--radius) - 0.125rem);
+        color: var(--foreground);
+        cursor: pointer;
+    }
+    .flow_button:hover:not(:disabled) { background: var(--accent); }
+    .flow_button:disabled { opacity: 0.4; cursor: default; }
+
+    .flow_button:focus-visible,
+    .flow_scroller:focus-visible {
+        outline: 0.125rem solid var(--ring);
+        outline-offset: -0.125rem;
     }
 
     .flow_scroller { overflow-x: auto; }
@@ -50,21 +90,31 @@
         display: flex;
         align-items: flex-start;
         gap: 0.75rem;
-        min-height: 3.9rem;
-        padding: 0.625rem 0.875rem;
+        min-height: 3.875rem;
+        padding: 0.625rem 0.75rem;
         border-top: 1px solid var(--border);
     }
+    .flow_caption_list { margin: 0.125rem 0 0; padding: 0; list-style: none; }
 
-    .flow_steps { display: flex; gap: 0.25rem; padding: 0 0.875rem 0.75rem; }
+    .flow_steps { display: flex; gap: 4px; padding: 0 0.75rem 0.75rem; }
+    .flow_steps > span { flex: 1; height: 4px; border-radius: 2px; background: var(--border); }
+    .flow_steps > .flow_step_on { background: var(--flow-accent); }
 
     .flow_legend {
         display: flex;
         flex-wrap: wrap;
         gap: 1rem;
-        padding: 0.375rem 0.875rem 0.625rem;
+        padding: 0 0.75rem 0.625rem;
         color: var(--muted-foreground);
         font-size: 0.75rem;
     }
+
+    /* Legend: one dot colour per send kind the flow uses. */
+    .flow_legend_item { display: inline-flex; align-items: center; gap: 0.375rem; font-family: var(--font-code); }
+    .flow_legend_item::before { content: ""; width: 0.5625rem; height: 0.5625rem; border-radius: 50%; background: var(--flow-c); }
+    .flow_dot_req { --flow-c: var(--flow-accent); }
+    .flow_dot_res { --flow-c: var(--success); }
+    .flow_dot_evt { --flow-c: var(--warning); }
 
     /* Block faces: each kind sets --flow-c, faces mix it into the card colour. */
     .flow_kind_service { --flow-c: var(--flow-accent); }
@@ -131,4 +181,25 @@
         font-size: 0.8125rem;
         font-weight: 600;
     }
+
+    /* SVG parts of the picture (flowScene.jsx). */
+    .flow_grid { fill: none; stroke: color-mix(in srgb, var(--border) 60%, transparent); stroke-width: 1; }
+    .flow_outline { fill: none; stroke: var(--flow-ink); stroke-width: 2; stroke-linejoin: round; }
+    .flow_outline_fill { stroke: var(--flow-ink); stroke-width: 2; }
+    .flow_seam { fill: none; stroke: var(--flow-ink); stroke-width: 1.4; opacity: 0.55; }
+    .flow_head { fill: var(--flow-ink); }
+    .flow_glyph { fill: none; stroke: var(--flow-ink); stroke-width: 1.7; stroke-linecap: round; }
+    .flow_icon { color: var(--flow-ink); }
+    .flow_label { fill: var(--foreground); font-size: 12.5px; font-weight: 700; }
+    .flow_badge_text { fill: var(--flow-on-state); font-size: 11.5px; font-weight: 600; }
+    .flow_flowline { stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 4 10; }
+
+    /* Tags drawn in SVG: same colours as the .flow_tag chips, --flow-c set by .flow_tag_<kind>. */
+    .flow_stag_box {
+        fill: color-mix(in srgb, var(--flow-c) var(--flow-tag-mix), var(--card));
+        stroke: var(--flow-c);
+        stroke-width: 1.4;
+    }
+    .flow_stag_mark { fill: var(--flow-c); }
+    .flow_stag text { fill: var(--foreground); font: 600 10.5px var(--font-code); }
 }
