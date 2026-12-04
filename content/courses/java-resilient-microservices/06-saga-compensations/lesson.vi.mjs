@@ -37,21 +37,21 @@ export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
         ]),
 
         flow("saga", {
-            alt: "Orchestrator trong order-service authorize thanh toán và giữ một tài xế, rồi nhà hàng từ chối ở bước pivot. Nó nhả tài xế trước và void bản authorize thanh toán sau.",
-            caption: "Sau một lỗi trước pivot, các bước bù trừ chạy theo thứ tự mới nhất trước.",
+            alt: "Orchestrator trong order-service ủy quyền thanh toán và giữ một tài xế, rồi nhà hàng từ chối ở bước pivot. Nó nhả tài xế trước và hoàn tác lần ủy quyền thanh toán sau.",
+            caption: "Sau một lỗi tại hoặc trước pivot, các bước bù trừ chạy theo thứ tự mới nhất trước.",
             text: {
                 "title": "Saga đi tiến, rồi hoàn tác",
                 "steps.0.caption": "Saga checkout: orchestrator trong order-service lần lượt gọi payments, couriers và restaurant. Không transaction nào bao trùm chúng.",
                 "steps.1.caption": "authorize-payment thành công.",
-                "steps.1.effect": "đã authorize",
+                "steps.1.effect": "đã ủy quyền",
                 "steps.2.caption": "reserve-courier thành công.",
                 "steps.2.effect": "đã giữ tài xế",
                 "steps.3.caption": "confirm-restaurant là pivot, và nhà hàng từ chối. Các bước trước nó bù trừ được, nên orchestrator bắt đầu hoàn tác chúng.",
                 "steps.3.effect": "bị từ chối",
                 "steps.4.caption": "Mới nhất trước: nó nhả tài xế.",
                 "steps.4.effect": "đã nhả tài xế",
-                "steps.5.caption": "Rồi nó void bản authorize thanh toán. Log cho thấy tài xế được nhả trước, thanh toán được void sau.",
-                "steps.5.effect": "đã void authorize",
+                "steps.5.caption": "Rồi nó hoàn tác lần ủy quyền thanh toán (void). Log cho thấy tài xế được nhả trước, thanh toán được void sau.",
+                "steps.5.effect": "đã hoàn tác ủy quyền",
             },
         }),
 

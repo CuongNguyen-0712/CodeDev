@@ -42,7 +42,7 @@ export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
 
         flow("saga", {
             alt: "The orchestrator in order-service authorizes the payment and reserves a courier, then the restaurant rejects at the pivot step. It releases the courier first and voids the payment authorization second.",
-            caption: "After a failure before the pivot, compensations run newest first.",
+            caption: "After a failure at or before the pivot, compensations run newest first.",
         }),
 
         h2("Apply it in the project"),
