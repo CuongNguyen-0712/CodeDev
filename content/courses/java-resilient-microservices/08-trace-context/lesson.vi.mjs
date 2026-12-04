@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     title: "Trace context qua nhiều service",
     description:
         "Một lượt checkout của Rice Rocket hiện ra thành ba trace không liên quan: một HTTP client viết tay làm rơi context, cờ sampling nói không, và các record Kafka không mang header nào. Bạn sẽ học header W3C traceparent, cách Spring Boot với Micrometer Tracing truyền nó qua HTTP và Kafka, và nơi nó lặng lẽ dừng lại - rồi tự tay nối tiếp một trace ở chỗ không thư viện nào làm thay bạn.",
@@ -33,6 +33,19 @@ courier-matcher  traceId=e2a4c6b8d0f1a3c5e7b9d1f3a5c7e9b1                       
             "**Sampling được quyết định một lần, ở gốc.** Với sampler mặc định dựa trên parent, các service làm theo cờ của bên gọi; `management.tracing.sampling.probability` chỉ áp dụng ở nơi một trace bắt đầu.",
             "**Baggage không phải chỗ cho dữ liệu cá nhân.** Nó được sao chép vào mọi lời gọi tới dịch vụ phía sau và thường vào cả log.",
         ]),
+
+        flow("traceparent", {
+            alt: "Một request checkout đi qua order-service, payment-service và card-processor. Bước nhảy đầu mang traceparent, nhưng một helper HttpURLConnection viết tay làm rơi nó nên card-processor bắt đầu một trace mới; với RestClient được instrument thì trace id đi xuyên suốt.",
+            caption: "Một client dựng bằng tay không gửi traceparent, nên trace đứt ở bước nhảy đó.",
+            text: {
+                "title": "Một trace bị client viết tay làm rơi",
+                "steps.0.caption": "Một lượt checkout đi qua ba service. Mỗi bước nhảy đều phải mang header traceparent.",
+                "steps.1.caption": "order-service gọi payment-service với traceparent: trace id 4bf92f35..., và span id của chính nó làm parent id.",
+                "steps.2.caption": "payment-service gọi card processor bằng một helper HttpURLConnection cũ: không có traceparent nào rời khỏi service.",
+                "steps.2.effect": "trace mới 9c1e0d7a",
+                "steps.3.caption": "Cách sửa: dựng RestClient từ builder được auto-configure. Micrometer Tracing ghi header, với parent id mới cho bước nhảy này.",
+            },
+        }),
 
         h2("Áp dụng vào dự án"),
         code("yaml", `

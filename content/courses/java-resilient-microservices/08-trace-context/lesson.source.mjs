@@ -1,7 +1,7 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
 // Template: core-first (content/PROMPT_CONTEXT.md O2).
-export default ({ h2, p, bullets, code, callout, challenge }) => ({
+export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
     _id: "lesson-jrm-3-2",
     title: "Trace context across services",
     slug: { _type: "slug", current: "java-trace-context-across-services" },
@@ -37,6 +37,11 @@ courier-matcher  traceId=e2a4c6b8d0f1a3c5e7b9d1f3a5c7e9b1                       
             "**Sampling is decided once, at the root.** With the default parent-based sampler, services follow the caller's flag; `management.tracing.sampling.probability` applies only where a trace starts.",
             "**Baggage is not a place for personal data.** It is copied to every downstream call and often into logs.",
         ]),
+
+        flow("traceparent", {
+            alt: "A checkout request crosses order-service, payment-service and card-processor. The first hop carries traceparent, but a hand-written HttpURLConnection helper drops it so card-processor starts a new trace; with an instrumented RestClient the trace id carries through.",
+            caption: "A client built by hand sends no traceparent, so the trace breaks at that hop.",
+        }),
 
         h2("Apply it in the project"),
         code("yaml", `
