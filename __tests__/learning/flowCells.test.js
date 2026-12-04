@@ -25,6 +25,7 @@ const flow = {
     ],
 };
 const tl = buildTimeline(flow);
+const LAND_MS = 650;
 const S = { pop: 5, send: 6, hold: 7, mark: 8, move: 9 };
 const at = (t) => sceneAt(tl, t).items;
 
@@ -94,6 +95,26 @@ describe("flow cells", () => {
         expect(sceneAt(t, landAt - 1).items.m1).toBeUndefined();
         expect(sceneAt(t, landAt + 325).items.m1.enter).toBeCloseTo(0.5, 1);
         expect(sceneAt(t, restTime(t, 1)).items.m1).toMatchObject({ slot: 0, enter: 1 });
+    });
+
+    it("a mark on a push-from beat waits for the dot and leaves the recv ring", () => {
+        const f = { ...flow, steps: [{ caption: "a", add: ["producer"], connect: ["producer-jobs"] }, { caption: "p", push: { row: "jobs", item: "m1", from: "producer" }, mark: { item: "m1", state: "ok", label: "saved" } }] };
+        const t = buildTimeline(f), b = t.steps[1], land = b.start + 0.6 * b.ms;
+        const it = (x) => sceneAt(t, x).items.m1;
+        expect(it(land - 1)).toBeUndefined();
+        expect(it(land + 100)).toMatchObject({ state: "ok", stateLabel: "saved" });   // mark window opens at the dot landing
+        expect(it(land + LAND_MS)).toMatchObject({ state: "recv", stateLabel: null });
+    });
+
+    it("push lands after the last item, not in a hole left by clear", () => {
+        const f = { ...flow, steps: [
+            { caption: "a", add: ["producer"] },
+            ...[1, 2, 3].map((n) => ({ caption: `p${n}`, push: { row: "jobs", item: `m${n}` } })),
+            { caption: "c", clear: { row: "jobs", slot: 1 } },
+            { caption: "p4", push: { row: "jobs", item: "m4" } },
+        ] };
+        const t = buildTimeline(f), items = sceneAt(t, restTime(t, 5)).items;
+        expect([items.m1.slot, items.m3.slot, items.m4.slot]).toEqual([0, 2, 3]);
     });
 
     it("a flow without rows has empty cells", () => {
