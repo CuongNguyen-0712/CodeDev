@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     title: "Bài toán dual-write: hai hệ thống, một commit",
     description:
         "Sáu người học nhận được email chào mừng và huy hiệu \"Đã đăng ký học\" cho một khóa học họ chưa từng được đăng ký học: service đăng ký học đã publish enrollment.created bên trong transaction PostgreSQL của nó, rồi COMMIT thất bại. Bạn sẽ học vì sao một lần ghi vào database và một lần ghi vào broker không bao giờ có thể commit cùng nhau, vì sao cả hai thứ tự (commit rồi publish, publish rồi commit) đều thất bại, vì sao \"thử lại lần publish\" và \"publish bên trong transaction\" không lấp được khoảng hở, và những thiết kế nào lấp được: transactional outbox, change data capture và listen-to-yourself.",
@@ -60,6 +60,17 @@ SELECT event_id, enrollment_id, received_at FROM enrollment_receipts WHERE user_
             "**Thứ tự A: commit, rồi publish.** Một lần crash, một lần deploy, một lần bị OOM kill hoặc một lần broker timeout sau `COMMIT` và trước lần publish để lại một hàng không có event: một **event bị mất**. Người học đã được đăng ký học; không ai khác từng biết về điều đó.",
             "**Thứ tự B: publish, rồi commit** (đó thực chất là việc publish bên trong callback của transaction). Một lần commit thất bại, một lần vi phạm ràng buộc, một lỗi serialization hoặc một lần crash sau lần publish để lại một event không có hàng: một **event ma**. Mọi bên phía sau hành động dựa trên một điều chưa từng xảy ra.",
         ]),
+        flow("gap", {
+            "alt": "Một dòng thời gian với bốn làn. Ở thứ tự A, database commit ở mốc 10 và tiến trình crash ở mốc 40 trước khi broker nhận event: một event bị mất. Ở thứ tự B, broker nhận event ở mốc 60 và tiến trình crash ở mốc 90 trước khi commit: một event ma.",
+            "caption": "Mỗi thứ tự có một điểm crash quan trọng: khoảng hở giữa hai lần ghi. Các mốc thời gian chỉ là ví dụ.",
+            "text": {
+                "title": "Khoảng hở giữa hai lần ghi",
+                "steps.0.caption": "Thứ tự A: commit, rồi publish. Hàng được commit trước.",
+                "steps.1.caption": "Tiến trình chết trước khi publish: hàng đã có, event thì không bao giờ có. Một event bị mất.",
+                "steps.2.caption": "Thứ tự B: publish, rồi commit. Broker xác nhận event trước.",
+                "steps.3.caption": "Lần commit thất bại hoặc tiến trình chết: event đã có, hàng thì không bao giờ có. Một event ma."
+            }
+        }),
         p("Cả hai thứ tự đều nhất quán khi không có gì thất bại, đó là lý do dual write qua được code review, qua được kiểm thử và chạy suốt nhiều tháng. Chúng thất bại đúng vào những ngày nhiều traffic nhất: deploy, failover, ra mắt."),
         h3("Vì sao \"cứ thử lại lần publish\" không lấp được khoảng hở"),
         bullets([

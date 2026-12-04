@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, flow, challenge }) => ({
     _id: "lesson-dce-1-1",
     title: "The dual-write problem: two systems, one commit",
     slug: { _type: "slug", current: "dual-write-problem-two-systems-one-commit" },
@@ -63,6 +63,10 @@ SELECT event_id, enrollment_id, received_at FROM enrollment_receipts WHERE user_
             "**Order A: commit, then publish.** A crash, a deploy, an OOM kill or a broker timeout after `COMMIT` and before the publish leaves a row with no event: a **lost event**. The learner is enrolled; nobody else ever hears about it.",
             "**Order B: publish, then commit** (which is what publishing inside the transaction callback really is). A failed commit, a constraint violation, a serialization failure or a crash after the publish leaves an event with no row: a **ghost event**. Everyone downstream acts on something that never happened.",
         ]),
+        flow("gap", {
+            "alt": "A timeline with four lanes. In order A the database commits at 10 and the process crashes at 40 before the broker gets the event: a lost event. In order B the broker gets the event at 60 and the process crashes at 90 before the commit: a ghost event.",
+            "caption": "Each order has one crash point that matters: the gap between the two writes. The times are an example."
+        }),
         p("Both orders are consistent when nothing fails, which is why dual writes pass code review, pass tests and run for months. They fail on exactly the days with the most traffic: deploys, failovers, launches."),
         h3("Why \"just retry the publish\" does not close it"),
         bullets([
