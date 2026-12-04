@@ -34,13 +34,13 @@ async function confirmPayment(orderId) {
             caption: "Backoff giảm tần suất client thử lại. Chỉ jitter mới ngăn chúng thử lại cùng một lúc.",
         }),
         flow("herd", {
-            alt: "Một dòng thời gian 5 giây với hai client retry với độ trễ cố định 1 giây và hai client retry với jitter. Các client cố định A và B retry cùng lúc ở 1000, 2000, 3000, 4000 và 5000 ms. Các client có jitter retry ở những thời điểm ngẫu nhiên khác nhau và không bao giờ trùng nhau.",
-            caption: "Backoff làm các client retry thưa hơn. Chỉ jitter mới ngăn chúng retry cùng một lúc.",
+            alt: "Một dòng thời gian 5 giây của cùng hai client, A và B, với độ trễ cố định 1 giây và với jitter. Với độ trễ cố định, chúng retry cùng lúc ở 1000, 2000, 3000, 4000 và 5000 ms. Với jitter, chúng retry ở những thời điểm ngẫu nhiên khác nhau và không bao giờ trùng nhau.",
+            caption: "Client có độ trễ cố định retry cùng nhịp; với jitter, chúng không bao giờ xếp hàng.",
             text: {
                 "title": "Các lần retry sau sự cố",
                 "lanes.fixedA": "A cố định",
                 "lanes.fixedB": "B cố định",
-                "steps.0.caption": "Sau sự cố ở 0 ms, các client có độ trễ cố định 1 giây cùng retry đúng ở 1000 ms. Với jitter, B retry ở 280 ms và A ở 620 ms.",
+                "steps.0.caption": "Sau sự cố ở 0 ms, các client có độ trễ cố định 1 giây cùng retry đúng ở 1000 ms. Với jitter, các lần retry rơi vào những thời điểm ngẫu nhiên khác nhau, ví dụ B ở 280 ms và A ở 620 ms.",
                 "steps.1.caption": "Độ trễ cố định giữ cả đàn đi cùng đội hình: A và B lại retry cùng nhau ở 2000 và 3000 ms. Các lần retry có jitter vẫn tách nhau.",
                 "steps.2.caption": "Thời gian chờ có jitter tăng dần (đến 2 giây, rồi 4 giây) nhưng vẫn ngẫu nhiên, nên các client không bao giờ xếp hàng. Backoff làm retry thưa hơn; chỉ jitter mới ngăn chúng đến cùng lúc.",
             },

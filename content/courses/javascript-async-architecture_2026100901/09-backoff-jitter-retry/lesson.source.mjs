@@ -37,8 +37,8 @@ async function confirmPayment(orderId) {
             caption: "Backoff reduces how often clients retry. Only jitter stops them from retrying at the same time.",
         }),
         flow("herd", {
-            alt: "A timeline over 5 seconds with two clients retrying with a fixed 1 s delay and two clients retrying with jitter. The fixed clients A and B retry together at 1000, 2000, 3000, 4000 and 5000 ms. The jittered clients retry at different, random moments and never line up.",
-            caption: "Backoff reduces how often clients retry. Only jitter stops them from retrying at the same time.",
+            alt: "A timeline over 5 seconds of the same two clients, A and B, under a fixed 1 s delay and under jitter. With the fixed delay they retry together at 1000, 2000, 3000, 4000 and 5000 ms. With jitter they retry at different, random moments and never line up.",
+            caption: "Clients with a fixed delay retry in step; with jitter they never line up.",
         }),
         p("**Exponential backoff** doubles the wait after every failure: 1 s, 2 s, 4 s, 8 s. Clients that fail repeatedly back off quickly, so a struggling server gets fewer retries over time. But on its own it keeps the herd together - every client still waits exactly 1 s, then exactly 2 s. The spikes become rarer, not smaller."),
 

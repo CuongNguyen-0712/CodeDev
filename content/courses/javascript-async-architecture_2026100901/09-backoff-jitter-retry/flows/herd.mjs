@@ -17,7 +17,7 @@ export default {
         ...[280, 1530, 3380].map((at) => ({ lane: "jitterB", at })),
     ],
     steps: [
-        { caption: "After an outage at 0 ms, the clients with a fixed 1 s delay both retry at exactly 1000 ms. With jitter, B retries at 280 ms and A at 620 ms.", until: 1000 },
+        { caption: "After an outage at 0 ms, the clients with a fixed 1 s delay both retry at exactly 1000 ms. With jitter, the retries land at different random moments, for example B at 280 ms and A at 620 ms.", until: 1000 },
         { caption: "Fixed delays keep the herd in formation: A and B retry together again at 2000 and 3000 ms. The jittered retries stay apart.", until: 3000 },
         { caption: "Jittered waits grow (up to 2 s, then 4 s) but stay random, so the clients never line up. Backoff makes retries rarer; only jitter stops them landing together.", until: 5000 },
     ],
