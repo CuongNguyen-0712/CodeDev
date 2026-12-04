@@ -1,6 +1,6 @@
 export default {
     title: "Reports cannot take every connection",
-    keep: ["Finance", "Customer", "order-service", "PostgreSQL", "GET /reports", "POST /checkouts", "SQL", "BulkheadFullException"],
+    keep: ["Finance", "order-service", "PostgreSQL", "GET /reports", "POST /checkouts", "SQL", "BulkheadFullException"],
     nodes: [
         { id: "finance", kind: "actor", label: "Finance", at: [0, 1] },
         { id: "shopper", kind: "actor", label: "Customer", at: [0, 3] },

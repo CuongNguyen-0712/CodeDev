@@ -34,22 +34,6 @@ export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
             "**Virtual thread dời giới hạn đi chỗ khác.** Chúng gỡ bỏ trần số platform thread; pool database, rate limit của đối tác hoặc bộ nhớ trở thành giới hạn mới, và đó là thứ bulkhead phải bảo vệ.",
         ]),
 
-        flow("permits", {
-            alt: "order-service với bulkhead reports có 2 permit: hai lượt xuất lấy hết permit và 2 trong 10 kết nối database, lượt xuất thứ ba bị từ chối với BulkheadFullException, và một lượt checkout vẫn được phục vụ.",
-            caption: "Mỗi dependency có giới hạn riêng, nên một tính năng chậm không thể dùng hết mọi kết nối.",
-            text: {
-                "title": "Báo cáo không thể chiếm hết kết nối",
-                "steps.0.caption": "Bulkhead reports cho phép 2 lượt xuất đồng thời (max-concurrent-calls 2). Pool kết nối có 10 kết nối.",
-                "steps.1.caption": "Finance bắt đầu hai lượt xuất. Mỗi lượt lấy một permit của bulkhead reports.",
-                "steps.1.effect": "đã dùng 2/2 permit",
-                "steps.2.caption": "Mỗi lượt xuất giữ một kết nối database trong khoảng 4 phút. Còn lại 8 kết nối cho mọi thứ khác.",
-                "steps.2.effect": "đang dùng 2/10",
-                "steps.3.caption": "Lượt xuất thứ ba không tìm được permit trống. Với max-wait-duration 0, nó bị từ chối ngay, và controller trả về 503 kèm Retry-After 120.",
-                "steps.4.caption": "Checkout không dùng chung các permit đó, nên vẫn có kết nối và được phục vụ.",
-                "steps.4.effect": "checkout được phục vụ",
-            },
-        }),
-
         h2("Áp dụng vào dự án"),
         code("yaml", `
 spring:
@@ -85,6 +69,23 @@ class ReportController {
         return ResponseEntity.status(503).header("Retry-After", "120").build();
     }
 }`, "order-service/src/main/java/com/ricerocket/order/report/ReportController.java"),
+        flow("permits", {
+            alt: "order-service với bulkhead reports có 2 permit: hai lượt xuất lấy hết permit và 2 trong 10 kết nối database, lượt xuất thứ ba bị từ chối với BulkheadFullException, và một lượt checkout vẫn được phục vụ.",
+            caption: "Mỗi dependency có giới hạn riêng, nên một tính năng chậm không thể dùng hết mọi kết nối.",
+            text: {
+                "title": "Báo cáo không thể chiếm hết kết nối",
+                "nodes.shopper": "Khách hàng",
+                "steps.0.caption": "Bulkhead reports cho phép 2 lượt xuất đồng thời (max-concurrent-calls 2). Pool kết nối có 10 kết nối.",
+                "steps.1.caption": "Finance bắt đầu hai lượt xuất. Mỗi lượt lấy một permit của bulkhead reports.",
+                "steps.1.effect": "đã dùng 2/2 permit",
+                "steps.2.caption": "Mỗi lượt xuất giữ một kết nối database trong khoảng 4 phút. Còn lại 8 kết nối cho mọi thứ khác.",
+                "steps.2.effect": "đang dùng 2/10",
+                "steps.3.caption": "Lượt xuất thứ ba không tìm được permit trống. Với max-wait-duration 0, nó bị từ chối ngay, và controller trả về 503 kèm Retry-After 120.",
+                "steps.4.caption": "Checkout không dùng chung các permit đó, nên vẫn có kết nối và được phục vụ.",
+                "steps.4.effect": "checkout được phục vụ",
+            },
+        }),
+
         callout("info", "Định cỡ theo dịch vụ phía sau, không theo số thread",
             "Hãy bắt đầu từ tài nguyên mà các lời gọi dùng chung: với 10 kết nối, checkout lúc cao điểm cần khoảng 6. Các lượt xuất được 2, lời gọi tới couriers không chạm vào database, và pool giữ lại 2 kết nối dự phòng. Hãy xem lại các con số bằng metrics của pool (`hikaricp.connections.pending`) sau một tuần bận rộn."),
 

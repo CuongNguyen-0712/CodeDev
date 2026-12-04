@@ -38,11 +38,6 @@ export default ({ h2, p, bullets, code, callout, flow, challenge }) => ({
             "**Virtual threads move the limit.** They remove the platform-thread ceiling; the database pool, a partner's rate limit or memory become the limit instead, and that is what the bulkhead must protect.",
         ]),
 
-        flow("permits", {
-            alt: "order-service with a reports bulkhead of 2 permits: two exports take the permits and two of 10 database connections, a third export is rejected with BulkheadFullException, and a checkout is still served.",
-            caption: "Each dependency gets its own limit, so one slow feature cannot use every connection.",
-        }),
-
         h2("Apply it in the project"),
         code("yaml", `
 spring:
@@ -78,6 +73,11 @@ class ReportController {
         return ResponseEntity.status(503).header("Retry-After", "120").build();
     }
 }`, "order-service/src/main/java/com/ricerocket/order/report/ReportController.java"),
+        flow("permits", {
+            alt: "order-service with a reports bulkhead of 2 permits: two exports take the permits and two of 10 database connections, a third export is rejected with BulkheadFullException, and a checkout is still served.",
+            caption: "Each dependency gets its own limit, so one slow feature cannot use every connection.",
+        }),
+
         callout("info", "Size from the downstream, not from the threads",
             "Start from the resource the calls share: with 10 connections, checkout at peak needs about 6. Exports get 2, couriers' calls do not touch the database, and the pool keeps 2 spare. Revisit the numbers with the pool metrics (`hikaricp.connections.pending`) after a busy week."),
 
