@@ -95,7 +95,7 @@ async function confirmTopup(pool, topup) {
                 "steps.11.caption": "Relay nhận hàng outbox.", "steps.11.effect": "1 hàng outbox",
                 "steps.12.caption": "Relay publish WalletCredited, key là walletId.", "steps.12.effect": "đã vào hàng đợi",
                 "steps.13.caption": "Wallet consumer nhận event.", "steps.13.effect": "đang xử lý",
-                "steps.14.caption": "Consumer cộng tiền vào ví. Service chết lúc nào thì event vẫn còn trong outbox.", "steps.14.effect": "ví +200.000",
+                "steps.14.caption": "Consumer cộng tiền vào ví. Dù service chết ở bất kỳ lúc nào, event vẫn còn trong outbox.", "steps.14.effect": "ví +200.000",
             },
         }),
 

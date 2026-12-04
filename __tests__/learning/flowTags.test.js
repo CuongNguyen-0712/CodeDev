@@ -56,9 +56,10 @@ describe("flow tag placement", () => {
     });
 
     it("sizes a resource tag for the longest label it gets in any step", () => {
-        // Block at [1, 0] starts 44 px right of the store's axis: a 1-char tag fits the first spot, a 20-char one does not.
+        // A store at [1, 0] starts 55 px right of the other store's axis and ends 81 px below it: a 1-char tag fits the
+        // first spot, a 20-char one only fits the lowest spot, under the store's bottom edge.
         const flow = (label) => ({
-            nodes: [{ id: "a", kind: "store", label: "DB", at: [0, 0], resource: { kind: "table", label: "t" } }, svc("z", [1, 0])],
+            nodes: [{ id: "a", kind: "store", label: "DB", at: [0, 0], resource: { kind: "table", label: "t" } }, { id: "z", kind: "store", label: "z", at: [1, 0] }],
             links: [],
             steps: [{ caption: "c", add: ["a", "z"], resource: label && { a: label } }],
         });

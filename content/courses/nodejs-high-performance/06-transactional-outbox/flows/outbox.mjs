@@ -7,7 +7,7 @@ export default {
         { id: "api", kind: "service", label: "Top-up API", icon: "globe", at: [2, 3] },
         { id: "relay", kind: "service", label: "Relay", icon: "repeat", at: [4, 1] },
         { id: "kafka", kind: "queue", label: "Kafka", at: [4, 3], resource: { kind: "topic", label: "wallet-events" } },
-        { id: "db2", kind: "store", label: "PostgreSQL", at: [6, 1], resource: { kind: "table", label: "wallets" } },
+        { id: "db2", kind: "store", label: "PostgreSQL", at: [6, 5], resource: { kind: "table", label: "wallets" } },
         { id: "consumer", kind: "service", label: "Wallet consumer", icon: "wallet", at: [6, 3] },
     ],
     links: [
@@ -38,7 +38,7 @@ export default {
         { caption: "The relay receives the outbox row.", send: { from: "db1", to: "relay", kind: "evt" }, effect: { node: "relay", state: "recv", label: "1 outbox row" } },
         { caption: "The relay publishes WalletCredited, keyed by walletId.", send: { from: "relay", to: "kafka", kind: "evt" }, effect: { node: "kafka", state: "ok", label: "queued" } },
         { caption: "The wallet consumer receives the event.", send: { from: "kafka", to: "consumer", kind: "evt" }, effect: { node: "consumer", state: "work", label: "working" } },
-        { caption: "The consumer credits the wallet. Whenever a service dies, the event is still in the outbox.",
+        { caption: "The consumer credits the wallet. Even if a service dies at any point, the event is still in the outbox.",
           send: { from: "consumer", to: "db2", kind: "req" }, effect: { node: "db2", state: "ok", label: "wallet +200,000" } },
     ],
 };

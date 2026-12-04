@@ -2,8 +2,8 @@
 
 import { useId, useMemo } from "react";
 import { LuClock, LuCpu, LuGlobe, LuLock, LuMail, LuRepeat, LuSearch, LuServer, LuWallet } from "react-icons/lu";
-import { DEPTH, H, STORE_R, U, W, linkSegment, project, viewBox } from "@/lib/flow/geometry.mjs";
-import { TAG_H, tagWidth } from "@/lib/flow/tags.mjs";
+import { DEPTH, H, PHONE_H, STORE_R, U, W, linkSegment, outline, project, viewBox } from "@/lib/flow/geometry.mjs";
+import { BADGE_H, TAG_H, badgeWidth, tagWidth } from "@/lib/flow/tags.mjs";
 
 // The picture of a flow at one instant. Pure in its props: every moving part comes from `scene` (sceneAt) and `lift`.
 const ICON = { globe: LuGlobe, repeat: LuRepeat, wallet: LuWallet, server: LuServer, cpu: LuCpu, mail: LuMail, lock: LuLock, clock: LuClock, search: LuSearch };
@@ -11,7 +11,7 @@ const DOT = { req: "var(--flow-accent)", res: "var(--success)", evt: "var(--warn
 const STATE = { recv: "var(--flow-accent)", work: "var(--flow-accent)", ok: "var(--success)", err: "var(--destructive)" };
 const MARK = { recv: "↓", work: "⋯", ok: "✓", err: "✕" };
 export const RESOURCE_TAG = { table: "sql", topic: "event" }; // a resource tag shares the colour of its link kind
-const HL = 12, HW = 5.5, DROP = 280, PHONE = 52;
+const HL = 12, HW = 5.5, DROP = 280;
 
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const back = (p) => 1 + 2.70158 * (p - 1) ** 3 + 1.70158 * (p - 1) ** 2;
@@ -27,7 +27,6 @@ function rpoly(pts, r) {
         return `${i ? "L" : "M"}${a} Q${f(v[0])},${f(v[1])} ${b}`;
     }).join(" ") + " Z";
 }
-const hex = (x, y, d) => [[x, y - d - H], [x + W, y - d], [x + W, y], [x, y + H], [x - W, y], [x - W, y - d]];
 const rhomb = (x, y) => [[x, y - H], [x + W, y], [x, y + H], [x - W, y]];
 const head = (x, y, ux, uy, s) =>
     `${f(x)},${f(y)} ${f(x - ux * HL * s - uy * HW * s)},${f(y - uy * HL * s + ux * HW * s)} ${f(x - ux * HL * s + uy * HW * s)},${f(y - uy * HL * s - ux * HW * s)}`;
@@ -38,7 +37,7 @@ function Tag({ kind, text, square, at: [x, y], dy = 0, opacity = 1 }) {
         <g className={`flow_stag flow_tag_${kind}`} transform={`translate(${f(x)},${f(y + dy)})`} opacity={opacity}>
             <rect className="flow_stag_box" x={-w / 2} y={-TAG_H / 2} width={w} height={TAG_H} rx={square ? 5 : 10} />
             {square ? <rect className="flow_stag_mark" x={-w / 2 + 8} y={-3.5} width={7} height={7} rx={1.5} /> : <circle className="flow_stag_mark" cx={-w / 2 + 11.5} r={3.5} />}
-            <text x={-w / 2 + 21} y={4}>{text}</text>
+            <text x={-w / 2 + 21} y={4.5}>{text}</text>
         </g>
     );
 }
@@ -57,7 +56,7 @@ export default function FlowScene({ flow, scene, tags, lift = 0 }) {
         const byId = Object.fromEntries(flow.nodes.map((n) => [n.id, n]));
         const blocks = flow.nodes.map((n) => {
             const { x, y } = project(n.at), d = DEPTH[n.kind];
-            return { n, x, y, d, ty: y - d, sil: rpoly(hex(x, y, d), n.kind === "actor" ? 14 : 16), top: rpoly(rhomb(x, y - d), 14) };
+            return { n, x, y, d, ty: y - d, sil: n.kind === "store" ? null : rpoly(outline(n), n.kind === "actor" ? 14 : 16), top: rpoly(rhomb(x, y - d), 14) };
         }).sort((a, b) => a.n.at[0] + a.n.at[1] - (b.n.at[0] + b.n.at[1]));
         const edges = flow.links.map((l) => {
             const s = linkSegment(byId[l.from], byId[l.to]), L = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
@@ -155,7 +154,7 @@ export default function FlowScene({ flow, scene, tags, lift = 0 }) {
                                     <path className="flow_outline" d={sil} />
                                     {n.kind === "actor" ? (
                                         <>
-                                            <rect x={x - 15} y={ty - PHONE} width={30} height={PHONE} rx={7} fill="var(--flow-ink)" />
+                                            <rect x={x - 15} y={ty - PHONE_H} width={30} height={PHONE_H} rx={7} fill="var(--flow-ink)" />
                                             <rect x={x - 11} y={ty - 47} width={22} height={42} rx={4} fill="var(--card)" />
                                             <rect x={x - 7} y={ty - 40} width={14} height={6} rx={3} fill="var(--flow-accent)" opacity={0.6} />
                                             <rect x={x - 7} y={ty - 29} width={10} height={4} rx={2} fill="var(--border)" />
@@ -195,12 +194,12 @@ export default function FlowScene({ flow, scene, tags, lift = 0 }) {
                 {still && blocks.map(({ n, x, ty }) => {
                     const ns = scene.nodes[n.id], st = ns.state;
                     if (!st) return null;
-                    const e = ns.stateT, show = Math.min(1, e * 6, (1 - e) * 6), text = `${MARK[st]} ${ns.stateLabel ?? st}`, w = text.length * 6.9 + 22;
-                    const by = (n.kind === "actor" ? ty - PHONE : ty - H) - 20;
+                    const e = ns.stateT, show = Math.min(1, e * 6, (1 - e) * 6), text = `${MARK[st]} ${ns.stateLabel ?? st}`, w = badgeWidth(text);
+                    const by = (n.kind === "actor" ? ty - PHONE_H : ty - H) - 20;
                     return (
                         <g key={n.id} transform={`translate(${x},${f(by - 6 * show)})`} opacity={f(show)}>
-                            <rect x={-w / 2} y={-12} width={w} height={24} rx={12} fill={STATE[st]} stroke="var(--flow-ink)" strokeWidth={1.6} />
-                            <text className="flow_badge_text" y={4} textAnchor="middle">{text}</text>
+                            <rect x={-w / 2} y={-BADGE_H / 2} width={w} height={BADGE_H} rx={BADGE_H / 2} fill={STATE[st]} stroke="var(--flow-ink)" strokeWidth={1.6} />
+                            <text className="flow_badge_text" y={4.5} textAnchor="middle">{text}</text>
                         </g>
                     );
                 })}

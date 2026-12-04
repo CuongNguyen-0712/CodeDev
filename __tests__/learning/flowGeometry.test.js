@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { GAP, linkSegment, outline, project, viewBox } from "@/lib/flow/geometry.mjs";
+import { GAP, H, linkSegment, outline, project, viewBox } from "@/lib/flow/geometry.mjs";
+import { RESOURCE_SPOTS, TAG_H } from "@/lib/flow/tags.mjs";
 
 const node = (id, kind, at) => ({ id, kind, at });
 const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
@@ -43,5 +44,10 @@ describe("flow geometry", () => {
             expect(x).toBeGreaterThan(vb.x); expect(x).toBeLessThan(vb.x + vb.width);
             expect(y).toBeGreaterThan(vb.y); expect(y).toBeLessThan(vb.y + vb.height);
         }
+    });
+
+    it("view box leaves room below a block for a resource tag at its lowest spot", () => {
+        const n = node("a", "store", [1, 1]), vb = viewBox([n]);
+        expect(vb.y + vb.height).toBeGreaterThanOrEqual(project(n.at).y + H + Math.max(...RESOURCE_SPOTS) + TAG_H / 2);
     });
 });

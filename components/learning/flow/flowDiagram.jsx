@@ -114,7 +114,8 @@ export default function FlowDiagram({ value }) {
                     </div>
                 </div>
                 <div className="flow_scroller" tabIndex={0} role="group" aria-label={value.alt}>
-                    <svg className="flow_svg" role="img" aria-label={value.alt} viewBox={`${vb.x} ${vb.y} ${vb.width} ${vb.height}`}>
+                    {/* Never narrower than 0.8 scale: a phone scrolls instead of shrinking the text. */}
+                    <svg className="flow_svg" role="img" aria-label={value.alt} viewBox={`${vb.x} ${vb.y} ${vb.width} ${vb.height}`} style={{ minWidth: Math.round(vb.width * 0.8) }}>
                         <FlowScene flow={value} scene={scene} tags={tags} lift={lift} />
                     </svg>
                 </div>

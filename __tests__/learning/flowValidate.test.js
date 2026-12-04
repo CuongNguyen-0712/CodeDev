@@ -17,7 +17,7 @@ describe("validateFlow", () => {
     it("rejects an unknown kind", () => expect(bad((f) => { f.nodes[0].kind = "blob"; })).toThrow('flow "x": unknown node kind "blob"'));
     it("rejects an unknown icon", () => expect(bad((f) => { f.nodes[0].icon = "nope"; })).toThrow('unknown icon "nope"'));
     it("rejects two nodes on one cell", () => expect(bad((f) => { f.nodes[1].at = [0, 2]; })).toThrow('nodes "a" and "b" share cell 0,2'));
-    it("rejects a label that will not fit the block", () => expect(bad((f) => { f.nodes[0].label = "x".repeat(19); })).toThrow("is longer than 18 characters"));
+    it("rejects a label that will not fit the block", () => expect(bad((f) => { f.nodes[0].label = "x".repeat(16); })).toThrow("is longer than 15 characters"));
     it("rejects blocks too close for an arrow", () => expect(bad((f) => { f.nodes[1].at = [1, 2]; })).toThrow('link "a-b" has no room for an arrow'));
     it("rejects a flow with no steps", () => expect(bad((f) => { f.steps = []; })).toThrow("has no steps"));
     it("rejects a non-positive step ms", () => expect(bad((f) => { f.steps[0].ms = 0; })).toThrow("step 0: ms must be a positive number"));
@@ -46,6 +46,7 @@ describe("validateFlow", () => {
     it("rejects a connect before both ends are on stage", () => expect(bad((f) => { f.steps[0].add = ["a", "b"]; f.steps[0].connect = ["a-b", "b-c"]; })).toThrow('step 0: link "b-c" connects a node not on stage'));
     it("rejects removing a node that still has a connected link", () => expect(bad((f) => { f.steps[1].disconnect = ["a-b"]; f.steps[1].remove = ["b"]; })).toThrow('step 1: node "b" still has connected link "b-c"'));
     it("rejects a node id that is not a word", () => expect(bad((f) => { f.nodes[2].id = "q-1"; f.links[1].to = "q-1"; f.steps[0].add[2] = "q-1"; f.steps[0].connect[1] = "b-q-1"; })).toThrow('node id "q-1" must start with a letter'));
+    it("rejects a flow wider than 870 units", () => expect(bad((f) => { f.nodes[2].at = [8, 2]; })).toThrow('flow "x": too wide (1072 > 870 units): keep the gx - gy span at most 6'));
     it("rejects an actor with a resource", () => expect(bad((f) => { f.nodes[0].kind = "actor"; f.nodes[0].resource = { kind: "table", label: "t" }; })).toThrow('node "a": an actor has no resource'));});
 
 describe("translateFlow", () => {
