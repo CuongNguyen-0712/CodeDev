@@ -31,7 +31,12 @@ export default {
         { caption: "Retry 3 times. m3 and m4 behind it have to wait although nothing is wrong with them.",
           hold: { row: "jobs", label: "waiting" },
           beats: [1, 2, 3].map((n) => ({ send: { from: "jobs", to: "worker", kind: "req" }, effect: { node: "worker", state: "err", label: `retry ${n}/3` }, mark: { item: "m2", state: "err" } })) },
-        { caption: "Out of retries: m2 moves to jobs.dlq and the queue keeps going.",
-          move: { item: "m2", row: "dlq" } },
+        { caption: "A healthy queue moves it out after a few retries: m2 goes to jobs.dlq, then the worker takes m3 and finishes it. m4 moves up.",
+          beats: [
+              { move: { item: "m2", row: "dlq" } },
+              { pop: { row: "jobs", to: "worker" }, effect: { node: "worker", state: "recv", label: "got m3" } },
+              { effect: { node: "worker", state: "work", label: "working" } },
+              { effect: { node: "worker", state: "ok", label: "done" } },
+          ] },
     ],
 };

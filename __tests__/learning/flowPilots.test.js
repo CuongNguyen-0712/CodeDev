@@ -28,13 +28,19 @@ describe("poison message pilot flow", () => {
         const tl = buildTimeline(poison), items = (i) => sceneAt(tl, restTime(tl, i)).items;
         expect(Object.keys(items(0))).toEqual(["m1", "m2", "m3", "m4"]);
         expect(items(0).m4).toMatchObject({ row: "jobs", slot: 3 });
-        const gone = items(1).m1;
-        expect(!gone || gone.leave === 1).toBe(true);
+        expect(items(1).m1.leave).toBe(1);
         expect(items(1).m2).toMatchObject({ row: "jobs", slot: 0 });
         expect(items(2).m2).toMatchObject({ row: "jobs", slot: 0, state: "err" });
         expect(items(3).m2).toMatchObject({ row: "jobs", slot: 0 });
         expect(items(4).m2).toMatchObject({ row: "dlq", slot: 0 });
-        expect(items(4).m3).toMatchObject({ row: "jobs", slot: 0 });
+        expect(items(4).m3.leave).toBe(1);
+        expect(items(4).m4).toMatchObject({ row: "jobs", slot: 0, leave: 0 });
+    });
+
+    it("shows the waiting label on m3 while m2 is retried", () => {
+        const tl = buildTimeline(poison), s = sceneAt(tl, restTime(tl, 3));
+        expect(s.hold.jobs).toBe("waiting");
+        expect(s.items.m3.stateLabel).toBe("waiting");
     });
 
     it("has the five steps of the mockup", () => {
