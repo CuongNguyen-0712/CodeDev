@@ -1,6 +1,6 @@
 // Source of the Sanity lesson document. Build: node content/tools/build-lesson.mjs <this folder>
 // Narrative only - quiz answers and test cases live in challenges.json (-> Postgres).
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     _id: "lesson-js-3-1",
     title: "Async/await pitfalls & return patterns",
     slug: { _type: "slug", current: "async-await-pitfalls-return-patterns" },
@@ -52,6 +52,10 @@ async function loadDashboard(widgets) {
         image("return-vs-return-await", {
             alt: "Two timelines for loadProfile when fetchProfile rejects after 300 ms. With return fetchProfile(), the try block and finally finish at 0 ms, the spinner hides immediately and the rejection reaches the caller at 300 ms without passing the catch. With return await fetchProfile(), the function pauses inside try, the rejection is caught at 300 ms, the cached profile is returned and finally runs last.",
             caption: "try/catch/finally only cover the time your function spends inside them. Without await, that time is zero.",
+        }),
+        flow("return-await", {
+            alt: "A timeline over 450 ms. fetchProfile rejects at 300 ms. With return, finally runs at 0 ms and the rejection skips catch. With return await, the function stays paused in try until 300 ms, then catch runs and finally runs last.",
+            caption: "return await keeps the function inside try until the request settles; return leaves it at 0 ms.",
         }),
         p("So `try/catch` and `finally` protect only what you **await** inside them. Without `await`, the function leaves the `try` block the moment the promise is created: the `catch` never sees the rejection and `finally` runs before the request has finished - the spinner disappears while the request is still in flight."),
         code("javascript", `

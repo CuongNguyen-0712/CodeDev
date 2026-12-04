@@ -1,6 +1,6 @@
 // Bản dịch tiếng Việt của lesson.source.mjs. Build: node content/tools/build-lesson.mjs <this folder> --locale vi
 // Không khai báo _id; slug và estimatedTime lấy từ bài tiếng Anh.
-export default ({ h2, h3, p, bullets, numbered, code, callout, image, challenge }) => ({
+export default ({ h2, h3, p, bullets, numbered, code, callout, image, flow, challenge }) => ({
     title: "Cạm bẫy của async/await & các pattern return",
     description:
         "async/await đọc giống code đồng bộ, và chính vì thế mà các kiểu lỗi của nó lọt qua review. Bạn sẽ học khi nào return cần await, vì sao try/catch và finally chỉ thấy những gì bạn await, vòng lặp và forEach tuần tự hóa hay đánh mất công việc ra sao, cách khởi tạo một thứ bất đồng bộ đúng một lần, và cách bọc lỗi mà không mất nguyên nhân gốc.",
@@ -49,6 +49,19 @@ async function loadDashboard(widgets) {
         image("return-vs-return-await", {
             alt: "Hai dòng thời gian cho loadProfile khi fetchProfile reject sau 300 ms. Với return fetchProfile(), khối try và finally xong ở 0 ms, spinner ẩn ngay lập tức và lần reject tới bên gọi ở 300 ms mà không đi qua catch. Với return await fetchProfile(), hàm tạm dừng bên trong try, lần reject được bắt ở 300 ms, profile trong cache được trả về và finally chạy sau cùng.",
             caption: "try/catch/finally chỉ bao phủ khoảng thời gian hàm của bạn ở bên trong chúng. Không có await, khoảng thời gian đó bằng không.",
+        }),
+        flow("return-await", {
+            alt: "Một dòng thời gian 450 ms. fetchProfile bị reject ở 300 ms. Với return, finally chạy ở 0 ms và lỗi reject bỏ qua catch. Với return await, hàm vẫn tạm dừng trong try đến 300 ms, sau đó catch chạy và finally chạy cuối cùng.",
+            caption: "return await giữ hàm ở trong try cho đến khi request settle; return rời khỏi try ngay ở 0 ms.",
+            text: {
+                "title": "return và return await",
+                "events.1.label": "bị reject",
+                "events.2.label": "bỏ qua catch",
+                "spans.1.label": "tạm dừng trong try",
+                "steps.0.caption": "Với return fetchProfile(), hàm rời khỏi try ngay: finally chạy ở 0 ms và spinner ẩn đi trong khi request vẫn đang chạy.",
+                "steps.1.caption": "fetchProfile bị reject sau 300 ms. return await ném lỗi bên trong try, nên catch trả về profile đã cache và finally chạy cuối. Không có await, catch không bao giờ thấy lỗi reject.",
+                "steps.2.caption": "try/catch/finally chỉ bao phủ khoảng thời gian hàm của bạn ở bên trong chúng. Không có await, khoảng đó bằng không.",
+            },
         }),
         p("Vậy nên `try/catch` và `finally` chỉ bảo vệ những gì bạn **await** bên trong chúng. Không có `await`, hàm rời khỏi khối `try` ngay khi promise được tạo: `catch` không bao giờ thấy lần reject và `finally` chạy trước khi request xong - spinner biến mất trong khi request vẫn đang bay (in flight)."),
         code("javascript", `
